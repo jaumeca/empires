@@ -37,8 +37,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('our 9.6 game won (on merit)', (r.awards ?? []).length >= 1, JSON.stringify(r.awards));
   await page.waitForTimeout(800);
   for (let k = 0; k < 3; k++) { await closeAll(); await page.waitForTimeout(400); }
-  await page.evaluate(() => { window.__empires.ui.setSpeed(0); window.__empires.ui.showDaily(); });
-  await page.waitForTimeout(400);
+  // Windows waiting in the queue (results, news…) can replace the Daily: reopen it until it is the one shown.
+  await page.evaluate(() => window.__empires.ui.setSpeed(0));
+  for (let k = 0; k < 6 && !(await page.isVisible('#daily-industry')); k++) { await closeAll(); await page.evaluate(() => window.__empires.ui.showDaily()); await page.waitForTimeout(500); }
   const ind = await page.evaluate(() => ({ rivals: document.querySelectorAll('#daily-industry .rival').length, awards: document.getElementById('daily-awards')?.textContent ?? '', stars: [...document.querySelectorAll('#daily-industry .stars')].map((e) => e.textContent), text: document.getElementById('daily-industry')?.textContent ?? '' }));
   check('the Daily shows the industry: four studios with their style and prestige', ind.rivals === 4 && ind.stars.every((x) => /★/.test(x)), JSON.stringify(ind.stars));
   check('…their latest games have titles (no raw keys)', !/rgame\.|rival\./.test(ind.text) && /«|“/.test(ind.text));

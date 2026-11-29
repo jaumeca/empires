@@ -18,6 +18,11 @@ Estado inicial real: `production-web` = 0.23.0 (`8aaae14`); rama de desarrollo =
 - La prueba de «cada titular corresponde a un cambio real» falló con los titulares nuevos (aún no los conocía): ampliada para comprobarlos de verdad (el rival publicó hoy ese juego con esa nota; el premio está en el estado).
 - Las plurales del i18n usan `count` y claves `_one/_other`, no la sintaxis ICU que escribí al principio.
 - La primera versión de la e2e esperaba la estatuilla antes de que se comprobaran los logros (diario) y un aniversario antes del día 366: expectativas de la prueba, no fallos del juego.
+- En la tanda completa, `industry` falló porque una ventana en cola sustituyó al Daily (la prueba ahora lo reabre hasta que es el visible) y `story` contaba 9 logros (ahora 10, con el premio). `roles` falló una vez (una ventana lateral tapó el menú) y pasó 3 de 3 al repetirla sola: intermitente, anotado.
+
+### Pruebas ejecutadas (0.24.0)
+- `npx vitest run`: **390 pruebas** (nuevas: rivales, premios, carreras; prueba de titulares ampliada).
+- E2E en serie: **30 suites** (nueva `industry` 12/12); `story` e `industry` corregidas y repetidas en verde; `roles` intermitente (3/3 al repetir). Primeros minutos sin errores. Galería 58. Actualización real 0.23.0 → 0.24.0 sin errores.
 
 ---
 
