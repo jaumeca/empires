@@ -166,3 +166,18 @@ export function tallCabinet(): VoxelGrid {
   g.box(4, 20, 1, 8, 22, 4, P.terracotta); g.box(5, 22, 2, 7, 24, 3, P.leaf);
   return g;
 }
+
+// ---------------------------------------------------------------- 0.24.0: the Empires Awards statuette
+
+/** Won an Empires Award: a small golden statuette (a stylised Empirian holding a star) on a base. 1×1 cell. */
+export function awardStatue(): VoxelGrid {
+  const g = new VoxelGrid(6, 16, 6);
+  g.box(0, 0, 0, 6, 2, 6, P.woodDeep);
+  g.box(1, 2, 1, 5, 3, 5, P.ink);
+  g.box(2, 3, 2, 4, 9, 4, P.mustard); // body
+  g.box(1, 9, 1, 5, 12, 5, P.mustard); // head
+  g.box(2, 10, 0, 4, 11, 1, P.amberGlow); // face shine
+  g.box(0, 7, 2, 1, 13, 3, P.mustard); g.box(5, 7, 2, 6, 13, 3, P.mustard); // raised arms
+  g.box(2, 13, 2, 4, 15, 4, P.amberGlow); g.set(3, 15, 3, P.amberGlow); // star
+  return g;
+}

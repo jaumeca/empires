@@ -24,6 +24,8 @@ export type SimEvent =
   | { type: 'contract_done'; contractId: string; pay: number; lateDays: number; severity: 'important' }
   | { type: 'client_referral'; clientId: string; offerId: string; severity: 'important' }
   | { type: 'inspiration'; inspirationId: string; empirianId?: string; severity: 'info' }
+  | { type: 'award'; category: string; projectId: string; severity: 'important' }
+  | { type: 'work_anniversary'; empirianId: string; years: number; severity: 'info' }
   | { type: 'support_done'; projectId: string; kind: 'patch' | 'update'; severity: 'important' }
   | { type: 'product_happening'; projectId: string; kind: string; severity: 'important' }
   | { type: 'news'; newsId: string; kind: string; importance: 'major' | 'minor'; severity: 'important' | 'info' }

@@ -71,6 +71,8 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'skill': return t(`skill.${v}`);
       case 'item': return t(`item.${v}.name`);
       case 'company': return t(`company.${v}`);
+      case 'rgame': { const [a, b, n] = String(v).split('-'); return `${t(`rgame.a.${a}`)} ${t(`rgame.b.${b}`)}${Number(n) > 1 ? ` ${n}` : ''}`; }
+      case 'award': return t(`award.${v}`);
       case 'client': return t(`client.${v}`);
       case 'ckind': return t(`ckind.${v}`);
       case 'trait': return t(`trait.${v}`);

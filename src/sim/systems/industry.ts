@@ -1,0 +1,129 @@
+import type { EventSink } from '../core/events';
+import type { GameState, RivalGame, RivalState } from '../model/state';
+import { activeFeatures, hashUnit } from './features';
+import { remember } from './story';
+
+/**
+ * The industry (0.24.0, D-074/D-075): rival studios with a track record, and a
+ * yearly awards ceremony that judges real games on their merits.
+ *
+ * Rivals stay abstract (no offices): each release is remembered (last few),
+ * their prestige follows their results, the big studio builds sagas, the
+ * innovator can make a topic fashionable with a hit, the small one sometimes
+ * surprises. They give context and news; their effect on the market is the
+ * existing (moderate) competition per topic, never a hidden penalty.
+ * All new randomness uses hashUnit (independent of the world's RNG stream).
+ */
+export type RivalStyle = 'blockbuster' | 'safe' | 'innovator' | 'indie';
+export const RIVAL_STYLE: Record<string, RivalStyle> = { pixelforge: 'blockbuster', bytebakery: 'safe', nimbus: 'innovator', looplab: 'indie' };
+const KEEP_GAMES = 5;
+/** Word pools for rival game titles (i18n keys rgame.a.N / rgame.b.N). */
+export const TITLE_WORDS = { a: 10, b: 10 } as const;
+
+const rivals = (s: GameState): Record<string, RivalState> => (s.world.rivals ??= {});
+
+export function rivalOf(s: GameState, id: string): RivalState {
+  return (rivals(s)[id] ??= { prestige: 6.5, games: [], hits: 0, flops: 0 });
+}
+
+/** Title parameter for the `rgame` formatter: "a-b-n" (n = saga entry, 1 = none). */
+export function rivalTitle(g: RivalGame): string {
+  return `${g.a}-${g.b}-${g.n}`;
+}
+
+/**
+ * A rival released a game (called from the world week with the score it already drew).
+ * Returns true if it made its own news (so the plain release note is not doubled).
+ */
+export function rivalRelease(s: GameState, companyId: string, topicId: string, score: number, emit: EventSink, addNews: (kind: 'rival_hit' | 'rival_flop' | 'rival_saga_tired' | 'rival_surprise', params: Record<string, string | number>, importance: 'major' | 'minor') => void): boolean {
+  const r = rivalOf(s, companyId);
+  const style = RIVAL_STYLE[companyId] ?? 'safe';
+  const h = (k: string) => hashUnit(s.seed, `${companyId}-${s.day}`, k);
+  // Sagas: the big studio continues a topic where it had a hit.
+  const prev = [...r.games].reverse().find((g) => g.topicId === topicId);
+  const saga = !!prev && prev.score >= 7.5 && (style === 'blockbuster' || h('saga') < 0.3);
+  const game: RivalGame = saga ? { day: s.day, topicId, score, a: prev.a, b: prev.b, n: prev.n + 1 } : { day: s.day, topicId, score, a: Math.floor(h('a') * TITLE_WORDS.a), b: Math.floor(h('b') * TITLE_WORDS.b), n: 1 };
+  r.games.push(game);
+  if (r.games.length > KEEP_GAMES) r.games.shift();
+  r.prestige = Math.round((r.prestige * 0.75 + score * 0.25) * 100) / 100;
+  const params = { company: companyId, topic: topicId, score, game: rivalTitle(game) };
+  if (saga && score < prev.score - 1) {
+    addNews('rival_saga_tired', { ...params, prev: rivalTitle(prev) }, 'minor');
+    return true;
+  }
+  if (score >= 8.5) {
+    r.hits++;
+    if (style === 'indie') addNews('rival_surprise', params, 'major');
+    else addNews('rival_hit', params, 'major');
+    return true;
+  }
+  if (score < 5) {
+    r.flops++;
+    addNews('rival_flop', params, 'minor');
+    return true;
+  }
+  return false;
+}
+
+/** The rival's quality drifts towards its recent results (a studio on a roll gets better). */
+export function rivalQuality(s: GameState, companyId: string, base: number): number {
+  const r = rivals(s)[companyId];
+  return r ? base + (r.prestige - base) * 0.3 : base;
+}
+
+// ------------------------------------------------------------------ awards
+
+export type AwardCategory = 'goty' | 'innovation' | 'indie';
+export const AWARD_DAY = 350;
+export const AWARD_MIN = { goty: 7.5, innovation: 7, indie: 7.2 } as const;
+/** A win puts the game back in the shops' windows for a few weeks (the existing revival push). */
+export const AWARD_SPOTLIGHT_DAYS = 28;
+export const AWARD_REPUTATION = 2;
+
+/** Weekly: once a year (around day 350 of each year), the Empires Awards. */
+export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award_won' | 'award_nominee' | 'award_rival', params: Record<string, string | number>, importance: 'major' | 'minor') => void): void {
+  const year = Math.floor((s.day - AWARD_DAY) / 365) + 1; // first ceremony on day 350
+  if (year < 1 || (s.world.awardsYear ?? 0) >= year) return;
+  s.world.awardsYear = year;
+  const from = s.day - 365;
+  const mine = s.projects.filter((p) => p.result && p.result.releasedDay > from);
+  const theirs = Object.entries(s.world.rivals ?? {}).flatMap(([id, r]) => r.games.filter((g) => g.day > from).map((g) => ({ id, g })));
+  const team = s.empirians.length;
+  const cats: { cat: AwardCategory; me: { p: (typeof mine)[number]; v: number } | null; rival: { id: string; g: RivalGame; v: number } | null }[] = [];
+  const best = <T>(xs: T[], v: (x: T) => number) => xs.reduce<{ x: T; v: number } | null>((b, x) => (b && b.v >= v(x) ? b : { x, v: v(x) }), null);
+  // Game of the year: the best review average of the year, anyone.
+  {
+    const m = best(mine, (p) => p.result!.averageScore);
+    const r = best(theirs, (x) => x.g.score);
+    cats.push({ cat: 'goty', me: m && m.v >= AWARD_MIN.goty ? { p: m.x, v: m.v } : null, rival: r && r.v >= AWARD_MIN.goty ? { ...r.x, v: r.v } : null });
+  }
+  // Innovation: a good game that tried things (features, a topic new to the studio); the innovator's games compete.
+  {
+    const fresh = (p: (typeof mine)[number]) => !s.projects.some((q) => q !== p && q.result && q.result.releasedDay < p.result!.releasedDay && q.topicId === p.topicId);
+    const m = best(mine.filter((p) => p.result!.averageScore >= AWARD_MIN.innovation && activeFeatures(p).length >= 2), (p) => p.result!.averageScore + 0.35 * activeFeatures(p).length + (fresh(p) ? 0.4 : 0));
+    const r = best(theirs.filter((x) => RIVAL_STYLE[x.id] === 'innovator' && x.g.score >= AWARD_MIN.innovation), (x) => x.g.score + 1);
+    cats.push({ cat: 'innovation', me: m ? { p: m.x, v: m.v } : null, rival: r ? { ...r.x, v: r.v } : null });
+  }
+  // Indie: a small game from a small team (the player's studio of up to 3); the small rival competes.
+  {
+    const m = team <= 3 ? best(mine.filter((p) => p.size === 'small' && p.result!.averageScore >= AWARD_MIN.indie), (p) => p.result!.averageScore) : null;
+    const r = best(theirs.filter((x) => RIVAL_STYLE[x.id] === 'indie' && x.g.score >= AWARD_MIN.indie), (x) => x.g.score);
+    cats.push({ cat: 'indie', me: m ? { p: m.x, v: m.v } : null, rival: r ? { ...r.x, v: r.v } : null });
+  }
+  for (const c of cats) {
+    if (c.me && (!c.rival || c.me.v > c.rival.v)) {
+      const p = c.me.p;
+      (s.company.awards ??= []).push({ year, cat: c.cat, projectId: p.id });
+      s.company.reputation = Math.min(100, s.company.reputation + AWARD_REPUTATION);
+      // In the spotlight again: the game sells a little more for a few weeks (if it is still on sale or in its tail).
+      if (!p.result!.salesEnded) s.world.revivals[p.id] = s.day + AWARD_SPOTLIGHT_DAYS;
+      addNews('award_won', { cat: c.cat, project: p.name, year }, 'major');
+      remember(s, `award:${year}:${c.cat}`, 'award', { key: 'memory.award', params: { cat: c.cat, project: p.name, year } }, { tone: 1, projectId: p.id }, emit);
+      emit({ type: 'award', category: c.cat, projectId: p.id, severity: 'important' });
+    } else if (c.me) {
+      addNews('award_nominee', { cat: c.cat, project: c.me.p.name, company: c.rival!.id, game: rivalTitle(c.rival!.g) }, 'minor');
+    } else if (c.rival && c.cat === 'goty') {
+      addNews('award_rival', { cat: c.cat, company: c.rival.id, game: rivalTitle(c.rival.g), topic: c.rival.g.topicId }, 'minor');
+    }
+  }
+}

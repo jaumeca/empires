@@ -105,6 +105,8 @@ export const ITEMS: readonly ItemDef[] = [
   // 0.19.0: physical memories of real milestones (first game out, ten games, first content update).
   { id: 'framed_cover', category: 'awards', price: 60, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'framed_cover', effects: { ambiance: 0.8 } },
   { id: 'gold_cartridge', category: 'awards', price: 300, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'gold_cartridge', effects: { ambiance: 1 } },
+  // 0.24.0 (D-075): won an Empires Award.
+  { id: 'award_statue', category: 'awards', price: 200, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'award_statue', effects: { ambiance: 1.2 } },
   { id: 'fan_board', category: 'awards', price: 90, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'fan_board', effects: { ambiance: 0.8 } },
   { id: 'lucky_cactus', category: 'awards', price: 50, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'lucky_cactus', effects: { ambiance: 0.6 } },
   // --- Later

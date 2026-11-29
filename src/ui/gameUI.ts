@@ -18,6 +18,7 @@ import { nextGoal } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
+import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
@@ -38,7 +39,7 @@ import {
 } from '../render/palette';
 import { clear, h } from './dom';
 import { DecorUI } from './decorUI';
-import { topicMood } from '../sim/systems/world';
+import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, setLocale, t, tr, type Locale } from '../i18n/i18n';
 
@@ -1215,6 +1216,8 @@ export class GameUI {
       case 'relation': return 'heart';
       case 'reputation': return 'star';
       case 'unlock': return 'star';
+      case 'award': return 'star';
+      case 'anniversary': return 'heart';
       case 'first_contract': case 'money': return 'coin';
       case 'skill_master': return 'idea';
       case 'first_decor': case 'office_moved': return 'decor';
@@ -1496,6 +1499,9 @@ export class GameUI {
           h('span.chip', { dataset: { version: productVersion(p) } }, t('products.version', { version: productVersion(p) })),
           sup.patches ? h('span.chip', null, t('products.patches', { count: sup.patches })) : null,
           sup.updates ? h('span.chip', null, t('products.updates', { count: sup.updates })) : null,
+          // 0.24.0: its saga and its awards.
+          ((saga) => (saga.length > 1 || s.projects.some((q) => q.sequelOf === p.id) ? h('span.chip.saga', { dataset: { saga: saga[0]!.id } }, icon('box', 16), t('products.saga', { first: saga[0]!.name, n: saga.length })) : null))(sagaOf(s, p)),
+          ...(s.company.awards ?? []).filter((a) => a.projectId === p.id).map((a) => h('span.chip.award', { dataset: { award: a.cat } }, icon('star', 16), t('products.award', { cat: a.cat, year: a.year }))),
         ),
         spark,
         working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr)),
@@ -1544,6 +1550,7 @@ export class GameUI {
     const card = h('div.card.daily', null, this.closeBtn(),
       h('h2.masthead', null, t('daily.title')),
       h('p.sub', null, t('daily.sub', { day: s.day })),
+      this.industryBox(),
       news.length
         ? h('div.news-list', null, ...news.slice(0, 20).map((n) =>
             h(`article.news.${n.importance}`, null,
@@ -1554,6 +1561,27 @@ export class GameUI {
     );
     this.game.dispatch({ type: 'mark_news_read' });
     this.openModal('daily', card, { cls: 'desk-side' });
+  }
+
+  /** 0.24.0 (D-074): the other studios at a glance — style, prestige, latest game; and the studio's awards. */
+  private industryBox(): HTMLElement | null {
+    const s = this.state;
+    const rivals = s.world.rivals ?? {};
+    if (!Object.keys(rivals).length) return null;
+    const stars = (p: number) => '★'.repeat(Math.max(1, Math.min(5, Math.round(p / 2)))) + '☆'.repeat(5 - Math.max(1, Math.min(5, Math.round(p / 2))));
+    const awards = (s.company.awards ?? []).length;
+    return h('section.industry', { id: 'daily-industry' },
+      h('h3', null, t('daily.industry')),
+      h('div.rivals', null, ...COMPETITORS.map((c) => {
+        const r = rivals[c.id];
+        const last = r?.games[r.games.length - 1];
+        return h('div.rival', { dataset: { rival: c.id } },
+          h('div.t', null, t(`company.${c.id}`), h('span.stars', { title: String(r?.prestige ?? '') }, stars(r?.prestige ?? 6.5))),
+          h('div.d', null, t(`rival.style.${RIVAL_STYLE[c.id] ?? 'safe'}`)),
+          h('div.d', null, last ? t('rival.last', { game: rivalTitle(last), score: last.score }) : t('rival.none')));
+      })),
+      awards ? h('p.hint', { id: 'daily-awards' }, icon('star', 14), ` ${t('daily.awards', { n: awards })}`) : h('p.hint', null, t('daily.industry_hint')),
+    );
   }
 
   // ------------------------------------------------------------------- menu

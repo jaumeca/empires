@@ -4,6 +4,8 @@ import { newId } from '../core/ledger';
 import { nextFloat, nextInt, nextRange, pick } from '../core/rng';
 import type { GameState, NewsItem, NewsKind, Trend, World } from '../model/state';
 import { TOPICS } from '../../content/topics';
+import { awardsWeek, RIVAL_STYLE, rivalQuality, rivalRelease } from './industry';
+import { hashUnit } from './features';
 
 /**
  * Empires Daily (LS.5): a world that evolves on its own with the clock and the
@@ -113,11 +115,21 @@ export function worldWeek(state: GameState, emit: EventSink): void {
     const topicId = hotTopic && nextFloat(rng) < W().followTrendChance ? hotTopic.topicId : pick(rng, c.topics as readonly string[]);
     if (hotTopic && topicId === hotTopic.topicId) p += W().trendReleaseBonus;
     if (nextFloat(rng) >= p) continue;
-    const score = Math.round(Math.max(3, Math.min(9.5, c.quality + nextRange(rng, -1.5, 1.5))) * 10) / 10;
+    const score = Math.round(Math.max(3, Math.min(9.5, rivalQuality(state, c.id, c.quality) + nextRange(rng, -1.5, 1.5))) * 10) / 10;
     w.competition[topicId] = (w.competition[topicId] ?? 0) + W().competitionPerRelease * (score / 7);
     // Only notable releases make the paper (the crowding itself is always simulated and shown on topic tags).
     const mine = state.projects.find((p) => p.id === state.activeProjectId)?.topicId ?? state.projects.at(-1)?.topicId;
-    if (score >= W().newsworthyScore || topicId === mine) addNews(state, 'competitor_release', { company: c.id, topic: topicId, score }, score >= 8 ? 'major' : 'minor', emit);
+    // 0.24.0: the rival remembers it (track record, sagas); hits, flops and surprises make their own news.
+    const own = rivalRelease(state, c.id, topicId, score, emit, (k, p, imp) => addNews(state, k, p, imp, emit));
+    // The innovator's hit makes its topic fashionable (a real trend, announced as usual).
+    if (own && score >= 8.5 && RIVAL_STYLE[c.id] === 'innovator' && !w.trends.some((t) => t.topicId === topicId && day < t.endDay) && w.trends.filter((t) => day < t.endDay).length < W().maxTrends) {
+      const u = hashUnit(state.seed, `trend-${c.id}`, `d${day}`);
+      const rise = Math.round(W().riseDays[0] + u * (W().riseDays[1] - W().riseDays[0]));
+      const fall = Math.round(W().fallDays[0] + u * (W().fallDays[1] - W().fallDays[0]));
+      w.trends.push({ id: newId(state, 'T'), topicId, startDay: day, peakDay: day + rise, endDay: day + rise + fall, strength: W().strength[0], peakAnnounced: false, endAnnounced: false });
+      addNews(state, 'trend_rising', { topic: topicId }, 'major', emit);
+    }
+    if (!own && (score >= W().newsworthyScore || topicId === mine)) addNews(state, 'competitor_release', { company: c.id, topic: topicId, score }, score >= 8 ? 'major' : 'minor', emit);
   }
 
   // --- Economy: slow random walk; news only when it crosses a band.
@@ -144,4 +156,7 @@ export function worldWeek(state: GameState, emit: EventSink): void {
       addNews(state, 'revival', { topic: p.topicId, project: p.name }, 'major', emit);
     }
   }
+
+  // --- 0.24.0: the yearly Empires Awards (judged on real games).
+  awardsWeek(state, emit, (k, p, imp) => addNews(state, k, p, imp, emit));
 }

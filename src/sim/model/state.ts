@@ -58,6 +58,9 @@ export interface Empirian {
   salary?: number;
   trait?: TraitId;
   hiredDay?: number;
+  /** 0.24.0 (D-076): the topic they dream of making, and whether the studio made it. */
+  dream?: string;
+  dreamDone?: boolean;
   /** Short break in progress until this tick (AW.B routines). */
   breakUntil?: number;
   breakKind?: BreakKind;
@@ -147,7 +150,7 @@ export interface Candidate {
 /** Studio memories (ML.2): meaningful moments, derived from real facts. */
 export type MemoryKind =
   | 'founded' | 'first_release' | 'first_hit' | 'first_flop' | 'hit' | 'record' | 'comeback'
-  | 'first_hire' | 'hire' | 'farewell' | 'first_contract' | 'skill_master' | 'money' | 'decision' | 'first_decor' | 'achievement' | 'office_moved' | 'relation' | 'reputation' | 'unlock' | 'saga';
+  | 'first_hire' | 'hire' | 'farewell' | 'first_contract' | 'skill_master' | 'money' | 'decision' | 'first_decor' | 'achievement' | 'office_moved' | 'relation' | 'reputation' | 'unlock' | 'saga' | 'award' | 'anniversary';
 
 export interface Memory {
   id: string;
@@ -342,7 +345,13 @@ export interface LedgerEntry {
 
 export type NewsKind =
   | 'trend_rising' | 'trend_peak' | 'trend_over' | 'competitor_release' | 'economy_up' | 'economy_down'
-  | 'tool_tech' | 'tool_design' | 'revival';
+  | 'tool_tech' | 'tool_design' | 'revival'
+  // 0.24.0: the industry (D-074/D-075).
+  | 'rival_hit' | 'rival_flop' | 'rival_saga_tired' | 'rival_surprise' | 'award_won' | 'award_nominee' | 'award_rival';
+
+/** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
+export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
+export interface RivalState { prestige: number; games: RivalGame[]; hits: number; flops: number }
 
 export interface NewsItem {
   id: string;
@@ -379,6 +388,9 @@ export interface World {
   lastReadNewsId: string | null;
   /** Products whose topic is having a revival, until the given day. */
   revivals: Record<string, number>;
+  /** 0.24.0: rival studios' track record, and the last year whose awards were given. */
+  rivals?: Record<string, RivalState>;
+  awardsYear?: number;
 }
 
 export interface ContractOffer {
@@ -466,6 +478,8 @@ export interface GameState {
     savedIdeas?: string[];
     /** 0.19.0 (D-068): ideas from the team for the next games (at most 3), and when the last one came. */
     inspirations?: Inspiration[];
+    /** 0.24.0 (D-075): Empires Awards won. */
+    awards?: { year: number; cat: 'goty' | 'innovation' | 'indie'; projectId: string }[];
     lastIdeaDay?: number;
     /** 0.21.0: money set aside for the next launch (marketing), from the office-or-project decision. */
     launchFund?: number;

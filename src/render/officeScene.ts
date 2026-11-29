@@ -32,6 +32,8 @@ export type TapTarget =
   | { kind: 'product'; id: string };
 
 const CELL = OFFICE_GRID.cellVoxels;
+const TMP_COLOR_A = new Color();
+const TMP_COLOR_B = new Color();
 
 const WALL = ROOM.wallT;
 const FLOOR_Y = ROOM.floorT;
@@ -193,6 +195,10 @@ export class OfficeScene {
   readonly bubbles: BubbleSystem;
   private lastProjectPace: string | null = null;
   private sun: DirectionalLight | null = null;
+  private hemi: HemisphereLight | null = null;
+  private windowGlow: PointLight | null = null;
+  /** 0.24.0: soft light through the working day (0 = morning, 1 = late afternoon), eased on world time. */
+  private dayLight = -1;
   private focusId: string | null = null;
   onTap: (t: TapTarget) => void = () => {};
   /** Mouse hover over the floor (decoration mode only): the cell under the cursor. */
@@ -252,7 +258,9 @@ export class OfficeScene {
     this.setCameraMode(mode);
 
     // Lighting: warm key light from the viewer side, soft sky fill, lamp + window glow.
-    this.scene.add(new HemisphereLight(0xfff3e2, 0xb9a6e8, 1.9));
+    const hemi = new HemisphereLight(0xfff3e2, 0xb9a6e8, 1.9);
+    this.hemi = hemi;
+    this.scene.add(hemi);
     const sun = new DirectionalLight(0xffe2bd, 1.9);
     this.sun = sun;
     sun.position.set(7.5, 9, 6.5);
@@ -267,6 +275,7 @@ export class OfficeScene {
     sun.shadow.normalBias = 0.02;
     this.scene.add(sun, sun.target);
     const windowGlow = new PointLight(0xcfe6ff, 0.9, 4, 1.5);
+    this.windowGlow = windowGlow;
     windowGlow.position.copy(fw(48, 24, 6));
     this.scene.add(windowGlow);
 
@@ -369,6 +378,26 @@ export class OfficeScene {
     this.scene.add(shell);
     this.pickables.push(shell);
     this.shell = shell;
+  }
+
+  /**
+   * 0.24.0: a soft light through the working day — cool and clear in the morning,
+   * neutral at noon, golden in the late afternoon. Colours and intensities only
+   * (no moving shadows: no flicker, no cost). World time: frozen while paused.
+   */
+  private tickDayLight(tick: number, dt: number): void {
+    const target = (tick % 8) / 7;
+    this.dayLight = this.dayLight < 0 ? target : this.dayLight + (target - this.dayLight) * (1 - Math.exp(-dt * 0.8));
+    const d = this.dayLight;
+    const mix = (a: number, b: number, c: number) => {
+      const k = d < 0.5 ? d / 0.5 : (d - 0.5) / 0.5;
+      const [x, y] = d < 0.5 ? [a, b] : [b, c];
+      return TMP_COLOR_A.setHex(x).lerp(TMP_COLOR_B.setHex(y), k);
+    };
+    const lerp = (a: number, b: number, c: number) => (d < 0.5 ? a + (b - a) * (d / 0.5) : b + (c - b) * ((d - 0.5) / 0.5));
+    if (this.sun) { this.sun.color.copy(mix(0xfff1de, 0xffe2bd, 0xffc993)); this.sun.intensity = lerp(1.8, 1.9, 1.75); }
+    if (this.hemi) { this.hemi.color.copy(mix(0xf4f3ff, 0xfff3e2, 0xffe7cf)); this.hemi.intensity = lerp(1.85, 1.9, 1.8); }
+    if (this.windowGlow) { this.windowGlow.color.copy(mix(0xd6ecff, 0xcfe6ff, 0xffc890)); this.windowGlow.intensity = lerp(1.0, 0.9, 1.15); }
   }
 
   /** Sunlight and shadows cover the whole room, whatever its size. */
@@ -973,6 +1002,10 @@ export class OfficeScene {
         case 'achievement':
           this.react('good', null, now, { flash: ['joyful', 2.5], bubble: 'star', includeSource: true });
           break;
+        case 'work_anniversary':
+          // 0.24.0: a year (or five…) in the studio: the others cheer them.
+          this.react('good', e.empirianId, now, { flash: ['joyful', 2.5], bubble: 'heart', includeSource: true });
+          break;
         case 'hired':
           // Welcome: the others turn to the newcomer (a wave, a nod…).
           this.react('good', e.empirianId, now, { flash: ['happy', 2], bubble: 'heart' });
@@ -1264,6 +1297,7 @@ export class OfficeScene {
   update(dt: number, t: number, speedFactor: number, render = true): void {
     if (dt > 0) { this.runReactions(t); this.deskLife(dt, t); }
     const state = this.lastState;
+    if (state && (dt > 0 || this.dayLight < 0)) this.tickDayLight(state.tick, dt);
     for (const [id, actor] of this.actors) {
       const e = state?.empirians.find((x) => x.id === id);
       const activity: Activity = e?.activity ?? 'idle';

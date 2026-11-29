@@ -1,6 +1,7 @@
 import type { Empirian, GameState, SkillId, TextRef } from '../model/state';
 import { SKILLS, specializations } from './progression';
 import { memoriesOf } from './story';
+import { careerRank, dreamOf, yearsIn } from './careerPath';
 
 /**
  * A short, factual biography of an Empirian (AW.C). Every sentence comes from
@@ -23,6 +24,9 @@ export function biography(state: GameState, e: Empirian): TextRef[] {
   if (spec) out.push({ key: 'bio.specialty', params: { topic: spec.topicId } });
   const mastered = memoriesOf(state, { empirianId: e.id }).filter((m) => m.kind === 'skill_master').length;
   if (mastered) out.push({ key: 'bio.mastered', params: { count: mastered } });
+  // 0.24.0 (D-076): where they are in their career, and what they dream of making.
+  out.push({ key: `bio.rank.${careerRank(state, e)}`, params: { years: Math.floor(yearsIn(state, e)) } });
+  if (!founder) out.push({ key: e.dreamDone ? 'bio.dream_done' : 'bio.dream', params: { topic: dreamOf(state, e) } });
   if (e.energy < 30) out.push({ key: 'bio.tired', params: {} });
   else if (e.morale >= 75) out.push({ key: 'bio.happy', params: {} });
   return out;

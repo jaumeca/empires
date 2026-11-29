@@ -1,4 +1,4 @@
-import { arcLamp, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
+import { arcLamp, awardStatue, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { P } from '../palette';
 import { VoxelGrid } from '../voxel';
 import {
@@ -406,6 +406,8 @@ export function itemModel(model: string): ItemModel {
       return { parts: [{ grid: monstera(), at: [0, 0, 0] }] };
     case 'framed_cover':
       return { parts: [{ grid: framedCover(null), at: [0, 0, 1] }] };
+    case 'award_statue':
+      return { parts: [{ grid: awardStatue(), at: [0, 0, 0] }] };
     case 'gold_cartridge':
       return { parts: [{ grid: goldCartridge(), at: [0, 0, 1] }] };
     case 'fan_board':

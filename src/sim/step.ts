@@ -1,3 +1,4 @@
+import { careerDay } from './systems/careerPath';
 import { SIM_CONFIG } from './config';
 import type { EventSink } from './core/events';
 import type { GameState } from './model/state';
@@ -108,6 +109,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   // Relationships (E.3): a working day together, mentoring, tension fading.
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
   storyDay(state, emit);
+  careerDay(state, emit);
   inspirationDay(state, emit);
   if (state.contracts.active) gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
   applyScheduled(state, emit);

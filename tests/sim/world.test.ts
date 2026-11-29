@@ -33,6 +33,14 @@ function runWorld(seed: number, days: number) {
         case 'economy_down': ok = s.world.economy < lastEconomy; break;
         case 'tool_tech': case 'tool_design': ok = !!s.world.toolBoost && s.world.toolBoost.untilDay > s.day; break;
         case 'revival': ok = Object.values(s.world.revivals).some((d) => d > s.day); break;
+        // 0.24.0: a rival's headline is a game it really released today (with that score), on a topic now more contested.
+        case 'rival_hit': case 'rival_flop': case 'rival_surprise': case 'rival_saga_tired': {
+          const r = s.world.rivals?.[n.params.company as string];
+          ok = !!r && r.games.some((g) => g.day === s.day && g.score === n.params.score && g.topicId === topic) && (s.world.competition[topic] ?? 0) > 0;
+          break;
+        }
+        case 'award_won': ok = (s.company.awards ?? []).some((a) => a.year === s.world.awardsYear); break;
+        case 'award_nominee': case 'award_rival': ok = (s.world.awardsYear ?? 0) >= 1; break;
       }
       checks.push({ kind: n.kind, ok });
     }
@@ -55,6 +63,9 @@ describe('Empires Daily world (LS.5)', () => {
     expect(bad.map((b) => b.kind)).toEqual([]);
     const kinds = new Set(all.map((c) => c.kind));
     for (const k of ['trend_rising', 'trend_peak', 'trend_over', 'competitor_release']) expect(kinds).toContain(k);
+    // 0.24.0: the rivals have a life of their own (hits or flops) and the awards happen every year.
+    expect([...kinds].some((k) => k.startsWith('rival_'))).toBe(true);
+    expect([...kinds].some((k) => k.startsWith('award_'))).toBe(true);
   });
 
   it('trends rise, peak and fade; demand follows', () => {
