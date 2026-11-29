@@ -25,6 +25,10 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 - La exigencia de la crítica, aplicada desde el día 1, hacía los encargos relativamente mejores (prueba de economía): ahora empieza el segundo año, que además respeta el inicio sencillo.
 - Presupuesto de guardado: los datos de la industria y de la historia del estudio (acotados) tienen ahora su propio límite, medido (4,1 KB en una carrera de 30 juegos), y el de 5 KB por producto se mantiene.
 
+### Pruebas ejecutadas (0.25.0)
+- `npx vitest run`: **397 pruebas**.
+- E2E en serie: **30 suites en verde a la primera** + primeros minutos sin errores. Galería 58. Actualización real 0.24.0 → 0.25.0 sin errores.
+
 ---
 
 ## 2026-11-29 — Decimoquinta sesión: From Studio to Empire — 1.ª parte (0.24.0)
