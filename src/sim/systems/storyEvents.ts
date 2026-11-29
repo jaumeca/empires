@@ -19,6 +19,11 @@ import { suggestIdea } from './inspiration';
 function investCost(s: GameState): number {
   return Math.round(Math.max(K().investMin, Math.min(K().investMax, s.company.money * K().investShare)) / 100) * 100;
 }
+/** The Expo keynote scales with the studio (a small studio pays less for a smaller stage). */
+function expoKeynoteCost(s: GameState): number {
+  return Math.round(Math.min(K().expoKeynoteMax, K().expoKeynoteBase + K().expoKeynotePerPerson * (s.empirians.length - 1)) / 500) * 500;
+}
+
 /** Money into a game's marketing (same formula as the project's own budget). */
 function addHype(p: Project, money: number): void {
   const C = SIM_CONFIG;
@@ -167,6 +172,59 @@ export const STORY_EVENTS: EventDef[] = [
       } else if (o === 'table') {
         s.company.money -= K().fairTable;
         p.hype += K().fairTableHype;
+      }
+    },
+  },
+  {
+    // 0.27.0 (D-084): the Empires Expo — once a year (around day 180), optional, with levels of investment.
+    kind: 'expo',
+    calendar: true,
+    cooldownDays: 300,
+    chance: 1,
+    trigger: (s) => {
+      const year = Math.floor(s.day / 365) + 1;
+      const dayOfYear = s.day % 365;
+      if (dayOfYear < 180 || dayOfYear > 200 || (s.world.expoYear ?? 0) >= year) return null;
+      if (s.projects.filter((p) => p.result).length < 1) return null; // the first game first (D-062)
+      const p = getActiveProject(s);
+      const showable = p && (p.phase === 'concept' || p.phase === 'production' || p.phase === 'polish') ? p : undefined;
+      return { year, projectId: showable?.id ?? '' };
+    },
+    build: (s, c) => {
+      const p = proj(s, c.projectId);
+      const cost = expoKeynoteCost(s);
+      return {
+        text: k(p ? 'event.expo.text' : 'event.expo.text_none', { project: p?.name ?? '', keynote: cost, stand: K().expoStand }),
+        options: [
+          ...(p && s.company.money >= cost + 1000 ? [opt('expo', 'keynote', ['hint.interest_up2', 'hint.reputation_up', 'hint.expo_launch', 'hint.lose_2_days'])] : []),
+          ...(p && s.company.money >= K().expoStand + 500 ? [opt('expo', 'stand', ['hint.interest_up', 'hint.expo_launch'])] : []),
+          opt('expo', 'visit', ['hint.see_trends']),
+          opt('expo', 'skip', ['hint.no_changes']),
+        ],
+      };
+    },
+    resolve: (s, c, o) => {
+      s.world.expoYear = Number(c.year);
+      const p = proj(s, c.projectId);
+      story(s, 'expo', o, { project: p?.name ?? '', year: Number(c.year) }, o === 'skip' ? 0 : 1, o === 'keynote' ? s.empirians.map((e) => e.id) : [], p?.id);
+      if (o === 'keynote' && p) {
+        s.company.money -= expoKeynoteCost(s);
+        addHype(p, expoKeynoteCost(s) * 2);
+        p.hype += K().expoKeynoteHype;
+        p.expoShown = 'keynote';
+        p.requiredPoints += 2 * teamDay();
+        s.company.reputation = Math.min(100, s.company.reputation + 2);
+        for (const e of s.empirians) morale(e, K().moraleBig);
+      } else if (o === 'stand' && p) {
+        s.company.money -= K().expoStand;
+        p.hype += K().expoStandHype;
+        p.expoShown = 'stand';
+        s.company.reputation = Math.min(100, s.company.reputation + 1);
+      } else if (o === 'visit') {
+        // Walking the fair: what is coming (the hottest rising trend) becomes an idea for the next game.
+        const rising = [...s.world.trends].filter((t) => s.day < t.peakDay).sort((a, b) => b.strength - a.strength)[0];
+        const founder = s.empirians.find((e) => e.id === s.founderId)!;
+        if (rising) suggestIdea(s, { kind: 'topic', source: 'expo', topicId: rising.topicId, by: founder.id }, () => {});
       }
     },
   },

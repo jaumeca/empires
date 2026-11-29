@@ -25,6 +25,8 @@ export interface Strategy {
   next: (s: GameState, ctx: Ctx) => Next;
   /** Purchases once money allows (office investment strategies). */
   shopping?: { defId: string; mount?: boolean }[];
+  /** 0.27.0: announce every game with this promise and campaign (once the newspaper is unlocked). */
+  announce?: { promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 };
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
 }
@@ -67,6 +69,8 @@ export const STRATEGIES: Strategy[] = [
   { name: 'P big productions', hire: 2, next: (s, c) => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 25000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   // 0.26.0: the empire — a team of five, every facility and some prestige, big productions.
   { name: 'Q empire (team, facilities, big productions)', hire: 4, next: (s, c) => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 40000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'test_lab' }, { defId: 'training_room' }, { defId: 'sound_booth' }, { defId: 'studio_museum' }, { defId: 'trophy_cabinet' }, { defId: 'fountain' }] },
+  { name: 'R games, announced with a polish promise and a modest campaign', announce: { promise: 'polish', campaign: 1 }, next: () => kart() },
+  { name: 'T games, announced with a date and a big campaign', announce: { promise: 'date', campaign: 2 }, next: () => kart() },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 
@@ -81,7 +85,7 @@ function placeAnywhere(s: GameState, defId: string): Command | null {
 export const STORY_POLICY: Record<string, string> = {
   team_idea: 'adopt', contract_change: 'paid', game_fair: 'table', influential_review: 'interview', team_debate: 'both', training_request: 'books',
   tech_shortcut: 'proper', debt_review: 'patch', scope_idea: 'keep',
-  office_or_project: 'neither', old_game_revival: 'carry_on',
+  office_or_project: 'neither', old_game_revival: 'carry_on', expo: 'stand',
 };
 
 export function career(seed: number, st: Strategy, horizon = 365) {
@@ -150,7 +154,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
         const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
-        if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; }
+        if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }
     // Human-like energy management: relax when tired, back to normal when rested.

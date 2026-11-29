@@ -4,6 +4,22 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-11-29 — Decimosexta sesión (2.ª parte): marketing, promesas y la Empires Expo (0.27.0)
+
+### Hecho
+- Anuncio del juego con promesa y campaña; sorpresa del boca a boca para los juegos no anunciados (D-083).
+- Empires Expo anual como acontecimiento de calendario (D-084).
+- Higiene de guardado: los impulsos de ventas caducados y los «momentos ofrecidos» (solo útiles durante el desarrollo) salen del guardado.
+
+### Problemas encontrados (y cómo se midieron)
+- **Anunciar era casi dominante** (+8,6 %, mejor en 12/12): se añadió la estrategia contraria (sorprender) y se bajó el interés del anuncio.
+- **La sorpresa también premiaba secuelas** (absurdo: sus fans las esperaban) y hacía que las secuelas perdieran su prueba de no-dominancia: excluidas.
+- **La Expo dentro del sorteo de acontecimientos** consumía tiradas y desplazaba el calendario: con las 12 semillas de la prueba de economía, los juegos parecían un 8–9 % más pobres. Se aisló la causa (sin Expo, cifras idénticas a 0.26; respondiendo «seguir trabajando», la misma caída) y se midió con 48 semillas (−2,3 % real). Calendario propio + recuerdo al salir: neutra.
+- La prueba de economía pasa de 12 a 36 semillas (más potencia estadística, mismos umbrales; ya se sabía sensible a la suerte, D-055).
+- Presupuesto de guardado: la Expo deja una línea y un recuerdo al año; cuentan en el presupuesto acotado (medido: 6,15 KB, ≈ 0,35 KB por año), que pasa de 6 a 8 KB. El de 5 KB por producto se mantiene (se liberaron datos que solo servían durante el desarrollo).
+
+---
+
 ## 2026-11-29 — Decimosexta sesión: The Empire Era — 1.ª parte (0.26.0)
 
 Estado inicial real: `production-web` = 0.25.0 (`32027fa`), rama = `49aea59`, árbol limpio.

@@ -82,7 +82,7 @@ export interface Inspiration {
   id: string;
   day: number;
   kind: 'topic' | 'combo' | 'polish';
-  source: 'sequel' | 'lesson' | 'chat' | 'curious' | 'community' | 'daydream';
+  source: 'sequel' | 'lesson' | 'chat' | 'curious' | 'community' | 'daydream' | 'expo';
   topicId?: string;
   featureId?: string;
   /** Who had it (and with whom, for a chat). */
@@ -205,7 +205,7 @@ export interface PendingDecision {
   id: string;
   kind: 'big_idea' | 'deadline' | 'exhausted' | 'running_late' | 'polish_plan' | 'feature_trouble' | 'prototype_result' | 'streamer_preview' | 'rival_similar' | 'critical_bug' | 'unexpected_idea'
     | 'tech_shortcut' | 'debt_review' | 'scope_idea'
-    | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival';
+    | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival' | 'expo';
   speakerId: string;
   text: TextRef;
   options: DecisionOption[];
@@ -328,6 +328,10 @@ export interface Project {
   sequelFans?: number;
   /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
   big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
+  /** 0.27.0 (D-083): announced (once), with a promise and a campaign level. */
+  /** 0.27.0 (D-084): shown at the Empires Expo. */
+  expoShown?: 'keynote' | 'stand';
+  announced?: { day: number; promise: 'none' | 'date' | 'polish' | 'features'; campaign: number };
   /** Set once its routine history has been archived (systems/history.ts). */
   historyCompacted?: boolean;
   result?: ProjectResult;
@@ -393,6 +397,8 @@ export interface World {
   /** 0.24.0: rival studios' track record, and the last year whose awards were given. */
   rivals?: Record<string, RivalState>;
   awardsYear?: number;
+  /** 0.27.0: the last year the studio was invited to the Empires Expo. */
+  expoYear?: number;
 }
 
 export interface ContractOffer {

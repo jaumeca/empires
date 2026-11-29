@@ -154,7 +154,8 @@ Objetivo: que el jugador gestione un estudio que evoluciona (dinero con usos, of
 | TEE.1 | Economía a 1–20 años y destinos para el dinero | ✅ análisis (`tools/sim-runner/economy20.report.ts`) |
 | TEE.2 | Grandes producciones | ✅ 0.26.0 (D-080) |
 | TEE.3/4 | Sede, instalaciones, prestigio | ✅ 0.26.0 (D-081, D-082) |
-| TEE.5–9 | Identidad creativa, marketing y promesas, ferias, ediciones especiales, investigación | ⬜ |
+| TEE.6/7 | Marketing, promesas y feria anual | ✅ 0.27.0 (D-083, D-084) `sim/systems/marketing.ts`, e2e `marketing.cjs` |
+| TEE.5/8/9 | Identidad creativa, ediciones especiales, investigación | ⬜ |
 | TEE.10/11 | Equipos y proyectos simultáneos | ⬜ (dependencias en GAME_DESIGN 27.10) |
 
 ## BYE — "Build Your Own Empire" (14.ª sesión)

@@ -21,6 +21,7 @@ import { ideaFits, useIdea } from './systems/inspiration';
 import { undoDecor } from './systems/decorUndo';
 import { sequelBlock, startSequel } from './systems/sequels';
 import { bigPlanCost, startBig } from './systems/bigProduction';
+import { announce } from './systems/marketing';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
 import { resolveDecision } from './systems/decisions';
@@ -49,6 +50,7 @@ export type Command =
       days: number;
       price: number;
     }
+  | { type: 'announce'; promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 }
   | { type: 'adjust_project'; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
   | { type: 'choose_option'; decisionId: string; optionId: string }
   | { type: 'release' }
@@ -406,6 +408,14 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     case 'mark_news_read': {
       state.world.lastReadNewsId = state.world.news[0]?.id ?? null;
       return { ok: true };
+    }
+
+    case 'announce': {
+      // 0.27.0 (D-083): once per game, after the first release (D-062: the first game stays simple).
+      if (!unlocked(state, 'newspaper')) return fail('locked');
+      const p = getActiveProject(state);
+      const err = announce(state, p as never, cmd.promise, cmd.campaign, emit);
+      return err ? fail(err) : { ok: true };
     }
 
     case 'release': {

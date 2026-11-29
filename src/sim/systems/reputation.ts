@@ -1,3 +1,4 @@
+import { datePromiseFactor } from './marketing';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import type { Fame, FameAspect, GameState, Project } from '../model/state';
@@ -74,7 +75,8 @@ export function fameRelease(state: GameState, p: Project, emit: EventSink): void
   noteFame(state, 'quality', (r.averageScore - k.qualityPivot) * k.qualityPerPoint - bugs * k.qualityPerBug, emit);
   // Keeping the announced date: on time is good, every week late a bit worse.
   const late = Math.max(0, r.releasedDay - p.originalDeadlineDay);
-  noteFame(state, 'reliability', late === 0 ? k.onTime : -Math.min(k.maxLate, Math.ceil(late / 7) * k.perLateWeek), emit);
+  // 0.27.0: a promised date counts more, both ways (D-083: amplified, not a second penalty).
+  noteFame(state, 'reliability', (late === 0 ? k.onTime : -Math.min(k.maxLate, Math.ceil(late / 7) * k.perLateWeek)) * datePromiseFactor(p), emit);
   // Something new: a topic the studio hadn't done, features, a validated prototype.
   const before = state.projects.filter((q) => q.id !== p.id && q.phase === 'released' && q.topicId === p.topicId).length;
   const feats = (p.features ?? []).filter((id) => !(p.featureDropped ?? []).includes(id)).length;

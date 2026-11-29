@@ -32,6 +32,8 @@ export interface EventDef {
   /** speakerId: who raises it (default: the founder). */
   build(state: GameState, ctx: Ctx): { text: TextRef; options: DecisionOption[]; speakerId?: string };
   resolve(state: GameState, ctx: Ctx, optionId: string, emit: EventSink): void;
+  /** 0.27.0: a calendar event (the Expo): checked on its own dates, without random draws, the global gap or a project's quota. */
+  calendar?: boolean;
 }
 
 const E = () => SIM_CONFIG.events;
@@ -218,9 +220,24 @@ export function maybeTriggerEvent(state: GameState, emit: EventSink): void {
   if (state.pendingDecision || !unlocked(state, 'planning')) return;
   const ev = state.eventLog;
   if (ev.lastDay !== null && state.day - ev.lastDay < E().minGapDays) return;
+  // 0.27.0: a calendar event (the Expo) takes the next free slot on its dates: same gap as the rest, no random draw.
+  for (const def of EVENTS) {
+    if (!def.calendar) continue;
+    const ctx = def.trigger(state);
+    if (!ctx) continue;
+    const { text, options, speakerId } = def.build(state, ctx);
+    const speaker = speakerOf(state, speakerId);
+    state.pendingDecision = { id: newId(state, 'D'), kind: def.kind, speakerId: speaker.id, text, options, createdTick: state.tick, context: ctx };
+    ev.lastDay = state.day;
+    ev.lastByKind[def.kind] = state.day;
+    speaker.activity = 'raising_hand';
+    emit({ type: 'decision_requested', decisionId: state.pendingDecision.id, severity: 'decisive' });
+    return;
+  }
   const active = getActiveProject(state);
   if (active && (active.eventsSeen ?? 0) >= E().maxPerProject) return;
   for (const def of EVENTS) {
+    if (def.calendar) continue;
     const last = ev.lastByKind[def.kind];
     if (last !== undefined && state.day - last < def.cooldownDays) continue;
     const chance = typeof def.chance === 'number' ? def.chance : def.chance(state);

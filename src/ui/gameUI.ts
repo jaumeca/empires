@@ -19,6 +19,7 @@ import { launchTier } from '../sim/systems/launch';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
+import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
@@ -471,6 +472,12 @@ export class GameUI {
             if (n) this.toast(t('daily.toast', { title: t(`news.${n.kind}.title`, n.params) }), 'news');
           }
           break;
+        case 'surprise': {
+          // 0.27.0 (D-083): a great game nobody saw coming.
+          const p = this.state.projects.find((x) => x.id === e.projectId);
+          if (p) this.toast(t('ledger.surprise', { project: p.name }), 'star');
+          break;
+        }
         case 'achievement':
           this.sfx('celebrate');
           this.toast(t('toast.achievement', { achievement: t(`ach.${e.achievementId}.name`), item: t(`item.${e.itemId}.name`) }), 'star');
@@ -1022,6 +1029,43 @@ export class GameUI {
   }
 
   // ---------------------------------------------------------- project panel
+  /** 0.27.0 (D-083): announcing the game — a promise (or none) and a campaign; costs and risks in words. */
+  showAnnounce(): void {
+    const s = this.state;
+    const p = getActiveProject(s);
+    if (!p || announceBlock(s, p)) return this.showProjectPanel();
+    const M = SIM_CONFIG.marketing;
+    const choice = { promise: 'none' as 'none' | 'date' | 'polish' | 'features', campaign: 0 as 0 | 1 | 2 };
+    const box = h('div');
+    const draw = () => {
+      clear(box);
+      box.append(
+        h('div.section', null, h('label', null, t('ann.promise')),
+          h('div.tiles', null, ...(['none', 'date', 'polish', 'features'] as const).filter((k) => k !== 'features' || (p.features ?? []).length > 0).map((k) =>
+            h(`button.tile${choice.promise === k ? '.on' : ''}`, { dataset: { promise: k }, onclick: () => { choice.promise = k; draw(); } },
+              h('div.t', null, t(`ann.p.${k}`)), h('div.d', null, t(`ann.p.${k}.desc`, { day: p.deadlineDay, score: M.polishPromise })))))),
+        p.size === 'large' ? h('p.hint', null, t('ann.large_campaign')) : h('div.section', null, h('label', null, t('ann.campaign')),
+          h('div.seg', null, ...([0, 1, 2] as const).map((c) => h('button', { class: choice.campaign === c ? 'on' : '', dataset: { campaign: String(c) }, onclick: () => { choice.campaign = c; draw(); } }, t(`ann.c.${c}`, { cost: campaignCost(p, c) })))),
+          h('p.hint', null, t(choice.campaign === 2 ? 'ann.c.2.desc' : 'ann.c.desc'))),
+      );
+    };
+    draw();
+    const card = h('div.card.narrow', { id: 'announce-card' }, this.closeBtn(),
+      h('h2', null, t('ann.title', { project: projectName(p) })),
+      h('p.sub', null, t('ann.sub')),
+      box,
+      h('div.actions', null,
+        h('button.big-btn.ghost', { onclick: () => this.showProjectPanel() }, t('ann.not_now')),
+        h('button.big-btn.mint', { id: 'announce-confirm', onclick: () => {
+          const r = this.game.dispatch({ type: 'announce', promise: choice.promise, campaign: choice.campaign });
+          if (!r.ok) return this.toast(t(`error.${r.error}`));
+          this.closeModal();
+          this.toast(t('ann.done'), 'news');
+        } }, t('ann.confirm'))),
+    );
+    this.openModal('announce', card);
+  }
+
   showProjectPanel(): void {
     this.tutorial.mark('progress');
     const s = this.state;
@@ -1073,6 +1117,9 @@ export class GameUI {
           h('div.hint', null, t('pp.budget_hint'))),
       ))),
       h('div.actions.sticky', null,
+        // 0.27.0 (D-083): announce the game (once, with an optional promise and campaign).
+        unlocked(s, 'newspaper') && !announceBlock(s, p) ? h('button.big-btn.ghost', { id: 'pp-announce', onclick: () => this.showAnnounce() }, icon('news', 18), t('ann.button')) : null,
+        p.announced && p.announced.promise !== 'none' ? h('span.chip', { id: 'pp-promise' }, t(`ann.promised.${p.announced.promise}`)) : null,
         h('button.big-btn.coral', { disabled: p.phase === 'concept', onclick: () => this.confirmRelease() }, p.phase === 'polish' ? t('pp.release') : t('pp.release_early')),
         h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('pp.keep_working')),
       ),

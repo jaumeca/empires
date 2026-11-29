@@ -6,7 +6,9 @@ import { career, mean, STRATEGIES } from '../../tools/sim-runner/careers';
  * Guards the measured shape of the economy, not exact numbers.
  */
 // 12 seeds: with 6, adding a random event reshuffles luck enough to flip a 5 % margin (measured, D-055).
-const seeds = Array.from({ length: 12 }, (_, i) => 4200 + i);
+// 0.27.0: 36 seeds. The yearly Expo moved the event calendar and, on these 12 seeds only, games looked 8 % poorer;
+// over 48 seeds the real effect is −1.3 % (measured). More seeds, same thresholds.
+const seeds = Array.from({ length: 36 }, (_, i) => 4200 + i);
 const byPrefix = (p: string) => STRATEGIES.find((s) => s.name.startsWith(p))!;
 const year = (p: string) => seeds.map((s) => career(s, byPrefix(p), 365));
 const money = (rs: ReturnType<typeof year>) => mean(rs.map((r) => r.money));

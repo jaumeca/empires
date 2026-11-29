@@ -666,6 +666,9 @@ Desde el segundo año la crítica pide más y los rivales mejoran, poco a poco y
 ### 27.10 Juego avanzado: destinos para el dinero `[IMPLEMENTADO en parte]` (0.26.0: grandes producciones D-080, sede D-081, instalaciones y prestigio D-082)
 Medido: el dinero se acumula sin uso a partir del tercer año. Propuestas, por orden de dependencia: (1) ✅ proyectos de gran alcance («grande», con equipo mínimo, presupuesto alto y plazo largo; solo configuración, UI y equilibrio); (2) ✅ una tercera oficina más grande (la sede; varias salas siguen en `[FUTURO]`); (3) colaboraciones con un rival (proyecto compartido abstracto); (4) proyectos simultáneos (requiere `activeProjectId` → lista y repartir el equipo: cambio de arquitectura y de formato de guardado; hacer el último).
 
+### 27.11 Marketing, promesas y la Empires Expo `[IMPLEMENTADO]` (0.27.0, D-083, D-084)
+Anunciar un juego (una vez) con campaña y una promesa que la gente recuerda; o callar y sorprender. Cada año, la Expo: presentarse a lo grande, con un puesto, ir a ver o no ir.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

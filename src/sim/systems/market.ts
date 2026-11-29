@@ -13,6 +13,7 @@ import { compactHistory } from './history';
 import { demandFactor, worldWeek } from './world';
 import { gainXp } from './progression';
 import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
+import { promiseRelease } from './marketing';
 import { CRITIC_BAR, industryMaturity } from './industry';
 import { fitModifier, investmentRatio, productionProgress, qualityCeiling, trueQuality } from './project';
 
@@ -143,6 +144,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   fameRelease(state, p, emit);
   ambitionVerdict(state, p, emit);
   rememberSequel(state, p);
+  promiseRelease(state, p, emit);
+  // 0.27.0: what only mattered during development leaves the save (it stays small).
+  delete p.momentsOffered;
   state.activeProjectId = null;
   record(state, { kind: 'released', text: { key: 'ledger.released', params: { project: p.name, score: averageScore } }, causes: explanation, tone: averageScore >= 6 ? 1 : -1, projectId: p.id });
   compactHistory(state);
@@ -162,6 +166,8 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   // Released products keep selling for a few weeks.
   for (const p of state.projects) {
     const r = p.result;
+    // 0.27.0: an expired sales boost is no longer needed (saves stay small).
+    if (r?.salesBoost && r.salesBoost.untilDay <= state.day) delete r.salesBoost;
     if (!r || r.salesEnded) continue;
     if (r.weeklySales.length >= C.market.salesWeeks) {
       tailWeek(state, p, emit);

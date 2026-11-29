@@ -330,6 +330,16 @@ export const SIM_CONFIG = {
 
   /** Story events ("The Next Chapter"): see systems/storyEvents.ts. */
   storyEvents: {
+    /** 0.27.0 (D-084): the Empires Expo. */
+    expoKeynoteBase: 6000,
+    expoKeynotePerPerson: 3000,
+    expoKeynoteMax: 30000,
+    expoKeynoteHype: 0.6,
+    expoStand: 2500,
+    expoStandHype: 0.35,
+    /** A game shown at the Expo is remembered at launch: more sales in its first weeks. */
+    expoLaunch: { keynote: 1.35, stand: 1.22 } as Record<string, number>,
+    expoLaunchDays: 35,
     moraleBig: 8,
     moraleSmall: 2,
     ideaWork: 0.06,
@@ -401,6 +411,27 @@ export const SIM_CONFIG = {
     sizePriceBonus: { small: 0, medium: 3, large: 6 } as Record<string, number>,
   },
   /** GT.6 (D-064): products after launch. See docs/PRODUCTS.md. */
+  /** Marketing and promises (0.27.0, D-083). */
+  marketing: {
+    announceHype: 0.15,
+    promiseHype: 0.25,
+    /** A great game nobody saw coming: word of mouth (unannounced, this score or more) sells more for a while. */
+    surpriseAt: 7.8,
+    surpriseSales: 1.2,
+    surpriseDays: 28,
+    campaignCost: { small: [0, 2000, 6000], medium: [0, 4000, 12000], large: [0, 0, 0] } as Record<string, readonly number[]>,
+    /** A promised date makes the on-time / late effect on reliability count this much more. */
+    dateFactor: 1.5,
+    /** A "polished game" promise is kept with this score or more. */
+    polishPromise: 7.5,
+    keptTrust: 1.5,
+    brokenTrust: 2.5,
+    /** A big campaign for a game below this score oversold it: fewer sales for a few weeks. */
+    oversoldBelow: 7,
+    oversoldSales: 0.85,
+    oversoldDays: 28,
+  },
+
   /** Big productions (0.26.0, D-080). Measured with tools/sim-runner/economy20.report.ts (strategy L). */
   big: {
     minTeam: 3,
