@@ -806,6 +806,7 @@ export class GameUI {
       prototype: false,
       ideaId: undefined as string | undefined,
       sequelOf: undefined as string | undefined,
+      big: { visuals: 'standard' as 'standard' | 'high', qa: false, campaign: 0 as 0 | 1 | 2 },
     };
     const est = h('div.row');
     const budgetLbl = h('span');
@@ -823,7 +824,7 @@ export class GameUI {
       );
       // D.4: what kind of project this plan makes (same system, different strategy).
       const profile = profileFor(s, plan.size, plan.features.length);
-      if (planning && profile !== 'standard') est.append(h(`span.chip.profile.${profile}`, { id: 'np-profile', title: t(`profile.${profile}.desc`) }, icon(profile === 'indie' ? 'heart' : 'rocket', 16), t(`profile.${profile}`)));
+      if (planning && profile !== 'standard') est.append(h(`span.chip.profile.${profile}`, { id: 'np-profile', title: t(`profile.${profile}.desc`) }, icon(profile === 'indie' ? 'heart' : profile === 'blockbuster' ? 'star' : 'rocket', 16), t(`profile.${profile}`)));
       // F3.8: what players expect from this studio.
       const trust = planning ? fameLevel(fameOf(s).quality) : 'neutral';
       if (trust === 'great' || trust === 'good') est.append(h('span.chip.good', { id: 'np-fame' }, icon('heart', 16), t('np.fame.trust')));
@@ -941,6 +942,38 @@ export class GameUI {
       return el;
     };
     const nameInput = h('input', { type: 'text', value: plan.name, maxLength: 32, oninput: (e: Event) => (plan.name = (e.target as HTMLInputElement).value) });
+    // 0.26.0 (D-080): big productions get a bigger budget range, more time and their own plan.
+    const B = SIM_CONFIG.big;
+    const bigMaxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 120000) / 1000) * 1000);
+    const budgetRange = h('input', { type: 'range', id: 'np-budget', min: 0, max: maxBudget, step: 100, value: plan.budget, 'aria-label': t('np.budget'), oninput: (e: Event) => { plan.budget = Number((e.target as HTMLInputElement).value); refresh(); } }) as HTMLInputElement;
+    const daysRange = h('input', { type: 'range', id: 'np-days', min: PROJECT_LIMITS.minDays, max: PROJECT_LIMITS.maxDays, step: 7, value: plan.days, 'aria-label': t('np.deadline'), oninput: (e: Event) => { plan.days = Number((e.target as HTMLInputElement).value); refresh(); } }) as HTMLInputElement;
+    const syncRanges = () => {
+      const large = plan.size === 'large';
+      budgetRange.max = String(large ? bigMaxBudget : maxBudget);
+      budgetRange.step = large ? '1000' : '100';
+      daysRange.max = String(large ? B.maxDays : PROJECT_LIMITS.maxDays);
+      if (!large) { plan.budget = Math.min(plan.budget, maxBudget); plan.days = Math.min(plan.days, PROJECT_LIMITS.maxDays); }
+      budgetRange.value = String(plan.budget);
+      daysRange.value = String(plan.days);
+      refresh();
+    };
+    const bigBox = h('div.section.big-plan', { id: 'np-big' });
+    const drawBig = () => {
+      clear(bigBox);
+      if (plan.size !== 'large') { bigBox.style.display = 'none'; return; }
+      bigBox.style.display = '';
+      const bp = plan.big;
+      bigBox.append(h('label', null, t('np.big')),
+        h('p.hint', null, t('np.big.requires', { team: B.minTeam, budget: B.minBudget })),
+        h('div.hint', null, t('np.big.visuals')),
+        seg([['standard', t('np.big.visuals.standard')], ['high', t('np.big.visuals.high')]], () => bp.visuals, (v) => { bp.visuals = v as 'standard' | 'high'; }),
+        h('div.hint', null, t('np.big.visuals_hint')),
+        h('label.check', null, h('input', { type: 'checkbox', id: 'np-big-qa', checked: bp.qa, onchange: (e: Event) => { bp.qa = (e.target as HTMLInputElement).checked; } }), ` ${t('np.big.qa', { cost: B.qaCost })}`),
+        h('div.hint', null, t('np.big.qa_hint')),
+        h('div.hint', null, t('np.big.campaign')),
+        seg([0, 1, 2].map((c) => [String(c), t(`np.big.campaign.${c}`, { cost: B.campaignCost[c] ?? 0 })] as [string, string]), () => String(bp.campaign), (v) => { bp.campaign = Number(v) as 0 | 1 | 2; drawBig(); }),
+        h('div.hint', { id: 'np-big-bar' }, t('np.big.campaign_hint', { bar: B.expectation[bp.campaign] ?? 7 })));
+    };
 
     const card = h('div.card.wide', null, this.closeBtn(),
       h('h2', null, t('np.title')),
@@ -951,7 +984,7 @@ export class GameUI {
           h('div.section', null, h('label', null, t('np.topic')), topicTiles),
           // Progression (D-062): size with the "studio" unlock, price with "planning".
           planning || studio ? h('div.grid2', null,
-            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')]], () => plan.size, (v) => { plan.size = v as ProjectSize; drawFeatures(); })) : null,
+            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); syncRanges(); })) : null,
             planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
           ) : null,
         ),
@@ -960,12 +993,13 @@ export class GameUI {
             h('input', { type: 'range', min: 0, max: 100, value: plan.focus * 100, 'aria-label': t('np.focus'), oninput: (e: Event) => { plan.focus = Number((e.target as HTMLInputElement).value) / 100; refresh(); } }),
             h('div.hint', null, focusLbl, ` · ${t('np.focus_hint')}`)),
           planning ? h('div.section', null, h('label', null, t('np.budget')),
-            h('input', { type: 'range', min: 0, max: maxBudget, step: 100, value: plan.budget, 'aria-label': t('np.budget'), oninput: (e: Event) => { plan.budget = Number((e.target as HTMLInputElement).value); refresh(); } }),
+            budgetRange,
             h('div.hint', null, budgetLbl, ` · ${t('np.budget_hint')}`)) : null,
           h('div.section', null, h('label', null, t('np.deadline')),
-            h('input', { type: 'range', min: PROJECT_LIMITS.minDays, max: PROJECT_LIMITS.maxDays, step: 7, value: plan.days, 'aria-label': t('np.deadline'), oninput: (e: Event) => { plan.days = Number((e.target as HTMLInputElement).value); refresh(); } }),
+            daysRange,
             h('div.hint', null, daysLbl)),
           est,
+          bigBox,
           planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null,
           planning && sequelable.length ? h('div.section', null, sequelBox) : null,
           planning ? h('div.section', null, featureBox) : h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`),
@@ -973,7 +1007,7 @@ export class GameUI {
       ),
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan });
+          const res = this.game.dispatch({ type: 'start_project', ...plan, big: plan.size === 'large' ? plan.big : undefined });
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
@@ -982,6 +1016,7 @@ export class GameUI {
       ),
     );
     drawSequels();
+    drawBig();
     refresh();
     this.openModal('new-project', card);
   }

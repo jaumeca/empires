@@ -48,6 +48,12 @@ describe('bigger studio (AW.E.1)', () => {
     g.state.company.money = 40000;
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.company.money).toBe(40000 - OFFICE_SIZES.studio.price);
+    // 0.26.0 (D-081): then the headquarters, much more expensive; after it, nothing more.
+    expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'not_enough_money' });
+    g.state.company.money = OFFICE_SIZES.hq.price + 100;
+    expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
+    expect(g.state.office.size).toBe('hq');
+    expect([g.state.office.w, g.state.office.d]).toEqual([OFFICE_SIZES.hq.w, OFFICE_SIZES.hq.d]);
     expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'office_max' });
   });
 

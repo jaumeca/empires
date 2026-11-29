@@ -19,7 +19,7 @@ import { SIM_CONFIG } from '../../src/sim/config';
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
 
-type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' };
+type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 } } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' };
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
@@ -30,7 +30,7 @@ export interface Strategy {
 }
 interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
-const game = (topicId: string, size: 'small' | 'medium' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size, budget, days });
+const game = (topicId: string, size: 'small' | 'medium' | 'large' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size: size as 'small', budget, days });
 const kart = () => game('kart');
 const trendTopic = (s: GameState) => s.world.trends.find((x) => s.day - x.startDay <= 14 && s.day < x.peakDay)?.topicId ?? 'kart';
 
@@ -63,6 +63,8 @@ export const STRATEGIES: Strategy[] = [
   // D-068: always follow the team's oldest idea when there is one (its topic and feature).
   { name: 'N games following the team\'s ideas', next: (s) => { const i = (s.company.inspirations ?? [])[0]; return i ? { ...game(i.topicId ?? 'kart', 'small', 1500, 47), features: i.featureId ? [i.featureId] : undefined, ideaId: i.id } : kart(); } }, // +12 % work → ~+5 days, as a player would plan
   { name: 'S sequels of the games people liked', next: (s) => { const q = s.projects.filter((p) => !sequelBlock(s, p)).sort((a, b) => b.result!.averageScore - a.result!.averageScore)[0]; return q ? { ...game(q.topicId), sequelOf: q.id } : kart(); } },
+  // 0.26.0 (D-080): a team of three, a good medium game, then big productions (polished, tested, with a modest campaign).
+  { name: 'P big productions', hire: 2, next: (s, c) => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 25000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 
@@ -118,7 +120,9 @@ export function career(seed: number, st: Strategy, horizon = 365) {
       hireRetryDay = s.day + 7; // one attempt per week at most (never loops without time passing)
       if (!freeWorkstations(s).length) {
         const before = s.company.money;
-        const cmd = placeAnywhere(s, 'desk_basic');
+        let cmd = placeAnywhere(s, 'desk_basic');
+        // No room for another desk: a player who wants a team moves to a bigger office (0.26.0).
+        if (!cmd && g.dispatch({ type: 'expand_office' }).ok) cmd = placeAnywhere(g.state, 'desk_basic');
         if (cmd && g.dispatch(cmd).ok) spentOffice += before - g.state.company.money;
       }
       const best = [...s.hiring.candidates].sort((a, b) => (b.baseSkills.tech + b.baseSkills.design) / b.salary - (a.baseSkills.tech + a.baseSkills.design) / a.salary)[0]!;
@@ -143,7 +147,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         g.dispatch({ type: 'accept_contract', offerId: best.id });
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; }
       }
     }

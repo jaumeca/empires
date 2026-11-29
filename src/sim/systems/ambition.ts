@@ -21,6 +21,7 @@ import { remember } from './story';
 const K = () => SIM_CONFIG.ambition;
 
 export function profileFor(state: GameState, size: string, features: number): ProjectProfile {
+  if (size === 'large') return 'blockbuster';
   if (size === 'small' && state.empirians.length <= 2) return 'indie';
   if (size === 'medium' && features >= K().ambitiousFeatures) return 'ambitious';
   return 'standard';
@@ -40,11 +41,17 @@ export function indieSpark(p: Project): number {
 
 /** Ambitious projects draw attention from the start. */
 export function profileHype(profile: ProjectProfile): number {
-  return profile === 'ambitious' ? K().ambitiousHype : 0;
+  return profile === 'ambitious' ? K().ambitiousHype : profile === 'blockbuster' ? SIM_CONFIG.big.hype : 0;
 }
 
 /** Each feature beyond the first adds coordination for every extra person (capped). */
 export function ambitionCoordination(state: GameState, p: Project): number {
+  if (p.profile === 'blockbuster') {
+    // 0.26.0: a big team needs planning; the founder's management experience softens it.
+    const B = SIM_CONFIG.big;
+    const mgmt = Math.min(10, state.empirians.find((e) => e.id === state.founderId)?.skills.management ?? 0);
+    return 1 - Math.min(B.maxCoordination, B.coordinationPerPerson * Math.max(0, state.empirians.length - 1)) * (1 - mgmt / 20);
+  }
   if (p.profile !== 'ambitious') return 1;
   const extraFeatures = Math.max(0, (p.features ?? []).length - 1);
   return 1 - Math.min(K().maxCoordination, K().coordinationPerFeature * extraFeatures * Math.max(0, state.empirians.length - 1));
@@ -52,6 +59,7 @@ export function ambitionCoordination(state: GameState, p: Project): number {
 
 /** At launch: did an ambitious game live up to expectations? (sales for some weeks; in the Story). */
 export function ambitionVerdict(state: GameState, p: Project, emit: EventSink): void {
+  if (p.profile === 'blockbuster' && p.result) return bigVerdict(state, p);
   if (p.profile !== 'ambitious' || !p.result) return;
   const k = K();
   const score = p.result.averageScore;
@@ -63,4 +71,21 @@ export function ambitionVerdict(state: GameState, p: Project, emit: EventSink): 
   const id = record(state, { kind: 'consequence', text: { key: `ledger.ambition.${verdict}`, params: { project: p.name } }, causes: [], tone: verdict === 'phenomenon' ? 1 : -1, projectId: p.id });
   remember(state, `ambition:${p.id}`, 'decision', { key: `ledger.ambition.${verdict}`, params: { project: p.name } }, { tone: verdict === 'phenomenon' ? 1 : -1, projectId: p.id });
   void id; void emit;
+}
+
+/** What the public expects of a big production (its campaign raises the bar). */
+export function bigExpectation(p: Project): number {
+  return SIM_CONFIG.big.expectation[p.big?.campaign ?? 0] ?? 7;
+}
+
+/** 0.26.0 (D-080): a big production is a memorable success or a big letdown (for some weeks of sales; in the Story). */
+function bigVerdict(state: GameState, p: Project): void {
+  const B = SIM_CONFIG.big;
+  const score = p.result!.averageScore;
+  const verdict = score >= B.phenomenonAt ? 'phenomenon' : score < bigExpectation(p) ? 'letdown' : null;
+  if (!verdict) return;
+  const factor = verdict === 'phenomenon' ? B.phenomenonSales : B.letdownSales;
+  p.result!.salesBoost = { factor, untilDay: state.day + B.verdictDays };
+  record(state, { kind: 'consequence', text: { key: `ledger.big.${verdict}`, params: { project: p.name, bar: bigExpectation(p) } }, causes: [], tone: verdict === 'phenomenon' ? 1 : -1, projectId: p.id });
+  remember(state, `big:${p.id}`, verdict === 'phenomenon' ? 'record' : 'decision', { key: `ledger.big.${verdict}`, params: { project: p.name, bar: bigExpectation(p) } }, { tone: verdict === 'phenomenon' ? 1 : -1, projectId: p.id, empirianIds: state.empirians.map((e) => e.id) });
 }

@@ -20,6 +20,7 @@ import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { undoDecor } from './systems/decorUndo';
 import { sequelBlock, startSequel } from './systems/sequels';
+import { bigPlanCost, startBig } from './systems/bigProduction';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
 import { resolveDecision } from './systems/decisions';
@@ -40,6 +41,8 @@ export type Command =
       ideaId?: string;
       /** 0.23.0: a sequel of this released game (same topic; D-073). */
       sequelOf?: string;
+      /** 0.26.0: a big production's plan (size 'large' only; D-080). */
+      big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
       size: ProjectSize;
       focus: number;
       budget: number;
@@ -101,7 +104,18 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       } catch {
         return fail('unknown_topic');
       }
-      if (cmd.days < PROJECT_LIMITS.minDays || cmd.days > PROJECT_LIMITS.maxDays) return fail('invalid_duration');
+      // 0.26.0 (D-080): a big production needs the milestone, a team, a real budget, and gets more time.
+      const B = SIM_CONFIG.big;
+      const large = cmd.size === 'large';
+      if (large) {
+        if (!unlocked(state, 'bigproduction')) return fail('locked');
+        if (state.empirians.length < B.minTeam) return fail('large_team');
+        if (cmd.budget < B.minBudget) return fail('large_budget');
+      }
+      if (cmd.days < PROJECT_LIMITS.minDays || cmd.days > (large ? B.maxDays : PROJECT_LIMITS.maxDays)) return fail('invalid_duration');
+      const bigPlan = large ? { visuals: cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
+      const bigCost = bigPlanCost(bigPlan);
+      if (bigCost && cmd.budget + bigCost > Math.max(0, state.company.money)) return fail('budget_exceeds_money');
       if (cmd.budget < 0 || cmd.budget > Math.max(0, state.company.money)) return fail('budget_exceeds_money');
       if (cmd.price <= 0) return fail('invalid_price');
       const required = SIM_CONFIG.work.requiredPoints[cmd.size];
@@ -154,6 +168,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       state.projects.push(p);
       state.activeProjectId = p.id;
       if (orig) startSequel(state, p, orig);
+      if (bigPlan) startBig(state, p, bigPlan);
       useSavedIdeas(state, p);
       inheritDebt(state, p, emit);
       // 0.21.0: money set aside for the next launch (office-or-project decision) goes to its marketing.

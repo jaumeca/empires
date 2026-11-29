@@ -25,7 +25,7 @@ export const SIM_CONFIG = {
     /** Work points per tick for a skill-5 founder at full efficiency. */
     basePointsPerTick: 1.0,
     /** Points of work required per project size. */
-    requiredPoints: { small: 220, medium: 520 } as Record<string, number>,
+    requiredPoints: { small: 220, medium: 520, large: 1250 } as Record<string, number>,
     /** Fraction of required points that make up the concept phase. */
     conceptFraction: 0.15,
     /** Productivity multiplier from budget: 1 + maxBoost * (1 - e^(-dailySpend / spendScale)). */
@@ -397,10 +397,32 @@ export const SIM_CONFIG = {
     weeklySalesDecay: 0.72,
     baseAudience: 2000,
     /** Bigger games reach more players and justify higher prices (D-030). */
-    sizeAudience: { small: 1, medium: 1.9 } as Record<string, number>,
-    sizePriceBonus: { small: 0, medium: 3 } as Record<string, number>,
+    sizeAudience: { small: 1, medium: 1.9, large: 2.6 } as Record<string, number>,
+    sizePriceBonus: { small: 0, medium: 3, large: 6 } as Record<string, number>,
   },
   /** GT.6 (D-064): products after launch. See docs/PRODUCTS.md. */
+  /** Big productions (0.26.0, D-080). Measured with tools/sim-runner/economy20.report.ts (strategy L). */
+  big: {
+    minTeam: 3,
+    minBudget: 15000,
+    maxDays: 210,
+    hype: 0.8,
+    /** Coordination per extra person (a big team needs planning); the founder's management softens it. */
+    coordinationPerPerson: 0.025,
+    maxCoordination: 0.2,
+    visualsCeiling: 0.35,
+    visualsWork: 0.15,
+    qaCost: 6000,
+    qaBugs: 0.75,
+    campaignCost: [0, 10000, 35000] as readonly number[],
+    /** What the public expects at each campaign level (the bigger the promise, the higher the bar). */
+    expectation: [7, 7.4, 7.9] as readonly number[],
+    phenomenonAt: 8.3,
+    phenomenonSales: 1.45,
+    letdownSales: 0.7,
+    verdictDays: 56,
+  },
+
   /** Sequels and sagas (0.23.0, D-073). Measured with tools/sim-runner/careers.ts (strategy S). */
   sequels: {
     /** The original needs fans: at least this average score. */

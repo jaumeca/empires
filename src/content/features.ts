@@ -30,7 +30,7 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'cross_platform', work: 0.15, complexity: 0.12, risk: 0.25, appeal: 0, reach: 0.35, fit: {}, unlock: { reputation: 45 } },
 ];
 
-export const FEATURE_SLOTS: Record<string, number> = { small: 2, medium: 3 };
+export const FEATURE_SLOTS: Record<string, number> = { small: 2, medium: 3, large: 4 };
 
 export function getFeature(id: string): FeatureDef | undefined {
   return FEATURES.find((f) => f.id === id);

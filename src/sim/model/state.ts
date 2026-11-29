@@ -112,10 +112,10 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
-export type ProjectProfile = 'indie' | 'ambitious' | 'standard';
+export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
 
 /** A client of contract work (D.4): trust −10…10 and jobs done. */
 export interface ClientRelation { jobs: number; trust: number; /** 0.20.0: already recommended the studio to someone. */ referred?: boolean }
@@ -191,7 +191,7 @@ export interface Hiring {
 }
 
 export type ProjectPhase = 'concept' | 'production' | 'polish' | 'released';
-export type ProjectSize = 'small' | 'medium';
+export type ProjectSize = 'small' | 'medium' | 'large';
 
 export interface DecisionOption {
   id: string;
@@ -326,6 +326,8 @@ export interface Project {
   /** 0.23.0 (D-073): the game this one is a sequel of, and the share of its fans waiting (0..1, fixed at the start). */
   sequelOf?: string;
   sequelFans?: number;
+  /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
+  big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
   /** Set once its routine history has been archived (systems/history.ts). */
   historyCompacted?: boolean;
   result?: ProjectResult;
@@ -450,7 +452,7 @@ export interface Office {
   /** Wall and floor finishes (AW.C.3). Missing = the original cream walls and oak floor. */
   style?: { wall: string; floor: string };
   /** Office size (AW.E.1). Missing = the starting room. */
-  size?: 'room' | 'studio';
+  size?: 'room' | 'studio' | 'hq';
   /** 0.21.0: renovations done (office-or-project decision), at most 2: lasting ambiance. */
   renovated?: number;
   /** 0.21.0: the last decoration change, undoable while no game time has passed. */
