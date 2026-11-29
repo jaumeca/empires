@@ -29,6 +29,11 @@ Estado inicial real: `production-web` = 0.25.0 (`32027fa`), rama = `49aea59`, á
 - El prefijo «L» de la nueva estrategia ya existía: el informe medía la estrategia equivocada. Renombrada a «P».
 - El escáner de claves de traducción tomó por clave el nombre de un parámetro (`key: 'testing'`): parámetro renombrado.
 
+### Pruebas ejecutadas (0.26.0)
+- `npx vitest run`: **417 pruebas** (nuevas: grandes producciones con no-dominancia, instalaciones, sede).
+- E2E en serie: **31 suites en verde a la primera** (nueva `bigproduction` 10/10) + primeros minutos sin errores. Galería 58. Actualización real 0.25.0 → 0.26.0 sin errores.
+- Rendimiento (SwiftShader, gráficos por software, no un dispositivo real): sede con 4 personas y 12 muebles nuevos: 93 llamadas de dibujo, 116 k triángulos, 77 geometrías, 28–36 FPS; la oficina inicial ronda 28 llamadas y 44 k triángulos.
+
 ---
 
 ## 2026-11-29 — Decimoquinta sesión (2.ª parte): identidad, legado y partida larga (0.25.0)
