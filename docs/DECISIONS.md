@@ -567,7 +567,24 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Motivo (medido, `tools/sim-runner/longgame.report.ts`):** sin esto, a 10 años la nota media llegaba a 8,1–8,9 y se ganaban ~17 premios (casi dos al año): los premios dejaban de ser memorables y el juego, de suponer un reto. Con esto: notas 7,7–8,5 y 5–11 premios en 10 años.
 - **Pendiente detectado:** el dinero se acumula sin uso (≈1,4 M a 3 años, ≈6 M a 10). Necesita destinos con sentido (proyectos de gran alcance, nuevas oficinas, colaboraciones): siguiente bloque propuesto, no implementado.
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado) y D-079 (madurez de la industria) también son provisionales.
+### D-080 — Grandes producciones
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- Tamaño «gran producción» (`large`): se desbloquea con un juego mediano de 7+ y un equipo de tres (hito anunciado, D-062). Exige equipo de 3+, presupuesto mínimo de 15 000 € (hasta 120 000 €) y admite plazos de hasta 210 días; 4 funcionalidades.
+- **Plan propio** (`src/sim/systems/bigProduction.ts`): calidad visual muy cuidada (+0,35 de techo, +15 % de trabajo), pruebas especializadas (6 000 €, −25 % de errores generados), campaña de lanzamiento (0 / 10 000 / 35 000 €: interés, pero el público espera al menos 7 / 7,4 / 7,9).
+- **Coordinación:** cada persona más cuesta coordinación (hasta −20 %), suavizada por la experiencia en gestión del fundador.
+- **Veredicto:** 8,3+ → superproducción memorable (×1,45 ventas 8 semanas, recuerdo); por debajo de lo esperado → decepción (×0,7). Sin castigo a la reputación más allá de la nota (sin doble castigo) y con un coste acotado frente a los ingresos: un fracaso no hunde una partida larga.
+- **Medido:** la primera versión (alcance ×3,4) era dominante (+53 % de dinero a 10 años frente al mismo equipo sin ellas). Con alcance ×2,6: −7 % a 3 años, +5,6 % a 5, de −37 % a +29 % según la partida. Prueba de no-dominancia en `tests/sim/bigProduction.test.ts`.
+
+### D-081 — La sede (tercera oficina)
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- 19×13 casillas, hasta 10 personas más el fundador, 150 000 €, alquiler 180 €/día. Se conservan muebles, recuerdos y estilo. Nunca obligatoria: la oficina pequeña sigue siendo válida.
+
+### D-082 — Instalaciones y prestigio
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- Solo a partir de la segunda oficina. Cada instalación hace algo distinto y **cuenta la mejor** (comprar dos no suma): laboratorio de pruebas (las pruebas encuentran y arreglan ×1,35), sala de formación (se aprende ×1,2), cabina de sonido (el pulido avanza ×1,15), museo del estudio (gran vitrina de juegos). Con mantenimiento diario. Los Empirians usan el laboratorio, la sala de formación y el museo (puntos de interacción comprobados con geometría real).
+- **Prestigio:** vitrina de trofeos y fuente interior, sin más rentabilidad que el ambiente (con rendimientos decrecientes): dinero gastado por orgullo.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede) y D-082 (instalaciones) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

@@ -33,6 +33,7 @@ Todo recurso que entre en el repositorio (modelos, texturas, animaciones, fuente
 | A-025 | Vitrina de juegos, consola retro, estante de figuras, pila de libros, monstera, portada enmarcada, cartucho de oro, tablón de los fans | `src/render/models/collection.ts` | Claude Code | Código (definición voxel) | Todos los derechos reservados | Original (0.19.0) | 2026-11-26 |
 | A-026 | Mesa de reuniones, rincón de la tele, lámpara de arco, armario alto; acabados de ladrillo, hormigón, espiga y ajedrez | `src/render/models/collection.ts`, `src/render/palette.ts`, `src/render/models/furniture.ts` | Claude Code | Código (definición voxel y texturas procedurales) | Todos los derechos reservados | Original (0.22.0) | 2026-11-27 |
 | A-027 | Estatuilla de los Empires Awards; títulos de juegos rivales (listas de palabras) | `src/render/models/collection.ts`, `src/i18n/*.ts` | Claude Code | Código | Todos los derechos reservados | Original (0.24.0) | 2026-11-29 |
+| A-028 | Laboratorio de pruebas, sala de formación, cabina de sonido, museo del estudio, vitrina de trofeos, fuente interior | `src/render/models/collection.ts` | Claude Code | Código (definición voxel) | Todos los derechos reservados | Original (0.26.0) | 2026-11-29 |
 
 Tipografía: la interfaz usa la fuente del sistema (`system-ui`/`ui-rounded`); no se incluye ningún archivo de fuente. Sin sonidos ni música todavía.
 

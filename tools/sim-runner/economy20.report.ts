@@ -13,7 +13,7 @@ it('economy over 20 years', () => {
       const lastYearSales = (r: (typeof rs)[number]) => r.state.projects.filter((p) => p.result && p.result.releasedDay > r.state.day - 365).reduce((a, p) => a + p.result!.revenue, 0);
       const perGame = (r: (typeof rs)[number]) => { const ps = r.state.projects.filter((p) => p.result && p.result.releasedDay > r.state.day - 365 && p.result.releasedDay < r.state.day - 90); return ps.length ? ps.reduce((a, p) => a + p.result!.revenue, 0) / ps.length : 0; };
       const budgets = (r: (typeof rs)[number]) => r.state.projects.reduce((a, p) => a + (p.spent ?? 0), 0);
-      console.log(`${prefix} ${String(years).padStart(2)}y money${f((r) => r.money)} sales${f(sales)} lastYr${f(lastYearSales)} perGame${f(perGame)} salaries${f((r) => r.salaries)} budgets${f(budgets)} office${f((r) => r.spentOffice)} team ${mean(rs.map((r) => r.team)).toFixed(1)} games ${mean(rs.map((r) => r.games)).toFixed(0)}`);
+      console.log(`${prefix} ${String(years).padStart(2)}y score ${mean(rs.map((r) => r.score)).toFixed(2)} awards ${mean(rs.map((r) => (r.state.company.awards ?? []).length)).toFixed(1)} office ${rs.map((r) => r.state.office.size ?? 'room').join('')[0]} money${f((r) => r.money)} sales${f(sales)} lastYr${f(lastYearSales)} perGame${f(perGame)} salaries${f((r) => r.salaries)} budgets${f(budgets)} office${f((r) => r.spentOffice)} team ${mean(rs.map((r) => r.team)).toFixed(1)} games ${mean(rs.map((r) => r.games)).toFixed(0)}`);
     }
   }
 }, 1800000);

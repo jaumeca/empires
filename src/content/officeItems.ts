@@ -9,7 +9,7 @@
  *  - inspiration (whiteboard), rest, coffee: only the best item of each kind counts.
  *  - ambiance: decoration adds up with strong diminishing returns.
  */
-export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'tech' | 'awards';
+export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'tech' | 'awards' | 'facility' | 'prestige';
 
 export interface ItemEffects {
   /** Multiplier on technical work at this workstation (computer). */
@@ -28,6 +28,10 @@ export interface ItemEffects {
   drink?: number;
   /** Contribution to the office atmosphere (morale), with diminishing returns. */
   ambiance?: number;
+  /** 0.26.0 facilities (D-082), the best one counts: bug finding/fixing, learning (xp), polishing. */
+  testing?: number;
+  learning?: number;
+  polish?: number;
 }
 
 export interface ItemDef {
@@ -96,6 +100,14 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'tv_corner', category: 'comfort', price: 420, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 12, pose: 'stand' }, rotatable: true, model: 'tv_corner', use: 'watch', effects: { rest: 1, ambiance: 0.5 } },
   { id: 'lamp_arc', category: 'light', price: 180, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'lamp_arc', effects: { ambiance: 1 } },
   { id: 'tall_cabinet', category: 'storage', price: 260, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'tall_cabinet', effects: { ambiance: 0.6 } },
+  // 0.26.0 (D-082): facilities of a grown studio (from the second office on). Distinct uses; the best of each counts; upkeep.
+  { id: 'test_lab', category: 'facility', price: 9000, upkeep: 25, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 17, pose: 'stand' }, rotatable: true, model: 'test_lab', use: 'browse', effects: { testing: 1.35 } },
+  { id: 'training_room', category: 'facility', price: 12000, upkeep: 20, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 17, pose: 'stand' }, rotatable: true, model: 'training_room', use: 'board', effects: { learning: 1.2 } },
+  { id: 'sound_booth', category: 'facility', price: 8000, upkeep: 15, size: { w: 2, d: 2 }, layer: 'solid', reserve: { w: 2, d: 1 }, rotatable: true, model: 'sound_booth', effects: { polish: 1.15 } },
+  { id: 'studio_museum', category: 'facility', price: 20000, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 1 }, spot: { x: 12, z: 17, pose: 'stand' }, rotatable: true, model: 'studio_museum', showcase: true, use: 'browse', effects: { ambiance: 2.2 } },
+  // Prestige (D-082): for a studio proud of what it built; no return beyond the atmosphere (with diminishing returns).
+  { id: 'trophy_cabinet', category: 'prestige', price: 4500, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'trophy_cabinet', effects: { ambiance: 1.4 } },
+  { id: 'fountain', category: 'prestige', price: 6000, upkeep: 5, size: { w: 2, d: 2 }, layer: 'solid', rotatable: false, model: 'fountain', effects: { ambiance: 1.6 } },
   // --- Awards (ML.3): unlocked by achievements (systems/story.ts), purely decorative.
   { id: 'trophy_gold', category: 'awards', price: 120, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'trophy_gold', effects: { ambiance: 0.8 } },
   { id: 'plaque_five', category: 'awards', price: 150, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'plaque_five', effects: { ambiance: 0.8 } },

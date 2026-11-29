@@ -33,7 +33,7 @@ interface Host {
 
 type Placement = { mode: 'buy' | 'move'; defId: string; uid?: string; x: number; z: number; rot: Rot };
 
-const CATEGORY_ORDER: ItemCategory[] = ['computer', 'chair', 'desk', 'creative', 'comfort', 'plant', 'light', 'decor', 'awards', 'storage', 'tech'];
+const CATEGORY_ORDER: ItemCategory[] = ['computer', 'chair', 'desk', 'creative', 'comfort', 'plant', 'light', 'decor', 'awards', 'storage', 'tech', 'facility', 'prestige'];
 const icon = (name: IconName, size = 20) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
 
 /** Plain-language effect chips (no numbers, GDD §23.2). */
@@ -52,6 +52,9 @@ export function effectChips(def: ItemDef): string[] {
   if ((e.drink ?? 0) > 0) out.push(t('fx.drink'));
   if ((e.ambiance ?? 0) >= 1.5) out.push(t('fx.ambiance_up2'));
   else if ((e.ambiance ?? 0) >= 0.5) out.push(t('fx.ambiance_up'));
+  if ((e.testing ?? 1) > 1) out.push(t('fx.testing'));
+  if ((e.learning ?? 1) > 1) out.push(t('fx.learning'));
+  if ((e.polish ?? 1) > 1) out.push(t('fx.polish'));
   if (def.showcase) out.push(t('fx.showcase'));
   return out;
 }
@@ -353,7 +356,7 @@ export class DecorUI {
     // Catalog
     // Progression (D-062): equipment with the first game in production, desks with the team.
     const st = this.host.state();
-    const shown = (c: ItemCategory) => (['computer', 'chair', 'creative'].includes(c) ? unlocked(st, 'equipment') : c === 'desk' ? unlocked(st, 'team') : c === 'awards' ? Object.keys(st.story.achievements).length > 0 : true);
+    const shown = (c: ItemCategory) => (['computer', 'chair', 'creative'].includes(c) ? unlocked(st, 'equipment') : c === 'desk' ? unlocked(st, 'team') : c === 'awards' ? Object.keys(st.story.achievements).length > 0 : c === 'facility' || c === 'prestige' ? (st.office.size ?? 'room') !== 'room' : true); // 0.26.0: facilities come with a bigger office
     const cats = CATEGORY_ORDER.filter((c) => ITEMS.some((d) => d.category === c) && shown(c));
     if (this.category !== 'style' && !cats.includes(this.category)) this.category = 'style';
     const desk = founderDesk(s.office);

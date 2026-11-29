@@ -248,3 +248,10 @@ export function catalog(): readonly ItemDef[] {
 }
 
 export { getItemDef };
+
+/** 0.26.0 (D-082): a facility's multiplier — the best one in the office counts (never stacks). */
+export function facility(office: Office, kind: 'testing' | 'learning' | 'polish'): number {
+  let best = 1;
+  for (const it of office.items) best = Math.max(best, getItemDef(it.defId).effects?.[kind] ?? 1);
+  return best;
+}

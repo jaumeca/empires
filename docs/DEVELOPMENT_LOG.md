@@ -4,6 +4,33 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-11-29 — Decimosexta sesión: The Empire Era — 1.ª parte (0.26.0)
+
+Estado inicial real: `production-web` = 0.25.0 (`32027fa`), rama = `49aea59`, árbol limpio.
+
+### Economía a 20 años (antes de 0.26.0; 6 semillas, `economy20.report.ts`)
+- Desde el 2.º año entran ≈ 600 000 €/año (estudio en solitario) y apenas se gasta: presupuestos de 1 500 € por juego, sin alquiler en la primera oficina, salarios de ≈ 25 000 €/año por persona. Un juego pequeño rinde ≈ 80 000 €; uno mediano con equipo, ≈ 270 000 €.
+- Dinero: 0,24 M (1 año), 1,4 M (3), 2,8 M (5), 6,1 M (10), 12,5 M (20). El dinero deja de importar hacia el 2.º año.
+
+### Hecho
+- Grandes producciones (D-080), la sede (D-081), instalaciones y prestigio (D-082).
+- El simulador amplía la oficina cuando el equipo no cabe (antes, las estrategias con contrataciones se quedaban en dos personas sin avisar).
+
+### Después (5 y 10 años)
+| Estrategia | Gasto a 10 años (salarios + presupuestos + oficina) | Dinero 5 / 10 años | Nota 10 años |
+|---|---|---|---|
+| K (equipo de 3, juegos medianos) | 0,65 M | 3,7 M / 8,3 M | 8,55 |
+| P (grandes producciones) | 1,04 M | 3,8 M / 9,4 M | 8,39 |
+| Q (imperio: 5 personas, instalaciones, grandes producciones) | 1,91 M | 3,6 M / 8,8 M | 8,43 |
+- Tres caminos con forma distinta y resultado parecido; ninguno dominante. **Sigue habiendo mucho dinero acumulado**: el propietario pidió no recortarlo artificialmente; los siguientes destinos (ferias, ediciones especiales, investigación) deben ofrecer más decisiones a un estudio rico.
+
+### Problemas encontrados
+- Primera versión de las grandes producciones, dominante (+53 % a 10 años): alcance rebajado (×3,4 → ×2,6); ahora es una apuesta.
+- El prefijo «L» de la nueva estrategia ya existía: el informe medía la estrategia equivocada. Renombrada a «P».
+- El escáner de claves de traducción tomó por clave el nombre de un parámetro (`key: 'testing'`): parámetro renombrado.
+
+---
+
 ## 2026-11-29 — Decimoquinta sesión (2.ª parte): identidad, legado y partida larga (0.25.0)
 
 ### Hecho

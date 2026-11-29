@@ -1,4 +1,4 @@
-import { arcLamp, awardStatue, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
+import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { P } from '../palette';
 import { VoxelGrid } from '../voxel';
 import {
@@ -406,6 +406,18 @@ export function itemModel(model: string): ItemModel {
       return { parts: [{ grid: monstera(), at: [0, 0, 0] }] };
     case 'framed_cover':
       return { parts: [{ grid: framedCover(null), at: [0, 0, 1] }] };
+    case 'test_lab':
+      return { parts: [{ grid: testLab(), at: [0, 0, 0] }] };
+    case 'training_room':
+      return { parts: [{ grid: trainingRoom(), at: [0, 0, 0] }] };
+    case 'sound_booth':
+      return { parts: [{ grid: soundBooth(), at: [0, 0, 0] }] };
+    case 'studio_museum':
+      return { parts: [{ grid: studioMuseum(), at: [0, 0, 0] }] };
+    case 'trophy_cabinet':
+      return { parts: [{ grid: trophyCabinet(), at: [0, 0, 0] }] };
+    case 'fountain':
+      return { parts: [{ grid: fountain(), at: [0, 0, 0] }] };
     case 'award_statue':
       return { parts: [{ grid: awardStatue(), at: [0, 0, 0] }] };
     case 'gold_cartridge':

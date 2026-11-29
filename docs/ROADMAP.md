@@ -147,6 +147,16 @@ Objetivo: que el jugador gestione un estudio que evoluciona (dinero con usos, of
 | CA.9 | Ritmo de progresión: periodos tranquilos medidos y acortados | 🟦 0.20.0 (ideas de «ensoñación»; simulador registra días notables) |
 | CA.10 | Calidad de vida: cámara, deshacer, avisos, móvil | ✅ 0.21.0 (D-071) `render/cameraRig.ts`, `sim/systems/decorUndo.ts`, e2e `camera.cjs` |
 
+## TEE — "The Empire Era" (16.ª sesión)
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| TEE.1 | Economía a 1–20 años y destinos para el dinero | ✅ análisis (`tools/sim-runner/economy20.report.ts`) |
+| TEE.2 | Grandes producciones | ✅ 0.26.0 (D-080) |
+| TEE.3/4 | Sede, instalaciones, prestigio | ✅ 0.26.0 (D-081, D-082) |
+| TEE.5–9 | Identidad creativa, marketing y promesas, ferias, ediciones especiales, investigación | ⬜ |
+| TEE.10/11 | Equipos y proyectos simultáneos | ⬜ (dependencias en GAME_DESIGN 27.10) |
+
 ## BYE — "Build Your Own Empire" (14.ª sesión)
 
 | ID | Bloque | Estado |

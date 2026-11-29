@@ -48,7 +48,7 @@ const overlap = (a: Box3, b: Box3) => { const i = a.clone().intersect(b); if (i.
 
 describe('interaction points (0.22.0)', () => {
   it('every usable item has an interaction point', () => {
-    expect(USERS.map((d) => d.id).sort()).toEqual(['arcade', 'bookshelf', 'game_cabinet', 'retro_console', 'tv_corner', 'whiteboard'].sort());
+    expect(USERS.map((d) => d.id).sort()).toEqual(['arcade', 'bookshelf', 'game_cabinet', 'retro_console', 'studio_museum', 'test_lab', 'training_room', 'tv_corner', 'whiteboard'].sort());
   });
   for (const def of USERS) {
     it(`${def.id} (${def.use}): in front of the item, head and torso out of the furniture`, () => {

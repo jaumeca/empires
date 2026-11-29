@@ -1,3 +1,4 @@
+import { facility } from './office';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -45,6 +46,7 @@ export function progressToNext(e: Empirian, skill: SkillId): number {
 export function gainXp(state: GameState, e: Empirian, skill: SkillId, amount: number, emit: EventSink): void {
   if (amount <= 0) return;
   if (e.trait === 'curious') amount *= SIM_CONFIG.team.traits.curious.xp;
+  amount *= facility(state.office, 'learning'); // 0.26.0: a training room (D-082)
   const before = e.skills[skill];
   e.xp[skill] += amount;
   e.skills[skill] = levelFor(e.baseSkills[skill], e.xp[skill]);

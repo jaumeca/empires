@@ -65,6 +65,8 @@ export const STRATEGIES: Strategy[] = [
   { name: 'S sequels of the games people liked', next: (s) => { const q = s.projects.filter((p) => !sequelBlock(s, p)).sort((a, b) => b.result!.averageScore - a.result!.averageScore)[0]; return q ? { ...game(q.topicId), sequelOf: q.id } : kart(); } },
   // 0.26.0 (D-080): a team of three, a good medium game, then big productions (polished, tested, with a modest campaign).
   { name: 'P big productions', hire: 2, next: (s, c) => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 25000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  // 0.26.0: the empire — a team of five, every facility and some prestige, big productions.
+  { name: 'Q empire (team, facilities, big productions)', hire: 4, next: (s, c) => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 40000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'test_lab' }, { defId: 'training_room' }, { defId: 'sound_booth' }, { defId: 'studio_museum' }, { defId: 'trophy_cabinet' }, { defId: 'fountain' }] },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 

@@ -181,3 +181,78 @@ export function awardStatue(): VoxelGrid {
   g.box(2, 13, 2, 4, 15, 4, P.amberGlow); g.set(3, 15, 3, P.amberGlow); // star
   return g;
 }
+
+// ---------------------------------------------------------------- 0.26.0: facilities and prestige (D-082)
+
+/** Test lab: a long bench with two test devices, a big monitor with a bug chart and a red lamp. 3×2 cells. */
+export function testLab(): VoxelGrid {
+  const g = new VoxelGrid(18, 18, 12);
+  g.box(0, 6, 0, 18, 7, 9, P.plasticLight); // bench top
+  for (const x of [0, 16]) g.box(x, 0, 0, x + 2, 6, 9, P.metalDark);
+  g.box(1, 7, 1, 5, 9, 4, P.ink); g.box(2, 9, 1, 4, 13, 2, P.ink); g.box(2, 10, 2, 4, 12, 3, P.screenGlow); // device 1
+  g.box(13, 7, 1, 17, 9, 5, P.metal); g.box(14, 9, 2, 16, 10, 4, P.mint); // device 2
+  g.box(6, 7, 0, 12, 17, 1, P.ink); g.box(7, 8, 1, 11, 16, 2, P.skyLight); // monitor
+  for (const [x, h] of [[7, 3], [8, 5], [9, 2], [10, 4]] as const) g.box(x, 9, 2, x + 1, 9 + h, 3, P.coral); // bug chart
+  g.box(15, 13, 0, 17, 15, 2, P.coralDark); g.set(16, 15, 1, P.coral); // red lamp
+  g.box(1, 0, 9, 17, 1, 12, P.metal); // cable tray / mat
+  return g;
+}
+
+/** Training room: rows of small desks facing a board with a diagram. 3×2 cells. */
+export function trainingRoom(): VoxelGrid {
+  const g = new VoxelGrid(18, 18, 12);
+  g.box(1, 4, 0, 17, 17, 1, P.white); g.box(0, 3, 0, 18, 4, 2, P.woodMid); // board + ledge
+  g.box(3, 12, 1, 8, 13, 2, P.sky); g.box(9, 9, 1, 15, 10, 2, P.coral); g.box(4, 7, 1, 7, 8, 2, P.mint); // diagram
+  for (const x of [1, 7, 13]) for (const z of [5, 9]) { g.box(x, 3, z, x + 4, 4, z + 2, P.woodLight); g.box(x + 1, 0, z, x + 3, 3, z + 2, P.metalDark); }
+  return g;
+}
+
+/** Sound booth: a small padded cabin with a window, a microphone inside and an ON AIR light. 2×2 cells. */
+export function soundBooth(): VoxelGrid {
+  const g = new VoxelGrid(12, 22, 12);
+  g.box(0, 0, 0, 12, 20, 12, P.fabricBlueDark);
+  g.box(1, 1, 11, 11, 19, 12, P.fabricBlue); // front panel
+  g.box(3, 9, 11, 9, 16, 12, P.skyLight); // window
+  g.box(5, 9, 10, 6, 14, 11, P.metal); g.box(4, 13, 10, 7, 15, 11, P.ink); // mic seen through the window
+  g.box(1, 2, 11, 3, 18, 12, P.fabricBlueDark); // door edge
+  for (let x = 1; x < 11; x += 2) for (let y = 2; y < 18; y += 4) g.set(x, y, 11, P.fabricBlueDark); // padding
+  g.box(4, 20, 4, 8, 22, 8, P.coralDark); g.box(5, 21, 5, 7, 22, 7, P.coral); // ON AIR
+  return g;
+}
+
+/** The studio museum: a long glass display on a plinth (the studio's game boxes go inside). 4×2 cells. */
+export function studioMuseum(): VoxelGrid {
+  const g = new VoxelGrid(24, 20, 12);
+  g.box(0, 0, 0, 24, 5, 12, P.woodDeep); // plinth
+  g.box(0, 5, 0, 24, 6, 12, P.mustard); // gold trim
+  g.box(0, 6, 0, 1, 19, 12, P.skyLight); g.box(23, 6, 0, 24, 19, 12, P.skyLight); // glass sides
+  g.box(0, 6, 0, 24, 19, 1, P.woodDark); // back
+  g.box(0, 19, 0, 24, 20, 12, P.woodDeep); // top
+  g.box(1, 12, 1, 23, 13, 11, P.woodPale); // shelf
+  g.box(9, 1, 12 - 1, 15, 4, 12, P.mustard); // name plate
+  return g;
+}
+
+/** Trophy cabinet: a tall glass cabinet with golden cups and stars. 2×1 cells. */
+export function trophyCabinet(): VoxelGrid {
+  const g = new VoxelGrid(12, 24, 6);
+  g.box(0, 0, 0, 12, 24, 6, P.woodDark);
+  g.box(1, 1, 5, 11, 23, 6, P.skyLight);
+  g.box(1, 1, 1, 11, 23, 5, P.woodDeep);
+  for (const y of [8, 16]) g.box(1, y, 1, 11, y + 1, 5, P.woodMid);
+  for (const [x, y] of [[2, 2], [7, 2], [3, 9], [8, 9], [5, 17]] as const) { g.box(x, y, 2, x + 2, y + 1, 4, P.mustard); g.box(x, y + 1, 2, x + 2, y + 4, 4, P.amberGlow); g.set(x, y + 4, 3, P.mustard); }
+  return g;
+}
+
+/** Indoor fountain: a round stone basin, a column and water. 2×2 cells. */
+export function fountain(): VoxelGrid {
+  const g = new VoxelGrid(12, 14, 12);
+  for (let x = 0; x < 12; x++) for (let z = 0; z < 12; z++) {
+    const d = Math.hypot(x - 5.5, z - 5.5);
+    if (d < 6) { g.set(x, 0, z, P.metal); if (d > 4.6) { g.set(x, 1, z, P.metal); g.set(x, 2, z, P.metal); } else g.set(x, 1, z, P.sky); }
+  }
+  g.box(5, 2, 5, 7, 10, 7, P.metal); g.box(4, 10, 4, 8, 11, 8, P.metal);
+  g.box(5, 11, 5, 7, 13, 7, P.skyLight); g.set(6, 13, 6, P.white); // water jet
+  for (const [x, z] of [[2, 5], [9, 6], [5, 9], [6, 2]] as const) g.set(x, 2, z, P.skyLight);
+  return g;
+}

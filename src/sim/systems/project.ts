@@ -7,7 +7,7 @@ import { record } from '../core/ledger';
 import { maybeOfferBigIdea } from './decisions';
 import { maybeOfferMoment } from './moments';
 import { gainTopicXp, gainXp, topicBonus } from './progression';
-import { officeEffects, type OfficeEffects } from './office';
+import { facility, officeEffects, type OfficeEffects } from './office';
 import { toolMultiplier } from './world';
 import { harmony } from './relations';
 import { ambitionCoordination, indieSpark } from './ambition';
@@ -214,8 +214,9 @@ function contribute(state: GameState, p: Project, e: Empirian, founder: Empirian
   // Polish phase: split between testing/fixing and polishing (a tester tests, builders polish).
   const pts = basePts * officeWorkMultiplier(fx, 'mixed', p.focus) * (toolMultiplier(state, 'tech') * p.focus + toolMultiplier(state, 'design') * (1 - p.focus));
   const testFocus = role === 'test' ? 1 : role === 'auto' ? p.testFocus : Math.min(p.testFocus, 0.2);
-  let testPts = pts * testFocus;
-  const polishPts = pts - testPts;
+  // 0.26.0 (D-082): a test lab makes testing go further; a sound booth, polishing.
+  let testPts = pts * testFocus * facility(state.office, 'testing');
+  const polishPts = (pts - pts * testFocus) * facility(state.office, 'polish');
   if (p.bugs.known > 0 && testPts > 0) {
     const fixed = Math.min(p.bugs.known, sampleCount(state.rng.bugs, testPts / C.bugs.fixCost));
     if (fixed > 0) {
@@ -238,7 +239,7 @@ function contribute(state: GameState, p: Project, e: Empirian, founder: Empirian
   const qBefore = trueQuality(p, founder);
   p.polishDone += polishPts;
   const hours = 1;
-  const testShare = pts > 0 ? testPts / pts : 0;
+  const testShare = pts > 0 ? Math.min(1, testPts / pts) : 0;
   gainXp(state, e, 'tech', hours * testShare * C.progression.testingTech, emit);
   gainXp(state, e, 'creativity', hours * (1 - testShare) * C.progression.polishCreativity, emit);
   gainXp(state, e, p.focus >= 0.5 ? 'tech' : 'design', hours * (1 - testShare) * 0.5, emit);
@@ -257,7 +258,7 @@ export function hasActiveTester(state: GameState): boolean {
 
 /** Early testing during production (AW.E.2): finds and fixes bugs while others build. */
 function testWhileBuilding(state: GameState, p: Project, e: Empirian, pts: number, emit: EventSink): void {
-  const testPts = pts;
+  const testPts = pts * facility(state.office, 'testing');
   if (p.bugs.known > 0) {
     const fixed = Math.min(p.bugs.known, sampleCount(state.rng.bugs, testPts / C.bugs.fixCost));
     if (fixed > 0) { p.bugs.known -= fixed; p.bugs.fixed += fixed; emit({ type: 'bug_fixed', empirianId: e.id, count: fixed, severity: 'info' }); }

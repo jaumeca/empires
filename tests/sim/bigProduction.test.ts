@@ -15,7 +15,7 @@ function studio(team = 3, seed = 31) {
   unlockAll(g.state);
   g.state.company.money = 200000;
   const f = g.state.empirians[0]!;
-  for (let i = 1; i < team; i++) g.state.empirians.push({ ...(JSON.parse(JSON.stringify(f)) as Empirian), id: `E-b${i}`, name: `B${i}`, hiredDay: 1, salary: 400, trait: 'focused' });
+  for (let i = 1; i < team; i++) g.state.empirians.push({ ...(JSON.parse(JSON.stringify(f)) as Empirian), id: `E-b${i}`, name: `B${i}`, hiredDay: 1, salary: 400, trait: 'sociable' });
   return g;
 }
 const big = (extra: Record<string, unknown> = {}) => ({ type: 'start_project' as const, name: 'Epopeya', topicId: 'pirates', size: 'large' as const, focus: 0.5, budget: 20000, days: 168, price: 19.99, ...extra });
@@ -87,11 +87,10 @@ describe('a memorable success or a letdown, and never the end of the game', () =
     const g = studio();
     g.dispatch(big({ big: { visuals: 'standard', qa: false, campaign: 2 } }));
     const p = getProject(g.state, g.state.activeProjectId!)!;
-    p.result = { averageScore: 7.2, releasedDay: g.state.day } as never;
+    p.result = { averageScore: 7.2, releasedDay: g.state.day } as NonNullable<typeof p.result>;
     ambitionVerdict(g.state, p, () => {});
     expect(p.result!.salesBoost?.factor).toBe(B.letdownSales);
-    p.result = { averageScore: 8.6, releasedDay: g.state.day } as never;
-    delete p.result!.salesBoost;
+    p.result = { averageScore: 8.6, releasedDay: g.state.day } as NonNullable<typeof p.result>;
     ambitionVerdict(g.state, p, () => {});
     expect(p.result!.salesBoost?.factor).toBe(B.phenomenonSales);
   });
