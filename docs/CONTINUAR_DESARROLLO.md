@@ -1,12 +1,12 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-11-27 tras publicar 0.23.0. Todo confirmado y subido.
+Actualizado: 2026-11-29 tras publicar 0.24.0. En desarrollo (sin publicar): 0.25.0 identidad del estudio, legado y clásicos.
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
-- **production-web:** 0.23.0 (`8aaae14`), estable y verificada. `main` sin tocar.
+- **production-web:** 0.24.0 (`7ec21da`), estable y verificada. `main` sin tocar.
 - **Guardado:** esquema v12 (carga v0–v12); 0.19.0 añade campos opcionales (`company.inspirations`, `company.lastIdeaDay`, `result.anniversaries`, `project.inspired`).
-- **Verificación al cerrar:** 376 pruebas; 29 suites e2e en serie; galería 58.
+- **Verificación al cerrar:** 390 pruebas; 30 suites e2e en serie; galería 58.
 
 ## Hecho en la última sesión
 - 0.18.0: gestos y personalidad (D-065), oficina viva, sonido (D-066), shaders validados.
@@ -15,6 +15,7 @@ Actualizado: 2026-11-27 tras publicar 0.23.0. Todo confirmado y subido.
 - 0.21.0 («Build Your Own Empire», bloques 1 y 9): cámara (`src/render/cameraRig.ts`), deshacer en decoración (`src/sim/systems/decorUndo.ts`), avisos agrupados, HUD vertical, decisiones «oficina o proyecto» y «un juego antiguo vuelve» (D-070, D-071).
 - 0.22.0 (bloques 2 y 3): oficina funcional (D-072): acabados, muebles con uso, interacciones con reservas, zonas y estilo (`src/sim/systems/officeZones.ts`, e2e `interactions.cjs`).
 - 0.23.0 (bloque 7): secuelas y sagas (D-073, `src/sim/systems/sequels.ts`, informe `tools/sim-runner/sequels.report.ts`, ejecutar con `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/sequels.report.ts`).
+- 0.24.0: industria (D-074 rivales, D-075 Empires Awards: `src/sim/systems/industry.ts`), carreras (D-076: `careerPath.ts`), luz del día (D-077).
 - Publicación desde un worktree (`git worktree add <dir> <candidata>`, con enlace a `node_modules`) cuando la rama de desarrollo ya lleva trabajo de la siguiente versión; después se fusiona el commit de publicación en la rama.
 - Lección de método: no ejecutar `vitest` (simulaciones de carrera) mientras corren las e2e: altera los tiempos.
 
