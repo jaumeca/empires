@@ -1000,6 +1000,7 @@ export const en: Record<string, string> = {
   "ledger.moment.debt_review.live_with": "Work on \"{project}\" went on with code full of patches.",
   "ledger.debt.inherited": "\"{project}\" starts with the code inherited from the previous game ({level:debt}).",
   "ledger.debt.solid_base_used": "\"{project}\" reuses the solid base of the previous game: less work.",
+  "factor.industry_bar": "The industry has matured: critics expect more than a few years ago.",
   "factor.sequel_letdown": "Critics compare it with “{game}” and it comes off worse.",
   "factor.sequel_better": "It surpasses “{game}”: critics celebrate it.",
   "factor.debt": "The code was {level:debt} and it showed in the result.",

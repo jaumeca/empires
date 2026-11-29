@@ -13,6 +13,7 @@ import { compactHistory } from './history';
 import { demandFactor, worldWeek } from './world';
 import { gainXp } from './progression';
 import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
+import { CRITIC_BAR, industryMaturity } from './industry';
 import { fitModifier, investmentRatio, productionProgress, qualityCeiling, trueQuality } from './project';
 
 const C = SIM_CONFIG;
@@ -45,7 +46,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   const incompletePenalty = (1 - prog) * 6;
   const repMod = (state.company.reputation - 50) / 100;
   const previewPenalty = p.previewGiven === 'give_build' && shippedBugs >= C.events.previewBugThreshold ? C.events.previewBugPenalty : 0;
-  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod;
+  // 0.25.0: critics expect more as the industry matures (gradual; explained when it matters).
+  const bar = CRITIC_BAR * industryMaturity(state.day);
+  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar;
   // 0.23.0: a sequel is judged against its original.
   const verdict = sequelVerdict(state, p, raw);
   const base = raw + verdict.amount;
@@ -117,6 +120,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
     const crunch = entriesFor(state, p.id, ['pace_changed']).filter((e) => e.text.key === 'ledger.pace.crunch').map((e) => e.id);
     factors.push({ amount: -dc, text: { key: 'factor.debt', params: { level: debtLevel(debtOf(p)) } }, causes: [...new Set([...(p.debtCauses ?? []), ...crunch])] });
   }
+  if (bar >= 0.15) factors.push({ amount: -bar, text: { key: 'factor.industry_bar' }, causes: [] });
   if (verdict.key) {
     const started0 = entriesFor(state, p.id, ['project_started']).map((e) => e.id);
     factors.push({ amount: verdict.amount, text: { key: verdict.key, params: { game: state.projects.find((q) => q.id === p.sequelOf)?.name ?? '' } }, causes: started0 });

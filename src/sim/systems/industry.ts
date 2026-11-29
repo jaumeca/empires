@@ -65,10 +65,23 @@ export function rivalRelease(s: GameState, companyId: string, topicId: string, s
   return false;
 }
 
-/** The rival's quality drifts towards its recent results (a studio on a roll gets better). */
+/**
+ * 0.25.0: the industry matures over the years (from the second year, 0 → 1 in about eight more): rivals
+ * make better games and critics expect more. Gradual, explained in the results.
+ */
+export const MATURITY_YEARS = 8;
+export const RIVAL_GROWTH = 1.0;
+export const CRITIC_BAR = 0.6;
+export function industryMaturity(day: number): number {
+  // From the second year on: the first year (D-062, the simple start) stays as it was.
+  return Math.max(0, Math.min(1, (day - 365) / (365 * MATURITY_YEARS)));
+}
+
+/** The rival's quality drifts towards its recent results (a studio on a roll gets better), and grows with the industry. */
 export function rivalQuality(s: GameState, companyId: string, base: number): number {
   const r = rivals(s)[companyId];
-  return r ? base + (r.prestige - base) * 0.3 : base;
+  const grown = base + RIVAL_GROWTH * industryMaturity(s.day);
+  return r ? grown + (r.prestige - grown) * 0.3 : grown;
 }
 
 // ------------------------------------------------------------------ awards

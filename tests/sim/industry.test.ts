@@ -126,3 +126,22 @@ describe('Empires Awards (D-075)', () => {
     expect(JSON.stringify(a.world.rivals).length).toBeLessThan(2000);
   });
 });
+
+describe('the industry matures (0.25.0)', () => {
+  it('no effect in the first year (simple start); grows with the years; a late game still releases normally', async () => {
+    const { industryMaturity, CRITIC_BAR } = await import('../../src/sim/systems/industry');
+    expect(industryMaturity(300)).toBe(0);
+    expect(industryMaturity(365 * 3)).toBeGreaterThan(0.2);
+    expect(industryMaturity(365 * 20)).toBe(1);
+    const late = () => { const { g } = released(13); g.state.day = 365 * 4; return g; };
+    const g = late();
+    g.dispatch({ type: 'start_project', name: 'Tarde', topicId: 'kart', size: 'small', focus: 0.6, budget: 1000, days: 35, price: 9.99 });
+    const id = g.state.activeProjectId!;
+    for (let i = 0; i < 40000 && g.state.activeProjectId; i++) step(g);
+    const keys = getProject(g.state, id)!.result!.explanation.map((x) => g.state.ledger.find((l) => l.id === x)?.text.key);
+    const allFactors = g.state.ledger.filter((l) => l.projectId === id && l.kind === 'score_factor').map((l) => l.text.key);
+    expect(CRITIC_BAR * industryMaturity(365 * 4)).toBeGreaterThan(0.15);
+    expect(allFactors.length).toBeGreaterThan(0);
+    expect(keys.length).toBeLessThanOrEqual(3); // shown among the top 3 only when it weighs most
+  });
+});

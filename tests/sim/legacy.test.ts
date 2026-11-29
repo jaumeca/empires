@@ -47,7 +47,8 @@ describe('studio identity (D-078)', () => {
 describe('legacy (D-078)', () => {
   it('continues the HUD goals once the first ones are done, in order, with progress', () => {
     const s = base();
-    add(s, 'kart', 8.2, { size: 'medium', profile: 'ambitious' } as Partial<Project>);
+    const p = add(s, 'kart', 8.2, { size: 'medium', profile: 'ambitious' } as Partial<Project>);
+    p.result!.weeklySales = [500];
     s.hiring.hired = 1; s.contracts.completed = 1; s.office.size = 'studio';
     for (const it of s.office.items) if (it.mounts) it.mounts.computer = 'pc_dev';
     const goal = nextGoal(s);
