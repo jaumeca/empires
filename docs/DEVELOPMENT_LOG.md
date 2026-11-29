@@ -4,6 +4,23 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-11-29 — Decimoquinta sesión: From Studio to Empire — 1.ª parte (0.24.0)
+
+Estado inicial real: `production-web` = 0.23.0 (`8aaae14`); rama de desarrollo = `3213e9b` (solo documentación encima). Ya existían cámara, mover/rotar/deshacer muebles, interacciones con objetos, decisiones contextuales, tendencias y secuelas: no se rehízo nada de eso.
+
+### Hecho
+- **Industria** (`src/sim/systems/industry.ts`): rivales con trayectoria, estilo, prestigio, sagas y noticias propias; una tendencia nacida del éxito del rival innovador; **Empires Awards** anuales por méritos (juego del año, innovación, estudio pequeño), con estatuilla, recuerdo, titular y chip en «Tus juegos». Sección «La industria» en el Daily.
+- **Catálogo:** cada juego muestra su saga («Saga «Turbo» · entrega 2») y sus premios.
+- **Carreras** (`src/sim/systems/careerPath.ts`): trayectoria, aniversarios con celebración, sueños de los empleados.
+- **Luz del día** suave en la escena.
+
+### Problemas encontrados
+- La prueba de «cada titular corresponde a un cambio real» falló con los titulares nuevos (aún no los conocía): ampliada para comprobarlos de verdad (el rival publicó hoy ese juego con esa nota; el premio está en el estado).
+- Las plurales del i18n usan `count` y claves `_one/_other`, no la sintaxis ICU que escribí al principio.
+- La primera versión de la e2e esperaba la estatuilla antes de que se comprobaran los logros (diario) y un aniversario antes del día 366: expectativas de la prueba, no fallos del juego.
+
+---
+
 ## 2026-11-27 — Decimocuarta sesión (3.ª parte): secuelas y sagas (0.23.0)
 
 Bloque 7 de «Build Your Own Empire» (D-073).

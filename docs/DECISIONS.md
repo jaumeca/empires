@@ -532,7 +532,30 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Medido** (`tools/sim-runner/sequels.report.ts`, estrategia «S»): primera versión dominante (+9,5 % a dos años frente a repetir temática sin secuela, mejor que todas las estrategias). Tras endurecer la comparación y bajar el alcance: +1,7 % a un año, +3,3 % a dos; **peor en 6 de 16 semillas** (hasta −16,6 %). Prueba de no-dominancia en `tests/sim/sequels.test.ts`.
 - **Futuro:** identidad del estudio ligada a sus sagas, recopilatorios, «remasterizar».
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional) y D-073 (secuelas) también son provisionales.
+### D-074 — Estudios rivales con trayectoria
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- Los cuatro rivales existentes (`world.ts`) recuerdan sus últimos 5 juegos (título de dos palabras, temática, nota), tienen **prestigio** (media móvil de sus notas, que también arrastra su calidad futura) y un **estilo**: PixelForge hace grandes sagas (continúa una temática donde tuvo un éxito, con el mismo título numerado), ByteBakery juegos seguros, Nimbus ideas nuevas (un éxito suyo pone de moda su temática: una tendencia real, anunciada como las demás) y LoopLab es un estudio pequeño (sus éxitos son «sorpresas»).
+- Noticias propias: éxito, fracaso, sorpresa, saga que se cansa. Cada titular corresponde a un cambio real del estado (prueba de titulares ampliada).
+- Influencia moderada: la misma competencia por temática que ya existía; **sin castigos ocultos**. Medido: el dinero de las carreras cambia < 1 %.
+- Azar propio con `hashUnit` (no altera la secuencia aleatoria del mundo). Se ve en una sección «La industria» del Empires Daily (sin panel nuevo).
+
+### D-075 — Empires Awards
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- Cada año (día 350, 715…) se premian los juegos publicados ese año, **por méritos reales**: juego del año (mejor nota, mínimo 7,5, contra los rivales), innovación (juego con 2+ funcionalidades y nota ≥ 7; cuenta probar temáticas nuevas; compite el rival innovador) y mejor estudio pequeño (juego pequeño de un equipo de hasta 3; compite el rival pequeño). Empate: gana el rival.
+- Ganar: +2 de reputación, el juego vuelve a los escaparates 4 semanas (el mecanismo de «vuelta» existente, solo si sigue a la venta), recuerdo, titular y **estatuilla** para la oficina (logro `award`). Quedar finalista: titular. Sin participación de pago (la feria ya existe como acontecimiento).
+- `[FUTURO]` Ceremonia con ventana propia, categorías por temática, premios a las sagas.
+
+### D-076 — Carreras en el estudio
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- **Trayectoria:** recién llegado → junior → sénior (1 año y habilidad 6) → veterano (3 años) → leyenda (6 años y habilidad 8), en la biografía.
+- **Aniversarios** (1, 5, 10… años; también el del estudio): recuerdo y celebración en la oficina.
+- **Un sueño** por empleado (una temática, estable por semilla): cuando el estudio publica un juego de ella, se recuerda y gana ánimo (+12). Sin presión ni castigo si nunca ocurre.
+
+### D-077 — Luz según la hora del día
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- Mañana clara y algo fría, mediodía neutra, tarde dorada: solo colores e intensidades (sin sombras móviles: sin parpadeos ni coste). Tiempo del mundo: se congela en pausa.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras) y D-077 (luz del día) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

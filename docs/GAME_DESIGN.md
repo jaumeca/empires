@@ -649,6 +649,14 @@ Cámara con zoom suave, desplazamiento, órbita suave, «ver de cerca», «segui
 ### 27.4 Secuelas y sagas `[IMPLEMENTADO]` (0.23.0, D-073)
 Un juego que gustó puede tener secuela: empieza con fans y algo de trabajo hecho, pero la crítica la compara con el original; cada entrega nueva atrae a menos gente si no mejora. La saga queda en la historia del estudio. `[FUTURO]` Identidad del estudio por sus sagas, recopilatorios y remasterizaciones; estudios rivales con sus propias sagas (bloque 6).
 
+### 27.5 La industria: rivales y premios `[IMPLEMENTADO]` (0.24.0, D-074, D-075)
+Cuatro estudios con estilo, prestigio, sagas propias, éxitos y fracasos, en «La industria» del Empires Daily. Cada año, los Empires Awards premian por méritos reales; la estatuilla va a la oficina y el premio aparece en «Tus juegos».
+
+### 27.6 Empleados con historia `[IMPLEMENTADO]` (0.24.0, D-076)
+Trayectoria por años y talento, aniversarios celebrados y un sueño personal que el estudio puede cumplir. `[FUTURO]` Proyectos favoritos, preferencias creativas que influyan en el ánimo.
+
+### 27.7 Luz del día `[IMPLEMENTADO]` (0.24.0, D-077)
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |
