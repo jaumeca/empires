@@ -18,6 +18,10 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 - La prueba de economía pasa de 12 a 36 semillas (más potencia estadística, mismos umbrales; ya se sabía sensible a la suerte, D-055).
 - Presupuesto de guardado: la Expo deja una línea y un recuerdo al año; cuentan en el presupuesto acotado (medido: 6,15 KB, ≈ 0,35 KB por año), que pasa de 6 a 8 KB. El de 5 KB por producto se mantiene (se liberaron datos que solo servían durante el desarrollo).
 
+### Pruebas ejecutadas (0.27.0)
+- `npx vitest run`: **426 pruebas** (nuevas: marketing y promesas, no-dominancia del anuncio).
+- E2E en serie: **32 suites en verde a la primera** (nueva `marketing` 8/8) + primeros minutos sin errores. Galería 58. Actualización real 0.26.0 → 0.27.0 sin errores.
+
 ---
 
 ## 2026-11-29 — Decimosexta sesión: The Empire Era — 1.ª parte (0.26.0)
