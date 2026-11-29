@@ -75,7 +75,7 @@ export function legacyDay(s: GameState, emit: EventSink): void {
   if (!s.projects.some((p) => p.result)) return;
   // At most one a day (an old save that already did several does not get them all at once).
   for (const g of LEGACY) {
-    if (g.done(s) && remember(s, `legacy:${g.id}`, 'achievement', { key: `memory.legacy.${g.id}`, params: {} }, { tone: 1 }, emit)) {
+    if (g.done(s) && remember(s, `legacy:${g.id}`, 'legacy', { key: `memory.legacy.${g.id}`, params: {} }, { tone: 1 }, emit)) {
       emit({ type: 'legacy', goal: g.id, severity: 'important' });
       break;
     }

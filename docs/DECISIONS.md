@@ -555,7 +555,19 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
 - Mañana clara y algo fría, mediodía neutra, tarde dorada: solo colores e intensidades (sin sombras móviles: sin parpadeos ni coste). Tiempo del mundo: se congela en pausa.
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras) y D-077 (luz del día) también son provisionales.
+### D-078 — Identidad del estudio, legado y clásicos
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- **Identidad** (`src/sim/systems/legacy.ts`): lo que el estudio empieza a ser (sagas, calidad, innovación, estudio pequeño con encanto, maestros de una temática, estudio de confianza de los clientes, equipo que se queda, estudio que cuida sus juegos) sale de lo que ha hecho; nada se elige al empezar (es el «sueño del fundador» emergente del bloque 14). Se ve en «Quiénes somos» (Historia) y se recuerda la primera vez.
+- **Legado:** 8 ambiciones a largo plazo que **continúan la línea de objetivos del HUD** cuando se acaban los primeros (saga de tres, un premio, equipo de cuatro, obra maestra de 9,3, veinte juegos, tres premios, saga legendaria, diez años). Recompensa: recuerdo y celebración, **sin dinero** (no alimentar el bucle económico). Una al día como mucho (guardados antiguos sin avalancha).
+- **Clásicos:** un juego de 8+ con dos años a la venta, o de 8,5+ con uno, es «un clásico» (chip en «Tus juegos», recuerdo).
+
+### D-079 — La industria madura (expectativas de calidad)
+- **Fecha:** 2026-11-29 · **Estado:** Aplicada (provisional)
+- Desde el segundo año, en unos ocho años la crítica exige hasta 0,6 puntos más y los rivales mejoran hasta 1 punto. El primer año no cambia (D-062). Cuando pesa, se explica en los resultados («La industria ha madurado…»).
+- **Motivo (medido, `tools/sim-runner/longgame.report.ts`):** sin esto, a 10 años la nota media llegaba a 8,1–8,9 y se ganaban ~17 premios (casi dos al año): los premios dejaban de ser memorables y el juego, de suponer un reto. Con esto: notas 7,7–8,5 y 5–11 premios en 10 años.
+- **Pendiente detectado:** el dinero se acumula sin uso (≈1,4 M a 3 años, ≈6 M a 10). Necesita destinos con sentido (proyectos de gran alcance, nuevas oficinas, colaboraciones): siguiente bloque propuesto, no implementado.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado) y D-079 (madurez de la industria) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

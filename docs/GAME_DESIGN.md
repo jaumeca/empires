@@ -657,6 +657,15 @@ Trayectoria por años y talento, aniversarios celebrados y un sueño personal qu
 
 ### 27.7 Luz del día `[IMPLEMENTADO]` (0.24.0, D-077)
 
+### 27.8 Identidad, legado y clásicos `[IMPLEMENTADO]` (0.25.0, D-078)
+El estudio se define por lo que hace («Quiénes somos»); ocho ambiciones de legado continúan los objetivos del HUD en la partida larga; los grandes juegos que perduran se vuelven clásicos.
+
+### 27.9 La industria madura `[IMPLEMENTADO]` (0.25.0, D-079)
+Desde el segundo año la crítica pide más y los rivales mejoran, poco a poco y explicado.
+
+### 27.10 Juego avanzado: destinos para el dinero `[PROPUESTA]`
+Medido: el dinero se acumula sin uso a partir del tercer año. Propuestas, por orden de dependencia: (1) proyectos de gran alcance («grande», con equipo mínimo, presupuesto alto y plazo largo; solo configuración, UI y equilibrio); (2) segunda oficina o planta (requiere varias salas en la escena); (3) colaboraciones con un rival (proyecto compartido abstracto); (4) proyectos simultáneos (requiere `activeProjectId` → lista y repartir el equipo: cambio de arquitectura y de formato de guardado; hacer el último).
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

@@ -67,6 +67,8 @@ describe('legacy (D-078)', () => {
     legacyDay(s, (e) => ev.push(e.type)); legacyDay(s, (e) => ev.push(e.type)); legacyDay(s, () => {});
     const mems = s.story.memories.filter((m) => m.text.key.startsWith('memory.legacy.'));
     expect(mems.map((m) => m.text.key).sort()).toEqual(['memory.legacy.award', 'memory.legacy.masterpiece', 'memory.legacy.saga3']);
+    // Their own kind: the story renders 'achievement' memories with another template (found visually: "ach.undefined").
+    expect(mems.every((m) => m.kind === 'legacy')).toBe(true);
     expect(nextLegacy(s)?.id).toBe('legacy_team4');
   });
 

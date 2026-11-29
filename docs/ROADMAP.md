@@ -157,8 +157,8 @@ Objetivo: que el jugador gestione un estudio que evoluciona (dinero con usos, of
 | BYE.2/3 | Oficina funcional, muebles con uso, estilos, interacciones físicas | ✅ 0.22.0 (D-072) `sim/systems/officeZones.ts`, e2e `interactions.cjs` — falta: muebles especializados por papel, iluminación por zonas |
 | BYE.4/5 | Identidad creativa, géneros, momentos, portadas, mercado y tendencias | ⬜ |
 | BYE.6/7 | Competidores, secuelas, sagas, identidad del estudio | 🟦 secuelas y sagas ✅ 0.23.0 (D-073) `sim/systems/sequels.ts`, e2e `sequels.cjs` ; competidores con trayectoria y premios ✅ 0.24.0 (D-074, D-075) `sim/systems/industry.ts`, e2e `industry.cjs` — falta identidad del estudio |
-| BYE.8/10 | Trayectorias, especializaciones, mentoría, hitos, sueño del fundador | 🟦 trayectorias, aniversarios y sueños ✅ 0.24.0 (D-076) `sim/systems/careerPath.ts` — falta sueño del fundador e hitos largos |
-| BYE.12/13 | Auditoría de diversión, pulido visual y sonoro | 🟦 luz del día ✅ 0.24.0 (D-077) |
+| BYE.8/10 | Trayectorias, especializaciones, mentoría, hitos, sueño del fundador | 🟦 trayectorias, aniversarios y sueños ✅ 0.24.0 (D-076) `sim/systems/careerPath.ts` ; identidad emergente, legado y clásicos ✅ 0.25.0 (D-078) `sim/systems/legacy.ts` |
+| BYE.12/13 | Auditoría de diversión, pulido visual y sonoro | 🟦 luz del día ✅ 0.24.0 (D-077); partida larga medida y madurez de la industria ✅ 0.25.0 (D-079); falta: destinos para el dinero (GAME_DESIGN 27.10) |
 
 ---
 

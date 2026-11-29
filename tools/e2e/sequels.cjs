@@ -64,6 +64,16 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     return { keys: p.result.explanation.map((id) => s.ledger.find((l) => l.id === id)?.text.key), saga: s.story.memories.some((m) => m.kind === 'saga') };
   });
   check('critics compare it with the original (explained in the results) and the saga is remembered', verdict.keys.includes('factor.sequel_letdown') && verdict.saga, JSON.stringify(verdict));
+  // 0.25.0: who the studio is and its long-term ambitions, in the story.
+  for (let k = 0; k < 3; k++) { await page.waitForTimeout(500); await closeAll(); }
+  await page.evaluate(() => window.__empires.ui.setSpeed(0));
+  for (let k = 0; k < 6 && !(await page.isVisible('#story-legacy')); k++) { await closeAll(); await page.evaluate(() => window.__empires.ui.showStory()); await page.waitForTimeout(500); }
+  const leg = await page.evaluate(() => ({ goals: document.querySelectorAll('#story-legacy [data-legacy]').length, identity: document.getElementById('story-identity')?.textContent ?? '', text: document.getElementById('story-legacy')?.textContent ?? '' }));
+  check('the story shows who the studio is and its legacy ambitions (8), translated', leg.goals === 8 && leg.identity.length > 10 && !/legacy|identity\.|legacyname/.test(leg.text), JSON.stringify(leg).slice(0, 200));
+  const storyText = await page.textContent('.card.story');
+  check('…and no memory in the story shows a raw key or "undefined"', !/undefined|\bach\.|\bitem\.|memory\./.test(storyText), (storyText.match(/.{30}undefined.{30}/) ?? [''])[0]);
+  await page.evaluate(() => document.getElementById('story-legacy')?.scrollIntoView());
+  await page.screenshot({ path: path.join(out, 'legacy.png') });
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);
   await browser.close();

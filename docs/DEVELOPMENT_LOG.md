@@ -4,6 +4,29 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-11-29 — Decimoquinta sesión (2.ª parte): identidad, legado y partida larga (0.25.0)
+
+### Hecho
+- Identidad emergente del estudio, 8 ambiciones de legado que continúan los objetivos del HUD, clásicos (D-078).
+- Análisis de partida larga con el simulador (`tools/sim-runner/longgame.report.ts`, 8 semillas por estrategia) y madurez de la industria (D-079).
+
+### Partida larga (antes → después de D-079)
+| Estrategia | 3 años | 10 años |
+|---|---|---|
+| A (juegos pequeños) | nota 7,33 → 7,23; premios 3,6 → 2,5 | nota 8,09 → 7,72; premios 17,1 → 7,8; dinero 6,9 M → 5,7 M |
+| S (sagas) | legado 5,0/8 → 4,9/8 | premios 17,8 → 11,0; legado 7,0 → 6,4/8 |
+| J (equipo) | nota 7,97 → 7,85 | nota 8,85 → 8,50; premios 9,1 → 4,6 |
+| N (ideas del equipo) | nota 7,51 → 7,41 | premios 17,9 → 11,4 |
+- Lo que sigue roto: el **dinero se acumula** sin destino (propuestas en GAME_DESIGN 27.10).
+- La identidad que surge depende de la estrategia: sagas (S), cuidar productos (M), calidad/maestros de una temática (A, D, J, N).
+
+### Problemas encontrados
+- **Visual:** los hitos de legado salían en la Historia como «Logro: ach.undefined.name…» (reutilizaban el tipo de recuerdo `achievement`, que tiene otra plantilla). Tipo propio `legacy`; prueba unitaria y comprobación e2e de que la Historia no muestra claves ni «undefined».
+- La exigencia de la crítica, aplicada desde el día 1, hacía los encargos relativamente mejores (prueba de economía): ahora empieza el segundo año, que además respeta el inicio sencillo.
+- Presupuesto de guardado: los datos de la industria y de la historia del estudio (acotados) tienen ahora su propio límite, medido (4,1 KB en una carrera de 30 juegos), y el de 5 KB por producto se mantiene.
+
+---
+
 ## 2026-11-29 — Decimoquinta sesión: From Studio to Empire — 1.ª parte (0.24.0)
 
 Estado inicial real: `production-web` = 0.23.0 (`8aaae14`); rama de desarrollo = `3213e9b` (solo documentación encima). Ya existían cámara, mover/rotar/deshacer muebles, interacciones con objetos, decisiones contextuales, tendencias y secuelas: no se rehízo nada de eso.

@@ -1217,7 +1217,7 @@ export class GameUI {
       case 'relation': return 'heart';
       case 'reputation': return 'star';
       case 'unlock': return 'star';
-      case 'award': return 'star';
+      case 'award': case 'legacy': return 'star';
       case 'anniversary': return 'heart';
       case 'first_contract': case 'money': return 'coin';
       case 'skill_master': return 'idea';

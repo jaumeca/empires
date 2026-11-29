@@ -35,7 +35,7 @@ describe('long games: history and saves', () => {
     const text = serialize(s, { gameVersion: 't', savedAt: 't' });
     // 0.24.0/0.25.0: the industry and the studio's own story (rivals: at most 5 games each; awards, anniversaries,
     // legacy milestones and identity: a few per year at most) are bounded, not per product: their own budget.
-    const bounded = (m: { kind: string; fact?: string }) => m.kind === 'award' || m.kind === 'anniversary' || /^(legacy|identity):/.test(m.fact ?? '');
+    const bounded = (m: { kind: string; fact?: string }) => m.kind === 'award' || m.kind === 'anniversary' || m.kind === 'legacy' || /^(legacy|identity):/.test(m.fact ?? '');
     const industry = JSON.stringify(s.world.rivals ?? {}).length + JSON.stringify(s.story.memories.filter(bounded)).length;
     expect(industry).toBeLessThan(6144); // measured 4.1 KB in this 30-game career (0.25.0); memories are capped globally too
     expect((text.length - industry) / s.projects.length).toBeLessThan(5120); // < 5 KB per product (more decisions per game since F3.4/D-058)
