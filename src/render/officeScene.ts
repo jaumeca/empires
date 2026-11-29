@@ -999,6 +999,8 @@ export class OfficeScene {
           this.burstConfetti(actor);
           this.react('good', null, now, { flash: ['joyful', 3], bubble: 'star', includeSource: true });
           break;
+        case 'legacy':
+        case 'award':
         case 'achievement':
           this.react('good', null, now, { flash: ['joyful', 2.5], bubble: 'star', includeSource: true });
           break;

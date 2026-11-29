@@ -2,6 +2,7 @@ import type { GameState, TextRef } from '../model/state';
 import { unlocked } from './progress';
 import { getItemDef } from './office';
 import { OFFICE_SIZES } from '../../content/officeSizes';
+import { nextLegacy } from './legacy';
 
 /**
  * Natural goals (block 1.3, D-063): the next nearby ambition, read from the
@@ -35,5 +36,7 @@ export function nextGoal(s: GameState): Goal | null {
   if (bestScore(s) < 8) return { id: 'great_review', text: { key: 'goal.great_review' } };
   if (unlocked(s, 'expansion') && (s.office.size ?? 'room') === 'room') return { id: 'expand', text: { key: 'goal.expand', params: { price: OFFICE_SIZES.studio.price } }, action: 'decor' };
   if (!s.projects.some((p) => p.profile === 'ambitious' && p.phase === 'released')) return { id: 'ambitious', text: { key: 'goal.ambitious' } };
-  return null;
+  // 0.25.0 (D-078): then, the long-term ambitions of the studio's legacy.
+  const legacy = nextLegacy(s);
+  return legacy ? { ...legacy, action: 'story' } : null;
 }

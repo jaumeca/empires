@@ -19,6 +19,7 @@ import { launchTier } from '../sim/systems/launch';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
+import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
@@ -1237,6 +1238,22 @@ export class GameUI {
   }
 
   /** ML.2/ML.3: the studio's story — achievements and memories. Opened from the shelf, trophies, H or the menu. */
+  /** 0.25.0 (D-078): who the studio is becoming, and its long-term ambitions (only once it has a history). */
+  private legacySection(): HTMLElement | null {
+    const s = this.state;
+    if (s.projects.filter((p) => p.result).length < 2) return null;
+    const ids = studioIdentity(s);
+    return h('div.section.legacy', { id: 'story-legacy' },
+      h('label', null, t('legacy.title')),
+      h('p.identity', { id: 'story-identity', dataset: { identity: ids.map((i) => i.id).join(',') } },
+        ids.length ? ids.map((i) => t(`identity.${i.id}`, i.params)).join(' ') : t('identity.none')),
+      h('ul.legacy-goals', null, ...LEGACY.map((g) => {
+        const done = g.done(s);
+        return h(`li${done ? '.done' : ''}`, { dataset: { legacy: g.id } }, icon(done ? 'star' : 'box', 16), ` ${t(`legacyname.${g.id}`)}`, done ? null : h('span.progress', null, ` · ${g.progress(s)}`));
+      })),
+    );
+  }
+
   showStory(): void {
     const s = this.state;
     this.tutorial.mark('story');
@@ -1245,6 +1262,7 @@ export class GameUI {
       h('h2', null, t('story.title', { company: s.company.name })),
       h('p.sub', null, t('story.sub', { count: s.story.memories.length })),
       unlocked(s, 'studio') ? this.fameSection() : null,
+      this.legacySection(),
       h('div.section', null, h('label', null, t('story.achievements')),
         h('div.achievements', null, ...ACHIEVEMENTS.map((a) => {
           const day = s.story.achievements[a.id];
@@ -1499,6 +1517,7 @@ export class GameUI {
           h('span.chip', { dataset: { version: productVersion(p) } }, t('products.version', { version: productVersion(p) })),
           sup.patches ? h('span.chip', null, t('products.patches', { count: sup.patches })) : null,
           sup.updates ? h('span.chip', null, t('products.updates', { count: sup.updates })) : null,
+          isClassic(p, s.day) ? h('span.chip.award', { dataset: { classic: '1' } }, icon('heart', 16), t('products.classic')) : null,
           // 0.24.0: its saga and its awards.
           ((saga) => (saga.length > 1 || s.projects.some((q) => q.sequelOf === p.id) ? h('span.chip.saga', { dataset: { saga: saga[0]!.id } }, icon('box', 16), t('products.saga', { first: saga[0]!.name, n: saga.length })) : null))(sagaOf(s, p)),
           ...(s.company.awards ?? []).filter((a) => a.projectId === p.id).map((a) => h('span.chip.award', { dataset: { award: a.cat } }, icon('star', 16), t('products.award', { cat: a.cat, year: a.year }))),
