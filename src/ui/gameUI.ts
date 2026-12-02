@@ -421,7 +421,7 @@ export class GameUI {
           this.sfx('release');
           { const sc = getProject(this.state, e.projectId)?.result?.averageScore ?? 0; if (sc >= 6.5) setTimeout(() => this.sfx('celebrate'), 900); }
           this.launchBanner(e.projectId);
-          setTimeout(() => this.showResults(e.projectId), 1800);
+          setTimeout(() => this.autoResults(e.projectId), 1800);
           break;
         case 'client_referral': {
           // 0.20.0: news, not a window. The better offer waits with the others.
@@ -679,6 +679,8 @@ export class GameUI {
   private showWaiting(): void {
     setTimeout(() => {
       if (this.modal) return;
+      // 0.28.0: never over the decoration mode either: try again once the player leaves it.
+      if (this.decor.active && !this.state.pendingDecision) { if (this.queuedResults.length) this.showWaiting(); return; }
       if (this.state.pendingDecision) this.showDecision(this.state.pendingDecision);
       else if (this.queuedResults.length) this.showResults(this.queuedResults.shift()!);
     }, 350);
@@ -1213,6 +1215,21 @@ export class GameUI {
   }
 
   // ---------------------------------------------------------------- results
+  /**
+   * 0.28.0: the results that open by themselves after a launch never replace a window the
+   * player has open (the story, the catalogue, the new-game dialog…): they wait until it closes.
+   * (Found by the e2e suites, which kept seeing their window replaced ~1.8 s after a launch.)
+   */
+  private autoResults(projectId: string): void {
+    if ((this.modal && !this.modalKind.startsWith('results:')) || this.decor.active) {
+      if (!this.queuedResults.includes(projectId)) this.queuedResults.push(projectId);
+      this.logModal(`queue results ${projectId} (player window ${this.modalKind || 'decor'})`);
+      if (!this.modal) this.showWaiting();
+      return;
+    }
+    this.showResults(projectId);
+  }
+
   showResults(projectId: string): void {
     const p = getProject(this.state, projectId);
     const r = p?.result;

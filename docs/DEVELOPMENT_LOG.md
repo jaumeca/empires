@@ -28,7 +28,7 @@ Correcciones en D-085. Después: los objetivos rotan (contratar → juego median
 - Las tres identidades eran dominantes en su primera versión (+18 a +34 %): reequilibradas con medición (D-086).
 - La ilusión por la secuela del juego favorito, aplicada también al fundador, rompía la prueba de no-dominancia de las secuelas: solo empleados.
 - Dos personas que proponen la misma idea son una idea (deduplicación existente): la prueba esperaba otra cosa.
-- E2E intermitente por ventanas en cola (resultados) que sustituyen a la que se comprueba: mismo patrón de reapertura que en otras suites.
+- **Defecto real de interfaz detrás de varias e2e intermitentes:** la ventana de resultados se abría sola 1,8 s después de cada lanzamiento y **sustituía la ventana que el jugador acababa de abrir** (Historia, catálogo, diálogo de nuevo juego…). Las pruebas lo esquivaban reabriendo su ventana; ahora el juego lo corrige: los resultados esperan a que el jugador cierre su ventana o salga del modo decoración. Tras el arreglo, `story` (que falló en la tanda completa) pasa 3/3.
 
 ---
 
