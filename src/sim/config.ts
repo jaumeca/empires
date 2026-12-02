@@ -411,6 +411,36 @@ export const SIM_CONFIG = {
     sizePriceBonus: { small: 0, medium: 3, large: 6 } as Record<string, number>,
   },
   /** GT.6 (D-064): products after launch. See docs/PRODUCTS.md. */
+  /** Creative identity (0.28.0, D-086): audience and direction. Measured with tools/sim-runner/identity.report.ts. */
+  identity: {
+    audience: { all: { reach: 1 }, family: { reach: 1.06 }, core: { reach: 0.8 } } as Record<string, { reach: number }>,
+    direction: {
+      accessible: { work: -0.08, ceiling: -0.35, reach: 1.04 },
+      deep: { work: 0.2, ceiling: 0.25, reach: 0.88 },
+      experimental: { work: 0.08, ceiling: 0, reach: 0.8 },
+    } as Record<string, { work: number; ceiling: number; reach: number }>,
+    /** Experimental: the ceiling is a bet, drawn once per project (seeded); slightly negative on average (sales grow faster than the score, so variance alone already pays). */
+    experimentalSpread: [-1.0, 0.7] as [number, number],
+    familyComplexity: 0.15,
+    familyComplexPenalty: 0.15,
+    familyBugs: 4,
+    familyBugPenalty: 0.3,
+    coreExcellent: 8,
+    coreBonus: 0.25,
+    coreMediocre: 7,
+    corePenalty: 0.4,
+    /** Pairs that clash or fit naturally (audience+direction); the rest are neutral. */
+    pairs: { 'family+deep': -0.3, 'family+experimental': -0.2, 'core+accessible': -0.25, 'core+deep': 0.1, 'family+accessible': 0.05 } as Record<string, number>,
+    cultAt: 8,
+    cultTail: 1.4,
+    /** The vision test moment: listening simplifies (lower ceiling, fewer bugs, a bit more reach); keeping the vision, the opposite. */
+    listenCeiling: 0.15,
+    listenBugs: 0.85,
+    listenReach: 1.08,
+    visionCeiling: 0.2,
+    visionBugs: 1.12,
+  },
+
   /** Marketing and promises (0.27.0, D-083). */
   marketing: {
     announceHype: 0.15,
@@ -478,6 +508,20 @@ export const SIM_CONFIG = {
   },
 
   products: {
+    /** 0.28.0 (D-087): special editions — each once per game (collection: once per saga), paid, with real work. */
+    remasterMinScore: 7.5,
+    remasterMinAge: 730,
+    remasterShare: 0.55,
+    remasterCost: 8000,
+    remasterWave: 1.3,
+    definitiveMinAge: 365,
+    definitiveShare: 0.2,
+    definitiveCost: 3000,
+    definitiveWave: 0.6,
+    collectionMinEntries: 3,
+    collectionShare: 0.3,
+    collectionCost: 5000,
+    collectionWave: 0.4,
     /** A patch is a short job: ~1 week for a typical bug count with a solo founder. */
     patchBase: 20,
     patchPerBug: 3,

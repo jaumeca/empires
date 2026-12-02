@@ -80,7 +80,7 @@ export function fameRelease(state: GameState, p: Project, emit: EventSink): void
   // Something new: a topic the studio hadn't done, features, a validated prototype.
   const before = state.projects.filter((q) => q.id !== p.id && q.phase === 'released' && q.topicId === p.topicId).length;
   const feats = (p.features ?? []).filter((id) => !(p.featureDropped ?? []).includes(id)).length;
-  const fresh = (before === 0 ? k.newTopic : 0) + Math.min(k.maxFeatures, feats * k.perFeature) + (p.prototypeValidated ? k.prototype : 0);
+  const fresh = (before === 0 ? k.newTopic : 0) + Math.min(k.maxFeatures, feats * k.perFeature) + (p.prototypeValidated ? k.prototype : 0) + (p.direction === 'experimental' ? k.prototype : 0); // 0.28.0: daring counts as new
   noteFame(state, 'innovation', fresh > 0 ? fresh : -k.sameAgain * Math.min(3, before), emit);
 }
 

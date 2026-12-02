@@ -12,14 +12,14 @@ import { canPlace } from '../../src/sim/systems/office';
 import { employees, freeWorkstations } from '../../src/sim/systems/team';
 import type { GameState, Rot } from '../../src/sim/model/state';
 import type { Command } from '../../src/sim/commands';
-import { patchBlock, updateBlock } from '../../src/sim/systems/products';
+import { editionBlock, editionCost, patchBlock, updateBlock } from '../../src/sim/systems/products';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
 
-type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 } } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' };
+type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 }; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental' } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' };
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
@@ -36,9 +36,10 @@ const game = (topicId: string, size: 'small' | 'medium' | 'large' = 'small', bud
 const kart = () => game('kart');
 const trendTopic = (s: GameState) => s.world.trends.find((x) => s.day - x.startDay <= 14 && s.day < x.peakDay)?.topicId ?? 'kart';
 
-/** GT.6: the product most worth looking after now (null = none). */
-function careFor(s: GameState): Next | null {
+/** GT.6: the product most worth looking after now (null = none). 0.28.0: special editions first when `editions`. */
+function careFor(s: GameState, editions = false): Next | null {
   if (!unlocked(s, 'products')) return null;
+  if (editions) for (const p of s.projects) for (const k of ['remaster', 'definitive', 'collection'] as const) if (p.result && !editionBlock(s, p, k) && s.company.money > editionCost(k) + 20000) return { kind: 'support', projectId: p.id, job: k };
   for (const p of s.projects) {
     if (!p.result) continue;
     if (!updateBlock(s, p) && p.result.averageScore >= 7 && (p.result.salesEnded || p.result.weeklySales.length >= SIM_CONFIG.market.salesWeeks)) return { kind: 'support', projectId: p.id, job: 'update' };
@@ -71,6 +72,12 @@ export const STRATEGIES: Strategy[] = [
   { name: 'Q empire (team, facilities, big productions)', hire: 4, next: (s, c) => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 40000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'test_lab' }, { defId: 'training_room' }, { defId: 'sound_booth' }, { defId: 'studio_museum' }, { defId: 'trophy_cabinet' }, { defId: 'fountain' }] },
   { name: 'R games, announced with a polish promise and a modest campaign', announce: { promise: 'polish', campaign: 1 }, next: () => kart() },
   { name: 'T games, announced with a date and a big campaign', announce: { promise: 'date', campaign: 2 }, next: () => kart() },
+  // 0.28.0 (D-086): creative identities.
+  { name: 'U family, accessible', next: () => ({ ...kart(), audience: 'family', direction: 'accessible' }) as Next },
+  { name: 'V demanding players, deep', next: () => ({ ...kart(), audience: 'core', direction: 'deep' }) as Next },
+  { name: 'W experimental', next: () => ({ ...kart(), direction: 'experimental' }) as Next },
+  // 0.28.0 (D-087): a studio of classics — looks after its games and makes every special edition it can (sequels too, to build sagas).
+  { name: 'X classics and special editions', next: (s) => careFor(s, true) ?? careFor(s) ?? ((q) => (q ? { ...game(q.topicId), sequelOf: q.id } : kart()))(s.projects.filter((p) => !sequelBlock(s, p)).sort((a, b) => b.result!.averageScore - a.result!.averageScore)[0]) },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 
@@ -153,7 +160,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         g.dispatch({ type: 'accept_contract', offerId: best.id });
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }

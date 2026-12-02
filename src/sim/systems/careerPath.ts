@@ -1,5 +1,6 @@
 import type { EventSink } from '../core/events';
-import type { Empirian, GameState } from '../model/state';
+import type { Empirian, GameState, Project } from '../model/state';
+import { suggestIdea } from './inspiration';
 import { TOPICS } from '../../content/topics';
 import { hashUnit } from './features';
 import { SKILLS } from './progression';
@@ -63,5 +64,45 @@ export function careerDay(s: GameState, emit: EventSink): void {
       e.morale = Math.min(100, e.morale + DREAM_MORALE);
       remember(s, `dream:${e.id}`, 'relation', { key: 'memory.dream_done', params: { name: e.name, topic: dream, game: game.name } }, { tone: 1, empirianIds: [e.id], projectId: game.id }, emit);
     }
+  }
+}
+
+// ------------------------------------------------------------ favourite projects (0.28.0, D-088)
+
+/** Their favourite game: the one that made their dream come true, else the best they helped make (7+). */
+export function favouriteOf(s: GameState, e: Empirian): string | null {
+  const since = e.id === s.founderId ? 0 : e.hiredDay ?? 0;
+  const dreamGame = e.dreamDone ? s.projects.find((p) => p.result && p.topicId === e.dream && p.result.releasedDay >= since) : undefined;
+  if (dreamGame) return dreamGame.id;
+  const mine = s.projects.filter((p) => p.result && p.result.releasedDay >= since && p.result.averageScore >= FAVOURITE_MIN);
+  if (!mine.length) return null;
+  return mine.reduce((a, b) => (b.result!.averageScore > a.result!.averageScore ? b : a)).id;
+}
+export const FAVOURITE_MIN = 7;
+export const FAVOURITE_SEQUEL_MORALE = 8;
+/** Years before someone proposes bringing their favourite back. */
+export const FAVOURITE_REVIVAL_DAYS = 730;
+
+/** Starting a sequel: whoever loves the original is thrilled (once per sequel). */
+export function favouriteSequel(s: GameState, p: Project, orig: Project, emit: EventSink): void {
+  for (const e of s.empirians) {
+    // The team, not the founder (it is always the founder's own game: it would reward every sequel).
+    if (e.id === s.founderId || favouriteOf(s, e) !== orig.id) continue;
+    e.morale = Math.min(100, e.morale + FAVOURITE_SEQUEL_MORALE);
+    remember(s, `fav-sequel:${p.id}:${e.id}`, 'relation', { key: 'memory.favourite_sequel', params: { name: e.name, game: orig.name } }, { tone: 1, empirianIds: [e.id], projectId: p.id }, emit);
+  }
+}
+
+/** Daily: years later, someone proposes bringing their favourite back (an idea for the next game, once per person). */
+export function favouriteDay(s: GameState, emit: EventSink): void {
+  for (const e of s.empirians) {
+    if (e.favouriteProposed) continue;
+    const fav = favouriteOf(s, e);
+    const p = fav ? s.projects.find((q) => q.id === fav) : undefined;
+    if (!p?.result || s.day - p.result.releasedDay < FAVOURITE_REVIVAL_DAYS) continue;
+    if (s.projects.some((q) => q.sequelOf === p.id)) continue;
+    if (hashUnit(s.seed, e.id, `fav${s.day}`) > 0.02) continue; // some day, not on a fixed date
+    e.favouriteProposed = true;
+    suggestIdea(s, { kind: 'topic', source: 'favourite', topicId: p.topicId, by: e.id, project: p.name }, emit);
   }
 }

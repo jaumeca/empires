@@ -14,6 +14,7 @@ import { demandFactor, worldWeek } from './world';
 import { gainXp } from './progression';
 import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
 import { promiseRelease } from './marketing';
+import { cultTail, identityReach, identityVerdict } from './identity';
 import { CRITIC_BAR, industryMaturity } from './industry';
 import { fitModifier, investmentRatio, productionProgress, qualityCeiling, trueQuality } from './project';
 
@@ -52,7 +53,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar;
   // 0.23.0: a sequel is judged against its original.
   const verdict = sequelVerdict(state, p, raw);
-  const base = raw + verdict.amount;
+  // 0.28.0 (D-086): what the audience makes of it, and how the creative choices fit together.
+  const idv = identityVerdict(p, raw, shippedBugs);
+  const base = raw + verdict.amount + idv.amount;
 
   const reviews: Review[] = OUTLETS.map((outlet) => {
     const s = Math.max(1, Math.min(10, base + nextRange(state.rng.market, -0.7, 0.7)));
@@ -122,6 +125,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
     factors.push({ amount: -dc, text: { key: 'factor.debt', params: { level: debtLevel(debtOf(p)) } }, causes: [...new Set([...(p.debtCauses ?? []), ...crunch])] });
   }
   if (bar >= 0.15) factors.push({ amount: -bar, text: { key: 'factor.industry_bar' }, causes: [] });
+  if (idv.key) factors.push({ amount: idv.amount, text: { key: idv.key }, causes: entriesFor(state, p.id, ['project_started']).map((e) => e.id) });
   if (verdict.key) {
     const started0 = entriesFor(state, p.id, ['project_started']).map((e) => e.id);
     factors.push({ amount: verdict.amount, text: { key: verdict.key, params: { game: state.projects.find((q) => q.id === p.sequelOf)?.name ?? '' } }, causes: started0 });
@@ -130,6 +134,8 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   if (promise) factors.push({ amount: 0.05, text: { key: 'factor.promise' }, causes: [promise.id] });
 
   factors.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+  // 0.28.0 (D-086, block 10): one critic quotes the strongest real reason (never against their own score).
+  contextualQuote(p, reviews, factors);
   const explanation = factors.slice(0, 3).map((f) =>
     record(state, { kind: 'score_factor', text: f.text, causes: f.causes, tone: f.amount > 0.15 ? 1 : f.amount < -0.15 ? -1 : 0, projectId: p.id }),
   );
@@ -180,7 +186,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
-    const noise = nextRange(state.rng.market, 0.9, 1.1) * salesBoost(state, p) * featureReach(p) * sequelReach(p);
+    const noise = nextRange(state.rng.market, 0.9, 1.1) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p);
     const units = Math.round(
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
@@ -202,7 +208,7 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   const week1 = r.weeklySales[0] ?? 0;
   const k = r.tailWeeks ?? 0;
   const revival = (state.world.revivals[p.id] ?? 0) > state.day ? 1 + C.world.revivalStrength * 4 : 1;
-  const units = Math.round(salesBoost(state, p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * nextRange(state.rng.market, 0.85, 1.15));
+  const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * nextRange(state.rng.market, 0.85, 1.15));
   if (units < C.market.tailStopUnits && revival === 1) {
     r.salesEnded = true;
     return;
@@ -219,4 +225,28 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
 function salesBoost(state: GameState, p: Project): number {
   const b = p.result?.salesBoost;
   return b && state.day < b.untilDay ? b.factor : 1;
+}
+
+/** Factor → what a critic would say about it (positive and negative ones). Only factors with a quote are used. */
+const CTX_QUOTES = new Set(['factor.bugs_little_testing', 'factor.bugs_more_testing', 'factor.indie_spark', 'factor.features_good', 'factor.features_trouble', 'factor.sequel_better', 'factor.sequel_letdown', 'factor.family_complex', 'factor.family_bugs', 'factor.core_love', 'factor.core_meh', 'factor.big_idea', 'factor.debt', 'factor.time_little', 'factor.time_lots', 'factor.fit_bad', 'factor.fit_good', 'factor.incomplete', 'factor.industry_bar']);
+function contextualQuote(p: Project, reviews: Review[], factors: Factor[]): void {
+  if (!reviews.length) return;
+  // Special cases that tell the game's own story.
+  const avg = reviews.reduce((a, r) => a + r.score, 0) / reviews.length;
+  let key: string | null = null;
+  let positive = true;
+  if (p.direction === 'experimental' && avg >= 7.5) key = 'review.ctx.experimental_found';
+  else if (p.direction === 'experimental' && avg < 6) { key = 'review.ctx.experimental_lost'; positive = false; }
+  else if (p.size === 'large' && p.big?.visuals === 'high' && (p.features?.length ?? 0) <= 1 && avg >= 6.5) key = 'review.ctx.pretty_not_new';
+  else {
+    const f = factors.find((x) => CTX_QUOTES.has(x.text.key) && Math.abs(x.amount) >= 0.15);
+    if (!f) return;
+    key = `review.ctx.${f.text.key.slice('factor.'.length)}`;
+    positive = f.amount > 0;
+  }
+  // The critic whose own score agrees with the tone.
+  const pickFrom = reviews.filter((r) => (positive ? r.score >= 6 : r.score <= 7.5));
+  if (!pickFrom.length) return;
+  const r = pickFrom.reduce((a, b) => (positive ? (b.score > a.score ? b : a) : (b.score < a.score ? b : a)));
+  r.quote = { key };
 }

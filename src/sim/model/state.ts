@@ -61,6 +61,8 @@ export interface Empirian {
   /** 0.24.0 (D-076): the topic they dream of making, and whether the studio made it. */
   dream?: string;
   dreamDone?: boolean;
+  /** 0.28.0 (D-088): already proposed bringing their favourite game back. */
+  favouriteProposed?: boolean;
   /** Short break in progress until this tick (AW.B routines). */
   breakUntil?: number;
   breakKind?: BreakKind;
@@ -82,7 +84,7 @@ export interface Inspiration {
   id: string;
   day: number;
   kind: 'topic' | 'combo' | 'polish';
-  source: 'sequel' | 'lesson' | 'chat' | 'curious' | 'community' | 'daydream' | 'expo';
+  source: 'sequel' | 'lesson' | 'chat' | 'curious' | 'community' | 'daydream' | 'expo' | 'favourite';
   topicId?: string;
   featureId?: string;
   /** Who had it (and with whom, for a chat). */
@@ -112,7 +114,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -205,7 +207,7 @@ export interface PendingDecision {
   id: string;
   kind: 'big_idea' | 'deadline' | 'exhausted' | 'running_late' | 'polish_plan' | 'feature_trouble' | 'prototype_result' | 'streamer_preview' | 'rival_similar' | 'critical_bug' | 'unexpected_idea'
     | 'tech_shortcut' | 'debt_review' | 'scope_idea'
-    | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival' | 'expo';
+    | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival' | 'expo' | 'vision_test';
   speakerId: string;
   text: TextRef;
   options: DecisionOption[];
@@ -240,7 +242,7 @@ export interface ProjectResult {
   /** An influential critic already covered it (story event). */
   criticCovered?: boolean;
   /** GT.6: maintenance after launch (patches, content updates). */
-  support?: { patches: number; updates: number; lastDay?: number };
+  support?: { patches: number; updates: number; lastDay?: number; remastered?: number; definitive?: number; collection?: number };
   /** GT.6: a content update's wave of sales (a small relaunch that fades). */
   updateWave?: { startDay: number; strength: number };
   /** GT.6: the one later-life happening this product had (late critic, community…). */
@@ -254,7 +256,7 @@ export interface ProjectResult {
 /** GT.6: the studio's maintenance job on a released product (like a contract, one at a time). */
 export interface SupportJob {
   projectId: string;
-  kind: 'patch' | 'update';
+  kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection';
   work: number;
   done: number;
   startDay: number;
@@ -329,6 +331,11 @@ export interface Project {
   /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
   big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
   /** 0.27.0 (D-083): announced (once), with a promise and a campaign level. */
+  /** 0.28.0 (D-086): creative identity (absent = everyone, no particular direction). */
+  audience?: 'all' | 'family' | 'core';
+  direction?: 'accessible' | 'deep' | 'experimental';
+  /** 0.28.0: the team listened to the testers (vision test moment). */
+  listened?: boolean;
   /** 0.27.0 (D-084): shown at the Empires Expo. */
   expoShown?: 'keynote' | 'stand';
   announced?: { day: number; promise: 'none' | 'date' | 'polish' | 'features'; campaign: number };

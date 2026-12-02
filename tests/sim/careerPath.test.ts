@@ -69,3 +69,36 @@ describe('career path (D-076)', () => {
     expect(keys).toContain('bio.dream');
   });
 });
+
+describe('favourite projects (0.28.0, D-088)', () => {
+  it('the best game they helped make (7+) is their favourite; told in the biography', async () => {
+    const { favouriteOf } = await import('../../src/sim/systems/careerPath');
+    const { s, emp } = game();
+    s.projects.push({ id: 'P-a', name: 'Antes', topicId: 'kart', result: { releasedDay: 5, averageScore: 9 } } as never); // before they joined
+    s.projects.push({ id: 'P-b', name: 'Bueno', topicId: 'kart', result: { releasedDay: 50, averageScore: 7.6 } } as never);
+    s.projects.push({ id: 'P-c', name: 'Flojo', topicId: 'kart', result: { releasedDay: 80, averageScore: 6 } } as never);
+    expect(favouriteOf(s, emp)).toBe('P-b');
+    expect(biography(s, emp).map((b) => b.key)).toContain('bio.favourite');
+  });
+
+  it('a sequel of their favourite thrills them (morale, a memory); the founder is not rewarded for every sequel', async () => {
+    const { favouriteSequel } = await import('../../src/sim/systems/careerPath');
+    const { s, emp } = game();
+    const orig = { id: 'P-b', name: 'Bueno', topicId: 'kart', result: { releasedDay: 50, averageScore: 8 } };
+    s.projects.push(orig as never);
+    emp.morale = 50; const fm = s.empirians[0]!.morale;
+    favouriteSequel(s, { id: 'P-s' } as never, orig as never, () => {});
+    expect(emp.morale).toBeGreaterThan(50);
+    expect(s.empirians[0]!.morale).toBe(fm);
+    expect(s.story.memories.some((m) => m.text.key === 'memory.favourite_sequel')).toBe(true);
+  });
+
+  it('years later, someone proposes bringing their favourite back — once', async () => {
+    const { favouriteDay } = await import('../../src/sim/systems/careerPath');
+    const { s, emp } = game();
+    s.projects.push({ id: 'P-b', name: 'Bueno', topicId: 'robots', result: { releasedDay: 50, averageScore: 8 } } as never);
+    for (let d = 800; d < 1400 && !emp.favouriteProposed; d++) { s.day = d; favouriteDay(s, () => {}); }
+    expect(emp.favouriteProposed).toBe(true);
+    expect((s.company.inspirations ?? []).some((i) => i.source === 'favourite' && i.by === emp.id)).toBe(true);
+  });
+});

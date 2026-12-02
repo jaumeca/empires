@@ -12,7 +12,7 @@ import { getItemDef } from './office';
  * (stored in `state.progress.seen`) and is also granted by evidence that the
  * player already used it (old saves never lose anything).
  */
-export const UNLOCKS: readonly UnlockId[] = ['equipment', 'planning', 'newspaper', 'contracts', 'team', 'studio', 'expansion', 'products', 'bigproduction'];
+export const UNLOCKS: readonly UnlockId[] = ['equipment', 'planning', 'newspaper', 'contracts', 'team', 'studio', 'expansion', 'products', 'bigproduction', 'direction'];
 
 const released = (s: GameState) => s.projects.filter((p) => p.phase === 'released').length;
 const bought = (s: GameState, cats: string[]) => s.office.items.some((it) => cats.includes(getItemDef(it.defId).category) && !['pc_basic', 'chair_basic'].includes(it.defId))
@@ -31,6 +31,8 @@ const MET: Record<UnlockId, (s: GameState) => boolean> = {
   products: (s) => (released(s) >= 2 && s.projects.some((p) => (p.result?.weeklySales.length ?? 0) >= SIM_CONFIG.market.salesWeeks)) || !!s.support || s.projects.some((p) => !!p.result?.support),
   // 0.26.0 (D-080): a good medium game out and a team of three — or a big production already made.
   bigproduction: (s) => (s.projects.some((p) => p.size === 'medium' && (p.result?.averageScore ?? 0) >= 7) && s.empirians.length >= SIM_CONFIG.big.minTeam) || s.projects.some((p) => p.size === 'large'),
+  // 0.28.0 (D-086): creative direction, once the studio has some experience (four games out) — or already used.
+  direction: (s) => released(s) >= 4 || s.projects.some((p) => !!p.direction),
   expansion: (s) => released(s) >= 4 || (s.office.size ?? 'room') !== 'room' || (s.empirians.length - 1 >= OFFICE_SIZES.room.maxEmployees && (s.hiring.hired > 0)),
 };
 

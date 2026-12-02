@@ -279,6 +279,30 @@ const MOMENTS: MomentDef[] = [
       rememberCode(state, id, `ledger.moment.scope_idea.${o}`, { project: p.name, feature: f.id, name: who.name }, 1, p, who.id);
     },
   },
+  {
+    // 0.28.0 (D-086): a deep or experimental game in front of its first testers — listen, or keep the vision.
+    kind: 'vision_test',
+    trigger: (s, p) => (p.direction === 'deep' || p.direction === 'experimental') && p.phase === 'production' && productionShare(p) >= 0.4 && productionShare(p) <= 0.75,
+    build: (_state, p) => ({
+      text: k(`moment.vision_test.text.${p.direction}`, { project: p.name }),
+      options: [
+        opt('listen', 'vision_test', ['hint.quality_down_little', 'hint.bugs_down', 'hint.reach_up']),
+        opt('vision', 'vision_test', ['hint.quality_up_some', 'hint.bugs_up']),
+      ],
+    }),
+    resolve: (state, p, _f, o) => {
+      const V = SIM_CONFIG.identity;
+      const id = record(state, { kind: 'decision', text: k(`ledger.moment.vision_test.${o}`, { project: p.name }), causes: [], tone: o === 'vision' ? 1 : 0, projectId: p.id });
+      if (o === 'listen') {
+        p.ceilingMods.push({ amount: -V.listenCeiling, causeId: id });
+        p.bugRateMods.push({ factor: V.listenBugs, causeId: id });
+        p.listened = true;
+      } else {
+        p.ceilingMods.push({ amount: V.visionCeiling, causeId: id });
+        p.bugRateMods.push({ factor: V.visionBugs, causeId: id });
+      }
+    },
+  },
 ];
 
 export function maybeOfferMoment(state: GameState, p: Project, founder: Empirian, emit: EventSink): void {

@@ -113,7 +113,7 @@ export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award
   // Innovation: a good game that tried things (features, a topic new to the studio); the innovator's games compete.
   {
     const fresh = (p: (typeof mine)[number]) => !s.projects.some((q) => q !== p && q.result && q.result.releasedDay < p.result!.releasedDay && q.topicId === p.topicId);
-    const m = best(mine.filter((p) => p.result!.averageScore >= AWARD_MIN.innovation && activeFeatures(p).length >= 2), (p) => p.result!.averageScore + 0.35 * activeFeatures(p).length + (fresh(p) ? 0.4 : 0));
+    const m = best(mine.filter((p) => p.result!.averageScore >= AWARD_MIN.innovation && (activeFeatures(p).length >= 2 || p.direction === 'experimental')), (p) => p.result!.averageScore + 0.35 * activeFeatures(p).length + (fresh(p) ? 0.4 : 0) + (p.direction === 'experimental' ? 0.5 : 0));
     const r = best(theirs.filter((x) => RIVAL_STYLE[x.id] === 'innovator' && x.g.score >= AWARD_MIN.innovation), (x) => x.g.score + 1);
     cats.push({ cat: 'innovation', me: m ? { p: m.x, v: m.v } : null, rival: r ? { ...r.x, v: r.v } : null });
   }

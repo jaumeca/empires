@@ -20,8 +20,9 @@ import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
+import { identityText } from '../sim/systems/identity';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
-import { patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
+import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
 import type { Game } from '../sim/game';
@@ -819,6 +820,8 @@ export class GameUI {
       ideaId: undefined as string | undefined,
       sequelOf: undefined as string | undefined,
       big: { visuals: 'standard' as 'standard' | 'high', qa: false, campaign: 0 as 0 | 1 | 2 },
+      audience: 'all' as 'all' | 'family' | 'core',
+      direction: undefined as 'accessible' | 'deep' | 'experimental' | undefined,
     };
     const est = h('div.row');
     const budgetLbl = h('span');
@@ -826,7 +829,7 @@ export class GameUI {
     const focusLbl = h('span');
     const refresh = () => {
       // Features and a prototype add work (AW.D): the estimate includes them.
-      const extra = plan.features.reduce((a, id) => a + (getFeature(id)?.work ?? 0), 0) + (plan.prototype ? FEATURE_CFG.prototypeWork : 0) - (s.company.solidBase ? SIM_CONFIG.debt.solidBaseSaving : 0) - (plan.sequelOf ? SIM_CONFIG.sequels.reuse : 0);
+      const extra = plan.features.reduce((a, id) => a + (getFeature(id)?.work ?? 0), 0) + (plan.prototype ? FEATURE_CFG.prototypeWork : 0) - (s.company.solidBase ? SIM_CONFIG.debt.solidBaseSaving : 0) - (plan.sequelOf ? SIM_CONFIG.sequels.reuse : 0) + (plan.direction ? SIM_CONFIG.identity.direction[plan.direction]!.work : 0);
       const e = estimatePlan(founder, plan.size, plan.focus, plan.budget, plan.days, teamSpeedFactor(s, plan.focus) / (1 + extra));
       clear(est);
       const verdict = { too_short: 'bad', tight: 'warn', ok: 'good', generous: 'warn' }[e.verdict];
@@ -969,6 +972,18 @@ export class GameUI {
       daysRange.value = String(plan.days);
       refresh();
     };
+    // 0.28.0 (D-086): the game's creative identity — audience (consolidated studio), direction (four games out).
+    const identityBox = h('div.section.identity', { id: 'np-identity' });
+    const drawIdentity = () => {
+      clear(identityBox);
+      if (!studio) return;
+      identityBox.append(h('label', null, t('np.audience')),
+        h('div.tiles.small', null, ...(['all', 'family', 'core'] as const).map((a) => h(`button.tile${plan.audience === a ? '.on' : ''}`, { dataset: { audience: a }, onclick: () => { plan.audience = a; drawIdentity(); } }, h('div.t', null, t(`np.audience.${a}`)), h('div.d', null, t(`np.audience.${a}.desc`))))));
+      if (unlocked(s, 'direction')) {
+        identityBox.append(h('label', null, t('np.direction')),
+          h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`))))));
+      }
+    };
     const bigBox = h('div.section.big-plan', { id: 'np-big' });
     const drawBig = () => {
       clear(bigBox);
@@ -1011,6 +1026,7 @@ export class GameUI {
             daysRange,
             h('div.hint', null, daysLbl)),
           est,
+          identityBox,
           bigBox,
           planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null,
           planning && sequelable.length ? h('div.section', null, sequelBox) : null,
@@ -1019,7 +1035,7 @@ export class GameUI {
       ),
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan, big: plan.size === 'large' ? plan.big : undefined });
+          const res = this.game.dispatch({ type: 'start_project', ...plan, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined });
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
@@ -1029,6 +1045,7 @@ export class GameUI {
     );
     drawSequels();
     drawBig();
+    drawIdentity();
     refresh();
     this.openModal('new-project', card);
   }
@@ -1573,10 +1590,10 @@ export class GameUI {
       const patchErr = patchBlock(s, p);
       const updErr = updateBlock(s, p);
       const working = job?.projectId === p.id;
-      const btn = (kind: 'patch' | 'update', err: string | null) => {
+      const btn = (kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection', err: string | null) => {
         const reason = err && err !== 'busy' ? t(`support.block.${err}`) : null;
         if (reason && (err === 'no_bugs' || err === 'updated_enough' || err === 'no_audience' || err === 'too_old')) return h('span.hint', { dataset: { block: `${kind}:${err}` } }, reason);
-        return h(`button.big-btn.small.${kind === 'patch' ? 'ghost' : 'mint'}`, {
+        return h(`button.big-btn.small.${kind === 'patch' ? 'ghost' : kind === 'update' ? 'mint' : 'coral'}`, {
           dataset: { support: kind, project: p.id }, disabled: !!err,
           title: err ? t(`support.block.${err}`) : t(`support.${kind}.hint`),
           onclick: () => {
@@ -1586,8 +1603,10 @@ export class GameUI {
             this.closeModal(true);
             this.toast(t(`support.started.${kind}`, { project: projectName(p) }), kind === 'patch' ? 'bug' : 'idea');
           },
-        }, t(`support.${kind}.button`, { days: supportDays(s, p, kind) }));
+        }, t(`support.${kind}.button`, { days: supportDays(s, p, kind), cost: editionCost(kind) }));
       };
+      // 0.28.0 (D-087): special editions — only shown when they make sense for this game (never as permanent disabled buttons).
+      const editions = (['remaster', 'definitive', 'collection'] as const).map((k) => [k, editionBlock(s, p, k)] as const).filter(([, e]) => !e || e === 'busy' || e === 'not_enough_money').map(([k, e]) => btn(k, e));
       const weeks = r.weeklySales;
       const maxW = Math.max(1, ...weeks);
       const spark = weeks.length > 1 ? h('div.sales.mini', { title: t('res.sales_chart') }, ...weeks.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null;
@@ -1605,12 +1624,14 @@ export class GameUI {
           sup.patches ? h('span.chip', null, t('products.patches', { count: sup.patches })) : null,
           sup.updates ? h('span.chip', null, t('products.updates', { count: sup.updates })) : null,
           isClassic(p, s.day) ? h('span.chip.award', { dataset: { classic: '1' } }, icon('heart', 16), t('products.classic')) : null,
+          ...(['remastered', 'definitive', 'collection'] as const).filter((k) => sup[k]).map((k) => h('span.chip.award', { dataset: { edition: k } }, icon('box', 16), t(`products.${k}`))),
+          ((it) => (it ? h('span.chip.identity', { dataset: { identity: `${p.audience ?? 'all'}+${p.direction ?? 'none'}` } }, tr(it)) : null))(identityText(p)),
           // 0.24.0: its saga and its awards.
           ((saga) => (saga.length > 1 || s.projects.some((q) => q.sequelOf === p.id) ? h('span.chip.saga', { dataset: { saga: saga[0]!.id } }, icon('box', 16), t('products.saga', { first: saga[0]!.name, n: saga.length })) : null))(sagaOf(s, p)),
           ...(s.company.awards ?? []).filter((a) => a.projectId === p.id).map((a) => h('span.chip.award', { dataset: { award: a.cat } }, icon('star', 16), t('products.award', { cat: a.cat, year: a.year }))),
         ),
         spark,
-        working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr)),
+        working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr), ...editions),
       );
     };
     const card = h('div.card.wide.products', { id: 'products-card' }, this.closeBtn(),

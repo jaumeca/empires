@@ -52,6 +52,43 @@ export function updateBlock(state: GameState, p: Project): string | null {
   return busy(state);
 }
 
+/** 0.28.0 (D-087): why a special edition can't be made now (null = it can). */
+export function editionBlock(state: GameState, p: Project, kind: 'remaster' | 'definitive' | 'collection'): string | null {
+  const r = p.result;
+  if (!r) return 'not_released';
+  const sup = supportOf(p);
+  const age = state.day - r.releasedDay;
+  if (kind === 'remaster') {
+    if (sup.remastered) return 'already_done';
+    if (r.averageScore < K().remasterMinScore) return 'not_beloved';
+    if (age < K().remasterMinAge) return 'too_recent';
+  } else if (kind === 'definitive') {
+    if (sup.definitive) return 'already_done';
+    if (sup.updates < K().maxUpdates) return 'needs_updates';
+    if (age < K().definitiveMinAge) return 'too_recent';
+  } else {
+    const saga = sagaEntries(state, p);
+    if (saga.length < K().collectionMinEntries || saga[0]!.id !== p.id) return 'no_saga';
+    if (sup.collection) return 'already_done';
+    if (saga.some((q) => state.day - q.result!.releasedDay < K().definitiveMinAge)) return 'too_recent';
+  }
+  const cost = editionCost(kind);
+  if (state.company.money < cost) return 'not_enough_money';
+  return busy(state);
+}
+
+export function editionCost(kind: string): number {
+  return kind === 'remaster' ? K().remasterCost : kind === 'definitive' ? K().definitiveCost : kind === 'collection' ? K().collectionCost : 0;
+}
+
+/** The released entries of the saga that starts with this game (the first entry carries the collection). */
+function sagaEntries(state: GameState, root: Project): Project[] {
+  const out: Project[] = [];
+  let cur: Project | undefined = root;
+  for (let i = 0; i < 50 && cur && cur.result; i++) { out.push(cur); cur = state.projects.find((q) => q.sequelOf === cur!.id); }
+  return out;
+}
+
 function busy(state: GameState): string | null {
   return state.activeProjectId || state.contracts.active || state.support ? 'busy' : null;
 }
@@ -60,6 +97,9 @@ function busy(state: GameState): string | null {
 export function supportWork(p: Project, kind: SupportJob['kind']): number {
   const base = SIM_CONFIG.work.requiredPoints[p.size] ?? 220;
   if (kind === 'patch') return Math.round(K().patchBase + shipped(p) * K().patchPerBug);
+  if (kind === 'remaster') return Math.round(base * K().remasterShare);
+  if (kind === 'definitive') return Math.round(base * K().definitiveShare);
+  if (kind === 'collection') return Math.round(base * K().collectionShare);
   return Math.round(base * K().updateShare * (1 + K().updateGrowth * supportOf(p).updates));
 }
 
@@ -71,8 +111,9 @@ export function supportDays(state: GameState, p: Project, kind: SupportJob['kind
 export function startSupport(state: GameState, projectId: string, kind: SupportJob['kind']): string | null {
   const p = state.projects.find((q) => q.id === projectId);
   if (!p) return 'unknown_project';
-  const block = kind === 'patch' ? patchBlock(state, p) : updateBlock(state, p);
+  const block = kind === 'patch' ? patchBlock(state, p) : kind === 'update' ? updateBlock(state, p) : editionBlock(state, p, kind);
   if (block) return block;
+  state.company.money -= editionCost(kind); // special editions are paid up front (0.28.0)
   const causeId = record(state, { kind: 'decision', text: { key: `ledger.support.${kind}_started`, params: { project: p.name } }, causes: [], tone: 0, projectId: p.id });
   state.support = { projectId, kind, work: supportWork(p, kind), done: 0, startDay: state.day, causeId };
   return null;
@@ -118,6 +159,21 @@ function finishSupport(state: GameState, p: Project, emit: EventSink): void {
     if (!r.salesEnded) boost(state, p, k.patchSales, k.patchWeeks);
     const id = record(state, { kind: 'consequence', text: { key: 'ledger.support.patch_done', params: { project: p.name, count: fixed } }, causes: [job.causeId], tone: 1, projectId: p.id });
     remember(state, `support:${id}`, 'decision', { key: 'ledger.support.patch_done', params: { project: p.name, count: fixed } }, { tone: 1, projectId: p.id }, emit);
+  } else if (job.kind === 'remaster' || job.kind === 'definitive' || job.kind === 'collection') {
+    // 0.28.0 (D-087): a special edition — back in the shops, once.
+    const targets = job.kind === 'collection' ? sagaEntries(state, p) : [p];
+    const wave = job.kind === 'remaster' ? k.remasterWave : job.kind === 'definitive' ? k.definitiveWave : k.collectionWave;
+    for (const q of targets) {
+      const qr = q.result!;
+      if (qr.salesEnded) qr.salesEnded = false;
+      qr.tailWeeks = Math.max(0, (qr.tailWeeks ?? 0) - k.updateRewind);
+      qr.updateWave = { startDay: state.day, strength: wave };
+    }
+    r.support = { ...s, [job.kind === 'remaster' ? 'remastered' : job.kind]: state.day, lastDay: state.day };
+    if (job.kind === 'remaster') state.company.reputation = Math.min(100, state.company.reputation + 1);
+    const key = `ledger.support.${job.kind}_done`;
+    const id = record(state, { kind: 'consequence', text: { key, params: { project: p.name, count: targets.length } }, causes: [job.causeId], tone: 1, projectId: p.id });
+    remember(state, `support:${id}`, 'record', { key, params: { project: p.name, count: targets.length } }, { tone: 1, projectId: p.id }, emit);
   } else {
     // New content: back on sale (if it had stopped), a fresh push that fades; each update counts less.
     const strength = Math.pow(k.updateDiminishing, s.updates);

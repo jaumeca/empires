@@ -22,6 +22,8 @@ import { undoDecor } from './systems/decorUndo';
 import { sequelBlock, startSequel } from './systems/sequels';
 import { bigPlanCost, startBig } from './systems/bigProduction';
 import { announce } from './systems/marketing';
+import { startIdentity } from './systems/identity';
+import { favouriteSequel } from './systems/careerPath';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
 import { resolveDecision } from './systems/decisions';
@@ -42,6 +44,9 @@ export type Command =
       ideaId?: string;
       /** 0.23.0: a sequel of this released game (same topic; D-073). */
       sequelOf?: string;
+      /** 0.28.0: creative identity (D-086): audience (with the "studio" unlock) and direction (with "direction"). */
+      audience?: 'all' | 'family' | 'core';
+      direction?: 'accessible' | 'deep' | 'experimental';
       /** 0.26.0: a big production's plan (size 'large' only; D-080). */
       big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
       size: ProjectSize;
@@ -62,7 +67,7 @@ export type Command =
   | { type: 'accept_contract'; offerId: string }
   | { type: 'cancel_contract' }
   | { type: 'undo_decor' }
-  | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' }
+  | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' }
   | { type: 'cancel_support' }
   | { type: 'hire'; candidateId: string }
   | { type: 'fire'; empirianId: string }
@@ -154,6 +159,11 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
         const err = setupFeatures(state, p, cmd.features ?? [], !!cmd.prototype, '');
         if (err) return fail(err);
       }
+      // Creative identity (0.28.0, D-086): revealed with the studio's growth.
+      if (cmd.audience && cmd.audience !== 'all' && !unlocked(state, 'studio')) return fail('locked');
+      if (cmd.direction && !unlocked(state, 'direction')) return fail('locked');
+      if (cmd.audience && cmd.audience !== 'all') p.audience = cmd.audience;
+      if (cmd.direction) p.direction = cmd.direction;
       // A sequel (0.23.0): of a released game people liked, in its world (same topic).
       const orig = cmd.sequelOf ? state.projects.find((q) => q.id === cmd.sequelOf) : undefined;
       if (cmd.sequelOf) {
@@ -169,7 +179,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       }
       state.projects.push(p);
       state.activeProjectId = p.id;
-      if (orig) startSequel(state, p, orig);
+      if (orig) { startSequel(state, p, orig); favouriteSequel(state, p, orig, emit); }
       if (bigPlan) startBig(state, p, bigPlan);
       useSavedIdeas(state, p);
       inheritDebt(state, p, emit);
@@ -189,6 +199,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       for (const m of p.bugRateMods) if (!m.causeId) m.causeId = startedId;
       emit({ type: 'project_started', projectId: p.id, severity: 'important' });
       if (cmd.ideaId) useIdea(state, p, cmd.ideaId);
+      startIdentity(state, p, startedId);
       return { ok: true };
     }
 

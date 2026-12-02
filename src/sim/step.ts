@@ -1,4 +1,4 @@
-import { careerDay } from './systems/careerPath';
+import { careerDay, favouriteDay } from './systems/careerPath';
 import { legacyDay } from './systems/legacy';
 import { goalsDay } from './systems/goals';
 import { SIM_CONFIG } from './config';
@@ -112,6 +112,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
   storyDay(state, emit);
   careerDay(state, emit);
+  favouriteDay(state, emit);
   legacyDay(state, emit);
   goalsDay(state);
   inspirationDay(state, emit);
