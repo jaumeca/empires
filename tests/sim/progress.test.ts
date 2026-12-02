@@ -74,12 +74,13 @@ describe('progression (D-062)', () => {
   it('nothing is ever locked again once reached (even if its condition stops holding)', () => {
     const { g } = g0(6);
     ship(g);
-    g.state.company.money = 20000;
+    // (0.28.0: the team no longer unlocks with money; the office size is a condition that can stop holding.)
+    g.state.office.size = 'studio';
     for (let i = 0; i < 8; i++) step(g);
-    expect(unlocked(g.state, 'team')).toBe(true);
-    g.state.company.money = 100;
+    expect(unlocked(g.state, 'expansion')).toBe(true);
+    g.state.office.size = 'room';
     for (let i = 0; i < 8; i++) step(g);
-    expect(unlocked(g.state, 'team')).toBe(true);
+    expect(unlocked(g.state, 'expansion')).toBe(true);
   });
 
   it('never interrupts a decision: the announcement waits until it is answered', () => {

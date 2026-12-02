@@ -284,7 +284,9 @@ const MOMENTS: MomentDef[] = [
 export function maybeOfferMoment(state: GameState, p: Project, founder: Empirian, emit: EventSink): void {
   if (state.pendingDecision || p.phase === 'released') return;
   const offered = p.momentsOffered ?? [];
-  if (offered.length >= MOMENT_RULES.maxPerProject) return;
+  // 0.28.0 (D-085): an experienced studio is asked less often (the same questions every game become routine).
+  const max = state.projects.filter((q) => q.result).length >= 3 ? MOMENT_RULES.maxPerProject - 1 : MOMENT_RULES.maxPerProject;
+  if (offered.length >= max) return;
   if (p.lastMomentDay !== undefined && state.day - p.lastMomentDay < MOMENT_RULES.minGapDays) return;
   for (const m of MOMENTS) {
     if (offered.includes(m.kind) || !m.trigger(state, p, founder)) continue;

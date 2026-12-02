@@ -486,6 +486,8 @@ export interface GameState {
     savedIdeas?: string[];
     /** 0.19.0 (D-068): ideas from the team for the next games (at most 3), and when the last one came. */
     inspirations?: Inspiration[];
+    /** 0.28.0: since when the natural next goal has been waiting (the HUD rotates after a while). */
+    goalSince?: { id: string; day: number };
     /** 0.24.0 (D-075): Empires Awards won. */
     awards?: { year: number; cat: 'goty' | 'innovation' | 'indie'; projectId: string }[];
     lastIdeaDay?: number;

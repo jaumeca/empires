@@ -24,7 +24,8 @@ const MET: Record<UnlockId, (s: GameState) => boolean> = {
   planning: (s) => released(s) >= 1 || s.projects.some((p) => (p.features ?? []).length > 0),
   newspaper: (s) => released(s) >= 1,
   contracts: (s) => s.projects.some((p) => (p.result?.weeklySales.length ?? 0) >= 1) || s.contracts.completed > 0 || !!s.contracts.active,
-  team: (s) => released(s) >= 2 || s.contracts.completed >= 1 || (released(s) >= 1 && s.company.money >= 15000) || s.hiring.hired > 0 || s.empirians.length > 1,
+  // 0.28.0 (audit): no longer "one game and 15 000 €" — it arrived together with three other unlocks at the first launch.
+  team: (s) => released(s) >= 2 || s.contracts.completed >= 1 || s.hiring.hired > 0 || s.empirians.length > 1,
   studio: (s) => released(s) >= 2 || s.projects.some((p) => p.size === 'medium' || p.prototype),
   // GT.6: two games out and one of them past its launch weeks (it has a later life to look after).
   products: (s) => (released(s) >= 2 && s.projects.some((p) => (p.result?.weeklySales.length ?? 0) >= SIM_CONFIG.market.salesWeeks)) || !!s.support || s.projects.some((p) => !!p.result?.support),

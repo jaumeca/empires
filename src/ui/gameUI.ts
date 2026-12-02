@@ -66,6 +66,8 @@ const names = (prefix: string, n: number) => Array.from({ length: n }, (_, i) =>
  * Game UI layer: discreet HUD + modal cards (GDD §7). Reads state, sends commands.
  */
 export class GameUI {
+  /** 0.28.0 (audit): the candidates notice is shown once, then only when hiring is possible. */
+  private cvToastShown = false;
   private hud: HTMLElement;
   private toastBox: HTMLElement;
   private modal: HTMLElement | null = null;
@@ -452,6 +454,8 @@ export class GameUI {
           break;
         }
         case 'phase_changed':
+          // 0.28.0 (audit): explained in the first games; afterwards the project bar shows the phase.
+          if (this.state.projects.filter((p) => p.result).length >= 3) break;
           if (e.phase === 'polish') this.toast(t('toast.polish'), 'star');
           else if (e.phase === 'production') this.toast(t('toast.production'), 'idea');
           break;
@@ -489,7 +493,8 @@ export class GameUI {
           break;
         }
         case 'candidates_arrived':
-          this.toast(t('toast.candidates', { count: e.count }), 'team');
+          // 0.28.0 (audit): only when hiring is possible right now (a free desk), or the very first time; otherwise the badge says it.
+          if (freeWorkstations(this.state).length > 0 || !this.cvToastShown) { this.cvToastShown = true; this.toast(t('toast.candidates', { count: e.count }), 'team'); }
           break;
         case 'hired': {
           this.sfx('confirm');

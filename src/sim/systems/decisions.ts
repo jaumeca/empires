@@ -1,3 +1,4 @@
+import { hashUnit } from './features';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { nextFloat } from '../core/rng';
@@ -20,6 +21,8 @@ export function maybeOfferBigIdea(state: GameState, p: Project, founder: Empiria
   if (p.bigIdeaOffered || p.phase !== 'production' || state.pendingDecision) return;
   if (productionProgress(p) < 0.45) return;
   p.bigIdeaOffered = true;
+  // 0.28.0 (D-085): fewer repeated interruptions — always in the first games, then in about half of them.
+  if (state.projects.filter((q) => q.result).length >= 3 && hashUnit(state.seed, p.id, 'big-idea') >= 0.5) return;
   const extraDays = p.size === 'small' ? 10 : 14;
   const decision: PendingDecision = {
     id: newId(state, 'D'),

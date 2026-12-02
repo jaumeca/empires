@@ -1,5 +1,6 @@
 import { careerDay } from './systems/careerPath';
 import { legacyDay } from './systems/legacy';
+import { goalsDay } from './systems/goals';
 import { SIM_CONFIG } from './config';
 import type { EventSink } from './core/events';
 import type { GameState } from './model/state';
@@ -112,6 +113,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   storyDay(state, emit);
   careerDay(state, emit);
   legacyDay(state, emit);
+  goalsDay(state);
   inspirationDay(state, emit);
   if (state.contracts.active) gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
   applyScheduled(state, emit);
