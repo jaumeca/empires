@@ -1014,6 +1014,8 @@ export class GameUI {
             studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); syncRanges(); })) : null,
             planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
           ) : null,
+          // 0.28.0 (block 12): the creative identity under size and price (the right column was getting long).
+          identityBox,
         ),
         h('div.col', null,
           h('div.section', null, h('label', null, t('np.focus')),
@@ -1026,7 +1028,6 @@ export class GameUI {
             daysRange,
             h('div.hint', null, daysLbl)),
           est,
-          identityBox,
           bigBox,
           planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null,
           planning && sequelable.length ? h('div.section', null, sequelBox) : null,

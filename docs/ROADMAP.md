@@ -147,6 +147,16 @@ Objetivo: que el jugador gestione un estudio que evoluciona (dinero con usos, of
 | CA.9 | Ritmo de progresión: periodos tranquilos medidos y acortados | 🟦 0.20.0 (ideas de «ensoñación»; simulador registra días notables) |
 | CA.10 | Calidad de vida: cámara, deshacer, avisos, móvil | ✅ 0.21.0 (D-071) `render/cameraRig.ts`, `sim/systems/decorUndo.ts`, e2e `camera.cjs` |
 
+## TNG — "The Next Generation" (17.ª sesión)
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| TNG.1 | Auditoría real de la primera hora y correcciones | ✅ 0.28.0 (D-085) |
+| TNG.2/10 | Identidad creativa, críticas contextuales | ✅ 0.28.0 (D-086) |
+| TNG.3 | Ediciones especiales y relanzamientos | ✅ 0.28.0 (D-087) |
+| TNG.9 | Juegos favoritos | ✅ 0.28.0 (D-088) |
+| TNG.4–8, 11–16 | Investigación, tecnología, equipos, proyectos simultáneos, espacios, interfaz, móvil, equilibrio | ⬜ |
+
 ## TEE — "The Empire Era" (16.ª sesión)
 
 | Tarea | Descripción | Estado |

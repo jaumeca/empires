@@ -4,6 +4,34 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-02 — Decimoséptima sesión: The Next Generation — 1.ª parte (0.28.0)
+
+Estado inicial real: `production-web` = 0.27.0 (`2134e96`), rama = `41476be`, limpio.
+
+### Auditoría de la primera hora (jugando por la interfaz, 1 día = 3 s a 1x)
+| Minuto (1x) | Qué pasa | Problema |
+|---|---|---|
+| 0–3 | primer juego (≈ 43 días), 3 ventanas | bien: sencillo |
+| 3 | primer lanzamiento: 4 desbloqueos a la vez | la ilusión de cada novedad se diluye |
+| 4–60 | objetivo del HUD fijo: «Mejora tu ordenador» | si el jugador no lo hace, nunca se le sugiere contratar, ampliar, un juego mediano… |
+| 3–60 | 2–6 ventanas por minuto (≈ 4–5 por juego), casi siempre las mismas | rutina: gran idea, plan de pulido, idea de alcance en cada juego |
+| cada 14 días | «Han llegado currículums» aunque no haya sitio | aviso que no se puede atender |
+| 60 | 2,1 M €, sin contratar a nadie | el dinero no le dice nada a un jugador que no explora |
+Correcciones en D-085. Después: los objetivos rotan (contratar → juego mediano → crítica de 8 → legado…) y las ventanas de rutina bajan a partir del cuarto juego.
+
+### Hecho
+- Identidad creativa con público y dirección, momento «escuchar o mantener la visión», críticas contextuales (D-086).
+- Ediciones especiales (D-087), juegos favoritos (D-088).
+- Interfaz: la identidad va en la columna izquierda del diálogo (la derecha crecía sin fin).
+
+### Problemas encontrados
+- Las tres identidades eran dominantes en su primera versión (+18 a +34 %): reequilibradas con medición (D-086).
+- La ilusión por la secuela del juego favorito, aplicada también al fundador, rompía la prueba de no-dominancia de las secuelas: solo empleados.
+- Dos personas que proponen la misma idea son una idea (deduplicación existente): la prueba esperaba otra cosa.
+- E2E intermitente por ventanas en cola (resultados) que sustituyen a la que se comprueba: mismo patrón de reapertura que en otras suites.
+
+---
+
 ## 2026-11-29 — Decimosexta sesión (2.ª parte): marketing, promesas y la Empires Expo (0.27.0)
 
 ### Hecho

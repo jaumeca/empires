@@ -669,6 +669,15 @@ Medido: el dinero se acumula sin uso a partir del tercer año. Propuestas, por o
 ### 27.11 Marketing, promesas y la Empires Expo `[IMPLEMENTADO]` (0.27.0, D-083, D-084)
 Anunciar un juego (una vez) con campaña y una promesa que la gente recuerda; o callar y sorprender. Cada año, la Expo: presentarse a lo grande, con un puesto, ir a ver o no ir.
 
+## 28. "The Next Generation" (17.ª sesión)
+
+### 28.1 Primera hora más tranquila `[IMPLEMENTADO]` (0.28.0, D-085)
+### 28.2 Identidad creativa y críticas con personalidad `[IMPLEMENTADO]` (0.28.0, D-086)
+### 28.3 Ediciones especiales `[IMPLEMENTADO]` (0.28.0, D-087)
+### 28.4 Juegos favoritos `[IMPLEMENTADO]` (0.28.0, D-088)
+### 28.5 Investigación, equipos y proyectos simultáneos `[PROPUESTA]`
+Ver `docs/CONTINUAR_DESARROLLO.md` (siguiente bloque) y §27.10.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |
