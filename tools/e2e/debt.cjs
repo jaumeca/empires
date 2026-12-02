@@ -18,7 +18,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const st = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__empires.game.state)));
-  const closeCards = async () => { for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); } };
+  // 0.28.0: results that waited for the player's window open ~350 ms after it closes: wait for them too.
+  const closeCards = async () => { for (let round = 0; round < 3; round++) { for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); } await page.waitForTimeout(500); if (!(await page.isVisible('.card .close'))) break; } };
   await page.goto(`${base}/?fresh&debug&seed=94`);
   await page.waitForTimeout(1500);
   await page.click('#start-game');
