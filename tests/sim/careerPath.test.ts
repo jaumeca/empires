@@ -99,6 +99,7 @@ describe('favourite projects (0.28.0, D-088)', () => {
     s.projects.push({ id: 'P-b', name: 'Bueno', topicId: 'robots', result: { releasedDay: 50, averageScore: 8 } } as never);
     for (let d = 800; d < 1400 && !emp.favouriteProposed; d++) { s.day = d; favouriteDay(s, () => {}); }
     expect(emp.favouriteProposed).toBe(true);
-    expect((s.company.inspirations ?? []).some((i) => i.source === 'favourite' && i.by === emp.id)).toBe(true);
+    // The same idea from two people is one idea (the founder may have said it first).
+    expect((s.company.inspirations ?? []).filter((i) => i.source === 'favourite')).toHaveLength(1);
   });
 });
