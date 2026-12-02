@@ -1,4 +1,5 @@
 import { careerDay, favouriteDay } from './systems/careerPath';
+import { gameWorkers, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
 import { legacyDay } from './systems/legacy';
 import { goalsDay } from './systems/goals';
 import { SIM_CONFIG } from './config';
@@ -32,8 +33,21 @@ export function step(state: GameState, emit: EventSink): void {
   routinesTick(state, emit);
 
   const contract = state.contracts.active;
+  // 0.29.0 (D-089): a second activity next to the game, with the second team only.
+  const side = sideActivity(state);
+  const gameTeam = gameWorkers(state);
   if (project) {
-    workTick(state, project, founder, emit);
+    workTick(state, project, founder, emit, gameTeam);
+    if (side && !state.pendingDecision) {
+      const crew = sideTeam(state);
+      const coord = coordinationFactor(crew.length) * harmony(state) * twoFrontsFactors(state)[1];
+      for (const e of crew) {
+        if (onBreak(state, e)) continue;
+        if (side === 'contract' && state.contracts.active) contractTick(state, e, emit, coord);
+        else if (side === 'support' && state.support) supportTick(state, e, emit, coord);
+        e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
+      }
+    }
   } else if (contract && !state.pendingDecision) {
     // The whole team works on the contract (GT.1).
     const coord = coordinationFactor(state.empirians.length) * harmony(state);
@@ -57,7 +71,7 @@ export function step(state: GameState, emit: EventSink): void {
 
   // Energy drains while working (not while waiting for a decision).
   if (project && !state.pendingDecision && !isResting(state, project)) {
-    for (const e of state.empirians) {
+    for (const e of gameTeam) {
       if (onBreak(state, e)) continue;
       const before = e.energy;
       const mgmt = e.id === founder.id ? 1 - Math.max(0, e.skills.management - 5) * C.progression.managementFatigue : 1;

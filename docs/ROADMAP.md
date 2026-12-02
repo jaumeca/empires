@@ -151,11 +151,12 @@ Objetivo: que el jugador gestione un estudio que evoluciona (dinero con usos, of
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| TNG.1 | Auditoría real de la primera hora y correcciones | ✅ 0.28.0 (D-085) |
-| TNG.2/10 | Identidad creativa, críticas contextuales | ✅ 0.28.0 (D-086) |
-| TNG.3 | Ediciones especiales y relanzamientos | ✅ 0.28.0 (D-087) |
-| TNG.9 | Juegos favoritos | ✅ 0.28.0 (D-088) |
-| TNG.4–8, 11–16 | Investigación, tecnología, equipos, proyectos simultáneos, espacios, interfaz, móvil, equilibrio | ⬜ |
+| TNG.1 | Auditoría real de la primera hora y correcciones | ✅ 0.29.0 (D-085) |
+| TNG.2/10 | Identidad creativa, críticas contextuales | ✅ 0.29.0 (D-086) |
+| TNG.3 | Ediciones especiales y relanzamientos | ✅ 0.29.0 (D-087) |
+| TNG.9 | Juegos favoritos | ✅ 0.29.0 (D-088) |
+| TNG.6 | Equipos y primera actividad simultánea (juego + encargo o soporte) | ✅ 0.29.0 (D-089) `sim/systems/teams.ts`, e2e `teams2.cjs` |
+| TNG.4/5, 7, 8, 11–16 | Investigación, tecnología, dos juegos a la vez, espacios, interfaz, móvil, equilibrio | ⬜ |
 
 ## TEE — "The Empire Era" (16.ª sesión)
 

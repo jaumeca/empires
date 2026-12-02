@@ -21,6 +21,7 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
+import { LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
@@ -309,6 +310,12 @@ export class GameUI {
         ),
       );
       if (p.phase === 'polish') bottom.append(h('button.big-btn.coral.pulse', { id: 'hud-release', onclick: () => this.confirmRelease() }, t('hud.release')));
+      // 0.29.0 (D-089): what the second team is doing at the same time.
+      const side = sideActivity(s);
+      if (side) {
+        const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
+        bottom.append(h('div.pill.side-pill', { id: 'hud-side', title: t('teams.side'), onclick: () => (side === 'contract' ? this.showContract() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`)));
+      }
     } else if (s.contracts.active) {
       const ct = s.contracts.active;
       r.bar = h('i');
@@ -1510,6 +1517,7 @@ export class GameUI {
         h('div.d', null, e.id === s.founderId ? t('team.founder') : t(`trait.${e.trait}`)),
       ))),
       s.empirians.length >= 2 ? this.rolesSection() : null,
+      this.teamsSection(),
       h('div.section', null, h('div.label', null, t('team.candidates')),
         full ? h('p.hint', null, t('team.full')) :
         !s.hiring.candidates.length ? h('p.hint', null, t('team.no_candidates', { day: s.hiring.nextRefreshDay })) :
@@ -1768,6 +1776,27 @@ export class GameUI {
       h('div.sound-row', null, h('span', null, t('sound.mute')),
         h('input', { type: 'checkbox', id: 'sound-mute', checked: p.muted, onchange: (ev: Event) => { snd.setPrefs({ muted: (ev.target as HTMLInputElement).checked }); if (!snd.prefs.muted) this.sfx('confirm'); } })),
       snd.ready || !('AudioContext' in window) ? null : h('p.hint', null, t('sound.tap_to_start')));
+  }
+
+  /** 0.29.0 (D-089): two teams — who works on the game and who on the other activity. Only once unlocked. */
+  private teamsSection(): HTMLElement | null {
+    const s = this.state;
+    if (!unlocked(s, 'teams')) return null;
+    const side = sideActivity(s);
+    const sideName = side === 'contract' ? t(`client.${s.contracts.active!.clientId}`) : side === 'support' ? projectName(getProject(s, s.support!.projectId)!) : null;
+    return h('div.section.teams', { id: 'team-teams' },
+      h('div.label', null, t('teams.title')),
+      h('p.hint', null, side && sideName ? t('teams.now', { what: sideName }) : t('teams.hint')),
+      sideTeam(s).length ? ((lead) => h(`p.hint${lead ? '' : '.warn'}`, { id: 'team-lead' }, lead ? t('teams.lead', { name: lead.name }) : t('teams.no_lead', { level: LEAD_MANAGEMENT })))(sideLead(s)) : null,
+      h('div.team-split', null, ...s.empirians.filter((e) => e.id !== s.founderId).map((e) => {
+        const onSide = e.team === 'side';
+        return h(`button.team-pill${onSide ? '.side' : ''}`, { dataset: { teamToggle: e.id }, onclick: () => {
+          const r = this.game.dispatch({ type: 'set_team', empirianId: e.id, team: onSide ? 'main' : 'side' });
+          if (!r.ok) return this.toast(t(`error.${r.error}`));
+          this.showTeam();
+        } }, h('span.t', null, e.name), h('span.d', null, t(onSide ? 'teams.side' : 'teams.main')));
+      })),
+    );
   }
 
   /** A bigger studio (AW.E.1): what it gives, what it costs. */

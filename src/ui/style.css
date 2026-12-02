@@ -491,3 +491,10 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .tiles.small .tile { padding: 8px 10px; }
 .tiles.small .tile .d { font-size: 11px; }
 .chip.identity { background: #efe7fb; color: #5a3f86; }
+.team-split { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-pill { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 12px; border-radius: 12px; border: 2px solid rgba(90, 60, 40, 0.2); background: var(--paper, #fffaf0); cursor: pointer; min-height: 40px; }
+.team-pill .t { font-weight: 800; }
+.team-pill .d { font-size: 11px; opacity: 0.75; }
+.team-pill.side { border-color: #8a6fd0; background: #f1ebff; }
+.side-pill { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; background: #f1ebff; border: 2px solid #8a6fd0; cursor: pointer; max-width: 260px; }
+.side-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

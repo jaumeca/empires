@@ -675,7 +675,10 @@ Anunciar un juego (una vez) con campaña y una promesa que la gente recuerda; o 
 ### 28.2 Identidad creativa y críticas con personalidad `[IMPLEMENTADO]` (0.28.0, D-086)
 ### 28.3 Ediciones especiales `[IMPLEMENTADO]` (0.28.0, D-087)
 ### 28.4 Juegos favoritos `[IMPLEMENTADO]` (0.28.0, D-088)
-### 28.5 Investigación, equipos y proyectos simultáneos `[PROPUESTA]`
+### 28.5 Dos equipos: un juego y otra actividad a la vez `[IMPLEMENTADO]` (0.29.0, D-089)
+Dos juegos a la vez y prioridades por equipo siguen `[PROPUESTA]`.
+
+### 28.6 Investigación y tecnología propia `[PROPUESTA]`
 Ver `docs/CONTINUAR_DESARROLLO.md` (siguiente bloque) y §27.10.
 
 ## 22. Contradicciones y tensiones identificadas

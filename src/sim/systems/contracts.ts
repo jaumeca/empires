@@ -1,3 +1,4 @@
+import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
 import { unlocked } from './progress';
 import { remember } from './story';
@@ -141,7 +142,8 @@ function referral(state: GameState, emit: EventSink): void {
 
 export function acceptContract(state: GameState, offerId: string): string | null {
   const c = state.contracts;
-  if (state.activeProjectId || c.active || state.support) return 'busy';
+  // 0.29.0 (D-089): next to a game in progress only with a second team.
+  if ((state.activeProjectId && !canStartSide(state)) || c.active || state.support) return 'busy';
   const o = c.offers.find((x) => x.id === offerId);
   if (!o) return 'offer_gone';
   c.offers = c.offers.filter((x) => x.id !== offerId);

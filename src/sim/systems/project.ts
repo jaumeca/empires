@@ -10,6 +10,7 @@ import { gainTopicXp, gainXp, topicBonus } from './progression';
 import { facility, officeEffects, type OfficeEffects } from './office';
 import { toolMultiplier } from './world';
 import { harmony } from './relations';
+import { twoFrontsFactors } from './teams';
 import { ambitionCoordination, indieSpark } from './ambition';
 import { accrueDebt, debtBugs, debtCeiling, debtSpeed } from './debt';
 import { coordinationFactor, traitBugs, traitSpeed, workstationEffects } from './team';
@@ -130,19 +131,20 @@ export function isResting(state: GameState, p: Project): boolean {
   return p.restUntilDay !== undefined && state.day < p.restUntilDay;
 }
 
-export function workTick(state: GameState, p: Project, founder: Empirian, emit: EventSink): void {
+export function workTick(state: GameState, p: Project, founder: Empirian, emit: EventSink, workers: Empirian[] = state.empirians): void {
   if (p.phase === 'released' || state.pendingDecision) return;
   if (isResting(state, p)) {
-    for (const e of state.empirians) e.activity = 'resting';
+    for (const e of workers) e.activity = 'resting';
     return;
   }
   featuresTick(state, p, emit);
   maybeOfferMoment(state, p, founder, emit);
   if (state.pendingDecision) return;
   // Everyone in the studio works on the project (GT.1); coordination costs grow with the team.
-  const coord = coordinationFactor(state.empirians.length) * harmony(state) * ambitionCoordination(state, p);
+  // 0.29.0 (D-089): only the people on the game (the second team may be on something else).
+  const coord = coordinationFactor(workers.length) * harmony(state) * ambitionCoordination(state, p) * twoFrontsFactors(state)[0];
   const building = p.phase === 'concept' || p.phase === 'production';
-  for (const e of state.empirians) if (!onBreak(state, e)) contribute(state, p, e, founder, emit, coord);
+  for (const e of workers) if (!onBreak(state, e)) contribute(state, p, e, founder, emit, coord);
   if (building) maybeOfferBigIdea(state, p, founder, emit);
 }
 

@@ -13,6 +13,7 @@ import { employees, freeWorkstations } from '../../src/sim/systems/team';
 import type { GameState, Rot } from '../../src/sim/model/state';
 import type { Command } from '../../src/sim/commands';
 import { editionBlock, editionCost, patchBlock, updateBlock } from '../../src/sim/systems/products';
+import { canStartSide } from '../../src/sim/systems/teams';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
 
@@ -25,6 +26,8 @@ export interface Strategy {
   next: (s: GameState, ctx: Ctx) => Next;
   /** Purchases once money allows (office investment strategies). */
   shopping?: { defId: string; mount?: boolean }[];
+  /** 0.29.0 (D-089): put this many employees on the second team and keep it busy with contracts next to the games. */
+  sideTeam?: number;
   /** 0.27.0: announce every game with this promise and campaign (once the newspaper is unlocked). */
   announce?: { promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 };
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
@@ -78,6 +81,9 @@ export const STRATEGIES: Strategy[] = [
   { name: 'W experimental', next: () => ({ ...kart(), direction: 'experimental' }) as Next },
   // 0.28.0 (D-087): a studio of classics — looks after its games and makes every special edition it can (sequels too, to build sagas).
   { name: 'X classics and special editions', next: (s) => careFor(s, true) ?? careFor(s) ?? ((q) => (q ? { ...game(q.topicId), sequelOf: q.id } : kart()))(s.projects.filter((p) => !sequelBlock(s, p)).sort((a, b) => b.result!.averageScore - a.result!.averageScore)[0]) },
+  // 0.29.0 (D-089): two teams — the same team as K, two of them on contracts next to the games.
+  { name: 'Y two teams (games + contracts at once)', hire: 3, sideTeam: 2, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'Z same team, one activity at a time', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 
@@ -151,6 +157,15 @@ export function career(seed: number, st: Strategy, horizon = 365) {
       if (cmd && g.dispatch(cmd).ok) spentOffice += before - g.state.company.money;
       shop.shift();
       continue;
+    }
+    // 0.29.0: a second team on contracts next to the game.
+    if (st.sideTeam && unlocked(s, 'teams')) {
+      const staff = s.empirians.filter((e) => e.id !== s.founderId);
+      staff.forEach((e, i) => { const want = i < st.sideTeam! ? 'side' : 'main'; if ((e.team === 'side') !== (want === 'side')) g.dispatch({ type: 'set_team', empirianId: e.id, team: want }); });
+      if (canStartSide(s) && s.contracts.offers.length) {
+        const best = [...s.contracts.offers].sort((a, b) => b.payment - a.payment)[0]!;
+        if (g.dispatch({ type: 'accept_contract', offerId: best.id }).ok) { contracts += 0; continue; }
+      }
     }
     if (!s.activeProjectId && !s.contracts.active && !s.support && s.day >= idleUntil) {
       const n = st.next(s, ctx);

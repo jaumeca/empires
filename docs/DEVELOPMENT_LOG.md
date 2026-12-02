@@ -4,7 +4,9 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
-## 2026-12-02 — Decimoséptima sesión: The Next Generation — 1.ª parte (0.28.0)
+## 2026-12-02 — Decimoséptima sesión: The Next Generation (0.29.0; 0.28.0 no se publicó)
+
+**0.28.0 no se publicó:** su candidata (`d34b30f`) mostraba una clave sin traducir en la barra inferior durante una edición especial (faltaban los textos `support.pill.*`). Se detectó al escribir la interfaz de los equipos; se paró su tanda e2e y todo salió junto como 0.29.0. Nueva prueba: cada tipo de trabajo de soporte necesita sus textos (comprobada quitando una clave a propósito).
 
 Estado inicial real: `production-web` = 0.27.0 (`2134e96`), rama = `41476be`, limpio.
 
@@ -23,6 +25,7 @@ Correcciones en D-085. Después: los objetivos rotan (contratar → juego median
 - Identidad creativa con público y dirección, momento «escuchar o mantener la visión», críticas contextuales (D-086).
 - Ediciones especiales (D-087), juegos favoritos (D-088).
 - Interfaz: la identidad va en la columna izquierda del diálogo (la derecha crecía sin fin).
+- **Dos equipos** (D-089): un juego y un encargo o un trabajo de soporte a la vez, con responsables; ventana del equipo con el reparto y quién coordina; indicador en la barra inferior.
 
 ### Problemas encontrados
 - Las tres identidades eran dominantes en su primera versión (+18 a +34 %): reequilibradas con medición (D-086).

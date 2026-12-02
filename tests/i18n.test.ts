@@ -39,6 +39,8 @@ describe('i18n catalogs', () => {
     const keys = [
       ...TOPICS.flatMap((x) => [`topic.${x.id}.name`, `topic.${x.id}.blurb`]),
       ...ITEMS.flatMap((x) => [`item.${x.id}.name`, `item.${x.id}.desc`]),
+      // 0.29.0: every support job kind (the HUD pill was missing for the special editions).
+      ...['patch', 'update', 'remaster', 'definitive', 'collection'].flatMap((k) => [`support.pill.${k}`, `support.${k}.button`, `support.${k}.hint`, `support.working.${k}`, `support.started.${k}`, `ledger.support.${k}_started`]),
       ...OUTLETS.map((o) => `outlet.${o}`),
       ...['concept', 'production', 'polish', 'released'].map((p) => `phase.${p}`),
       ...Array.from({ length: 8 }, (_, i) => `hair.${i}`), ...Array.from({ length: 5 }, (_, i) => `top.${i}`), ...Array.from({ length: 6 }, (_, i) => `acc.${i}`),

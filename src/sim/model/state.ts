@@ -61,6 +61,8 @@ export interface Empirian {
   /** 0.24.0 (D-076): the topic they dream of making, and whether the studio made it. */
   dream?: string;
   dreamDone?: boolean;
+  /** 0.29.0 (D-089): on the second team (absent = main team). */
+  team?: 'side';
   /** 0.28.0 (D-088): already proposed bringing their favourite game back. */
   favouriteProposed?: boolean;
   /** Short break in progress until this tick (AW.B routines). */
@@ -114,7 +116,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';

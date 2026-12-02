@@ -24,6 +24,7 @@ import { bigPlanCost, startBig } from './systems/bigProduction';
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
+import { canStartGameBeside, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
 import { resolveDecision } from './systems/decisions';
@@ -75,6 +76,7 @@ export type Command =
   | { type: 'edit_empirian'; empirianId: string; name?: string; nickname?: string; appearance?: Appearance }
   | { type: 'set_office_style'; wall?: string; floor?: string }
   | { type: 'expand_office' }
+  | { type: 'set_team'; empirianId: string; team: 'main' | 'side' }
   | { type: 'set_role'; empirianId: string; role: Role };
 
 /** `error` is a stable code; the UI translates it as `error.<code>`. */
@@ -104,8 +106,9 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
 
     case 'start_project': {
       if (getActiveProject(state)) return fail('project_in_progress');
-      if (state.contracts.active) return fail('contract_in_progress');
-      if (state.support) return fail('support_in_progress');
+      // 0.29.0 (D-089): with a second team, the game can start while it keeps the contract / support job.
+      if (state.contracts.active && !canStartGameBeside(state)) return fail('contract_in_progress');
+      if (state.support && !canStartGameBeside(state)) return fail('support_in_progress');
       try {
         getTopic(cmd.topicId);
       } catch {
@@ -328,6 +331,11 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
 
     case 'accept_contract': {
       const err = acceptContract(state, cmd.offerId);
+      return err ? fail(err) : { ok: true };
+    }
+
+    case 'set_team': {
+      const err = setTeam(state, cmd.empirianId, cmd.team);
       return err ? fail(err) : { ok: true };
     }
 
