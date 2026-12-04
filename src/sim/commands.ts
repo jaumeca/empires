@@ -1,3 +1,4 @@
+import { book } from './systems/finance';
 import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
@@ -272,7 +273,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       state.office.items.push({ uid, defId: def.id, x: cmd.x, z: cmd.z, rot: cmd.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
       // A new desk comes with the basic computer and chair (their price is included).
       const paid = def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0);
-      state.company.money -= paid;
+      book(state, 'office', -paid);
       state.office.lastChange = { kind: 'buy', tick: state.tick, uid, paid };
       record(state, { kind: 'office', text: { key: 'ledger.office.bought', params: { item: def.id, price: def.price } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
@@ -291,7 +292,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (state.company.money < def.price) return fail('not_enough_money');
       const refund = old ? Math.round(getItemDef(old).price * SELL_REFUND) : 0;
       desk.mounts = { ...desk.mounts, [slot]: def.id };
-      state.company.money += refund - def.price;
+      book(state, 'office', refund - def.price);
       state.office.lastChange = { kind: 'mount', tick: state.tick, deskUid: desk.uid, slot, old, paid: def.price, refund };
       record(state, { kind: 'office', text: { key: 'ledger.office.mounted', params: { item: def.id, price: def.price, refund } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
@@ -325,7 +326,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       let refund = Math.round(def.price * SELL_REFUND);
       for (const m of [it.mounts?.computer, it.mounts?.chair]) if (m) refund += Math.round(getItemDef(m).price * SELL_REFUND);
       state.office.items.splice(idx, 1);
-      state.company.money += refund;
+      book(state, 'office', refund);
       state.office.lastChange = { kind: 'sell', tick: state.tick, item: JSON.parse(JSON.stringify(it)), refund, index: idx };
       record(state, { kind: 'office', text: { key: 'ledger.office.sold', params: { item: def.id, refund } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
@@ -372,7 +373,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (!next) return fail('office_max');
       const spec = OFFICE_SIZES[next];
       if (state.company.money < spec.price) return fail('not_enough_money');
-      state.company.money -= spec.price;
+      book(state, 'office', -spec.price);
       state.office.size = next;
       state.office.w = spec.w;
       state.office.d = spec.d;
@@ -391,7 +392,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       const cost = (wall !== cur.wall ? STYLE_PRICE.wall : 0) + (floor !== cur.floor ? STYLE_PRICE.floor : 0);
       if (cost === 0) return { ok: true };
       if (state.company.money < cost) return fail('not_enough_money');
-      state.company.money -= cost;
+      book(state, 'office', -cost);
       state.office.style = { wall, floor };
       record(state, { kind: 'office', text: { key: 'ledger.office.restyled', params: { cost } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });

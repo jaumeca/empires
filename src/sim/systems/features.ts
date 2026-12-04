@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { techEffect, techFeatureRisk } from './research';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -105,7 +106,7 @@ export function setupFeatures(state: GameState, p: Project, ids: string[], proto
   if (complexity > 0) p.bugRateMods.push({ factor: 1 + complexity * (1 - Math.min(0.8, techEffect(state, 'featureBugs'))), causeId }); // 0.30.0: optimisation tools
   if (prototype) {
     p.prototype = true;
-    state.company.money -= protoCost;
+    book(state, 'budgets', -protoCost);
     p.spent += FEATURE_CFG.prototypeCost;
   }
   return null;

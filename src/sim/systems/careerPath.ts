@@ -5,6 +5,7 @@ import { TOPICS } from '../../content/topics';
 import { hashUnit } from './features';
 import { SKILLS } from './progression';
 import { remember } from './story';
+import { salaryReview } from './team';
 
 /**
  * Careers in the studio (0.24.0, D-076). Light, no HR management:
@@ -49,6 +50,7 @@ export function careerDay(s: GameState, emit: EventSink): void {
     const days = s.day - since;
     if (days > 0 && days % YEAR === 0) {
       const years = days / YEAR;
+      salaryReview(s, e, emit); // 0.31.0 (D-092)
       if (years === 1 || years % 5 === 0) {
         remember(s, `anniv:${e.id}:${years}`, 'anniversary', { key: e.id === s.founderId ? 'memory.anniv_founder' : 'memory.anniv', params: { name: e.name, count: years } }, { tone: 1, empirianIds: [e.id] }, emit);
         emit({ type: 'work_anniversary', empirianId: e.id, years, severity: 'info' });

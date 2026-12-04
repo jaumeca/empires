@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
@@ -284,7 +285,7 @@ export function projectDay(state: GameState, p: Project): void {
   const spend = Math.max(0, Math.min(daily, p.budget - p.spent));
   if (spend > 0) {
     p.spent += spend;
-    state.company.money -= spend;
+    book(state, 'budgets', -spend);
     // Marketing saturates: each euro buys less attention the more attention there already is.
     p.hype += (spend * C.work.marketingShare * C.market.hypePerMarketingMoney) / (1 + p.hype / C.market.hypeSaturation);
   }

@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -41,7 +42,7 @@ export function announce(s: GameState, p: Project, promise: PromiseKind, campaig
   const level = p.size === 'large' ? 0 : campaign;
   const cost = campaignCost(p, level);
   if (cost > s.company.money) return 'not_enough_money';
-  s.company.money -= cost;
+  book(s, 'marketing', -cost);
   p.announced = { day: s.day, promise, campaign: level };
   const C = SIM_CONFIG;
   p.hype += K().announceHype + (promise !== 'none' ? K().promiseHype : 0);

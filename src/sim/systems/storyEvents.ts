@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -164,13 +165,13 @@ export const STORY_EVENTS: EventDef[] = [
       mark(p, 'game_fair');
       story(s, 'game_fair', o, { project: p.name, fair: String(c.city) }, o === 'skip' ? 0 : 1, o === 'booth' ? s.empirians.map((e) => e.id) : [], p.id);
       if (o === 'booth') {
-        s.company.money -= K().fairBooth;
+        book(s, 'events', -K().fairBooth);
         p.hype += K().fairBoothHype;
         p.requiredPoints += 2 * teamDay();
         s.company.reputation = Math.min(100, s.company.reputation + 1);
         for (const e of s.empirians) morale(e, K().moraleBig - 2);
       } else if (o === 'table') {
-        s.company.money -= K().fairTable;
+        book(s, 'events', -K().fairTable);
         p.hype += K().fairTableHype;
       }
     },
@@ -208,7 +209,7 @@ export const STORY_EVENTS: EventDef[] = [
       const p = proj(s, c.projectId);
       story(s, 'expo', o, { project: p?.name ?? '', year: Number(c.year) }, o === 'skip' ? 0 : 1, o === 'keynote' ? s.empirians.map((e) => e.id) : [], p?.id);
       if (o === 'keynote' && p) {
-        s.company.money -= expoKeynoteCost(s);
+        book(s, 'marketing', -expoKeynoteCost(s));
         addHype(p, expoKeynoteCost(s) * 2);
         p.hype += K().expoKeynoteHype;
         p.expoShown = 'keynote';
@@ -216,7 +217,7 @@ export const STORY_EVENTS: EventDef[] = [
         s.company.reputation = Math.min(100, s.company.reputation + 2);
         for (const e of s.empirians) morale(e, K().moraleBig);
       } else if (o === 'stand' && p) {
-        s.company.money -= K().expoStand;
+        book(s, 'marketing', -K().expoStand);
         p.hype += K().expoStandHype;
         p.expoShown = 'stand';
         s.company.reputation = Math.min(100, s.company.reputation + 1);
@@ -349,13 +350,13 @@ export const STORY_EVENTS: EventDef[] = [
       const skill = String(c.skill) as SkillId;
       story(s, 'training_request', o, { name: e.name, skill }, o === 'not_now' ? -1 : 1, [e.id]);
       if (o === 'course') {
-        s.company.money -= K().courseCost;
+        book(s, 'events', -K().courseCost);
         gainXp(s, e, skill, K().courseXp, emit);
         morale(e, K().moraleBig - 2);
         const a = getActiveProject(s);
         if (a) a.requiredPoints += teamDay() / Math.max(1, s.empirians.length);
       } else if (o === 'books') {
-        s.company.money -= K().booksCost;
+        book(s, 'events', -K().booksCost);
         gainXp(s, e, skill, K().booksXp, emit);
         morale(e, 1);
       } else {
@@ -388,11 +389,11 @@ export const STORY_EVENTS: EventDef[] = [
       const cost = Number(c.cost);
       story(s, 'office_or_project', o, { cost }, o === 'neither' ? 0 : 1, [getFounder(s).id]);
       if (o === 'office') {
-        s.company.money -= cost;
+        book(s, 'events', -cost);
         s.office.renovated = (s.office.renovated ?? 0) + 1; // lasting: the room itself is nicer
         for (const e of s.empirians) { morale(e, K().investMorale); e.energy = Math.min(SIM_CONFIG.energy.max, e.energy + K().investEnergy); }
       } else if (o === 'project') {
-        s.company.money -= cost;
+        book(s, 'events', -cost);
         const p = getActiveProject(s);
         if (p) addHype(p, cost);
         else s.company.launchFund = (s.company.launchFund ?? 0) + cost;
@@ -430,7 +431,7 @@ export const STORY_EVENTS: EventDef[] = [
       p.result.revived = true;
       story(s, 'old_game_revival', o, { project: p.name, topic: p.topicId }, 1, [], p.id);
       if (o === 'promote') {
-        s.company.money -= K().revivalPromoCost;
+        book(s, 'marketing', -K().revivalPromoCost);
         p.result.salesEnded = false;
         p.result.updateWave = { startDay: s.day, strength: K().revivalWave };
       } else if (o === 'update') {

@@ -505,3 +505,27 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .tech.owned { border-color: var(--mint-dark, #3a9a7a); background: #f0fbf6; }
 .tech .t { font-weight: 800; }
 .tech .d { font-size: 12px; opacity: 0.8; }
+/* 0.31.0 (D-092): the studio's books. */
+.money-pill { cursor: pointer; }
+.money-pill:hover { filter: brightness(1.04); }
+.fin-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 8px; }
+.fin-col h3 { margin: 0 0 6px; font-size: 15px; }
+.fin-group { border-top: 1px solid rgba(90, 60, 40, 0.12); padding: 6px 0; }
+.fin-head, .fin-line, .fin-total { display: flex; justify-content: space-between; gap: 10px; }
+.fin-head { font-weight: 800; }
+.fin-line { font-size: 13px; padding-left: 10px; opacity: 0.85; }
+.fin-total { font-weight: 800; font-size: 16px; border-top: 2px solid rgba(90, 60, 40, 0.2); padding-top: 6px; color: var(--mint-dark, #2f8a6a); }
+.fin-total.neg, .finance .v.neg { color: #c0504a; }
+.fin-summary { flex-wrap: wrap; gap: 6px; }
+.fin-chart { display: flex; align-items: flex-end; gap: 6px; height: 96px; padding-top: 6px; }
+.fin-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; flex: 1; max-width: 42px; font-size: 11px; }
+.fin-bar .b { width: 100%; border-radius: 6px 6px 2px 2px; background: #7fd0b4; }
+.fin-bar.neg .b { background: #e79a8f; }
+.fin-bar.now .b { outline: 2px solid #3a9a7a; }
+/* 0.31.0 (block 17): big catalogues. */
+.catalog-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.catalog-search { flex: 1 1 200px; min-width: 160px; border: 2px solid rgba(90, 60, 40, 0.18); border-radius: 10px; padding: 7px 10px; font: inherit; background: #fffdf8; }
+.catalog-tools .seg.small button { padding: 5px 9px; font-size: 12px; min-height: 32px; }
+.catalog-tools .chip.toggle { cursor: pointer; border: 2px solid transparent; }
+.catalog-tools .chip.toggle.on { border-color: #3a9a7a; background: #e6f7ef; }
+.products-list .saga-head { font-weight: 900; padding: 4px 2px 0; color: #6a4fa8; }

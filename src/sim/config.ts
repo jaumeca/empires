@@ -19,6 +19,13 @@ export const SIM_CONFIG = {
     startingMoney: 8000,
     /** Living costs paid every day regardless of activity. */
     dailyLivingCost: 40,
+    /** 0.31.0 (D-092): tax on each year's profit above an allowance (from the second year). 0 = off. */
+    taxRate: 0.2,
+    taxFree: 50000,
+    /** 0.31.0 (D-092): yearly salary review — what this person is worth now (skills) at a studio this famous. */
+    salaryReview: true,
+    /** Market salary grows with the studio's reputation (a famous studio pays its people more). */
+    salaryFame: 0.8,
   },
 
   work: {

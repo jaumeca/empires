@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
@@ -116,7 +117,7 @@ export function startSupport(state: GameState, projectId: string, kind: SupportJ
   if (!p) return 'unknown_project';
   const block = kind === 'patch' ? patchBlock(state, p) : kind === 'update' ? updateBlock(state, p) : editionBlock(state, p, kind);
   if (block) return block;
-  state.company.money -= editionCost(kind); // special editions are paid up front (0.28.0)
+  book(state, 'editions', -editionCost(kind)); // special editions are paid up front (0.28.0)
   const causeId = record(state, { kind: 'decision', text: { key: `ledger.support.${kind}_started`, params: { project: p.name } }, causes: [], tone: 0, projectId: p.id });
   state.support = { projectId, kind, work: supportWork(p, kind), done: 0, startDay: state.day, causeId };
   return null;
@@ -238,7 +239,7 @@ function updateWaves(state: GameState, emit: EventSink): void {
     const revenue = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
     r.totalUnits += units;
     r.revenue += revenue;
-    state.company.money += revenue;
+    book(state, 'sales', revenue);
     emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
   }
 }

@@ -22,6 +22,7 @@ import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
 import { researchBlock, techLevel } from '../sim/systems/research';
+import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { TECHS } from '../content/tech';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
@@ -65,6 +66,7 @@ const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32)
 const phaseLabel = (phase: string) => t(`phase.${phase}`);
 const projectName = (p: Project) => p.name || t('project.unnamed');
 const names = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => t(`${prefix}.${i}`));
+const CATALOG_TOOLS_AT = 6;
 
 /**
  * Game UI layer: discreet HUD + modal cards (GDD §7). Reads state, sends commands.
@@ -283,7 +285,7 @@ export class GameUI {
     this.hud.append(
       h('div.hud-tl', null,
         h('div.pill', null, icon('calendar'), r.day),
-        h('div.pill', null, icon('coin'), r.money, h('span.company', null, s.company.name)),
+        h('div.pill.money-pill', { id: 'hud-money', title: t('fin.button'), role: 'button', tabindex: '0', onclick: () => this.showFinance() }, icon('coin'), r.money, h('span.company', null, s.company.name)),
         // Block 1.3: the next natural goal, one discreet line (tap to go there).
         (r.goal = h('button.pill.goal', { id: 'hud-goal', onclick: () => this.goToGoal() })),
       ),
@@ -547,6 +549,15 @@ export class GameUI {
           if (this.modalKind === `results:${e.projectId}`) this.showResults(e.projectId);
           break;
         }
+        case 'salary_raise': {
+          const who = this.state.empirians.find((x) => x.id === e.empirianId);
+          if (who) this.toast(t('toast.salary_raise', { name: who.name, salary: e.salary }), 'coin');
+          break;
+        }
+        case 'year_closed':
+          this.toast(t(e.tax ? 'toast.year_closed_tax' : 'toast.year_closed', { year: e.year, profit: e.profit, tax: e.tax }), 'coin');
+          this.services.save();
+          break;
         case 'day_started':
           if (this.state.day % 7 === 0) this.services.save();
           break;
@@ -1628,6 +1639,9 @@ export class GameUI {
 
   // ------------------------------------------------------------ GT.6 products
   /** The studio's games after launch: how each one is doing, and looking after them. */
+  /** Catalogue view choices (kept while the session lasts). */
+  private catalog: { query: string; filter: 'all' | 'selling' | 'care' | 'classics'; sort: 'recent' | 'score' | 'revenue'; sagas: boolean } = { query: '', filter: 'all', sort: 'recent', sagas: false };
+
   showProducts(): void {
     const s = this.state;
     const rel = s.projects.filter((p) => p.result).sort((a, b) => b.result!.releasedDay - a.result!.releasedDay);
@@ -1684,11 +1698,45 @@ export class GameUI {
         working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr), ...editions),
       );
     };
+    // 0.31.0 (block 17): a big catalogue — search, filters, order and sagas together (only once there are enough games).
+    const f = this.catalog;
+    const needsCare = (p: Project) => !patchBlock(s, p) || !updateBlock(s, p) || (['remaster', 'definitive', 'collection'] as const).some((k) => !editionBlock(s, p, k));
+    const filtered = () => {
+      const q = f.query.trim().toLowerCase();
+      let xs = rel.filter((p) => !q || p.name.toLowerCase().includes(q) || t(`topic.${p.topicId}.name`).toLowerCase().includes(q));
+      if (f.filter === 'selling') xs = xs.filter((p) => productStatus(p) !== 'retired');
+      if (f.filter === 'care') xs = xs.filter(needsCare);
+      if (f.filter === 'classics') xs = xs.filter((p) => isClassic(p, s.day) || (s.company.awards ?? []).some((a) => a.projectId === p.id));
+      const by = { recent: (p: Project) => p.result!.releasedDay, score: (p: Project) => p.result!.averageScore, revenue: (p: Project) => p.result!.revenue }[f.sort];
+      xs = [...xs].sort((a, b) => by(b) - by(a));
+      if (!f.sagas) return xs.map(row);
+      // Sagas together: each saga as a group (in order), games alone after.
+      const groups = new Map<string, Project[]>();
+      for (const p of xs) { const first = sagaOf(s, p)[0]!; (groups.get(first.id) ?? groups.set(first.id, []).get(first.id)!).push(p); }
+      const out: HTMLElement[] = [];
+      for (const [id, ps] of [...groups].sort((a, b) => (b[1].length > 1 ? 1 : 0) - (a[1].length > 1 ? 1 : 0))) {
+        if (ps.length > 1) out.push(h('li.saga-head', { dataset: { sagaGroup: id } }, icon('box', 16), ` ${t('products.saga_group', { first: s.projects.find((q) => q.id === id)?.name ?? ps[0]!.name, n: ps.length })}`));
+        out.push(...ps.sort((a, b) => a.result!.releasedDay - b.result!.releasedDay).map(row));
+      }
+      return out;
+    };
+    const list = h('ul.products-list', { id: 'products-list' });
+    const fill = () => { const items = filtered(); list.replaceChildren(...(items.length ? items : [h('li.hint', null, t('products.no_match'))])); };
+    const seg = <K extends 'filter' | 'sort'>(key: K, values: readonly (typeof f)[K][]) => h('div.seg.small', { dataset: { catalog: key } }, ...values.map((v) => h(`button${f[key] === v ? '.on' : ''}`, { dataset: { value: v }, onclick: (ev: Event) => { f[key] = v; for (const b of (ev.currentTarget as HTMLElement).parentElement!.children) b.classList.toggle('on', b === ev.currentTarget); fill(); } }, t(`products.${key}.${v}`))));
+    const tools = rel.length >= CATALOG_TOOLS_AT ? h('div.catalog-tools', null,
+      h('input.catalog-search', { id: 'catalog-search', type: 'search', placeholder: t('products.search'), 'aria-label': t('products.search'), value: f.query, oninput: (ev: Event) => { f.query = (ev.target as HTMLInputElement).value; fill(); } }),
+      seg('filter', ['all', 'selling', 'care', 'classics'] as const),
+      seg('sort', ['recent', 'score', 'revenue'] as const),
+      h(`button.chip.toggle${f.sagas ? '.on' : ''}`, { id: 'catalog-sagas', onclick: (ev: Event) => { f.sagas = !f.sagas; (ev.currentTarget as HTMLElement).classList.toggle('on', f.sagas); fill(); } }, icon('box', 16), t('products.group_sagas')),
+      h('span.hint', null, t('products.count', { n: rel.length })),
+    ) : null;
+    if (rel.length) fill();
     const card = h('div.card.wide.products', { id: 'products-card' }, this.closeBtn(),
       h('h2', null, t('products.title')),
       h('p.sub', null, t('products.sub')),
       job ? h('div.row', null, h('span.hint', null, t('support.busy_hint')), h('button.link', { id: 'support-cancel', onclick: () => { this.game.dispatch({ type: 'cancel_support' }); this.showProducts(); } }, t('support.cancel'))) : null,
-      rel.length ? h('ul.products-list', null, ...rel.map(row)) : h('p.hint', null, t('products.none')),
+      tools,
+      rel.length ? list : h('p.hint', null, t('products.none')),
     );
     this.openModal('products', card);
   }
@@ -1824,6 +1872,51 @@ export class GameUI {
   }
 
   /** 0.30.0 (D-091): research and the studio's own technology — what each tool solves, its cost and level. */
+  /** 0.31.0 (D-092): the studio's books — where the money comes from and where it goes, year by year. */
+  showFinance(): void {
+    const s = this.state;
+    const year = yearOf(s.day);
+    const now = bookYear(s, year);
+    const prev = bookYear(s, year - 1);
+    const col = (row: ReturnType<typeof bookYear>, title: string) => {
+      const line = (cat: string, v: number, sign: 1 | -1) => h('div.fin-line', null, h('span', null, t(`fin.cat.${cat}`)), h(`span.v${sign < 0 ? '.neg' : ''}`, null, t('fin.amount', { n: sign * v })));
+      const ins = row ? BOOK_IN.filter((c) => (row.in[c] ?? 0) > 0) : [];
+      const outs = row ? BOOK_OUT.filter((c) => (row.out[c] ?? 0) > 0) : [];
+      const profit = profitOf(row);
+      return h('div.fin-col', null,
+        h('h3', null, title),
+        row ? null : h('p.hint', null, t('fin.empty')),
+        row ? h('div.fin-group', null, h('div.fin-head', null, h('span', null, t('fin.in')), h('span.v', null, t('fin.amount', { n: total(row.in) }))), ...ins.map((c) => line(c, row.in[c]!, 1))) : null,
+        row ? h('div.fin-group', null, h('div.fin-head', null, h('span', null, t('fin.out')), h('span.v.neg', null, t('fin.amount', { n: -total(row.out) }))), ...outs.map((c) => line(c, row.out[c]!, -1))) : null,
+        row ? h(`div.fin-total${profit < 0 ? '.neg' : ''}`, null, h('span', null, t('fin.profit')), h('span.v', null, t('fin.amount', { n: profit }))) : null,
+      );
+    };
+    // A few years of profit, as little bars (the story of the studio's money).
+    const years = (s.company.books ?? []).slice(-10);
+    const max = Math.max(1, ...years.map((y) => Math.abs(profitOf(y))));
+    const chart = years.length >= 2 ? h('div.fin-chart', { 'aria-label': t('fin.history') }, ...years.map((y) => {
+      const p = profitOf(y);
+      return h(`div.fin-bar${p < 0 ? '.neg' : ''}${y.year === year ? '.now' : ''}`, { title: t('fin.bar', { year: y.year, n: p }) }, h('div.b', { style: { height: `${Math.max(3, Math.round((Math.abs(p) / max) * 70))}px` } }), h('span', null, String(y.year)));
+    })) : null;
+    const monthly = monthlyFixed(s);
+    const runway = monthly > 0 ? Math.floor(s.company.money / monthly) : 0;
+    const main = now ? BOOK_IN.filter((c) => (now.in[c] ?? 0) > 0).sort((a, b) => (now.in[b] ?? 0) - (now.in[a] ?? 0))[0] : undefined;
+    const card = h('div.card.wide.finance', { id: 'finance-card' }, this.closeBtn(),
+      h('h2', null, t('fin.title')),
+      h('p.sub', null, t('fin.sub')),
+      h('div.row.fin-summary', null,
+        h('span.chip', null, icon('coin', 16), t('fin.cash', { n: s.company.money })),
+        monthly > 0 ? h('span.chip', { title: t('fin.monthly_hint') }, t('fin.monthly', { n: monthly })) : null,
+        monthly > 0 ? h(`span.chip${runway < 3 ? '.bad' : ''}`, null, runway > 120 ? t('fin.runway_long') : t('fin.runway', { n: runway })) : null,
+        main ? h('span.chip.good', null, t('fin.main', { cat: t(`fin.cat.${main}`) })) : null,
+      ),
+      h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
+      chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
+      h('p.hint', null, t('fin.tax_note', { rate: TAX_RATE, free: TAX_FREE })),
+    );
+    this.openModal('finance', card);
+  }
+
   showResearch(): void {
     const s = this.state;
     const r = s.research;
@@ -1891,7 +1984,9 @@ export class GameUI {
       h('p.sub', null, t('help.sub')),
       h('div.help-grid', null,
         topic('games', 'rocket'), topic('time', 'clock'), topic('energy', 'sweat'), topic('decisions', 'idea'),
-        topic('sales', 'coin'), topic('office', 'decor'), topic('team', 'team'), topic('relations', 'heart'), topic('debt', 'code'), topic('fame', 'star'), topic('profiles', 'rocket'), topic('story', 'star'),
+        topic('sales', 'coin'), topic('finance', 'coin'), topic('office', 'decor'), topic('team', 'team'), topic('relations', 'heart'), topic('debt', 'code'), topic('fame', 'star'), topic('profiles', 'rocket'), topic('story', 'star'),
+        // 0.31.0 (block 25): what the studio has discovered so far, explained as it appears (no spoilers, D-062).
+        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
       ),
       desk ? h('p.hint', null, t('menu.shortcuts')) : null,
       h('div.actions', null,

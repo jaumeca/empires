@@ -1,0 +1,83 @@
+import type { GameState } from '../model/state';
+import { SIM_CONFIG } from '../config';
+
+/**
+ * The studio's books (0.31.0, D-092): every euro that comes in or goes out,
+ * by year and by category, so the player can see where the money comes from
+ * and where it goes (finance window). Only the last BOOK_YEARS years are kept
+ * (saves stay small). Changing money through `book()` is the only bookkeeping
+ * rule; the amounts are exactly the ones the systems already used.
+ */
+export type BookCat =
+  | 'sales' | 'contracts' | 'support' | 'events'
+  | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'tax' | 'other';
+export const BOOK_IN: readonly BookCat[] = ['sales', 'contracts', 'support', 'events', 'other'];
+export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'marketing', 'editions', 'events', 'tax', 'other'];
+export const BOOK_YEARS = 25;
+export interface BookYear { year: number; in: Partial<Record<BookCat, number>>; out: Partial<Record<BookCat, number>> }
+
+/** Year of the studio (1 = days 1–365). */
+export const yearOf = (day: number) => Math.floor((Math.max(1, day) - 1) / 365) + 1;
+const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Change the studio's money and write it in the books. */
+export function book(s: GameState, cat: BookCat, delta: number): void {
+  if (!delta) return;
+  s.company.money += delta;
+  const row = bookYear(s, yearOf(s.day), true)!;
+  const side = delta > 0 ? row.in : row.out;
+  side[cat] = r2((side[cat] ?? 0) + Math.abs(delta));
+}
+
+export function bookYear(s: GameState, year: number, create = false): BookYear | null {
+  const b = (s.company.books ??= []);
+  let row = b.find((x) => x.year === year) ?? null;
+  if (!row && create) {
+    row = { year, in: {}, out: {} };
+    b.push(row);
+    b.sort((x, y) => x.year - y.year);
+    while (b.length > BOOK_YEARS) b.shift();
+  }
+  return row;
+}
+
+export const total = (side: Partial<Record<BookCat, number>>) => r2(Object.values(side).reduce<number>((a, v) => a + (v ?? 0), 0));
+export function profitOf(row: BookYear | null): number {
+  return row ? r2(total(row.in) - total(row.out)) : 0;
+}
+
+/** Average fixed cost per 30 days (living, salaries, running costs), from the last 365 days of books. */
+export function monthlyFixed(s: GameState): number {
+  const salaries = s.empirians.reduce((a, e) => a + (e.salary ?? 0), 0) * (30 / 7);
+  const row = bookYear(s, yearOf(s.day));
+  const daysIn = ((Math.max(1, s.day) - 1) % 365) + 1;
+  const running = row ? ((row.out.running ?? 0) + (row.out.living ?? 0)) / daysIn * 30 : 0;
+  return Math.round(salaries + running);
+}
+
+// ------------------------------------------------------------ closing the year
+/** Tax on the year's profit above an allowance; never in the first year (D-062: the simple start). */
+export const TAX_RATE = SIM_CONFIG.economy.taxRate;
+export const TAX_FREE = SIM_CONFIG.economy.taxFree;
+export function taxFor(profit: number, year: number): number {
+  const k = SIM_CONFIG.economy;
+  return year < 2 ? 0 : Math.round(Math.max(0, profit - k.taxFree) * k.taxRate);
+}
+
+/**
+ * Daily: on the first day of a new year, close the previous one: its profit,
+ * the tax on it (written in that year's books), a line in the history and an
+ * event for the year's summary.
+ */
+export function closeYear(s: GameState, emit: (e: { type: 'year_closed'; year: number; income: number; costs: number; profit: number; tax: number; severity: 'important' }) => void, record: (year: number, profit: number, tax: number) => void): void {
+  if (s.day <= 1 || (s.day - 1) % 365 !== 0) return;
+  const year = yearOf(s.day - 1);
+  const row = bookYear(s, year, true)!;
+  if (row.out.tax !== undefined) return; // already closed (a loaded save)
+  const profit = profitOf(row);
+  const tax = taxFor(profit, year);
+  row.out.tax = tax;
+  s.company.money -= tax;
+  record(year, profit, tax);
+  emit({ type: 'year_closed', year, income: total(row.in), costs: total(row.out), profit: profitOf(row), tax, severity: 'important' });
+}

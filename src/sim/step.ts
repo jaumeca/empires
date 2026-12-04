@@ -1,3 +1,5 @@
+import { book, closeYear } from './systems/finance';
+import { record } from './core/ledger';
 import { researchTick, techUpkeep } from './systems/research';
 import { careerDay, favouriteDay } from './systems/careerPath';
 import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
@@ -115,7 +117,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   const project = getActiveProject(state);
 
   state.day += 1;
-  state.company.money -= C.economy.dailyLivingCost;
+  book(state, 'living', -C.economy.dailyLivingCost);
   const fx = officeEffects(state.office);
   const resting = !!project && isResting(state, project);
   const working = !!project || !!state.contracts.active || !!state.support;
@@ -135,7 +137,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     e.morale += (target - e.morale) * C.office.moraleDrift;
   }
   // Running costs of the office (electricity, coffee…) and rent of a bigger studio (AW.E.1).
-  state.company.money -= fx.upkeep + OFFICE_SIZES[state.office.size ?? 'room'].rent + techUpkeep(state); // 0.30.0: owned tools need looking after
+  book(state, 'running', -(fx.upkeep + OFFICE_SIZES[state.office.size ?? 'room'].rent + techUpkeep(state))); // 0.30.0: owned tools need looking after
 
   if (project) {
     if (project.phase !== 'released') gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
@@ -157,6 +159,8 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   favouriteDay(state, emit);
   legacyDay(state, emit);
   goalsDay(state);
+  // 0.31.0 (D-092): the year's books close (profit, tax) on the first day of the next one.
+  closeYear(state, emit, (year, profit, tax) => record(state, { kind: 'finance', text: { key: tax ? 'ledger.year_closed_tax' : 'ledger.year_closed', params: { year, profit, tax } }, causes: [], tone: profit >= 0 ? 1 : -1 }));
   inspirationDay(state, emit);
   if (state.contracts.active) gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
   applyScheduled(state, emit);

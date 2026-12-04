@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { activeFeatures, featureCeiling, featureReach } from './features';
 import { relationsRelease } from './relations';
 import { bugTolerance, fameRelease, fameWeek } from './reputation';
@@ -198,7 +199,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     r.weeklySales.push(units);
     r.totalUnits += units;
     r.revenue += revenue;
-    state.company.money += revenue;
+    book(state, 'sales', revenue);
     emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
   }
 }
@@ -222,7 +223,7 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   r.tailUnits = (r.tailUnits ?? 0) + units;
   r.totalUnits += units;
   r.revenue += revenue;
-  state.company.money += revenue;
+  book(state, 'sales', revenue);
   emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
 }
 

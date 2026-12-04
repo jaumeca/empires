@@ -1,3 +1,4 @@
+import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { Empirian, GameState } from '../model/state';
@@ -60,7 +61,7 @@ export function startResearch(s: GameState, id: string): string | null {
   const block = researchBlock(s, id);
   if (block) return block;
   const t = getTech(id);
-  s.company.money -= t.cost;
+  book(s, 'research', -t.cost);
   const causeId = record(s, { kind: 'decision', text: { key: 'ledger.research.started', params: { tech: id } }, causes: [], tone: 0 });
   s.research = { techId: id, work: t.work * (techLevel(s, id) >= 1 ? 1.3 : 1), done: 0, startDay: s.day, causeId };
   return null;

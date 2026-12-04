@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { SIM_CONFIG } from '../config';
 import { record } from '../core/ledger';
 import type { GameState, Project } from '../model/state';
@@ -21,12 +22,12 @@ export function startBig(s: GameState, p: Project, plan: NonNullable<Project['bi
     p.requiredPoints = Math.round(p.requiredPoints * (1 + B().visualsWork));
   }
   if (plan.qa) {
-    s.company.money -= B().qaCost;
+    book(s, 'budgets', -B().qaCost);
     p.bugRateMods.push({ factor: B().qaBugs, causeId: id });
   }
   const campaign = B().campaignCost[plan.campaign] ?? 0;
   if (campaign) {
-    s.company.money -= campaign;
+    book(s, 'marketing', -campaign);
     const C = SIM_CONFIG;
     p.hype += (campaign * C.market.hypePerMarketingMoney) / (1 + p.hype / C.market.hypeSaturation);
   }

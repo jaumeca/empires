@@ -66,3 +66,17 @@ export function personalItem(trait: TraitId | undefined): VoxelGrid {
     default: return cactus();
   }
 }
+
+/**
+ * 0.31.0 (block 7): the second team's pennant — a little lavender flag on the
+ * desks of whoever is in it, so the two teams can be told apart at a glance.
+ */
+export function teamPennant(): VoxelGrid {
+  const g = new VoxelGrid(5, 8, 2);
+  g.box(0, 0, 0, 3, 1, 2, P.metalDark); // base
+  g.box(1, 1, 0, 2, 8, 1, P.metal); // pole
+  g.box(2, 4, 0, 5, 7, 1, P.lavender); // flag
+  g.set(4, 4, 0, 0); g.set(4, 6, 0, 0); // a pointed end: a pennant, not a sign
+  g.set(3, 5, 0, P.white); // emblem
+  return g;
+}

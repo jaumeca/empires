@@ -1,6 +1,6 @@
 import { ScreenDeck, type ScreenMode } from './screens';
 import { CameraRig } from './cameraRig';
-import { personalItem } from './models/personal';
+import { personalItem, teamPennant } from './models/personal';
 import { productArt, productBox, type ProductArt } from './productArt';
 import { framedCover } from './models/collection';
 import { gestureGap, hash01, idleGesture, reactionTo, type Gesture, type Persona } from './gestures';
@@ -484,6 +484,8 @@ export class OfficeScene {
       if (item.mounts.chair) for (const part of chairModel(item.mounts.chair)) addPart(part.grid, [part.at[0] + model.anchor.chairX, part.at[1], part.at[2]], inner);
       // Something personal on the desk, as its owner is (0.18.0; decorative only).
       if (opts.owner && model.anchor.personal) addPart(personalItem(opts.owner.trait), model.anchor.personal, inner);
+      // 0.31.0 (block 7): the second team's desks carry its pennant.
+      if (opts.owner?.team === 'side' && model.anchor.mug) addPart(teamPennant(), [Math.round(model.anchor.mug[0] - 3.5), 10, 1], inner);
       if (model.anchor.mug && !opts.ghost) mugLocal = new Vector3(...model.anchor.mug).multiplyScalar(VOXEL);
     }
     if (model.light && !opts.ghost) {
@@ -498,7 +500,8 @@ export class OfficeScene {
 
   /** Rebuilds the furniture that changed (cheap when nothing did). */
   syncOffice(office: Office): void {
-    const key = `${office.w}x${office.d}|${JSON.stringify(office.items)}`;
+    // 0.31.0: the second team's members too (their desks carry its pennant).
+    const key = `${office.w}x${office.d}|${JSON.stringify(office.items)}|${(this.lastState?.empirians ?? []).filter((e) => e.team === 'side').map((e) => e.id).join(',')}`;
     if (key === this.officeKey) return;
     this.officeKey = key;
     if (office.w !== this.officeW || office.d !== this.officeD) {
@@ -516,7 +519,7 @@ export class OfficeScene {
       seen.add(item.uid);
       const ownerId = desk?.uid === item.uid ? this.lastState?.founderId : item.assignedTo;
       const owner = ownerId ? this.lastState?.empirians.find((x) => x.id === ownerId) : undefined;
-      const k = JSON.stringify(item) + (desk?.uid === item.uid ? '*' : '') + (owner?.trait ?? (owner ? '-' : ''));
+      const k = JSON.stringify(item) + (desk?.uid === item.uid ? '*' : '') + (owner?.trait ?? (owner ? '-' : '')) + (owner?.team === 'side' ? '#side' : '');
       const kk = item.defId === 'framed_cover' ? k + JSON.stringify(this.firstGameArt()) : k;
       const old = this.itemGroups.get(item.uid);
       if (old && old.key === kk) continue;

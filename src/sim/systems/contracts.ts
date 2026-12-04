@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
 import { unlocked } from './progress';
@@ -189,7 +190,7 @@ export function contractTick(state: GameState, e: Empirian, emit: EventSink, coo
 function deliver(state: GameState, founder: Empirian, emit: EventSink): void {
   const a = state.contracts.active!;
   const { pay, lateDays, early } = settlement(a, state.day);
-  state.company.money += pay;
+  book(state, 'contracts', pay);
   state.contracts.active = null;
   state.contracts.completed += 1;
   const repDelta = lateDays > 0 ? -Math.min(3, Math.ceil(lateDays / 3)) : early ? 2 : 1;

@@ -1,3 +1,4 @@
+import { book } from './finance';
 import type { GameState } from '../model/state';
 import { canPlace } from './office';
 import { record } from '../core/ledger';
@@ -19,7 +20,7 @@ export function undoDecor(state: GameState): string | null {
       const idx = items.findIndex((i) => i.uid === c.uid);
       if (idx < 0 || items[idx]!.assignedTo) return 'cannot_undo';
       items.splice(idx, 1);
-      state.company.money += c.paid;
+      book(state, 'office', c.paid);
       break;
     }
     case 'move': {
@@ -32,7 +33,7 @@ export function undoDecor(state: GameState): string | null {
       if (items.some((i) => i.uid === c.item.uid) || canPlace(state.office, c.item.defId, c.item.x, c.item.z, c.item.rot)) return 'cannot_undo';
       if (state.company.money < c.refund) return 'not_enough_money';
       items.splice(Math.min(c.index, items.length), 0, c.item);
-      state.company.money -= c.refund;
+      book(state, 'office', -c.refund);
       break;
     }
     case 'mount': {
@@ -40,7 +41,7 @@ export function undoDecor(state: GameState): string | null {
       if (!desk) return 'cannot_undo';
       desk.mounts = { ...desk.mounts, [c.slot]: c.old };
       if (!c.old) delete desk.mounts[c.slot];
-      state.company.money += c.paid - c.refund;
+      book(state, 'office', c.paid - c.refund);
       break;
     }
   }

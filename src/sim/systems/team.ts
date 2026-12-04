@@ -1,3 +1,4 @@
+import { book } from './finance';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { newId, record } from '../core/ledger';
@@ -176,7 +177,7 @@ export function fire(state: GameState, empirianId: string, emit: EventSink): str
   if (!e) return 'unknown_empirian';
   rememberFarewell(state, e, emit);
   const severance = (e.salary ?? 0) * K().severanceWeeks;
-  state.company.money -= severance;
+  book(state, 'salaries', -severance);
   state.empirians = state.empirians.filter((x) => x.id !== empirianId);
   forgetRelations(state, empirianId);
   for (const it of state.office.items) if (it.assignedTo === empirianId) delete it.assignedTo;
@@ -188,12 +189,34 @@ export function fire(state: GameState, empirianId: string, emit: EventSink): str
   return null;
 }
 
+/**
+ * 0.31.0 (D-092): what an employee is worth today — their skills (as when hired)
+ * at a studio this famous (a renowned studio pays its people more).
+ */
+export function marketSalary(state: GameState, e: Empirian): number {
+  const avg = (Math.max(e.skills.tech, e.skills.design) + (e.skills.tech + e.skills.design) / 2) / 2;
+  const base = K().salaryBase + K().salaryPerLevel * (avg - 3);
+  return Math.max(200, Math.round((base * (1 + SIM_CONFIG.economy.salaryFame * (state.company.reputation / 100))) / 10) * 10);
+}
+
+/** Yearly review on each work anniversary: the salary rises to what they are worth (never down). */
+export function salaryReview(state: GameState, e: Empirian, emit: EventSink): void {
+  if (!SIM_CONFIG.economy.salaryReview || e.id === state.founderId || e.salary === undefined) return;
+  const worth = marketSalary(state, e);
+  if (worth <= e.salary) return;
+  const from = e.salary;
+  e.salary = worth;
+  e.morale = Math.min(100, e.morale + 4);
+  record(state, { kind: 'team', text: { key: 'ledger.team.raise', params: { name: e.name, from, salary: worth } }, causes: [], tone: 0 });
+  emit({ type: 'salary_raise', empirianId: e.id, salary: worth, severity: 'info' });
+}
+
 /** Weekly payroll (called on the weekly boundary). */
 export function payroll(state: GameState): number {
   let total = 0;
   for (const e of employees(state)) total += e.salary ?? 0;
   if (total > 0) {
-    state.company.money -= total;
+    book(state, 'salaries', -total);
     state.hiring.salariesPaid += total;
   }
   return total;
