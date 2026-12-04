@@ -2078,7 +2078,9 @@ export class GameUI {
         topic('games', 'rocket'), topic('time', 'clock'), topic('energy', 'sweat'), topic('decisions', 'idea'),
         topic('sales', 'coin'), topic('finance', 'coin'), topic('office', 'decor'), topic('team', 'team'), topic('relations', 'heart'), topic('debt', 'code'), topic('fame', 'star'), topic('profiles', 'rocket'), topic('story', 'star'),
         // 0.31.0 (block 25): what the studio has discovered so far, explained as it appears (no spoilers, D-062).
-        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
+        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['studio', 'deals', 'coin']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
+        // 0.33.0 (D-096): the community, once there is one.
+        (s.company.community?.members ?? 0) >= 1 ? topic('community', 'heart') : null,
       ),
       desk ? h('p.hint', null, t('menu.shortcuts')) : null,
       h('div.actions', null,
