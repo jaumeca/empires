@@ -73,6 +73,17 @@ export function getFounder(state: GameState): Empirian {
   return f;
 }
 
+/** 0.30.0 (D-090): the second team's game, if any. */
+export function getSecondProject(state: GameState): Project | null {
+  if (!state.secondProjectId) return null;
+  return state.projects.find((p) => p.id === state.secondProjectId) ?? null;
+}
+
+/** Every game in development (the main one first). */
+export function gamesInProgress(state: GameState): Project[] {
+  return [getActiveProject(state), getSecondProject(state)].filter((p): p is Project => !!p && p.phase !== 'released');
+}
+
 export function getActiveProject(state: GameState): Project | null {
   if (!state.activeProjectId) return null;
   return state.projects.find((p) => p.id === state.activeProjectId) ?? null;

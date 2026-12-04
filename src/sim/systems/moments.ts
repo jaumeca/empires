@@ -316,7 +316,7 @@ export function maybeOfferMoment(state: GameState, p: Project, founder: Empirian
     if (offered.includes(m.kind) || !m.trigger(state, p, founder)) continue;
     const { text, options, speakerId } = m.build(state, p, founder);
     const speaker = state.empirians.find((e) => e.id === speakerId) ?? founder;
-    const decision: PendingDecision = { id: newId(state, 'D'), kind: m.kind, speakerId: speaker.id, text, options, createdTick: state.tick };
+    const decision: PendingDecision = { id: newId(state, 'D'), kind: m.kind, projectId: p.id, speakerId: speaker.id, text, options, createdTick: state.tick };
     p.momentsOffered = [...offered, m.kind];
     p.lastMomentDay = state.day;
     state.pendingDecision = decision;

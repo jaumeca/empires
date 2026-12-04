@@ -27,6 +27,7 @@ export function maybeOfferBigIdea(state: GameState, p: Project, founder: Empiria
   const decision: PendingDecision = {
     id: newId(state, 'D'),
     kind: 'big_idea',
+    projectId: p.id,
     speakerId: founder.id,
     text: { key: 'decision.big_idea.text', params: { project: p.name, days: extraDays } },
     options: [
@@ -50,6 +51,7 @@ export function maybeDeadlineDecision(state: GameState, p: Project, founder: Emp
   const decision: PendingDecision = {
     id: newId(state, 'D'),
     kind: 'deadline',
+    projectId: p.id,
     speakerId: founder.id,
     text: unfinished
       ? { key: 'decision.deadline.unfinished', params: { project: p.name, pct: Math.round(prog * 100) / 100 } }
@@ -89,7 +91,8 @@ export function resolveDecision(
     emit({ type: 'decision_resolved', decisionId, optionId, severity: 'info' });
     return { ok: true };
   }
-  const p = state.projects.find((x) => x.id === state.activeProjectId);
+  // 0.30.0 (D-090): the decision's own project (two games may be in development).
+  const p = state.projects.find((x) => x.id === (d.projectId ?? state.activeProjectId));
   if (!p || !founder) return { ok: false, error: 'no_active_project' };
 
   state.pendingDecision = null;

@@ -214,6 +214,8 @@ export interface PendingDecision {
   text: TextRef;
   options: DecisionOption[];
   createdTick: number;
+  /** 0.30.0 (D-090): the project this decision belongs to (absent = the main game, as before). */
+  projectId?: string;
   /** Data the event needs to resolve (dynamic events, LS.7). */
   context?: Record<string, string | number>;
 }
@@ -513,6 +515,8 @@ export interface GameState {
   empirians: Empirian[];
   projects: Project[];
   activeProjectId: string | null;
+  /** 0.30.0 (D-090): the second team's own game, made at the same time (absent/null = none). */
+  secondProjectId?: string | null;
   pendingDecision: PendingDecision | null;
   ledger: LedgerEntry[];
   /** Trend multiplier per topic id (market drift). */

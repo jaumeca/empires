@@ -1,11 +1,11 @@
 import { careerDay, favouriteDay } from './systems/careerPath';
-import { gameWorkers, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
+import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
 import { legacyDay } from './systems/legacy';
 import { goalsDay } from './systems/goals';
 import { SIM_CONFIG } from './config';
 import type { EventSink } from './core/events';
 import type { GameState } from './model/state';
-import { getActiveProject, getFounder } from './state';
+import { getActiveProject, getFounder, getSecondProject } from './state';
 import { isResting, projectDay, workTick } from './systems/project';
 import { maybeDeadlineDecision } from './systems/decisions';
 import { marketWeek } from './systems/market';
@@ -36,9 +36,21 @@ export function step(state: GameState, emit: EventSink): void {
   // 0.29.0 (D-089): a second activity next to the game, with the second team only.
   const side = sideActivity(state);
   const gameTeam = gameWorkers(state);
+  // 0.30.0 (D-090): the second team's own game always goes on, whatever the main team is doing.
+  const p2 = getSecondProject(state);
+  if (p2 && p2.phase !== 'released') {
+    const crew = sideTeam(state);
+    workTick(state, p2, secondGameLead(state), emit, crew);
+    if (!state.pendingDecision && !isResting(state, p2)) for (const e of crew) {
+      if (onBreak(state, e)) continue;
+      e.energy = Math.max(0, e.energy - (C.energy.drainPerTick[p2.pace] ?? 0.7) * workstationEffects(state, e).fatigue * traitDrain(e));
+    }
+  }
+  // With a second game, the other activities are the main team's (the second team is busy).
+  const others = p2 ? mainTeam(state) : state.empirians;
   if (project) {
     workTick(state, project, founder, emit, gameTeam);
-    if (side && !state.pendingDecision) {
+    if (side && side !== 'game' && !state.pendingDecision) {
       const crew = sideTeam(state);
       const coord = coordinationFactor(crew.length) * harmony(state) * twoFrontsFactors(state)[1];
       for (const e of crew) {
@@ -49,24 +61,24 @@ export function step(state: GameState, emit: EventSink): void {
       }
     }
   } else if (contract && !state.pendingDecision) {
-    // The whole team works on the contract (GT.1).
-    const coord = coordinationFactor(state.empirians.length) * harmony(state);
-    for (const e of state.empirians) {
+    // The whole team works on the contract (GT.1) — the main team, if the second one has its own game.
+    const coord = coordinationFactor(others.length) * harmony(state);
+    for (const e of others) {
       if (onBreak(state, e)) continue;
       contractTick(state, e, emit, coord);
       e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
     }
   } else if (state.support && !state.pendingDecision) {
-    // GT.6: the whole team looks after a released product (patch or update).
-    const coord = coordinationFactor(state.empirians.length) * harmony(state);
-    for (const e of state.empirians) {
+    // GT.6: the whole team looks after a released product (patch or update) — the main team, if the second one has its own game.
+    const coord = coordinationFactor(others.length) * harmony(state);
+    for (const e of others) {
       if (onBreak(state, e) || !state.support) continue;
       supportTick(state, e, emit, coord);
       e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
     }
   } else if (!state.pendingDecision) {
     // Nothing to do: back to idle (a celebration lasts until the next 2-day mark).
-    for (const e of state.empirians) if (!onBreak(state, e) && (e.activity !== 'celebrating' || state.tick % (C.ticksPerDay * 2) === 0)) e.activity = 'idle';
+    for (const e of others) if (!onBreak(state, e) && (e.activity !== 'celebrating' || state.tick % (C.ticksPerDay * 2) === 0)) e.activity = 'idle';
   }
 
   // Energy drains while working (not while waiting for a decision).
@@ -119,6 +131,12 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     if (project.phase !== 'released') gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
     projectDay(state, project);
     maybeDeadlineDecision(state, project, founder, emit);
+  }
+  // 0.30.0 (D-090): the second team's game has its own budget, interest and deadline.
+  const second = getSecondProject(state);
+  if (second && second.phase !== 'released') {
+    projectDay(state, second);
+    maybeDeadlineDecision(state, second, secondGameLead(state), emit);
   }
   contractsDay(state, emit);
   hiringDay(state, emit);

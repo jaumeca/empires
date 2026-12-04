@@ -169,6 +169,8 @@ export function hire(state: GameState, candidateId: string, emit: EventSink): st
 }
 
 export function fire(state: GameState, empirianId: string, emit: EventSink): string | null {
+  // 0.30.0 (D-090): the second team's game cannot be left without anyone.
+  { const e0 = state.empirians.find((x) => x.id === empirianId); if (e0?.team === 'side' && state.secondProjectId && state.empirians.filter((x) => x.team === 'side').length <= 1) return 'second_game_needs_team'; }
   if (empirianId === state.founderId) return 'cannot_fire_founder';
   const e = state.empirians.find((x) => x.id === empirianId);
   if (!e) return 'unknown_empirian';

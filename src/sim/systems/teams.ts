@@ -20,19 +20,20 @@ export function mainTeam(s: GameState): Empirian[] {
 }
 
 /** A second activity is running next to the game (contract or support, with a project in progress). */
-export function sideActivity(s: GameState): 'contract' | 'support' | null {
+export function sideActivity(s: GameState): 'contract' | 'support' | 'game' | null {
+  if (s.secondProjectId) return 'game';
   if (!s.activeProjectId) return null;
   return s.contracts.active ? 'contract' : s.support ? 'support' : null;
 }
 
 /** Can a contract / support job start now next to the game in progress? (One at a time, with people on the second team.) */
 export function canStartSide(s: GameState): boolean {
-  return !!s.activeProjectId && !s.contracts.active && !s.support && sideTeam(s).length > 0 && mainTeam(s).length > 0;
+  return !!s.activeProjectId && !s.secondProjectId && !s.contracts.active && !s.support && sideTeam(s).length > 0 && mainTeam(s).length > 0;
 }
 
 /** Can a game start while a contract or support job runs? (The second team keeps it; the main team makes the game.) */
 export function canStartGameBeside(s: GameState): boolean {
-  return !s.activeProjectId && !!(s.contracts.active || s.support) && sideTeam(s).length > 0 && mainTeam(s).length > 0;
+  return !s.activeProjectId && !s.secondProjectId && !!(s.contracts.active || s.support) && sideTeam(s).length > 0 && mainTeam(s).length > 0;
 }
 
 /** Who works on the game this hour (everyone, unless a second activity runs next to it). */
@@ -45,8 +46,16 @@ export function setTeam(s: GameState, empirianId: string, team: 'main' | 'side')
   const e = s.empirians.find((x) => x.id === empirianId);
   if (!e) return 'unknown_empirian';
   if (e.id === s.founderId) return 'founder_leads';
+  // 0.30.0 (D-090): the second team's game cannot be left without anyone.
+  if (team === 'main' && e.team === 'side' && s.secondProjectId && sideTeam(s).length <= 1) return 'second_game_needs_team';
   if (team === 'side') e.team = 'side'; else delete e.team;
   return null;
+}
+
+/** 0.30.0 (D-090): who leads the second team's game (its lead, else its most experienced member). */
+export function secondGameLead(s: GameState): Empirian {
+  const crew = sideTeam(s);
+  return sideLead(s) ?? (crew.length ? crew.reduce((a, b) => (b.skills.management + b.skills.design + b.skills.tech > a.skills.management + a.skills.design + a.skills.tech ? b : a)) : s.empirians.find((e) => e.id === s.founderId)!);
 }
 
 // ------------------------------------------------------------------ team leads (D-089, block 6.4)

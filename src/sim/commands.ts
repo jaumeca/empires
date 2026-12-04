@@ -24,7 +24,7 @@ import { bigPlanCost, startBig } from './systems/bigProduction';
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
-import { canStartGameBeside, setTeam } from './systems/teams';
+import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
 import { resolveDecision } from './systems/decisions';
@@ -48,6 +48,8 @@ export type Command =
       /** 0.28.0: creative identity (D-086): audience (with the "studio" unlock) and direction (with "direction"). */
       audience?: 'all' | 'family' | 'core';
       direction?: 'accessible' | 'deep' | 'experimental';
+      /** 0.30.0 (D-090): made by the second team while the main team makes another game. */
+      secondTeam?: boolean;
       /** 0.26.0: a big production's plan (size 'large' only; D-080). */
       big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
       size: ProjectSize;
@@ -59,7 +61,7 @@ export type Command =
   | { type: 'announce'; promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 }
   | { type: 'adjust_project'; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
   | { type: 'choose_option'; decisionId: string; optionId: string }
-  | { type: 'release' }
+  | { type: 'release'; projectId?: string }
   | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot }
   | { type: 'mount_item'; defId: string; deskUid: string }
   | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot }
@@ -105,7 +107,10 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     }
 
     case 'start_project': {
-      if (getActiveProject(state)) return fail('project_in_progress');
+      // 0.30.0 (D-090): a second game, for the second team, next to the main one.
+      const asSecond = !!cmd.secondTeam && !!getActiveProject(state);
+      if (asSecond && !canStartSide(state)) return fail('second_team_busy');
+      if (getActiveProject(state) && !asSecond) return fail('project_in_progress');
       // 0.29.0 (D-089): with a second team, the game can start while it keeps the contract / support job.
       if (state.contracts.active && !canStartGameBeside(state)) return fail('contract_in_progress');
       if (state.support && !canStartGameBeside(state)) return fail('support_in_progress');
@@ -181,7 +186,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
         if (!ideaFits(idea, { topicId: p.topicId, features: p.features })) return fail('idea_not_fit');
       }
       state.projects.push(p);
-      state.activeProjectId = p.id;
+      if (asSecond) state.secondProjectId = p.id; else state.activeProjectId = p.id;
       if (orig) { startSequel(state, p, orig); favouriteSequel(state, p, orig, emit); }
       if (bigPlan) startBig(state, p, bigPlan);
       useSavedIdeas(state, p);
@@ -438,13 +443,14 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     }
 
     case 'release': {
-      const p = getActiveProject(state);
+      // 0.30.0 (D-090): either game in development (the main one by default).
+      const p = cmd.projectId ? state.projects.find((q) => q.id === cmd.projectId && (q.id === state.activeProjectId || q.id === state.secondProjectId)) ?? null : getActiveProject(state);
       if (!p || p.phase === 'released') return fail('no_active_project');
       if (state.pendingDecision) return fail('resolve_decision_first');
       if (productionProgress(p) < 1 && p.phase !== 'polish') {
         record(state, { kind: 'delay', text: { key: 'ledger.released_early' }, causes: [], tone: -1, projectId: p.id });
       }
-      releaseProject(state, p, getFounder(state), emit);
+      releaseProject(state, p, p.id === state.secondProjectId ? secondGameLead(state) : getFounder(state), emit);
       return { ok: true };
     }
   }

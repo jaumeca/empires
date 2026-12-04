@@ -153,7 +153,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   promiseRelease(state, p, emit);
   // 0.27.0: what only mattered during development leaves the save (it stays small).
   delete p.momentsOffered;
-  state.activeProjectId = null;
+  // 0.30.0 (D-090): free the slot this game was in (main or second team).
+  if (state.activeProjectId === p.id) state.activeProjectId = null;
+  if (state.secondProjectId === p.id) state.secondProjectId = null;
   record(state, { kind: 'released', text: { key: 'ledger.released', params: { project: p.name, score: averageScore } }, causes: explanation, tone: averageScore >= 6 ? 1 : -1, projectId: p.id });
   compactHistory(state);
   emit({ type: 'project_released', projectId: p.id, severity: 'decisive' });
