@@ -39,10 +39,23 @@ export function hasVoice(s: GameState): boolean {
   return communityOf(s).members >= K().voiceAt;
 }
 
-/** Units the community buys in a game's first launch week. */
-export function communityBuyers(s: GameState): number {
+/**
+ * Units the community buys in a game's first launch week. Its money and
+ * attention recover over time (`appetiteDays`): releasing more often splits
+ * what it spends instead of multiplying it (measured: no dominant "many small
+ * games" strategy, D-090). Without a game, the full appetite (the UI's estimate).
+ */
+export function communityBuyers(s: GameState, p?: Project): number {
   const c = communityOf(s);
-  return Math.round(c.members * K().buyShare * (c.mood / 100));
+  return Math.round(c.members * K().buyShare * (c.mood / 100) * appetite(s, p));
+}
+
+/** 0..1: days since the studio's previous release (before this one), over appetiteDays. */
+export function appetite(s: GameState, p?: Project): number {
+  if (!p?.result) return 1;
+  const day = p.result.releasedDay;
+  const prev = s.projects.reduce((m, q) => (q !== p && q.result && q.result.releasedDay <= day && q.result.releasedDay > m ? q.result.releasedDay : m), -Infinity);
+  return prev === -Infinity ? 1 : Math.min(1, (day - prev) / K().appetiteDays);
 }
 
 /** A launch week sold `units`: the good games keep part of their players. */
@@ -122,6 +135,8 @@ export function communityRelease(s: GameState, p: Project, bugs: number, emit: E
   if (!c || !p.result) return;
   const k = K();
   let delta = Math.max(-k.moodReleaseCap, Math.min(k.moodReleaseCap, (p.result.averageScore - k.moodPivot) * k.moodPerPoint));
+  // A game they were waiting for delights them more than the fourth one this season (only the joy scales; a bad game upsets them all the same).
+  if (delta > 0) delta *= appetite(s, p);
   if (bugs >= k.bugsAt) delta -= k.bugsMood;
   c.mood = clampMood(Math.round((c.mood + delta) * 10) / 10);
   const r = c.request;

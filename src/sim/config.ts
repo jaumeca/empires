@@ -28,6 +28,8 @@ export const SIM_CONFIG = {
     leaveWeekly: 0.004,
     /** Launch week: units bought by the community = members × buyShare × mood/100. */
     buyShare: 0.3,
+    /** The community's appetite recovers over time: full after this many days without another own release. */
+    appetiteDays: 120,
     moodStart: 60,
     /** Mood moves back towards moodStart by this share each week. */
     moodDrift: 0.04,

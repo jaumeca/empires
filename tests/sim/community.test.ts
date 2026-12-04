@@ -24,7 +24,7 @@ function play(seed: number, days: number, topic = 'kart') {
   return { g, events };
 }
 const fakeRelease = (s: GameState, score: number, extra: Partial<Project> = {}): Project => {
-  const p = { ...s.projects[0]!, id: `X${s.projects.length}`, name: 'X', ...extra, result: { ...s.projects[0]!.result!, averageScore: score } } as Project;
+  const p = { ...s.projects[0]!, id: `X${s.projects.length}`, name: 'X', ...extra, result: { ...s.projects[0]!.result!, averageScore: score, releasedDay: Math.max(...s.projects.map((q) => q.result?.releasedDay ?? 0)) + 130 } } as Project;
   s.projects.push(p);
   return p;
 };
@@ -53,6 +53,17 @@ describe('community (D-096)', () => {
     const low = communityOf(s).mood;
     for (let w = 0; w < 30; w++) communityWeek(s, () => {});
     expect(Math.abs(communityOf(s).mood - 60)).toBeLessThan(Math.abs(low - 60));
+  });
+
+  it('its appetite recovers over time: two releases close together split what it spends (D-090)', () => {
+    const { g } = play(48, 300);
+    const s = g.state;
+    s.company.community = { members: 2000, mood: 100 };
+    const a = fakeRelease(s, 8);
+    const b = fakeRelease(s, 8);
+    b.result!.releasedDay = a.result!.releasedDay + 30;
+    expect(communityBuyers(s, a)).toBe(communityBuyers(s));
+    expect(communityBuyers(s, b)).toBe(Math.round(communityBuyers(s) * 30 / SIM_CONFIG.community.appetiteDays));
   });
 
   it('the community buys in the launch week: members × mood', () => {

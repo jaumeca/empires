@@ -200,7 +200,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
     // 0.33.0 (D-096): good games keep part of their players; the community buys in the first week.
-    const fans = w === 0 ? communityBuyers(state) : 0;
+    const fans = w === 0 ? communityBuyers(state, p) : 0;
     communityJoin(state, p, units);
     units += fans;
     const gross = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
