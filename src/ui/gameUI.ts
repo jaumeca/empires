@@ -1,4 +1,5 @@
 import { drawCover, productArt } from '../render/productArt';
+import { dealsOpen, offersFor } from '../sim/systems/deals';
 import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
 import type { Speed } from '../sim/config';
@@ -873,6 +874,7 @@ export class GameUI {
       big: { visuals: 'standard' as 'standard' | 'high', qa: false, campaign: 0 as 0 | 1 | 2 },
       audience: 'all' as 'all' | 'family' | 'core',
       direction: undefined as 'accessible' | 'deep' | 'experimental' | undefined,
+      publisher: undefined as string | undefined,
     };
     const est = h('div.row');
     const budgetLbl = h('span');
@@ -1035,6 +1037,23 @@ export class GameUI {
           h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`))))));
       }
     };
+    // 0.33.0 (D-097): a publisher can fund the game (advance + marketing) for a share of its sales.
+    const dealBox = h('div.section.deals', { id: 'np-deals' });
+    const drawDeals = () => {
+      clear(dealBox);
+      if (!dealsOpen(s)) { dealBox.style.display = 'none'; return; }
+      dealBox.style.display = '';
+      const offers = offersFor(s, plan.size);
+      if (plan.publisher && !offers.some((o) => o.id === plan.publisher)) plan.publisher = undefined;
+      dealBox.append(h('label', null, t('np.deal')),
+        h('div.tiles.small', null,
+          h(`button.tile${!plan.publisher ? '.on' : ''}`, { dataset: { publisher: 'none' }, onclick: () => { plan.publisher = undefined; drawDeals(); } }, h('div.t', null, t('np.deal.none')), h('div.d', null, t('np.deal.none.desc'))),
+          ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id }, onclick: () => { plan.publisher = o.id; drawDeals(); } },
+            h('div.t', null, t(`publisher.${o.id}`)),
+            h('div.d', null, t('np.deal.offer', { advance: o.advance, share: Math.round(o.share * 100) })),
+            h('div.d', null, t(`publisher.${o.id}.desc`))))),
+        h('div.hint', null, t('np.deal.hint')));
+    };
     const bigBox = h('div.section.big-plan', { id: 'np-big' });
     const drawBig = () => {
       clear(bigBox);
@@ -1062,11 +1081,12 @@ export class GameUI {
           h('div.section', null, h('label', null, t('np.topic')), topicTiles),
           // Progression (D-062): size with the "studio" unlock, price with "planning".
           planning || studio ? h('div.grid2', null,
-            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); syncRanges(); })) : null,
+            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawDeals(); syncRanges(); })) : null,
             planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
           ) : null,
           // 0.28.0 (block 12): the creative identity under size and price (the right column was getting long).
           identityBox,
+          dealBox,
         ),
         h('div.col', null,
           h('div.section', null, h('label', null, t('np.focus')),
@@ -1087,7 +1107,7 @@ export class GameUI {
       ),
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined });
+          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined });
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
@@ -1098,6 +1118,7 @@ export class GameUI {
     drawSequels();
     drawBig();
     drawIdentity();
+    drawDeals();
     refresh();
     this.openModal('new-project', card);
   }
@@ -1309,6 +1330,7 @@ export class GameUI {
         h('div', null,
           h('div.chip', null, icon('box', 16), t('res.units', { n: r.totalUnits })), ' ',
           h('div.chip.good', null, icon('coin', 16), t('res.revenue', { n: r.revenue })),
+          p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
           h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : t('res.sales_done')),
         ),
       ),

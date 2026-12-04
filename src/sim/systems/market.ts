@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { publisherCut } from './deals';
 import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
 import { activeFeatures, featureCeiling, featureReach } from './features';
 import { relationsRelease } from './relations';
@@ -202,7 +203,10 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const fans = w === 0 ? communityBuyers(state) : 0;
     communityJoin(state, p, units);
     units += fans;
-    const revenue = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
+    const gross = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
+    const cut = publisherCut(p, gross); // 0.33.0 (D-097)
+    const revenue = gross - cut;
+    if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
     r.weeklySales.push(units);
     r.totalUnits += units;
     r.revenue += revenue;
@@ -225,7 +229,10 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
     r.salesEnded = true;
     return;
   }
-  const revenue = Math.round(units * r.price * 0.7 * 100) / 100;
+  const gross = Math.round(units * r.price * 0.7 * 100) / 100;
+  const cut = publisherCut(p, gross); // 0.33.0 (D-097): the publisher's share lasts the whole tail
+  const revenue = gross - cut;
+  if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
   r.tailWeeks = k + 1;
   r.tailUnits = (r.tailUnits ?? 0) + units;
   r.totalUnits += units;

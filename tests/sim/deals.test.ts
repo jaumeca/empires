@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from '../../src/sim/game';
+import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
+import { dealOffer, offersFor, publisherCut } from '../../src/sim/systems/deals';
+import { bookYear } from '../../src/sim/systems/finance';
+import { unlockAll } from '../../src/sim/systems/progress';
+import { PUBLISHERS } from '../../src/content/publishers';
+import { deserialize, serialize } from '../../src/sim/save/save';
+
+/** 0.33.0 (D-097): publishers' deals. */
+function studio(seed: number) {
+  const g = new Game(createNewGame(seed));
+  g.dispatch({ type: 'setup_founder', name: 'A', companyName: 'A', appearance: DEFAULT_APPEARANCE });
+  g.dispatch({ type: 'tutorial', action: 'skip' });
+  return g;
+}
+const start = (g: Game, publisher?: string, size: 'small' | 'medium' = 'small') =>
+  g.dispatch({ type: 'start_project', name: 'X', topicId: 'kart', size, focus: 0.6, budget: 1000, days: size === 'medium' ? 98 : 42, price: 9.99, publisher });
+function finish(g: Game, days = 400) {
+  const end = g.state.day + days;
+  while (g.state.day < end) {
+    const d = g.state.pendingDecision;
+    if (d) { g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[d.options.length - 1]!.id }); continue; }
+    g.tick();
+  }
+}
+
+describe('deals (D-097)', () => {
+  it('locked for a new studio (revealed with the studio unlock, D-062)', () => {
+    const g = studio(51);
+    expect(start(g, 'lumen')).toEqual({ ok: false, error: 'locked' });
+  });
+
+  it('the advance comes in at once (books: deals), the publisher adds interest and keeps its share of every sale', () => {
+    const a = studio(52); unlockAll(a.state);
+    const b = studio(52); unlockAll(b.state);
+    const money = a.state.company.money;
+    const offer = dealOffer(a.state, 'lumen', 'small')!;
+    expect(start(a, 'lumen').ok).toBe(true);
+    expect(start(b).ok).toBe(true);
+    const pa = a.state.projects[0]!, pb = b.state.projects[0]!;
+    expect(a.state.company.money).toBe(money + offer.advance);
+    expect(bookYear(a.state, 1)!.in.deals).toBe(offer.advance);
+    expect(pa.hype).toBeCloseTo(pb.hype + offer.hype);
+    expect(pa.deal).toEqual({ publisherId: 'lumen', share: offer.share, advance: offer.advance });
+    finish(a); finish(b);
+    const ra = pa.result!;
+    expect(ra.publisherTake).toBeGreaterThan(0);
+    // The studio keeps (1 − share) of the gross.
+    expect(ra.publisherTake! / (ra.revenue + ra.publisherTake!)).toBeCloseTo(offer.share, 2);
+  });
+
+  it('the advance grows with the size of the game and the reputation; Orbit only funds medium games or bigger', () => {
+    const g = studio(53); unlockAll(g.state);
+    g.state.company.reputation = 50;
+    const small = dealOffer(g.state, 'lumen', 'small')!.advance;
+    const medium = dealOffer(g.state, 'lumen', 'medium')!.advance;
+    expect(medium).toBeGreaterThan(small * 2);
+    g.state.company.reputation = 100;
+    expect(dealOffer(g.state, 'lumen', 'small')!.advance).toBeGreaterThan(small);
+    expect(dealOffer(g.state, 'orbit', 'small')).toBeNull();
+    expect(offersFor(g.state, 'small').map((o) => o.id)).toEqual(['pebble', 'lumen']);
+    expect(start(g, 'orbit')).toEqual({ ok: false, error: 'deal_size' });
+    // Each publisher is a different bet: more money up front ↔ a bigger share.
+    const sorted = [...PUBLISHERS].sort((x, y) => x.advance - y.advance);
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i]!.share).toBeGreaterThan(sorted[i - 1]!.share);
+  });
+
+  it('no deal, no cut; the deal survives save and load', () => {
+    const g = studio(54); unlockAll(g.state);
+    start(g, 'pebble');
+    const p = g.state.projects[0]!;
+    expect(publisherCut({ ...p, deal: undefined }, 100)).toBe(0);
+    expect(publisherCut(p, 100)).toBe(15);
+    const back = deserialize(serialize(g.state, { gameVersion: 't', savedAt: 't' }));
+    expect(back.projects[0]!.deal).toEqual(p.deal);
+  });
+});

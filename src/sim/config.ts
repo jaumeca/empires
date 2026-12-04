@@ -52,6 +52,12 @@ export const SIM_CONFIG = {
     /** Members needed before the community has a voice (requests, meetups, the card). */
     voiceAt: 300,
   },
+  /** 0.33.0 (D-097): publishers' advances (per game size, before the publisher's own multiplier). */
+  deals: {
+    baseAdvance: { small: 4000, medium: 14000, large: 40000 } as Record<string, number>,
+    /** Advance with reputation 0 (×1 at reputation 50, up to ×(2 − repFloor) at 100). */
+    repFloor: 0.6,
+  },
   economy: {
     startingMoney: 8000,
     /** Living costs paid every day regardless of activity. */

@@ -9,9 +9,9 @@ import { SIM_CONFIG } from '../config';
  * rule; the amounts are exactly the ones the systems already used.
  */
 export type BookCat =
-  | 'sales' | 'contracts' | 'support' | 'events'
+  | 'sales' | 'contracts' | 'support' | 'events' | 'deals'
   | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'tax' | 'other';
-export const BOOK_IN: readonly BookCat[] = ['sales', 'contracts', 'support', 'events', 'other'];
+export const BOOK_IN: readonly BookCat[] = ['sales', 'contracts', 'deals', 'support', 'events', 'other'];
 export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'marketing', 'editions', 'events', 'tax', 'other'];
 export const BOOK_YEARS = 25;
 export interface BookYear { year: number; in: Partial<Record<BookCat, number>>; out: Partial<Record<BookCat, number>> }

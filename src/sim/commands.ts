@@ -1,4 +1,5 @@
 import { book } from './systems/finance';
+import { dealOffer, dealsOpen } from './systems/deals';
 import { canMeetup, holdMeetup } from './systems/community';
 import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
@@ -53,6 +54,8 @@ export type Command =
       direction?: 'accessible' | 'deep' | 'experimental';
       /** 0.30.0 (D-090): made by the second team while the main team makes another game. */
       secondTeam?: boolean;
+      /** 0.33.0 (D-097): a publisher funds it (advance + marketing) for a share of its sales. */
+      publisher?: string;
       /** 0.26.0: a big production's plan (size 'large' only; D-080). */
       big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
       size: ProjectSize;
@@ -193,7 +196,16 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
         if (!idea) return fail('idea_gone');
         if (!ideaFits(idea, { topicId: p.topicId, features: p.features })) return fail('idea_not_fit');
       }
+      // 0.33.0 (D-097): a publisher's deal, validated before anything changes.
+      const offer = cmd.publisher ? dealOffer(state, cmd.publisher, cmd.size) : null;
+      if (cmd.publisher && (!dealsOpen(state) || !offer)) return fail(dealsOpen(state) ? 'deal_size' : 'locked');
       state.projects.push(p);
+      if (offer && cmd.publisher) {
+        p.deal = { publisherId: cmd.publisher, share: offer.share, advance: offer.advance };
+        p.hype += offer.hype;
+        book(state, 'deals', offer.advance);
+        record(state, { kind: 'deal', text: { key: 'ledger.deal', params: { project: p.name, publisher: cmd.publisher, advance: offer.advance, share: Math.round(offer.share * 100) } }, causes: [], tone: 0, projectId: p.id });
+      }
       if (asSecond) state.secondProjectId = p.id; else state.activeProjectId = p.id;
       if (orig) { startSequel(state, p, orig); favouriteSequel(state, p, orig, emit); }
       if (bigPlan) startBig(state, p, bigPlan);

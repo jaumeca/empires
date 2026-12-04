@@ -265,6 +265,8 @@ export interface ProjectResult {
   salesEnded?: boolean;
   /** Temporary sales multiplier (patches, scandals). */
   salesBoost?: { factor: number; untilDay: number };
+  /** 0.33.0 (D-097): what the publisher kept of the sales (revenue is the studio's part). */
+  publisherTake?: number;
   /** An influential critic already covered it (story event). */
   criticCovered?: boolean;
   /** GT.6: maintenance after launch (patches, content updates). */
@@ -353,6 +355,8 @@ export interface Project {
   inspired?: boolean;
   /** 0.23.0 (D-073): the game this one is a sequel of, and the share of its fans waiting (0..1, fixed at the start). */
   sequelOf?: string;
+  /** 0.33.0 (D-097): a publisher's deal: its share of this game's sales, and the advance it paid. */
+  deal?: { publisherId: string; share: number; advance: number };
   sequelFans?: number;
   /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
   big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };

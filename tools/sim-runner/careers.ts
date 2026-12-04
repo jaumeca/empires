@@ -19,11 +19,12 @@ import { getTech } from '../../src/content/tech';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { canMeetup, meetupCost } from '../../src/sim/systems/community';
+import { dealsOpen } from '../../src/sim/systems/deals';
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
 
-type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 }; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental' } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' };
+type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 }; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental'; publisher?: string } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' };
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
@@ -102,6 +103,10 @@ export const STRATEGIES: Strategy[] = [
   { name: 'RP measurement: RN with the tools already owned', hire: 3, presetTech: { test_suite: 1, optimization: 1, netcode: 1 }, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer'] } : kart()) },
   { name: 'CM Z + a fan meetup every year', hire: 3, meetup: true, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'CL Z, listening to the community (the topic it asks for)', hire: 3, next: (s, c) => { const r = s.company.community?.request; const topic = r?.kind === 'topic' && r.topicId ? r.topicId : 'kart'; return c.games >= 2 && s.company.money > 14000 ? game(topic, 'medium', 3000, 98) : game(topic); } },
+  { name: 'DP Z, every game with Pebble (small advance, 15 %)', hire: 3, next: (s, c) => ({ ...(c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), publisher: 'pebble' }) as Next },
+  { name: 'DL Z, every game with Lumen (advance, 30 %)', hire: 3, next: (s, c) => ({ ...(c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), publisher: 'lumen' }) as Next },
+  { name: 'DO Z, medium games with Orbit (big advance, 45 %)', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), publisher: 'orbit' } : kart()) as Next },
+  { name: 'DE Z, a publisher only while money is short (<40 000 €)', hire: 3, next: (s, c) => ({ ...(c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), publisher: s.company.money < 40000 ? 'lumen' : undefined }) as Next },
   { name: 'FN ambitious features, no tools', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
   { name: 'FP measurement: FN with netcode + AI toolkit owned', hire: 3, presetTech: { netcode: 1, ai_toolkit: 1, optimization: 1 }, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
   { name: 'FR ambitious features, researching its tools', hire: 3, research: ['netcode', 'ai_toolkit', 'optimization'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
@@ -215,7 +220,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         g.dispatch({ type: 'accept_contract', offerId: best.id });
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) ? n.publisher : undefined, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }
