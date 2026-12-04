@@ -116,6 +116,8 @@ export class EmpirianActor {
   path: [number, number][] = [];
   target: Poi;
   targetName = 'center';
+  /** 0.30.0: has it ever been shown in its place? (Created while the world is paused: appear there, not piled in the centre.) */
+  placed = false;
   nextWander = 0;
   /** Cosmetic coffee break triggered by the sim's morning coffee (world time). */
   coffeeUntil = 0;
@@ -1340,6 +1342,13 @@ export class OfficeScene {
           actor.nextWander = t + 7 + (hashId(id) % 5);
         }
       }
+      if (dt === 0 && !actor.placed && !this.focus && actor.targetName !== 'center') {
+        actor.pos = [actor.target.x, actor.target.z];
+        actor.path = [];
+        actor.view.heading = actor.target.heading;
+        actor.view.snap = true;
+      }
+      if (dt > 0 || actor.targetName !== 'center') actor.placed = true;
       const moving = actor.step(dt, speedFactor);
       // Paused: the pose waits for the world to move again (except the editor's instant preview).
       if (dt > 0 || actor.view.snap) actor.view.pose = actor.target.pose;

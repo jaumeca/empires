@@ -1,10 +1,10 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-02 tras publicar 0.29.0 (2026-12-02). Todo confirmado y subido.
+Actualizado: 2026-12-04, sesión «Beyond Limits» (0.30.0).
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
-- **production-web:** 0.29.0 (`2d6f648`), estable y verificada. `main` sin tocar.
+- **production-web:** ver la última fila de `docs/WEB_RELEASES.md`. `main` sin tocar.
 - **Guardado:** esquema v12 (carga v0–v12); 0.19.0 añade campos opcionales (`company.inspirations`, `company.lastIdeaDay`, `result.anniversaries`, `project.inspired`).
 - **Verificación al cerrar:** 451 pruebas; 34 suites e2e en serie; galería 58.
 
@@ -20,17 +20,18 @@ Actualizado: 2026-12-02 tras publicar 0.29.0 (2026-12-02). Todo confirmado y sub
 - 0.26.0 («The Empire Era»): grandes producciones (D-080, `bigProduction.ts`; estrategia «P»), sede (D-081), instalaciones y prestigio (D-082; estrategia «Q»). Economía a 20 años: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/economy20.report.ts` (`EC_ONLY=K,P,Q EC_YEARS=3,5,10`).
 - 0.27.0: marketing y promesas (D-083, `marketing.ts`; estrategias «R» y «T»), Empires Expo como acontecimiento de calendario (D-084, `calendar` en `events.ts`). Al añadir acontecimientos, medir con 48 semillas: con 12 la suerte engaña (D-055).
 - 0.29.0 (17.ª sesión): auditoría de la primera hora (D-085), identidad creativa y críticas contextuales (D-086, `identity.ts`), ediciones especiales (D-087), juegos favoritos (D-088), dos equipos (D-089, `teams.ts`). Estrategias del simulador U/V/W (identidad), X (clásicos), Y/Z (dos equipos).
+- 0.30.0 («Beyond Limits»): dos juegos a la vez (D-090: `secondProjectId`, `getSecondProject`, `ownCrowding` en `market.ts`), investigación y tecnología propia (D-091: `src/content/tech.ts`, `src/sim/systems/research.ts`). Estrategias del simulador Y2, RS/RN, FN/FR (y FP/RP solo para medir, con `presetTech`). Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/beyond.report.ts --silent=false` (`BY_ONLY=Z,Y2 BY_YEARS=3,6`). e2e nuevas: `twogames.cjs`, `research.cjs`.
 - Si el entorno se reinicia, el servidor de vista previa muere: relanzarlo antes de repetir suites e2e.
 - Publicación desde un worktree (`git worktree add <dir> <candidata>`, con enlace a `node_modules`) cuando la rama de desarrollo ya lleva trabajo de la siguiente versión; después se fusiona el commit de publicación en la rama.
 - Lección de método: no ejecutar `vitest` (simulaciones de carrera) mientras corren las e2e: altera los tiempos.
 
 ## Tareas pendientes (orden recomendado)
-0. **Siguiente, por orden recomendado:**
-   1. **Investigación y tecnología propia** (bloques 4–5, un solo sistema): proyectos de investigación que ocupan al segundo equipo (`teams.ts` ya permite una actividad junto al juego: añadir `support.kind = 'research'` o una actividad nueva) y dan ventajas concretas (menos riesgo de una funcionalidad, géneros, grandes producciones); pueden fallar en parte.
-   2. **Dos juegos a la vez** (bloque 6 completo): `activeProjectId` → lista; acontecimientos, momentos y decisiones con su proyecto; HUD con dos barras; migración de guardado v12 → v13. Hacerlo en su propia versión.
-   3. **Espacios en la oficina** (bloque 7): zonas por equipo a partir de `officeZones.ts`; monitores con el color del equipo.
-   4. **Interfaz y móvil** (bloques 12, 15): revisar diálogo de nuevo juego (ya largo), catálogo con filtros y agrupación por sagas cuando haya muchos juegos.
-   5. **Equilibrio integral** (bloque 16) con `economy20.report.ts` y estrategias U–Z.
+0. **Siguiente, por orden recomendado** (petición «Beyond Limits», 25 bloques):
+   1. **Economía avanzada** (bloque 9): por qué se acumulan millones (5–10 M a 6 años en todas las estrategias), con las mismas semillas antes y después; información financiera en la interfaz.
+   2. **Rendimiento medible** (bloque 21): escenas reproducibles 1–8 (tiempo de fotograma, llamadas de dibujo) antes de ampliar la oficina o la sede (bloque 8).
+   3. **Espacios y equipos en la oficina** (bloque 7): zonas por equipo a partir de `officeZones.ts`; monitores con el color del equipo.
+   4. **Catálogo grande** (bloque 17): búsqueda, filtros, agrupación por sagas.
+   5. Superproducciones, acuerdos, plataformas, historia de la industria, comunidad, museo (bloques 10–15), sonido (19), móvil (20), ayuda (25), equilibrio a 20 años (22).
 0b. **Pendientes antiguos de «Make the Game Come Alive»:** 2 (animaciones y personalidad: estirarse, celebrar, frustración, saludar, café, cansancio), 3.2/3.3 (objetos nuevos y recuerdos físicos de hitos; registrar en `ASSET_REGISTRY.md`), 6 (decisiones contextuales), 7 (sonido procedural con volumen y silencio), 8 (revisar ritmos de progresión con `tools/sim-runner`), 10 (rendimiento: los tirones de compilación de shaders ya están corregidos en desarrollo, sin publicar; falta medir en dispositivos reales).
 1. ~~E.3 Relaciones~~ hecho en 0.11.0 (D-056, `src/sim/systems/relations.ts`). F3.4 deuda técnica hecha (D-057, `src/sim/systems/debt.ts`). Idea de alcance (D-058) y reputación con memoria (D-059) hechas. D.4 (D-060), conexiones (D-061) y progresión por desbloqueos (D-062, `docs/PROGRESSION.md`, `src/sim/systems/progress.ts`) hechos. Las suites e2e de mecánicas llaman a `__empires.unlockAll()`; `progression.cjs` y `firstminutes.cjs` prueban el comienzo real. Siguiente paso exacto: revisar con el propietario la sensación de los primeros 30 minutos; después **GT.6 productos persistentes** (mantenimiento y parches tras el lanzamiento; con él, el evento aplazado "un juego antiguo vuelve a estar de moda") o **F3.8 (2.ª parte)**: promesas explícitas al anunciar un juego y lecciones aprendidas visibles al planear el siguiente.
 2. **D.3/D.4:** decisiones de alcance, deuda técnica y comentarios de usuarios; diferenciar juego indie, ambicioso y por encargo (F3).

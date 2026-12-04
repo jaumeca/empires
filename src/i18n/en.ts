@@ -199,6 +199,7 @@ export const en: Record<string, string> = {
   'ledger.testing_less': 'You reduced the time spent testing.',
   'ledger.testing_more': 'You increased the time spent testing.',
   'ledger.released': '"{project}" was released with an average score of {score:num1}.',
+  'ledger.own_overlap': '"{project}" comes out a few weeks after "{other}": both games share the same players.',
   'ledger.compacted': 'Summary of "{project}": {entries} events archived.',
 
   'factor.fit_good': 'The game’s focus fits the "{topic:topic}" topic really well.',

@@ -4,7 +4,7 @@ import { createNewGame, DEFAULT_APPEARANCE, getProject, getSecondProject, gamesI
 import { unlockAll } from '../../src/sim/systems/progress';
 import { sideActivity } from '../../src/sim/systems/teams';
 import { deserialize, serialize } from '../../src/sim/save/save';
-import type { Empirian } from '../../src/sim/model/state';
+import type { Empirian, Project } from '../../src/sim/model/state';
 import type { SimEvent } from '../../src/sim/core/events';
 
 /** 0.30.0 (D-090): two games at the same time — two independent projects, each with its own team. */
@@ -119,5 +119,25 @@ describe('two games at once (D-090)', () => {
     const w = [main.workDone.tech, second.workDone.tech];
     g.frame(5000);
     expect([main.workDone.tech, second.workDone.tech]).toEqual(w);
+  });
+});
+
+describe('own releases close together (D-090)', () => {
+  it('two games released within weeks share their players; far apart, none', async () => {
+    const { ownCrowding, OWN_OVERLAP_DAYS } = await import('../../src/sim/systems/market');
+    const s = createNewGame(5);
+    const mk = (id: string, day: number, topicId = 'kart', startDay = 0) => ({ id, topicId, startDay, result: { releasedDay: day } }) as unknown as Project;
+    const a = mk('a', 100), b = mk('b', 100 + OWN_OVERLAP_DAYS + 1);
+    s.projects = [a, b];
+    expect(ownCrowding(s, a)).toBe(1);
+    const c = mk('c', 120, 'pirates');
+    s.projects.push(c);
+    expect(ownCrowding(s, a)).toBeLessThan(1);
+    const d = mk('d', 120);
+    s.projects = [a, d];
+    expect(ownCrowding(s, a)).toBeLessThan(ownCrowding({ ...s, projects: [a, c] }, a)); // same topic: harder
+    // One game after another (started after the first was released): never.
+    s.projects = [a, mk('e', 120, 'kart', 101)];
+    expect(ownCrowding(s, a)).toBe(1);
   });
 });

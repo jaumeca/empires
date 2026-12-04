@@ -156,6 +156,8 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   // 0.30.0 (D-090): free the slot this game was in (main or second team).
   if (state.activeProjectId === p.id) state.activeProjectId = null;
   if (state.secondProjectId === p.id) state.secondProjectId = null;
+  const close = ownRivals(state, p)[0];
+  if (close) record(state, { kind: 'market', text: { key: 'ledger.own_overlap', params: { project: p.name, other: close.name } }, causes: [], tone: -1, projectId: p.id });
   record(state, { kind: 'released', text: { key: 'ledger.released', params: { project: p.name, score: averageScore } }, causes: explanation, tone: averageScore >= 6 ? 1 : -1, projectId: p.id });
   compactHistory(state);
   emit({ type: 'project_released', projectId: p.id, severity: 'decisive' });
@@ -188,7 +190,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
-    const noise = nextRange(state.rng.market, 0.9, 1.1) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p);
+    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p);
     const units = Math.round(
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
@@ -222,6 +224,24 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   r.revenue += revenue;
   state.company.money += revenue;
   emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
+}
+
+/**
+ * 0.30.0 (D-090): the studio's own games launched close together compete for
+ * the same players (their money and their attention). Only games released
+ * within a few weeks of each other and made at the same time: one game after another is never affected;
+ * two teams can avoid it by spacing their releases.
+ */
+export const OWN_OVERLAP_DAYS = 60;
+export const OWN_OVERLAP_SHARE = 0.5;
+export function ownRivals(state: GameState, p: Project): Project[] {
+  const d = p.result?.releasedDay ?? state.day;
+  // Made at the same time (two teams) and released close together; one game after another never counts.
+  return state.projects.filter((q) => q !== p && q.result && Math.abs(q.result.releasedDay - d) < OWN_OVERLAP_DAYS && q.startDay < d && p.startDay < q.result.releasedDay);
+}
+export function ownCrowding(state: GameState, p: Project): number {
+  const n = ownRivals(state, p).reduce((a, q) => a + (q.topicId === p.topicId ? 1.5 : 1), 0);
+  return 1 / (1 + OWN_OVERLAP_SHARE * n);
 }
 
 function salesBoost(state: GameState, p: Project): number {

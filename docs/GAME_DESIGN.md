@@ -676,10 +676,15 @@ Anunciar un juego (una vez) con campaña y una promesa que la gente recuerda; o 
 ### 28.3 Ediciones especiales `[IMPLEMENTADO]` (0.28.0, D-087)
 ### 28.4 Juegos favoritos `[IMPLEMENTADO]` (0.28.0, D-088)
 ### 28.5 Dos equipos: un juego y otra actividad a la vez `[IMPLEMENTADO]` (0.29.0, D-089)
-Dos juegos a la vez y prioridades por equipo siguen `[PROPUESTA]`.
+Prioridades por equipo siguen `[PROPUESTA]`.
 
-### 28.6 Investigación y tecnología propia `[PROPUESTA]`
-Ver `docs/CONTINUAR_DESARROLLO.md` (siguiente bloque) y §27.10.
+## 29. "Beyond Limits" (18.ª sesión)
+
+### 29.1 Dos juegos a la vez `[IMPLEMENTADO]` (0.30.0, D-090)
+El segundo equipo puede hacer su propio juego junto al principal: cada uno con su presupuesto, sus decisiones y su lanzamiento; los dos se ven en el HUD. Los juegos del estudio hechos a la vez y lanzados con menos de 60 días de diferencia se reparten a los jugadores (explicado en el historial): espaciar los lanzamientos es una decisión real.
+
+### 29.2 Investigación y tecnología propia `[IMPLEMENTADO]` (0.30.0, D-091)
+Siete herramientas propias que resuelven problemas concretos (riesgo de ciertas funcionalidades, errores, coordinación, públicos). Dinero y trabajo reales; a veces salen a medias y se pueden refinar; tienen mantenimiento. Solo rentan si encajan con los juegos que hace el estudio.
 
 ## 22. Contradicciones y tensiones identificadas
 

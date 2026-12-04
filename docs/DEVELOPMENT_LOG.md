@@ -4,6 +4,33 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-04 — Decimoctava sesión: Beyond Limits (0.30.0)
+
+Estado inicial real: `production-web` = 0.29.0, rama limpia.
+
+### Hecho (0.30.0)
+- **Dos juegos a la vez** (D-090): dos huecos (`activeProjectId` + `secondProjectId`, opcional, sin migración). Decisiones, momentos y plazos con su `projectId`; HUD con los dos juegos; panel por juego; el segundo no se anuncia. Pruebas: `tests/sim/twoGames.test.ts` (sin trabajo doble, presupuestos separados, decisiones por juego, ambos se publican una vez en cualquier orden, guardar/cargar, pausa) y `tools/e2e/twogames.cjs` (7/7).
+- **Investigación y tecnología propia** (D-091): `src/content/tech.ts`, `src/sim/systems/research.ts`, ventana desde el HUD, pastilla de progreso, investigación del segundo equipo junto a un juego. Pruebas: `tests/sim/research.test.ts` (desbloqueo, coste, resultado a medias sembrado, refinar, efectos reales, segundo equipo, máximo, no-dominancia) y `tools/e2e/research.cjs` (11/11).
+- **Escena:** un Empirian creado con el mundo en pausa (contratar en pausa, cargar) aparecía amontonado en el centro de la sala hasta reanudar; ahora aparece ya en su sitio.
+
+### Medición (simulador de carreras, `tools/sim-runner/beyond.report.ts`, 6 semillas)
+| Estrategia (equipo de 4) | 3 años | 6 años | Juegos (6 a) | Nota |
+|---|---|---|---|---|
+| Z — un juego cada vez | 2,20 M | 5,42 M | 22 | 8,28 |
+| Y2 — dos juegos a la vez, 1.ª versión | 4,32 M (+97 %) | 10,4 M (+92 %) | 71 | 8,37 |
+| Y2 — con «lanzamientos propios a la vez» (60 d, 0,5) | 2,45 M (+11 %) | 5,92 M (+9 %) | 71 | 8,37 |
+| FN — funciones ambiciosas, sin herramientas | 3,53 M | 9,96 M | 22,5 | 8,29 |
+| FR — las mismas, investigando sus herramientas | 3,89 M (+10 %) | 10,7 M (+8 %) | 22,5 | 8,49 |
+| RS — herramientas que no encajan | −13 % | −8 % | 22 | 8,40 |
+
+Primer intento de la regla de mercado (ventana de 45 días sin condición de desarrollo simultáneo): rompía la prueba de auditoría porque afectaba a juegos cortos hechos uno tras otro. Se limitó a juegos **hechos a la vez**.
+
+### Riesgos
+- El dinero acumulado a 6 años (5–10 M) sigue siendo alto en todas las estrategias: es el bloque de economía (siguiente).
+- Los juegos del segundo equipo de dos personas salen casi tan bien como los del equipo principal: el tamaño del equipo influye poco en la nota de los juegos pequeños.
+
+---
+
 ## 2026-12-02 — Decimoséptima sesión: The Next Generation (0.29.0; 0.28.0 no se publicó)
 
 **0.28.0 no se publicó:** su candidata (`d34b30f`) mostraba una clave sin traducir en la barra inferior durante una edición especial (faltaban los textos `support.pill.*`). Se detectó al escribir la interfaz de los equipos; se paró su tanda e2e y todo salió junto como 0.29.0. Nueva prueba: cada tipo de trabajo de soporte necesita sus textos (comprobada quitando una clave a propósito).

@@ -82,3 +82,23 @@ describe('research (D-091)', () => {
     expect(researchBlock(g.state, 'netcode')).toBe('tech_maxed');
   });
 });
+
+describe('non-dominance (D-090/D-091, measured with the career simulator)', () => {
+  const pick = async (pre: string) => { const { STRATEGIES } = await import('../../tools/sim-runner/careers'); return STRATEGIES.find((s) => s.name.startsWith(pre))!; };
+  it('research pays only for the tools a studio needs; the wrong tools cost money', async () => {
+    const { career } = await import('../../tools/sim-runner/careers');
+    const [FN, FR, RN, RS] = await Promise.all(['FN', 'FR', 'RN', 'RS'].map(pick));
+    const rel = (a: typeof FN, b: typeof FN) => Array.from({ length: 4 }, (_, i) => career(1500 + i, b!, 365 * 3).money / career(1500 + i, a!, 365 * 3).money - 1);
+    const fit = rel(FN!, FR!), wrong = rel(RN!, RS!);
+    expect(fit.reduce((a, b) => a + b, 0) / fit.length).toBeGreaterThan(0);
+    expect(fit.reduce((a, b) => a + b, 0) / fit.length).toBeLessThan(0.25);
+    expect(wrong.reduce((a, b) => a + b, 0) / wrong.length).toBeLessThan(0);
+  }, 900000);
+
+  it('a second game is not a money machine: games released close together share their players', async () => {
+    const { career } = await import('../../tools/sim-runner/careers');
+    const [Z, Y2] = await Promise.all(['Z', 'Y2'].map(pick));
+    const rel = Array.from({ length: 4 }, (_, i) => { const y = career(1500 + i, Y2!, 365 * 3); expect(y.seconds).toBeGreaterThan(3); return y.money / career(1500 + i, Z!, 365 * 3).money - 1; });
+    expect(rel.reduce((a, b) => a + b, 0) / rel.length).toBeLessThan(0.2);
+  }, 900000);
+});

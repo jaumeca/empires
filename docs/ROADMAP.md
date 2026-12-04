@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-04):** 0.30.0 «Beyond Limits»: dos juegos a la vez (D-090) e investigación y tecnología propia (D-091). Siguiente: economía avanzada y rendimiento (ver `docs/CONTINUAR_DESARROLLO.md`).
+>
 > **Estado (2026-11-23):** E.3 relaciones (0.11.0), F3.4 deuda técnica (0.12.0), idea de alcance (0.13.0), pausa y reputación (0.14.0), D.4 tipos de proyecto y conexiones (0.15.0) y **progresión por desbloqueos** (D-062, `docs/PROGRESSION.md`) hechas. Ver `docs/CONTINUAR_DESARROLLO.md`.
 
 ## Resumen
@@ -307,11 +309,13 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 - **Objetivos:** Tecnologías reutilizables (madurez, calidad, mantenimiento, compatibilidad, reutilización, obsolescencia), descubrimientos durante proyectos, progresión tecnológica.
 - **Tareas:** tecnologías como patrimonio; motor propio derivado de un proyecto; reutilización de código con propagación de problemas; investigación dirigida; genealogía de tecnologías (base).
 - **Criterios:** dos partidas con estrategias distintas acaban con trayectorias tecnológicas distintas.
+- **Estado (0.30.0, D-091):** ✅ primera parte — investigación dirigida con siete herramientas propias (dinero, trabajo, resultado a veces a medias, refinado, mantenimiento). Pendiente: motor propio derivado de un proyecto, obsolescencia, genealogía.
 
 ## F7 — Diversidad de software
 
 - **Objetivos:** Aplicaciones móviles/escritorio, SaaS, herramientas, motores, y posteriormente IA, redes sociales, plataformas, SO, nube; mecánicas diferenciadas por tipo; proyectos simultáneos.
 - **Criterios:** cada tipo nuevo tiene al menos dos factores de éxito propios (GDD §12) que cambian la estrategia.
+- **Estado (0.30.0, D-090):** ✅ proyectos simultáneos: dos juegos a la vez con el segundo equipo (y un juego junto a un encargo, soporte o investigación, D-089).
 
 ## F8 — Expansión empresarial
 

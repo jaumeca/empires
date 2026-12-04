@@ -212,6 +212,7 @@ export const es: Record<string, string> = {
   'ledger.testing_less': 'Redujiste el tiempo dedicado a pruebas.',
   'ledger.testing_more': 'Aumentaste el tiempo dedicado a pruebas.',
   'ledger.released': '"{project}" se publicó con una nota media de {score:num1}.',
+  'ledger.own_overlap': '"{project}" sale pocas semanas después de "{other}": los dos juegos se reparten a los mismos jugadores.',
   'ledger.compacted': 'Resumen de "{project}": {entries} acontecimientos archivados.',
 
   // ---- Simulation: score factors ("why this score")
