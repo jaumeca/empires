@@ -691,8 +691,11 @@ Libro de cuentas por año y categoría, ventana de finanzas desde el dinero del 
 
 ### 29.4 Catálogo grande y ayuda progresiva `[IMPLEMENTADO]` (0.31.0, D-093)
 
-### 29.5 Pendiente de esta petición `[PROPUESTA]`
-Superproducciones, acuerdos comerciales, plataformas ficticias y versiones, historia de la industria a 20 años, comunidad, línea del tiempo y museo, música ambiental procedural, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md`.
+### 29.5 Historia de la industria y línea del tiempo `[IMPLEMENTADO]` (0.32.0, D-094)
+Los premios de cada año quedan en la historia de la industria. La ventana de la historia muestra el estudio año a año: juegos, el mejor, beneficio, premios (nuestros y de los rivales) y recuerdos.
+
+### 29.6 Pendiente de esta petición `[PROPUESTA]`
+Superproducciones, acuerdos comerciales, plataformas ficticias y versiones, comunidad, museo físico en la oficina, música ambiental procedural, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md`.
 
 ## 22. Contradicciones y tensiones identificadas
 

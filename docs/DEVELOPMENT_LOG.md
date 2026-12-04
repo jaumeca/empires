@@ -4,6 +4,22 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-04 — Beyond Limits, tercera parte (0.32.0)
+
+0.31.0 publicada (`291abff`).
+
+### Hecho (0.32.0)
+- **Rendimiento:** cada mueble, una sola malla (D-094): un 30–35 % menos de llamadas de dibujo en las escenas con oficina; aspecto idéntico.
+- **Historia de la industria:** ganadores de cada ceremonia guardados por año (D-094).
+- **Línea del tiempo del estudio** en la ventana de la historia (D-094).
+- **Empirians contratados en pausa** aparecían amontonados en el centro hasta reanudar: ahora se colocan en su sitio al crearse.
+- Pruebas: historial de premios acotado (`industry.test.ts`); e2e `timeline.cjs` (7/7). `tools/e2e/run-all.sh` ejecuta todas las e2e en serie.
+
+### Problemas encontrados
+- La e2e `story` fallaba a veces en la serie completa: las horas simuladas podían traer una decisión que tapaba el panel de decoración. La prueba ahora la responde antes (3/3 seguidas).
+
+---
+
 ## 2026-12-04 — Beyond Limits, segunda parte (0.31.0)
 
 0.30.0 publicada (`31e7c46`; bundle `57ce9add…`; 37 suites e2e, galería 59, actualización 0.29 → 0.30 sin errores).

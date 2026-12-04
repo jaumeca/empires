@@ -4,7 +4,7 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
-> **Estado (2026-12-04):** 0.30.0 «Beyond Limits»: dos juegos a la vez (D-090) e investigación y tecnología propia (D-091). 0.31.0: libro de cuentas y finanzas, cierre anual con impuestos y revisión salarial (D-092), catálogo grande, ayuda progresiva, banderín de equipo y escenas de rendimiento (D-093). Ver `docs/CONTINUAR_DESARROLLO.md`.
+> **Estado (2026-12-04):** 0.30.0 «Beyond Limits»: dos juegos a la vez (D-090) e investigación y tecnología propia (D-091). 0.31.0: libro de cuentas y finanzas, cierre anual con impuestos y revisión salarial (D-092), catálogo grande, ayuda progresiva, banderín de equipo y escenas de rendimiento (D-093). 0.32.0: muebles en una sola malla (−30 % de llamadas de dibujo), historia de la industria y línea del tiempo del estudio (D-094). Ver `docs/CONTINUAR_DESARROLLO.md`.
 >
 > **Estado (2026-11-23):** E.3 relaciones (0.11.0), F3.4 deuda técnica (0.12.0), idea de alcance (0.13.0), pausa y reputación (0.14.0), D.4 tipos de proyecto y conexiones (0.15.0) y **progresión por desbloqueos** (D-062, `docs/PROGRESSION.md`) hechas. Ver `docs/CONTINUAR_DESARROLLO.md`.
 
