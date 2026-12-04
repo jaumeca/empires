@@ -18,6 +18,7 @@ import { researchBlock } from '../../src/sim/systems/research';
 import { getTech } from '../../src/content/tech';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
+import { canMeetup, meetupCost } from '../../src/sim/systems/community';
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
@@ -38,6 +39,8 @@ export interface Strategy {
   presetTech?: Record<string, number>;
   /** 0.30.0 (D-090): the second team makes a second game next to the main one (instead of contracts). */
   secondGame?: boolean;
+  /** 0.33.0 (D-096): hold a fan meetup every year it is possible (with money to spare). */
+  meetup?: boolean;
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
 }
@@ -97,6 +100,8 @@ export const STRATEGIES: Strategy[] = [
   { name: 'RS research (test suite, optimisation) + K team', hire: 3, research: ['test_suite', 'optimization', 'test_suite'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer'] } : kart()) },
   { name: 'RN no research, same games as RS', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer'] } : kart()) },
   { name: 'RP measurement: RN with the tools already owned', hire: 3, presetTech: { test_suite: 1, optimization: 1, netcode: 1 }, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer'] } : kart()) },
+  { name: 'CM Z + a fan meetup every year', hire: 3, meetup: true, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'CL Z, listening to the community (the topic it asks for)', hire: 3, next: (s, c) => { const r = s.company.community?.request; const topic = r?.kind === 'topic' && r.topicId ? r.topicId : 'kart'; return c.games >= 2 && s.company.money > 14000 ? game(topic, 'medium', 3000, 98) : game(topic); } },
   { name: 'FN ambitious features, no tools', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
   { name: 'FP measurement: FN with netcode + AI toolkit owned', hire: 3, presetTech: { netcode: 1, ai_toolkit: 1, optimization: 1 }, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
   { name: 'FR ambitious features, researching its tools', hire: 3, research: ['netcode', 'ai_toolkit', 'optimization'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
@@ -123,7 +128,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
   const ctx: Ctx = { games: 0, lastScore: 10 };
   let minMoney = g.state.company.money;
-  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0;
+  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
   const scores: number[] = [];
@@ -176,6 +181,8 @@ export function career(seed: number, st: Strategy, horizon = 365) {
       shop.shift();
       continue;
     }
+    // 0.33.0 (D-096): a fan meetup when possible.
+    if (st.meetup && canMeetup(s) === 'ok' && s.company.money > meetupCost(s) + 20000 && g.dispatch({ type: 'community_meetup' }).ok) { meetups++; continue; }
     // 0.29.0: a second team on contracts next to the game.
     if (st.sideTeam && unlocked(s, 'teams')) {
       const staff = s.empirians.filter((e) => e.id !== s.founderId);
@@ -224,7 +231,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   }
   const f = g.state.empirians[0]!;
   return {
-    money: g.state.company.money, minMoney, supports, researched, seconds, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
+    money: g.state.company.money, minMoney, supports, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
     spentOffice, hires, salaries: g.state.hiring.salariesPaid, team: g.state.empirians.length, rep: g.state.company.reputation, skill: `${f.skills.tech.toFixed(1)}/${f.skills.design.toFixed(1)}/${f.skills.creativity.toFixed(1)}/${f.skills.management.toFixed(1)}`, decisions,
     unlockDays: g.state.progress?.days ?? {},
     relations: (g.state.relations ?? []).map((r) => ({ bond: Math.round(r.bond), shared: r.shared, hits: r.hits, days: r.days, mentor: !!r.mentor, mentorDone: !!r.mentorDone })),
