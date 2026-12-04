@@ -151,7 +151,9 @@ function loop(now: number): void {
     const typists = s.setupComplete ? s.empirians.filter((e) => e.activity === 'coding' || e.activity === 'testing').length : 0;
     // 0.33.0 (D-095): the music follows the studio's mood (deadline close, end of the day, people working).
     const active = s.activeProjectId ? s.projects.find((p) => p.id === s.activeProjectId) : undefined;
-    const mood = moodFor({ typists, hour: s.setupComplete ? s.tick % 8 : 0, daysToDeadline: active && !active.result ? active.deadlineDay - s.day : null });
+    // Work in progress (a game or a contract), not who is typing this second: breaks and coffee must not flip the music every bar.
+    const working = s.setupComplete && (!!s.activeProjectId || !!s.secondProjectId || !!s.contracts.active) ? 1 : 0;
+    const mood = moodFor({ typists: working, hour: s.setupComplete ? s.tick % 8 : 0, daysToDeadline: active && !active.result ? active.deadlineDay - s.day : null });
     sound.world(world.dt, s.setupComplete && game.clock.speed > 0, typists, game.clock.speed, mood);
   }
   ui.frame(fps);

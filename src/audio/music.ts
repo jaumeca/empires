@@ -93,7 +93,8 @@ export function composeBar(bar: number, mood: Mood): { len: number; notes: Music
 /**
  * The mood of the studio right now, from what the player sees: someone is
  * typing (focus), the deadline of the game is close (tense), the working day
- * is ending (evening). Inputs are plain values so this stays testable.
+ * is ending (evening). Inputs are plain values so this stays testable; `typists` is how many are
+ * at work on something (a game or a contract), not the keyboard of this second.
  */
 export function moodFor(o: { typists: number; hour: number; daysToDeadline: number | null }): Mood {
   if (o.daysToDeadline !== null && o.daysToDeadline <= 5) return 'tense';
