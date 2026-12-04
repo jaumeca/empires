@@ -148,6 +148,21 @@ Por qué se acumulan millones: ingresos de 0,7–1,6 M al año frente a costes d
 
 **Hallazgo (R-017):** las funcionalidades rinden demasiado con equipos que van sobrados (FN +84 % frente a Z a 6 años, semillas 1500–1505). Pendiente de rediseño.
 
+
+## 11. Comunidad y editoriales (0.33.0, D-096, D-097)
+`tools/sim-runner/community.report.ts`, semillas 1500–1507, dinero medio frente a Z (equipo de 4, un juego cada vez):
+
+| Estrategia | 3 años | 6 años | 10 años | Nota |
+|---|---|---|---|---|
+| CM (encuentro con fans cada año) | +0,4 % | 0,0 % | +0,9 % | +11 % miembros a 10 años |
+| CL (hace el tema que pide la comunidad) | −4,7 % | −6,8 % | −2,8 % | 6,1 peticiones cumplidas en 10 años |
+| DP (siempre Pebble) | −5,1 % | −7,1 % | −6,9 % | |
+| DL (siempre Lumen) | −20,3 % | −18,5 % | −16,7 % | |
+| DO (Orbit en juegos medianos) | −30,8 % | −28,7 % | −27,9 % | caja mínima +3 783 € |
+| DE (Lumen solo con <40 000 €) | −4,5 % | −2,8 % | −1,0 % | caja mínima +1 434 € (Z: −9 050 €) |
+
+Y2 frente a Z (6 años, 6 semillas): sin comunidad +12,7 %; comunidad sin apetito +31,6 % (dominante); con apetito +11,3 %. El equilibrio a 20 años sigue pendiente (R-018).
+
 ## Datos completos
 
 - Antes de D-030: sección "2026-11-15" de `DEVELOPMENT_LOG.md` y tabla de arriba.

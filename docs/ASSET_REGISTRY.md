@@ -35,6 +35,8 @@ Todo recurso que entre en el repositorio (modelos, texturas, animaciones, fuente
 | A-027 | Estatuilla de los Empires Awards; títulos de juegos rivales (listas de palabras) | `src/render/models/collection.ts`, `src/i18n/*.ts` | Claude Code | Código | Todos los derechos reservados | Original (0.24.0) | 2026-11-29 |
 | A-028 | Laboratorio de pruebas, sala de formación, cabina de sonido, museo del estudio, vitrina de trofeos, fuente interior | `src/render/models/collection.ts` | Claude Code | Código (definición voxel) | Todos los derechos reservados | Original (0.26.0) | 2026-11-29 |
 | A-029 | Banderín del segundo equipo (escritorio) | `src/render/models/personal.ts` | Claude Code | Código (definición voxel) | Todos los derechos reservados | Original (0.31.0) | 2026-12-04 |
+| A-030 | Música ambiental procedural (cuatro estados de ánimo) | `src/audio/music.ts` | Claude Code | Código (síntesis Web Audio, sin muestras) | Todos los derechos reservados | Original (0.33.0) | 2026-12-04 |
+| A-031 | Nombres de editoriales ficticias (Pebble & Co., Lumen Publishing, Orbit Interactive) | `src/content/publishers.ts`, `src/i18n/*.ts` | Claude Code | Texto | Todos los derechos reservados | Original (0.33.0); revisar coincidencias comerciales antes del lanzamiento (Q-006) | 2026-12-04 |
 
 Tipografía: la interfaz usa la fuente del sistema (`system-ui`/`ui-rounded`); no se incluye ningún archivo de fuente. Sin sonidos ni música todavía.
 

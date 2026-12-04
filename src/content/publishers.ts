@@ -6,7 +6,7 @@
  */
 export interface PublisherDef {
   id: string;
-  /** Multiplier of the base advance for the game's size. */
+  /** Advance as a share of what it expects to keep (its margin for the risk: < 1). */
   advance: number;
   /** Share of the game's sales (launch and long tail) it keeps. */
   share: number;
@@ -17,9 +17,9 @@ export interface PublisherDef {
 }
 
 export const PUBLISHERS: readonly PublisherDef[] = [
-  { id: 'pebble', advance: 0.5, share: 0.15, hype: 0.3, minSize: 'small' },
-  { id: 'lumen', advance: 1, share: 0.3, hype: 0.9, minSize: 'small' },
-  { id: 'orbit', advance: 2, share: 0.45, hype: 1.6, minSize: 'medium' },
+  { id: 'pebble', advance: 0.8, share: 0.15, hype: 0.3, minSize: 'small' },
+  { id: 'lumen', advance: 0.75, share: 0.3, hype: 0.9, minSize: 'small' },
+  { id: 'orbit', advance: 0.7, share: 0.45, hype: 1.6, minSize: 'medium' },
 ];
 
 export function getPublisher(id: string): PublisherDef | undefined {

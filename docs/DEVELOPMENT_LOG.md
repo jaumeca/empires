@@ -4,6 +4,24 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-04 — Beyond Limits, cuarta parte (0.33.0)
+
+0.32.0 publicada (`7a8e4dc`, corregida en `4feeca8`; bundle `4d654340…`).
+
+### Hecho (0.33.0)
+- **Música ambiental procedural** (D-095): `src/audio/music.ts` (compositor puro y determinista) y programación por compases en `SoundEngine`; volumen «Música».
+- **Comunidad de jugadores** (D-096): `src/sim/systems/community.ts`; sección en la historia del estudio (H), avisos, ayuda; estrategias CM/CL.
+- **Editoriales** (D-097): `src/content/publishers.ts`, `src/sim/systems/deals.ts`; elección en el plan, línea en resultados y en finanzas; estrategias DP/DL/DO/DE.
+- Pruebas: `tests/audio/music.test.ts`, `tests/sim/community.test.ts`, `tests/sim/deals.test.ts`; e2e `community.cjs`, `deals.cjs`, `sound.cjs` ampliada; informe `community.report.ts`.
+
+### Problemas encontrados
+- **Error de publicación (corregido):** el commit de 0.32.0 incluyó un enlace simbólico `node_modules` creado para compilar en un worktree (`.gitignore` tenía `node_modules/`, que no cubre enlaces). Al fusionarlo se sustituyó la carpeta real de dependencias. Corregido con un commit sin cambios de código en `production-web` (`4feeca8`, bundle idéntico), `.gitignore` ahora ignora `node_modules` también como enlace y se reinstaló con `npm ci`. Lección: en los worktrees de publicación, añadir archivos por ruta, nunca `git add -A`.
+- La comunidad compraba en cada lanzamiento: «dos juegos a la vez» llegaba a +32 % frente a Z. Corregido con el apetito que se recupera con el tiempo (+11 %).
+- Las editoriales pagaban adelantos ridículos (−27 %/−40 % siempre): ahora el adelanto es un anticipo con descuento de su parte esperada.
+- `roles` (e2e) fallaba a veces en la tanda: una decisión tapaba el menú. Corregido como `story`.
+
+---
+
 ## 2026-12-04 — Beyond Limits, tercera parte (0.32.0)
 
 0.31.0 publicada (`291abff`).

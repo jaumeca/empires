@@ -25,12 +25,28 @@ export function publisherFits(pub: PublisherDef, size: ProjectSize): boolean {
   return SIZE_ORDER[size] >= SIZE_ORDER[pub.minSize];
 }
 
-/** What a publisher offers for a game of this size now. */
+/**
+ * What the publisher expects the game to make: the studio's recent games of
+ * this size (what they sold, before any publisher's part), or — with none yet —
+ * a cautious figure for the size, a little higher with reputation.
+ */
+export function expectedRevenue(s: GameState, size: ProjectSize): number {
+  const recent = s.projects.filter((p) => p.size === size && p.result).slice(-K().recentGames);
+  if (recent.length) return recent.reduce((a, p) => a + p.result!.revenue + (p.result!.publisherTake ?? 0), 0) / recent.length;
+  const rep = Math.max(0, Math.min(100, s.company.reputation));
+  return (K().unknownRevenue[size] ?? 0) * (K().repFloor + (1 - K().repFloor) * 2 * (rep / 100));
+}
+
+/**
+ * What a publisher offers for a game of this size now: an advance on its own
+ * future share, at a discount (`advance` < 1: the publisher's margin for the
+ * risk it takes). Measured: a deal costs a rich studio money on average, but
+ * gives certain money now, promotion, and protection against a flop.
+ */
 export function dealOffer(s: GameState, publisherId: string, size: ProjectSize): { advance: number; share: number; hype: number } | null {
   const pub = getPublisher(publisherId);
   if (!pub || !publisherFits(pub, size)) return null;
-  const rep = Math.max(0, Math.min(100, s.company.reputation));
-  const advance = Math.round((K().baseAdvance[size] ?? 0) * pub.advance * (K().repFloor + (1 - K().repFloor) * 2 * (rep / 100)) / 100) * 100;
+  const advance = Math.round((expectedRevenue(s, size) * pub.share * pub.advance) / 100) * 100;
   return { advance, share: pub.share, hype: pub.hype };
 }
 

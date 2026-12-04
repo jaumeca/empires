@@ -56,9 +56,12 @@ export const SIM_CONFIG = {
   },
   /** 0.33.0 (D-097): publishers' advances (per game size, before the publisher's own multiplier). */
   deals: {
-    baseAdvance: { small: 4000, medium: 14000, large: 40000 } as Record<string, number>,
-    /** Advance with reputation 0 (×1 at reputation 50, up to ×(2 − repFloor) at 100). */
+    /** With no game of that size yet: what the publisher cautiously expects it to make. */
+    unknownRevenue: { small: 30000, medium: 90000, large: 250000 } as Record<string, number>,
+    /** That figure with reputation 0 (×1 at reputation 50, up to ×(2 − repFloor) at 100). */
     repFloor: 0.6,
+    /** Recent games of the same size the publisher looks at. */
+    recentGames: 3,
   },
   economy: {
     startingMoney: 8000,

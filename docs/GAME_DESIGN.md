@@ -694,8 +694,17 @@ Libro de cuentas por año y categoría, ventana de finanzas desde el dinero del 
 ### 29.5 Historia de la industria y línea del tiempo `[IMPLEMENTADO]` (0.32.0, D-094)
 Los premios de cada año quedan en la historia de la industria. La ventana de la historia muestra el estudio año a año: juegos, el mejor, beneficio, premios (nuestros y de los rivales) y recuerdos.
 
-### 29.6 Pendiente de esta petición `[PROPUESTA]`
-Superproducciones, acuerdos comerciales, plataformas ficticias y versiones, comunidad, museo físico en la oficina, música ambiental procedural, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md`.
+### 29.6 Música ambiental procedural `[IMPLEMENTADO]` (0.33.0, D-095)
+Música original compuesta en tiempo real que acompaña el ánimo del estudio: tranquila, concentrada, tensa cerca de la fecha, más lenta al final del día. Volumen propio.
+
+### 29.7 Comunidad de jugadores `[IMPLEMENTADO]` (0.33.0, D-096)
+Los buenos juegos dejan jugadores fieles que compran los lanzamientos, se alegran o se enfadan con lo que publica el estudio, piden cosas y, una vez al año, pueden reunirse con el equipo.
+
+### 29.8 Editoriales `[IMPLEMENTADO]` (0.33.0, D-097)
+Un adelanto y promoción a cambio de una parte de las ventas: liquidez y seguro frente a un fracaso, caro en un éxito.
+
+### 29.9 Pendiente de esta petición `[PROPUESTA]`
+Superproducciones (más allá de D-080), plataformas ficticias y versiones, museo físico en la oficina, música ambiental procedural, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md`.
 
 ## 22. Contradicciones y tensiones identificadas
 

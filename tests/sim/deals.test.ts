@@ -62,8 +62,18 @@ describe('deals (D-097)', () => {
     expect(offersFor(g.state, 'small').map((o) => o.id)).toEqual(['pebble', 'lumen']);
     expect(start(g, 'orbit')).toEqual({ ok: false, error: 'deal_size' });
     // Each publisher is a different bet: more money up front ↔ a bigger share.
-    const sorted = [...PUBLISHERS].sort((x, y) => x.advance - y.advance);
-    for (let i = 1; i < sorted.length; i++) expect(sorted[i]!.share).toBeGreaterThan(sorted[i - 1]!.share);
+    const offers = PUBLISHERS.map((p) => ({ p, o: dealOffer(g.state, p.id, 'medium')! })).sort((x, y) => x.o.advance - y.o.advance);
+    for (let i = 1; i < offers.length; i++) expect(offers[i]!.p.share).toBeGreaterThan(offers[i - 1]!.p.share);
+    // …and the advance is always less than the share it expects (the publisher's margin for the risk).
+    for (const { p } of offers) expect(p.advance).toBeLessThan(1);
+  });
+
+  it('the advance is based on what the studio\'s recent games of that size made', () => {
+    const g = studio(55); unlockAll(g.state);
+    start(g); finish(g, 300);
+    const p = g.state.projects[0]!;
+    const offer = dealOffer(g.state, 'lumen', 'small')!;
+    expect(offer.advance).toBeCloseTo(p.result!.revenue * 0.3 * 0.75, -2);
   });
 
   it('no deal, no cut; the deal survives save and load', () => {
