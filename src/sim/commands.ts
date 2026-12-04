@@ -1,4 +1,5 @@
 import { book } from './systems/finance';
+import { canMeetup, holdMeetup } from './systems/community';
 import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
@@ -75,6 +76,8 @@ export type Command =
   | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' }
   | { type: 'cancel_support' }
   | { type: 'hire'; candidateId: string }
+  /** 0.33.0 (D-096): a fan meetup, once a year. */
+  | { type: 'community_meetup' }
   | { type: 'fire'; empirianId: string }
   | { type: 'tutorial'; action: 'mark' | 'skip' | 'restart' | 'finish'; step?: string }
   | { type: 'edit_empirian'; empirianId: string; name?: string; nickname?: string; appearance?: Appearance }
@@ -418,6 +421,12 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     case 'tutorial': {
       const err = tutorialCommand(state, cmd.action, cmd.step);
       return err ? fail(err) : { ok: true };
+    }
+    case 'community_meetup': {
+      const why = canMeetup(state);
+      if (why !== 'ok') return fail(why);
+      holdMeetup(state, emit);
+      return { ok: true };
     }
     case 'hire': {
       if (!state.setupComplete) return fail('setup_required');

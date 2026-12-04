@@ -1,4 +1,5 @@
 import { drawCover, productArt } from '../render/productArt';
+import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
 import type { Speed } from '../sim/config';
 import type { SimEvent } from '../sim/core/events';
@@ -552,6 +553,14 @@ export class GameUI {
         case 'salary_raise': {
           const who = this.state.empirians.find((x) => x.id === e.empirianId);
           if (who) this.toast(t('toast.salary_raise', { name: who.name, salary: e.salary }), 'coin');
+          break;
+        }
+        case 'community': {
+          // 0.33.0 (D-096): the community speaks (a request, a request answered or forgotten, a meetup).
+          const c = this.state.company.community;
+          if (e.what === 'request' && c?.request) this.toast(t(`toast.community_request.${c.request.kind}`, requestParams(this.state, c.request)), 'chat');
+          else if (e.what === 'fulfilled') this.toast(t('toast.community_fulfilled'), 'heart');
+          else if (e.what === 'ignored') this.toast(t('toast.community_ignored'), 'chat');
           break;
         }
         case 'year_closed':
@@ -1354,6 +1363,41 @@ export class GameUI {
       shown.length ? h('div.hint', null, t('fame.recover_hint')) : null);
   }
 
+  /**
+   * 0.33.0 (D-096): the studio's community — how many, how they feel, what they
+   * ask for and, once a year, a fan meetup. Only once there is a community.
+   */
+  private communitySection(): HTMLElement | null {
+    const s = this.state;
+    const c = s.company.community;
+    if (!c || c.members < 1) return null;
+    const mood = c.mood >= 75 ? 'great' : c.mood >= 55 ? 'good' : c.mood >= 35 ? 'meh' : 'upset';
+    const r = c.request;
+    const why = canMeetup(s);
+    return h('div.section.community', { id: 'story-community' }, h('label', null, t('community.title')),
+      h('div.row', null,
+        h('span.chip', { id: 'community-members' }, icon('team', 16), t('community.members', { n: Math.round(c.members) })),
+        h(`span.chip.${mood === 'great' || mood === 'good' ? 'good' : mood === 'upset' ? 'bad' : 'meh'}`, { id: 'community-mood', dataset: { mood } }, icon('heart', 16), t(`community.mood.${mood}`)),
+        c.fulfilled ? h('span.chip', null, icon('check', 16), t('community.fulfilled', { n: c.fulfilled })) : null),
+      h('div.hint', null, t('community.buy_hint', { n: communityBuyers(s) })),
+      hasVoice(s)
+        ? r
+          ? h('div.community-request', { id: 'community-request', dataset: { kind: r.kind } }, icon('chat', 18), h('span', null, t(`community.request.${r.kind}`, requestParams(s, r))), h('span.chip', null, t('community.days_left', { n: Math.max(0, r.untilDay - s.day) })))
+          : h('div.hint', null, t('community.no_request'))
+        : h('div.hint', null, t('community.no_voice', { n: SIM_CONFIG.community.voiceAt })),
+      hasVoice(s) ? h('button.big-btn.ghost', {
+        id: 'community-meetup', disabled: why !== 'ok',
+        title: why === 'ok' ? '' : t(`error.${why}`),
+        onclick: () => {
+          const res = this.game.dispatch({ type: 'community_meetup' });
+          if (!res.ok) return this.toast(t(`error.${res.error}`));
+          this.sfx('celebrate');
+          this.toast(t('toast.community_meetup'), 'heart');
+          this.showStory();
+        },
+      }, icon('cup', 18), t('community.meetup', { cost: meetupCost(s) })) : null);
+  }
+
   /** E.3: a few lines on who they get on with (not a table). */
   private relationsSection(id: string): HTMLElement {
     const s = this.state;
@@ -1426,6 +1470,7 @@ export class GameUI {
       h('h2', null, t('story.title', { company: s.company.name })),
       h('p.sub', null, t('story.sub', { count: s.story.memories.length })),
       unlocked(s, 'studio') ? this.fameSection() : null,
+      this.communitySection(),
       this.legacySection(),
       h('div.section', null, h('label', null, t('story.achievements')),
         h('div.achievements', null, ...ACHIEVEMENTS.map((a) => {

@@ -15,6 +15,43 @@ export const SIM_CONFIG = {
   /** Safety cap: max ticks processed in a single frame (prevents spiral of death). */
   maxTicksPerFrame: 64,
 
+  /**
+   * 0.33.0 (D-096): the studio's community of players. Members join from the
+   * launch weeks of good games and slowly drift away without new games; their
+   * mood follows what the studio releases. Members buy in the launch week.
+   */
+  community: {
+    /** Share of a launch week's buyers that join, for a game of score 10 (scaled from joinFrom up). */
+    joinShare: 0.06,
+    joinFrom: 6,
+    /** Share of members that drift away each week (≈19 % a year). */
+    leaveWeekly: 0.004,
+    /** Launch week: units bought by the community = members × buyShare × mood/100. */
+    buyShare: 0.3,
+    moodStart: 60,
+    /** Mood moves back towards moodStart by this share each week. */
+    moodDrift: 0.04,
+    /** Mood change at a release: (score − moodPivot) × moodPerPoint, capped. */
+    moodPivot: 6.5,
+    moodPerPoint: 5,
+    moodReleaseCap: 15,
+    /** A release with this many bugs or more upsets the community. */
+    bugsAt: 6,
+    bugsMood: 5,
+    /** A request: one at a time, at most every requestGap days, open for requestDays. */
+    requestGap: 120,
+    requestDays: 365,
+    requestMood: 14,
+    requestJoin: 0.1,
+    requestIgnoredMood: 6,
+    /** Fan meetup: once a year; cost = meetupBase + members × meetupPerMember. */
+    meetupBase: 3000,
+    meetupPerMember: 0.6,
+    meetupMood: 12,
+    meetupJoin: 0.04,
+    /** Members needed before the community has a voice (requests, meetups, the card). */
+    voiceAt: 300,
+  },
   economy: {
     startingMoney: 8000,
     /** Living costs paid every day regardless of activity. */

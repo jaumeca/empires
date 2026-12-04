@@ -27,6 +27,7 @@ export type SimEvent =
   | { type: 'award'; category: string; projectId: string; severity: 'important' }
   | { type: 'legacy'; goal: string; severity: 'important' }
   | { type: 'salary_raise'; empirianId: string; salary: number; severity: 'info' }
+  | { type: 'community'; what: 'request' | 'fulfilled' | 'ignored' | 'meetup'; projectId?: string; severity: 'info' }
   | { type: 'year_closed'; year: number; income: number; costs: number; profit: number; tax: number; severity: 'important' }
   | { type: 'research_done'; techId: string; level: number; severity: 'important' }
   | { type: 'announced'; projectId: string; severity: 'important' }

@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
 import { activeFeatures, featureCeiling, featureReach } from './features';
 import { relationsRelease } from './relations';
 import { bugTolerance, fameRelease, fameWeek } from './reputation';
@@ -152,6 +153,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   ambitionVerdict(state, p, emit);
   rememberSequel(state, p);
   promiseRelease(state, p, emit);
+  communityRelease(state, p, shippedBugs, emit); // 0.33.0 (D-096)
   // 0.27.0: what only mattered during development leaves the save (it stays small).
   delete p.momentsOffered;
   // 0.30.0 (D-090): free the slot this game was in (main or second team).
@@ -168,6 +170,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
 export function marketWeek(state: GameState, emit: EventSink): void {
   worldWeek(state, emit);
   fameWeek(state);
+  communityWeek(state, emit); // 0.33.0 (D-096)
   // Topic trends drift a little each week (contemporary market, D-021).
   for (const t of TOPICS) {
     const cur = state.topicTrends[t.id] ?? 1;
@@ -192,9 +195,13 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
     const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p);
-    const units = Math.round(
+    let units = Math.round(
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
+    // 0.33.0 (D-096): good games keep part of their players; the community buys in the first week.
+    const fans = w === 0 ? communityBuyers(state) : 0;
+    communityJoin(state, p, units);
+    units += fans;
     const revenue = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
     r.weeklySales.push(units);
     r.totalUnits += units;

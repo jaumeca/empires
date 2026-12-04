@@ -82,6 +82,28 @@ export type BreakKind = 'drink' | 'rest' | 'chat';
 
 /** Professional relationship between two Empirians (E.3 / D-056). `a` < `b`. */
 /** An idea for a future game (0.19.0, D-068). */
+/** 0.33.0 (D-096): what the community asks for (one at a time, never mandatory). */
+export interface CommunityRequest {
+  kind: 'sequel' | 'topic' | 'quality';
+  projectId?: string;
+  topicId?: string;
+  day: number;
+  untilDay: number;
+}
+
+/** 0.33.0 (D-096): the studio's community of players (optional: older saves have none). */
+export interface Community {
+  members: number;
+  /** 0..100; returns slowly to normal. */
+  mood: number;
+  request?: CommunityRequest;
+  lastRequestDay?: number;
+  /** Requests answered so far. */
+  fulfilled?: number;
+  /** Year of the last fan meetup. */
+  meetupYear?: number;
+}
+
 export interface Inspiration {
   id: string;
   day: number;
@@ -154,7 +176,7 @@ export interface Candidate {
 /** Studio memories (ML.2): meaningful moments, derived from real facts. */
 export type MemoryKind =
   | 'founded' | 'first_release' | 'first_hit' | 'first_flop' | 'hit' | 'record' | 'comeback'
-  | 'first_hire' | 'hire' | 'farewell' | 'first_contract' | 'skill_master' | 'money' | 'decision' | 'first_decor' | 'achievement' | 'office_moved' | 'relation' | 'reputation' | 'unlock' | 'saga' | 'award' | 'anniversary' | 'legacy';
+  | 'first_hire' | 'hire' | 'farewell' | 'first_contract' | 'skill_master' | 'money' | 'decision' | 'first_decor' | 'achievement' | 'office_moved' | 'relation' | 'reputation' | 'unlock' | 'saga' | 'award' | 'anniversary' | 'legacy' | 'community';
 
 export interface Memory {
   id: string;
@@ -516,6 +538,7 @@ export interface GameState {
     solidBase?: string;
     /** Track record with players and clients (F3.8). Optional: older saves start neutral. */
     fame?: Fame;
+    community?: Community;
   };
   founderId: string;
   empirians: Empirian[];
