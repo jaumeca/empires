@@ -1,3 +1,4 @@
+import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
 import type { GameState, Project, TextRef } from '../model/state';
 import { activeFeatures, hashUnit } from './features';
@@ -24,7 +25,7 @@ export function startIdentity(s: GameState, p: Project, causeId: string): void {
   if (!d) return;
   const k = K().direction[d]!;
   p.requiredPoints = Math.round(p.requiredPoints * (1 + k.work));
-  let ceiling = k.ceiling;
+  let ceiling = k.ceiling + (d === 'deep' ? techEffect(s, 'deepCeiling') : 0); // 0.30.0: a narrative system
   if (d === 'experimental') ceiling += K().experimentalSpread[0] + hashUnit(s.seed, p.id, 'experimental') * (K().experimentalSpread[1] - K().experimentalSpread[0]);
   if (ceiling) p.ceilingMods.push({ amount: Math.round(ceiling * 100) / 100, causeId });
 }
@@ -35,14 +36,15 @@ export function identityReach(p: Project): number {
 }
 
 /** At release: what this audience makes of the game, and how the choices fit together. Signed, with an explanation. */
-export function identityVerdict(p: Project, base: number, bugs: number): { amount: number; key: string | null } {
+export function identityVerdict(p: Project, base: number, bugs: number, s?: GameState): { amount: number; key: string | null } {
   const a = p.audience ?? 'all';
   let amount = 0;
   let key: string | null = null;
   const note = (v: number, k: string) => { if (Math.abs(v) > Math.abs(amount)) key = k; amount += v; };
   if (a === 'family') {
     const complex = activeFeatures(p).filter((f) => f.complexity > K().familyComplexity).length;
-    if (complex) note(-K().familyComplexPenalty * complex, 'factor.family_complex');
+    // 0.30.0 (D-091): accessibility tools make complexity easier to take for families.
+    if (complex) note(-K().familyComplexPenalty * complex * (1 - Math.min(0.8, s ? techEffect(s, 'familyComplexity') : 0)), 'factor.family_complex');
     if (bugs >= K().familyBugs) note(-K().familyBugPenalty, 'factor.family_bugs');
   }
   if (a === 'core') {

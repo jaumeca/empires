@@ -1,3 +1,4 @@
+import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { nextFloat, sampleCount } from '../core/rng';
@@ -217,7 +218,7 @@ function contribute(state: GameState, p: Project, e: Empirian, founder: Empirian
   const pts = basePts * officeWorkMultiplier(fx, 'mixed', p.focus) * (toolMultiplier(state, 'tech') * p.focus + toolMultiplier(state, 'design') * (1 - p.focus));
   const testFocus = role === 'test' ? 1 : role === 'auto' ? p.testFocus : Math.min(p.testFocus, 0.2);
   // 0.26.0 (D-082): a test lab makes testing go further; a sound booth, polishing.
-  let testPts = pts * testFocus * facility(state.office, 'testing');
+  let testPts = pts * testFocus * facility(state.office, 'testing') * (1 + techEffect(state, 'testing'));
   const polishPts = (pts - pts * testFocus) * facility(state.office, 'polish');
   if (p.bugs.known > 0 && testPts > 0) {
     const fixed = Math.min(p.bugs.known, sampleCount(state.rng.bugs, testPts / C.bugs.fixCost));
@@ -260,7 +261,7 @@ export function hasActiveTester(state: GameState): boolean {
 
 /** Early testing during production (AW.E.2): finds and fixes bugs while others build. */
 function testWhileBuilding(state: GameState, p: Project, e: Empirian, pts: number, emit: EventSink): void {
-  const testPts = pts * facility(state.office, 'testing');
+  const testPts = pts * facility(state.office, 'testing') * (1 + techEffect(state, 'testing'));
   if (p.bugs.known > 0) {
     const fixed = Math.min(p.bugs.known, sampleCount(state.rng.bugs, testPts / C.bugs.fixCost));
     if (fixed > 0) { p.bugs.known -= fixed; p.bugs.fixed += fixed; emit({ type: 'bug_fixed', empirianId: e.id, count: fixed, severity: 'info' }); }

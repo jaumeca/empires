@@ -498,3 +498,10 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .team-pill.side { border-color: #8a6fd0; background: #f1ebff; }
 .side-pill { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; background: #f1ebff; border: 2px solid #8a6fd0; cursor: pointer; max-width: 260px; }
 .side-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.second-pill { border: 2px solid #8a6fd0; background: #f6f1ff; }
+.second-pill .name { font-size: 13px; }
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.tech { border: 2px solid rgba(90, 60, 40, 0.15); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.tech.owned { border-color: var(--mint-dark, #3a9a7a); background: #f0fbf6; }
+.tech .t { font-weight: 800; }
+.tech .d { font-size: 12px; opacity: 0.8; }

@@ -54,7 +54,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   // 0.23.0: a sequel is judged against its original.
   const verdict = sequelVerdict(state, p, raw);
   // 0.28.0 (D-086): what the audience makes of it, and how the creative choices fit together.
-  const idv = identityVerdict(p, raw, shippedBugs);
+  const idv = identityVerdict(p, raw, shippedBugs, state);
   const base = raw + verdict.amount + idv.amount;
 
   const reviews: Review[] = OUTLETS.map((outlet) => {

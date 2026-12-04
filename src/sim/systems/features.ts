@@ -1,3 +1,4 @@
+import { techEffect, techFeatureRisk } from './research';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { GameState, Project } from '../model/state';
@@ -95,15 +96,16 @@ export function setupFeatures(state: GameState, p: Project, ids: string[], proto
     if (lock) return `feature_${lock}`;
     defs.push(f);
   }
-  if (prototype && state.company.money < FEATURE_CFG.prototypeCost) return 'not_enough_money';
+  const protoCost = Math.round(FEATURE_CFG.prototypeCost * (1 - Math.min(0.8, techEffect(state, 'prototypeCost'))));
+  if (prototype && state.company.money < protoCost) return 'not_enough_money';
   p.features = unique;
   p.featureTrouble = defs.filter((f) => hashUnit(state.seed, p.id, f.id) < effectiveRisk(state, f)).map((f) => f.id);
   p.requiredPoints = Math.round(p.requiredPoints + base(p) * defs.reduce((a, f) => a + f.work, 0) + (prototype ? base(p) * FEATURE_CFG.prototypeWork : 0));
   const complexity = defs.reduce((a, f) => a + f.complexity, 0);
-  if (complexity > 0) p.bugRateMods.push({ factor: 1 + complexity, causeId });
+  if (complexity > 0) p.bugRateMods.push({ factor: 1 + complexity * (1 - Math.min(0.8, techEffect(state, 'featureBugs'))), causeId }); // 0.30.0: optimisation tools
   if (prototype) {
     p.prototype = true;
-    state.company.money -= FEATURE_CFG.prototypeCost;
+    state.company.money -= protoCost;
     p.spent += FEATURE_CFG.prototypeCost;
   }
   return null;
@@ -174,5 +176,6 @@ export function addFeatureLate(state: GameState, p: Project, f: FeatureDef, caus
 /** Hidden risk as this team faces it: an experienced programmer sees problems coming (block 3, D-061). */
 export function effectiveRisk(state: GameState, f: FeatureDef): number {
   const best = Math.max(...state.empirians.map((e) => e.skills.tech));
-  return f.risk * (1 - Math.min(FEATURE_CFG.maxRiskCut, Math.max(0, best - 5) * FEATURE_CFG.riskPerSkill));
+  // 0.30.0 (D-091): the studio's own tools make some features less of a gamble.
+  return f.risk * (1 - Math.min(FEATURE_CFG.maxRiskCut, Math.max(0, best - 5) * FEATURE_CFG.riskPerSkill)) * techFeatureRisk(state, f.id);
 }

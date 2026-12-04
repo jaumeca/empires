@@ -116,7 +116,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -497,6 +497,8 @@ export interface GameState {
     savedIdeas?: string[];
     /** 0.19.0 (D-068): ideas from the team for the next games (at most 3), and when the last one came. */
     inspirations?: Inspiration[];
+    /** 0.30.0 (D-091): the studio's own technology: tech id → level (0.5 partial, 1, 2). */
+    tech?: Record<string, number>;
     /** 0.28.0: since when the natural next goal has been waiting (the HUD rotates after a while). */
     goalSince?: { id: string; day: number };
     /** 0.24.0 (D-075): Empires Awards won. */
@@ -515,6 +517,8 @@ export interface GameState {
   empirians: Empirian[];
   projects: Project[];
   activeProjectId: string | null;
+  /** 0.30.0 (D-091): a research project in progress (an activity like a contract). */
+  research?: { techId: string; work: number; done: number; startDay: number; causeId: string } | null;
   /** 0.30.0 (D-090): the second team's own game, made at the same time (absent/null = none). */
   secondProjectId?: string | null;
   pendingDecision: PendingDecision | null;

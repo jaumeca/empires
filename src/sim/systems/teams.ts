@@ -20,20 +20,20 @@ export function mainTeam(s: GameState): Empirian[] {
 }
 
 /** A second activity is running next to the game (contract or support, with a project in progress). */
-export function sideActivity(s: GameState): 'contract' | 'support' | 'game' | null {
+export function sideActivity(s: GameState): 'contract' | 'support' | 'game' | 'research' | null {
   if (s.secondProjectId) return 'game';
   if (!s.activeProjectId) return null;
-  return s.contracts.active ? 'contract' : s.support ? 'support' : null;
+  return s.contracts.active ? 'contract' : s.support ? 'support' : s.research ? 'research' : null;
 }
 
 /** Can a contract / support job start now next to the game in progress? (One at a time, with people on the second team.) */
 export function canStartSide(s: GameState): boolean {
-  return !!s.activeProjectId && !s.secondProjectId && !s.contracts.active && !s.support && sideTeam(s).length > 0 && mainTeam(s).length > 0;
+  return !!s.activeProjectId && !s.secondProjectId && !s.contracts.active && !s.support && !s.research && sideTeam(s).length > 0 && mainTeam(s).length > 0;
 }
 
 /** Can a game start while a contract or support job runs? (The second team keeps it; the main team makes the game.) */
 export function canStartGameBeside(s: GameState): boolean {
-  return !s.activeProjectId && !s.secondProjectId && !!(s.contracts.active || s.support) && sideTeam(s).length > 0 && mainTeam(s).length > 0;
+  return !s.activeProjectId && !s.secondProjectId && !!(s.contracts.active || s.support || s.research) && sideTeam(s).length > 0 && mainTeam(s).length > 0;
 }
 
 /** Who works on the game this hour (everyone, unless a second activity runs next to it). */

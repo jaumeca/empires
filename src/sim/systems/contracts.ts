@@ -143,7 +143,7 @@ function referral(state: GameState, emit: EventSink): void {
 export function acceptContract(state: GameState, offerId: string): string | null {
   const c = state.contracts;
   // 0.29.0 (D-089): next to a game in progress only with a second team.
-  if ((state.activeProjectId && !canStartSide(state)) || c.active || state.support) return 'busy';
+  if ((state.activeProjectId && !canStartSide(state)) || c.active || state.support || state.research) return 'busy';
   const o = c.offers.find((x) => x.id === offerId);
   if (!o) return 'offer_gone';
   c.offers = c.offers.filter((x) => x.id !== offerId);

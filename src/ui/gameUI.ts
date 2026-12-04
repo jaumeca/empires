@@ -21,7 +21,9 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
+import { researchBlock, techLevel } from '../sim/systems/research';
+import { TECHS } from '../content/tech';
+import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
@@ -29,7 +31,7 @@ import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
 import type { Game } from '../sim/game';
 import type { Appearance, GameState, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId } from '../sim/model/state';
 import { progressToNext, SKILLS, specializations } from '../sim/systems/progression';
-import { getActiveProject, getFounder, getProject } from '../sim/state';
+import { getActiveProject, getFounder, getProject, getSecondProject } from '../sim/state';
 import { mixPenalty, productionProgress } from '../sim/systems/project';
 import type { BuildInfo } from '../app/buildInfo';
 import { TutorialUI } from './tutorialUI';
@@ -216,7 +218,7 @@ export class GameUI {
     const p = getActiveProject(s);
     // Structure is rebuilt only when it changes; values are patched in place so
     // buttons are never replaced under the player's finger.
-    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, this.unreadNews(), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), s.contracts.offers.length, s.hiring.candidates.length, s.empirians.length, hiringUnlocked(s)]);
+    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, this.unreadNews(), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), s.contracts.offers.length, s.hiring.candidates.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null]);
     if (force || key !== this.lastHudKey) {
       this.lastHudKey = key;
       this.buildHud();
@@ -288,6 +290,8 @@ export class GameUI {
       h('div.hud-tr', null,
         h('div.pill.speeds', null, speedBtn(0, icon('pause', 18)), speedBtn(1, '1x'), speedBtn(2, '2x'), speedBtn(4, '4x'), speedBtn(8, '8x')),
         // Progression (D-062): the newspaper appears with the first launch.
+        // 0.30.0 (D-091): research, once unlocked.
+        unlocked(s, 'research') ? h(`button.icon-btn${isFresh(s, 'research') ? '.fresh' : ''}`, { 'aria-label': t('research.button'), title: t('research.button'), id: 'hud-research', onclick: () => this.showResearch() }, icon('idea')) : null,
         unlocked(s, 'newspaper') ? h(`button.icon-btn.badge-host${isFresh(s, 'newspaper') ? '.fresh' : ''}`, { 'aria-label': t('daily.button'), title: t('kbd.tip', { label: t('daily.button'), key: 'N' }), id: 'hud-news', onclick: () => this.showDaily() }, icon('news'), this.unreadNews() ? h('span.badge', null, String(Math.min(9, this.unreadNews()))) : null) : null,
         h('button.icon-btn', { 'aria-label': t('decor.button'), title: t('kbd.tip', { label: t('decor.button'), key: 'D' }), id: 'hud-decor', onclick: () => this.decor.open() }, icon('decor')),
         // GT.6: the catalogue of released games, once they have a later life to look after.
@@ -310,11 +314,14 @@ export class GameUI {
         ),
       );
       if (p.phase === 'polish') bottom.append(h('button.big-btn.coral.pulse', { id: 'hud-release', onclick: () => this.confirmRelease() }, t('hud.release')));
-      // 0.29.0 (D-089): what the second team is doing at the same time.
+      // 0.29.0 (D-089): what the second team is doing at the same time (its own game: below).
       const side = sideActivity(s);
-      if (side) {
-        const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
-        bottom.append(h('div.pill.side-pill', { id: 'hud-side', title: t('teams.side'), onclick: () => (side === 'contract' ? this.showContract() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`)));
+      if (side === 'contract' || side === 'support' || side === 'research') {
+        const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
+        bottom.append(h('div.pill.side-pill', { id: 'hud-side', title: t('teams.side'), onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`)));
+      } else if (!side && canStartSide(s)) {
+        // The second team is free: give it a game of its own.
+        bottom.append(h('button.big-btn.ghost.small', { id: 'hud-second-new', onclick: () => this.showNewProject({ second: true }) }, icon('team', 16), t('np.second_team')));
       }
     } else if (s.contracts.active) {
       const ct = s.contracts.active;
@@ -337,11 +344,24 @@ export class GameUI {
           h('div.bar.contract', null, r.bar),
         ),
       );
+    } else if (s.research) {
+      // 0.30.0 (D-091): the whole team researching.
+      bottom.append(h('div.pill.project-pill.contract.support', { id: 'hud-research-pill', onclick: () => this.showResearch() },
+        h('div', null, h('div.name', null, t('research.pill', { tech: s.research.techId })), h('div.phase', null, t('research.button'))),
+        h('div.bar.contract', null, h('i', { style: { width: `${Math.round(Math.min(1, s.research.done / s.research.work) * 100)}%` } }))));
     } else if (!this.modal) {
       bottom.append(...[
         h('button.big-btn.mint', { id: 'hud-new-project', onclick: () => this.showNewProject() }, s.projects.length ? t('hud.new_project') : t('hud.first_project')),
         unlocked(s, 'contracts') ? h(`button.big-btn.ghost.badge-host${isFresh(s, 'contracts') ? '.fresh' : ''}`, { id: 'hud-contracts', onclick: () => this.showContracts() }, t('work.contracts'), s.contracts.offers.length ? h('span.badge', null, String(s.contracts.offers.length)) : null) : null,
       ].filter((x): x is HTMLButtonElement => !!x));
+    }
+    // 0.30.0 (D-090): the second team's own game, whatever the main team is doing.
+    const p2 = getSecondProject(s);
+    if (p2 && p2.phase !== 'released') {
+      bottom.append(h('div.pill.project-pill.second-pill', { id: 'hud-second', onclick: () => this.showProjectPanel(p2.id), 'aria-label': t('hud.open_project') },
+        h('div', null, h('div.name', null, `${t('hud.second_game')} · ${projectName(p2)}`), h('div.phase', null, phaseLabel(p2.phase))),
+        h('div.bar', null, h('i', { style: { width: `${Math.round(Math.min(1, productionProgress(p2)) * 100)}%` } }))));
+      if (p2.phase === 'polish') bottom.append(h('button.big-btn.coral.small', { id: 'hud-release-second', onclick: () => this.confirmRelease(p2.id) }, t('hud.release')));
     }
     this.hud.append(bottom);
     // The guide's highlight follows the rebuilt buttons now, not one frame later (no flicker).
@@ -808,9 +828,11 @@ export class GameUI {
   }
 
   // ------------------------------------------------------------ new project
-  showNewProject(): void {
+  showNewProject(opts: { second?: boolean } = {}): void {
     const s = this.state;
-    if (getActiveProject(s)) return this.showProjectPanel();
+    // 0.30.0 (D-090): a game for the second team while the main one is in development.
+    const second = !!opts.second && canStartSide(s);
+    if (getActiveProject(s) && !second) return this.showProjectPanel();
     const founder = getFounder(s);
     const maxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 8000) / 100) * 100);
     // Progression (D-062): the first game is simple; planning tools come with experience.
@@ -1012,8 +1034,8 @@ export class GameUI {
     };
 
     const card = h('div.card.wide', null, this.closeBtn(),
-      h('h2', null, t('np.title')),
-      h('p.sub', null, t('np.sub', { money: s.company.money, living: SIM_CONFIG.economy.dailyLivingCost })),
+      h('h2', null, second ? t('np.second_team') : t('np.title')),
+      h('p.sub', null, second ? t('np.second_team_hint', { project: projectName(getActiveProject(s)!) }) : t('np.sub', { money: s.company.money, living: SIM_CONFIG.economy.dailyLivingCost })),
       h('div.cols', null,
         h('div.col', null,
           h('div.section', null, h('label', null, t('np.name')), nameInput),
@@ -1045,7 +1067,7 @@ export class GameUI {
       ),
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined });
+          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined });
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
@@ -1098,17 +1120,19 @@ export class GameUI {
     this.openModal('announce', card);
   }
 
-  showProjectPanel(): void {
+  showProjectPanel(projectId?: string): void {
     this.tutorial.mark('progress');
     const s = this.state;
-    const p = getActiveProject(s);
-    if (!p) return this.showNewProject();
+    // 0.30.0 (D-090): the main game by default, or the given one (the second team's).
+    const p = (projectId ? getProject(s, projectId) : null) ?? getActiveProject(s) ?? getSecondProject(s);
+    if (!p || p.phase === 'released') return this.showNewProject();
+    const isSecond = p.id === s.secondProjectId;
     const founder = getFounder(s);
     const est = estimateProgress(p, founder);
     const send = (cmd: Parameters<Game['dispatch']>[0]) => {
-      const r = this.game.dispatch(cmd);
+      const r = this.game.dispatch(cmd.type === 'adjust_project' ? { ...cmd, projectId: p.id } : cmd);
       if (!r.ok) this.toast(t(`error.${r.error}`));
-      this.showProjectPanel();
+      this.showProjectPanel(p.id);
     };
     const seg = (options: [string, string][], current: string, onPick: (v: string) => void) =>
       h('div.seg', null, ...options.map(([v, l]) => h('button', { class: current === v ? 'on' : '', onclick: () => onPick(v) }, l)));
@@ -1150,17 +1174,17 @@ export class GameUI {
       ))),
       h('div.actions.sticky', null,
         // 0.27.0 (D-083): announce the game (once, with an optional promise and campaign).
-        unlocked(s, 'newspaper') && !announceBlock(s, p) ? h('button.big-btn.ghost', { id: 'pp-announce', onclick: () => this.showAnnounce() }, icon('news', 18), t('ann.button')) : null,
+        !isSecond && unlocked(s, 'newspaper') && !announceBlock(s, p) ? h('button.big-btn.ghost', { id: 'pp-announce', onclick: () => this.showAnnounce() }, icon('news', 18), t('ann.button')) : null,
         p.announced && p.announced.promise !== 'none' ? h('span.chip', { id: 'pp-promise' }, t(`ann.promised.${p.announced.promise}`)) : null,
-        h('button.big-btn.coral', { disabled: p.phase === 'concept', onclick: () => this.confirmRelease() }, p.phase === 'polish' ? t('pp.release') : t('pp.release_early')),
+        h('button.big-btn.coral', { disabled: p.phase === 'concept', onclick: () => this.confirmRelease(p.id) }, p.phase === 'polish' ? t('pp.release') : t('pp.release_early')),
         h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('pp.keep_working')),
       ),
     );
     this.openModal('project', card);
   }
 
-  private confirmRelease(): void {
-    const p = getActiveProject(this.state);
+  private confirmRelease(projectId?: string): void {
+    const p = (projectId ? getProject(this.state, projectId) : null) ?? getActiveProject(this.state);
     if (!p) return;
     const unfinished = p.phase !== 'polish';
     const card = h('div.card.narrow', null,
@@ -1170,7 +1194,7 @@ export class GameUI {
         h('button.big-btn.ghost', { onclick: () => this.closeModal(true) }, t('rel.not_yet')),
         h('button.big-btn.coral', { id: 'confirm-release', onclick: () => {
           this.closeModal();
-          const r = this.game.dispatch({ type: 'release' });
+          const r = this.game.dispatch({ type: 'release', projectId: p.id });
           if (!r.ok) this.toast(t(`error.${r.error}`));
         } }, t('rel.confirm')),
       ),
@@ -1797,6 +1821,34 @@ export class GameUI {
         } }, h('span.t', null, e.name), h('span.d', null, t(onSide ? 'teams.side' : 'teams.main')));
       })),
     );
+  }
+
+  /** 0.30.0 (D-091): research and the studio's own technology — what each tool solves, its cost and level. */
+  showResearch(): void {
+    const s = this.state;
+    const r = s.research;
+    const days = (work: number) => Math.max(1, Math.round(work / (SIM_CONFIG.work.basePointsPerTick * SIM_CONFIG.ticksPerDay * Math.max(1, (s.activeProjectId ? sideTeam(s).length : s.empirians.length)))));
+    const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(),
+      h('h2', null, t('research.title')),
+      h('p.sub', null, t('research.sub')),
+      s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
+      r ? h('div.section', null, h('p', null, icon('idea', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
+      h('div.tech-grid', null, ...TECHS.map((tech) => {
+        const lvl = techLevel(s, tech.id);
+        const block = researchBlock(s, tech.id);
+        const work = tech.work * (lvl >= 1 ? 1.3 : 1);
+        return h(`div.tech${lvl ? '.owned' : ''}`, { dataset: { tech: tech.id } },
+          h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
+          h('div.d', null, t(`tech.${tech.id}.desc`)),
+          h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null),
+          lvl >= 2 ? null : h('button.big-btn.mint.small', { dataset: { research: tech.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+            const res = this.game.dispatch({ type: 'start_research', techId: tech.id });
+            if (!res.ok) return this.toast(t(`error.${res.error}`));
+            this.closeModal(true);
+          } }, t(lvl ? 'research.refine' : 'research.start', { cost: tech.cost, days: days(work) })));
+      })),
+    );
+    this.openModal('research', card);
   }
 
   /** A bigger studio (AW.E.1): what it gives, what it costs. */

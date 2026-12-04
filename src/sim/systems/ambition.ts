@@ -1,3 +1,4 @@
+import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -50,7 +51,7 @@ export function ambitionCoordination(state: GameState, p: Project): number {
     // 0.26.0: a big team needs planning; the founder's management experience softens it.
     const B = SIM_CONFIG.big;
     const mgmt = Math.min(10, state.empirians.find((e) => e.id === state.founderId)?.skills.management ?? 0);
-    return 1 - Math.min(B.maxCoordination, B.coordinationPerPerson * Math.max(0, state.empirians.length - 1)) * (1 - mgmt / 20);
+    return 1 - Math.min(B.maxCoordination, B.coordinationPerPerson * Math.max(0, state.empirians.length - 1)) * (1 - mgmt / 20) * (1 - Math.min(0.8, techEffect(state, 'bigCoordination'))); // 0.30.0: production tools
   }
   if (p.profile !== 'ambitious') return 1;
   const extraFeatures = Math.max(0, (p.features ?? []).length - 1);

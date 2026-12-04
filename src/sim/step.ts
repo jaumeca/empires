@@ -1,3 +1,4 @@
+import { researchTick, techUpkeep } from './systems/research';
 import { careerDay, favouriteDay } from './systems/careerPath';
 import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
 import { legacyDay } from './systems/legacy';
@@ -57,8 +58,17 @@ export function step(state: GameState, emit: EventSink): void {
         if (onBreak(state, e)) continue;
         if (side === 'contract' && state.contracts.active) contractTick(state, e, emit, coord);
         else if (side === 'support' && state.support) supportTick(state, e, emit, coord);
+        else if (side === 'research' && state.research) researchTick(state, e, emit, coord);
         e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
       }
+    }
+  } else if (state.research && !state.pendingDecision && !contract && !state.support) {
+    // 0.30.0 (D-091): with no game in progress, the team researches together.
+    const coord = coordinationFactor(others.length) * harmony(state);
+    for (const e of others) {
+      if (onBreak(state, e) || !state.research) continue;
+      researchTick(state, e, emit, coord);
+      e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
     }
   } else if (contract && !state.pendingDecision) {
     // The whole team works on the contract (GT.1) — the main team, if the second one has its own game.
@@ -125,7 +135,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     e.morale += (target - e.morale) * C.office.moraleDrift;
   }
   // Running costs of the office (electricity, coffee…) and rent of a bigger studio (AW.E.1).
-  state.company.money -= fx.upkeep + OFFICE_SIZES[state.office.size ?? 'room'].rent;
+  state.company.money -= fx.upkeep + OFFICE_SIZES[state.office.size ?? 'room'].rent + techUpkeep(state); // 0.30.0: owned tools need looking after
 
   if (project) {
     if (project.phase !== 'released') gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);

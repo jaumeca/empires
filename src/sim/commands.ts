@@ -24,6 +24,7 @@ import { bigPlanCost, startBig } from './systems/bigProduction';
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
+import { cancelResearch, startResearch } from './systems/research';
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
@@ -59,7 +60,7 @@ export type Command =
       price: number;
     }
   | { type: 'announce'; promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 }
-  | { type: 'adjust_project'; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
+  | { type: 'adjust_project'; projectId?: string; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
   | { type: 'choose_option'; decisionId: string; optionId: string }
   | { type: 'release'; projectId?: string }
   | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot }
@@ -79,6 +80,8 @@ export type Command =
   | { type: 'set_office_style'; wall?: string; floor?: string }
   | { type: 'expand_office' }
   | { type: 'set_team'; empirianId: string; team: 'main' | 'side' }
+  | { type: 'start_research'; techId: string }
+  | { type: 'cancel_research' }
   | { type: 'set_role'; empirianId: string; role: Role };
 
 /** `error` is a stable code; the UI translates it as `error.<code>`. */
@@ -114,6 +117,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       // 0.29.0 (D-089): with a second team, the game can start while it keeps the contract / support job.
       if (state.contracts.active && !canStartGameBeside(state)) return fail('contract_in_progress');
       if (state.support && !canStartGameBeside(state)) return fail('support_in_progress');
+      if (state.research && !canStartGameBeside(state)) return fail('research_in_progress');
       try {
         getTopic(cmd.topicId);
       } catch {
@@ -212,7 +216,8 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     }
 
     case 'adjust_project': {
-      const p = getActiveProject(state);
+      // 0.30.0 (D-090): either game in development (the main one by default).
+      const p = cmd.projectId ? state.projects.find((q) => q.id === cmd.projectId && (q.id === state.activeProjectId || q.id === state.secondProjectId)) ?? null : getActiveProject(state);
       if (!p || p.phase === 'released') return fail('no_active_project');
       if (cmd.budget !== undefined && cmd.budget !== p.budget) {
         if (cmd.budget < p.spent) return fail('budget_below_spent');
@@ -336,6 +341,15 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
 
     case 'accept_contract': {
       const err = acceptContract(state, cmd.offerId);
+      return err ? fail(err) : { ok: true };
+    }
+
+    case 'start_research': {
+      const err = startResearch(state, cmd.techId);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'cancel_research': {
+      const err = cancelResearch(state);
       return err ? fail(err) : { ok: true };
     }
 
