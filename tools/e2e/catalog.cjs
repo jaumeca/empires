@@ -26,6 +26,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     const plan = [['Rally', 'kart'], ['Rally 2', 'kart', 0], ['Islas', 'pirates'], ['Cocina', 'cooking'], ['Rally 3', 'kart', 1], ['Robots', 'robots'], ['Islas 2', 'pirates', 2], ['Granja', 'farm']];
     const ids = [];
     for (const [name, topicId, seq] of plan) {
+      // A well-loved original (so it has fans for a sequel): test setup, not what is being tested.
+      if (seq !== undefined) { const o = s.projects.find((p) => p.id === ids[seq]); if (o?.result) o.result.averageScore = Math.max(o.result.averageScore, 8); }
       const r = g.dispatch({ type: 'start_project', name, topicId, size: 'small', focus: 0.6, budget: 1500, days: 35, price: 9.99, sequelOf: seq === undefined ? undefined : ids[seq] });
       if (!r.ok) g.dispatch({ type: 'start_project', name, topicId: 'kart', size: 'small', focus: 0.6, budget: 1500, days: 35, price: 9.99 });
       ids.push(s.activeProjectId);

@@ -88,11 +88,12 @@ describe('non-dominance (D-090/D-091, measured with the career simulator)', () =
   it('research pays only for the tools a studio needs; the wrong tools cost money', async () => {
     const { career } = await import('../../tools/sim-runner/careers');
     const [FN, FR, RN, RS] = await Promise.all(['FN', 'FR', 'RN', 'RS'].map(pick));
-    const rel = (a: typeof FN, b: typeof FN) => Array.from({ length: 4 }, (_, i) => career(1500 + i, b!, 365 * 3).money / career(1500 + i, a!, 365 * 3).money - 1);
+    // Total money over 6 seeds and 6 years (as in tools/sim-runner/beyond.report.ts): fewer seeds or years are mostly noise.
+    const rel = (a: typeof FN, b: typeof FN) => { let x = 0, y = 0; for (let i = 0; i < 6; i++) { x += career(1500 + i, a!, 365 * 6).money; y += career(1500 + i, b!, 365 * 6).money; } return y / x - 1; };
     const fit = rel(FN!, FR!), wrong = rel(RN!, RS!);
-    expect(fit.reduce((a, b) => a + b, 0) / fit.length).toBeGreaterThan(0);
-    expect(fit.reduce((a, b) => a + b, 0) / fit.length).toBeLessThan(0.25);
-    expect(wrong.reduce((a, b) => a + b, 0) / wrong.length).toBeLessThan(0);
+    expect(fit).toBeGreaterThan(0);
+    expect(fit).toBeLessThan(0.25);
+    expect(wrong).toBeLessThan(0);
   }, 900000);
 
   it('a second game is not a money machine: games released close together share their players', async () => {

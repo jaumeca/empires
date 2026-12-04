@@ -25,7 +25,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.click('#hud-money');
   await page.waitForTimeout(400);
   check('the money in the HUD opens the studio\'s finances', await page.isVisible('#finance-card'));
-  check('…with this year\'s costs (living costs from day one)', /Gastos de vida|Living costs/.test(await page.textContent('#finance-card')));
+  check('…and says so when nothing has moved yet (day one)', /Aún no hay movimientos|No money has moved/.test(await page.textContent('#finance-card')));
   await closeAll();
   // Play a year and a bit: games, sales, the closing.
   await page.evaluate(() => {

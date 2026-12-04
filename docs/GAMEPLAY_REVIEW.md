@@ -133,6 +133,21 @@ Tras un año todas las estrategias terminan con **137 000–310 000 €** partie
 - La estimación al crear un proyecto ahora incluye la velocidad de la oficina (antes el ordenador comprado no se reflejaba en "Producción: X–Y días").
 - Sin cambios de constantes: las mediciones no muestran estrategias dominantes nuevas ni opciones huecas; el excedente se resuelve con usos del dinero (F4), no con recortes.
 
+## 10. Economía con el libro de cuentas (0.31.0, D-092)
+Con las mismas semillas (1300–1305) y diez años, `tools/sim-runner/books.report.ts` (`BK_BEFORE=1` reproduce la economía de 0.30.0):
+
+| Estrategia | Antes (10 a) | Después (10 a) | Margen año 5 antes → después |
+|---|---|---|---|
+| A fundador solo | 6,95 M | 5,66 M | 96 % → 78 % |
+| K equipo de 3 | 9,70 M | 7,23 M | 91 % → 67 % |
+| Z equipo de 4 | 9,29 M | 6,43 M | 89 % → 61 % |
+| Y2 dos juegos a la vez | 10,16 M | 7,16 M | 88 % → 61 % |
+| Q imperio | 9,98 M | 6,66 M | 82 % → 55 % |
+
+Por qué se acumulan millones: ingresos de 0,7–1,6 M al año frente a costes de 30–290 k. Ahora los sueldos crecen con las personas y la fama, y el beneficio tributa. Sigue habiendo millones (R-018).
+
+**Hallazgo (R-017):** las funcionalidades rinden demasiado con equipos que van sobrados (FN +84 % frente a Z a 6 años, semillas 1500–1505). Pendiente de rediseño.
+
 ## Datos completos
 
 - Antes de D-030: sección "2026-11-15" de `DEVELOPMENT_LOG.md` y tabla de arriba.

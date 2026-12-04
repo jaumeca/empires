@@ -4,6 +4,26 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-04 — Beyond Limits, segunda parte (0.31.0)
+
+0.30.0 publicada (`31e7c46`; bundle `57ce9add…`; 37 suites e2e, galería 59, actualización 0.29 → 0.30 sin errores).
+
+### Hecho (0.31.0)
+- **Libro de cuentas y finanzas** (D-092): `finance.ts`; 32 puntos que cambiaban el dinero pasan por `book()` (mismas cantidades: las simulaciones dan los mismos resultados con los cambios económicos desactivados). Ventana de finanzas desde el dinero del HUD.
+- **Cierre anual con impuesto** y **revisión salarial** (D-092), medidos antes/después con las mismas semillas (tabla en `GAMEPLAY_REVIEW.md` §10).
+- **Catálogo grande** (búsqueda, filtros, orden, sagas juntas), **ayuda progresiva**, **banderín del segundo equipo**, **escenas de rendimiento** (D-093).
+- Pruebas: `tests/sim/finance.test.ts` (el libro cuadra con el dinero, cierre una sola vez, reglas del impuesto, guardado acotado, partida antigua sin libro, revisión salarial); e2e `finance.cjs` (8/8) y `catalog.cjs` (9/9).
+
+### Problemas encontrados
+- Redondear cada apunte del libro descuadraba 3 € en 800 días: se guarda el valor exacto.
+- La prueba de no-dominancia de la investigación (4 semillas, 3 años) era ruido: con el nuevo impuesto daba −6 %; con 6 semillas y 6 años, +4 % (10 años: +8 %). Se ajustó al método del informe.
+- Rendimiento (escenas): las llamadas de dibujo crecen ~19 por Empirian; el tiempo de fotograma en GPU por software no representa un dispositivo real.
+
+### Riesgos
+- R-017 (funcionalidades casi gratis con equipos grandes) y R-018 (sigue habiendo millones) en `ROADMAP.md`.
+
+---
+
 ## 2026-12-04 — Decimoctava sesión: Beyond Limits (0.30.0)
 
 Estado inicial real: `production-web` = 0.29.0, rama limpia.

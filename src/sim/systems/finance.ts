@@ -26,7 +26,7 @@ export function book(s: GameState, cat: BookCat, delta: number): void {
   s.company.money += delta;
   const row = bookYear(s, yearOf(s.day), true)!;
   const side = delta > 0 ? row.in : row.out;
-  side[cat] = r2((side[cat] ?? 0) + Math.abs(delta));
+  side[cat] = (side[cat] ?? 0) + Math.abs(delta);
 }
 
 export function bookYear(s: GameState, year: number, create = false): BookYear | null {

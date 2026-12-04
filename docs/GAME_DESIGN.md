@@ -686,6 +686,14 @@ El segundo equipo puede hacer su propio juego junto al principal: cada uno con s
 ### 29.2 Investigación y tecnología propia `[IMPLEMENTADO]` (0.30.0, D-091)
 Siete herramientas propias que resuelven problemas concretos (riesgo de ciertas funcionalidades, errores, coordinación, públicos). Dinero y trabajo reales; a veces salen a medias y se pueden refinar; tienen mantenimiento. Solo rentan si encajan con los juegos que hace el estudio.
 
+### 29.3 Finanzas del estudio `[IMPLEMENTADO]` (0.31.0, D-092)
+Libro de cuentas por año y categoría, ventana de finanzas desde el dinero del HUD, cierre anual con impuesto sobre el beneficio y revisión salarial en cada aniversario.
+
+### 29.4 Catálogo grande y ayuda progresiva `[IMPLEMENTADO]` (0.31.0, D-093)
+
+### 29.5 Pendiente de esta petición `[PROPUESTA]`
+Superproducciones, acuerdos comerciales, plataformas ficticias y versiones, historia de la industria a 20 años, comunidad, línea del tiempo y museo, música ambiental procedural, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md`.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |
