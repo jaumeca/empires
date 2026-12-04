@@ -33,6 +33,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForFunction((t0) => window.__empires.world.time > t0 + 4 || !!window.__empires.game.state.pendingDecision, t0, { timeout: 60000 });
   const typed = (await log()).filter((s) => s === 'type').length;
   check('keyboards sound while someone types', typed > 0, `${typed} key presses`);
+  // 0.33.0 (D-095): procedural music, bar by bar, following the studio's mood.
+  const bars = await page.evaluate(() => [...window.__empires.sound.bars]);
+  check('the music plays bar after bar, and with people typing it is in "focus" (or "tense"/"evening")', bars.length >= 2 && bars.slice(-1).some((m) => ['focus', 'tense', 'evening'].includes(m)), bars.join(','));
   await page.evaluate(() => window.__empires.ui.setSpeed(0));
   await page.waitForTimeout(300);
   const before = (await log()).filter((s) => s === 'type').length;
@@ -42,19 +45,22 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.click('#hud-menu');
   await page.waitForTimeout(300);
   check('…but the interface still sounds while paused', (await log()).slice(-3).includes('open'), (await log()).slice(-4).join(','));
-  check('the menu has volume, effects, ambience and mute', await page.isVisible('#sound-master') && await page.isVisible('#sound-effects') && await page.isVisible('#sound-ambience') && await page.isVisible('#sound-mute'));
+  check('the menu has volume, effects, ambience, music and mute', await page.isVisible('#sound-master') && await page.isVisible('#sound-effects') && await page.isVisible('#sound-ambience') && await page.isVisible('#sound-music') && await page.isVisible('#sound-mute'));
   await page.screenshot({ path: path.join(out, 'menu-sound.png') });
   await page.$eval('#sound-ambience', (el) => { el.value = '10'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.$eval('#sound-music', (el) => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.click('#sound-mute');
   await page.waitForTimeout(200);
   const n = (await log()).length;
+  const nb = await page.evaluate(() => window.__empires.sound.bars.length);
   await page.click('.card .close');
   await page.waitForTimeout(200);
-  check('muted: nothing plays', (await log()).length === n);
+  await page.waitForTimeout(3500);
+  check('muted: nothing plays (no effects, no music)', (await log()).length === n && (await page.evaluate(() => window.__empires.sound.bars.length)) === nb);
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(1500);
   const prefs = await page.evaluate(() => window.__empires.sound.prefs);
-  check('volume and mute survive a reload', prefs.muted === true && Math.abs(prefs.ambience - 0.1) < 1e-9, JSON.stringify(prefs));
+  check('volume and mute survive a reload', prefs.muted === true && Math.abs(prefs.ambience - 0.1) < 1e-9 && Math.abs(prefs.music - 0.25) < 1e-9, JSON.stringify(prefs));
   // No audio at all: the game works the same.
   const p2 = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const err2 = [];

@@ -1573,6 +1573,7 @@ export const es: Record<string, string> = {
   "sound.master": "Volumen general",
   "sound.effects": "Efectos",
   "sound.ambience": "Ambiente de la oficina",
+  "sound.music": "Música",
   "sound.mute": "Silenciar",
   "sound.tap_to_start": "El sonido empieza con tu primer toque o tecla (norma de los navegadores).",
   "item.test_lab.name": "Laboratorio de pruebas",

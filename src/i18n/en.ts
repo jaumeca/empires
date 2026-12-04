@@ -1554,6 +1554,7 @@ export const en: Record<string, string> = {
   "sound.master": "Main volume",
   "sound.effects": "Effects",
   "sound.ambience": "Office ambience",
+  "sound.music": "Music",
   "sound.mute": "Mute",
   "sound.tap_to_start": "Sound starts with your first tap or key press (browser rule).",
   "item.test_lab.name": "Test lab",

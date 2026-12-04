@@ -1,3 +1,4 @@
+import { composeBar, type Mood } from './music';
 /**
  * EMPIRES' first sound identity (0.18.0): soft, warm, short sounds made with
  * the Web Audio API (no files, no network, original by construction).
@@ -16,8 +17,9 @@ export type Sfx =
   | 'click' | 'open' | 'close' | 'confirm' | 'error' | 'buy' | 'place' | 'unlock' | 'release' | 'celebrate'
   | 'notify' | 'decision' | 'coin' | 'bug' | 'idea' | 'fixed' | 'type';
 
-export interface AudioPrefs { master: number; effects: number; ambience: number; muted: boolean }
-export const DEFAULT_PREFS: AudioPrefs = { master: 0.7, effects: 0.8, ambience: 0.35, muted: false };
+export interface AudioPrefs { master: number; effects: number; ambience: number; music: number; muted: boolean }
+/** 0.33.0 (D-095): procedural music, soft by default; older saved preferences get this default. */
+export const DEFAULT_PREFS: AudioPrefs = { master: 0.7, effects: 0.8, ambience: 0.35, music: 0.4, muted: false };
 const PREFS_KEY = 'empires.audio';
 
 /** Which bus a sound goes to: interface or world (world sounds stop with the pause). */
@@ -36,7 +38,7 @@ export function loadPrefs(storage: Pick<Storage, 'getItem'> | null): AudioPrefs 
     if (!raw) return { ...DEFAULT_PREFS };
     const p = JSON.parse(raw) as Partial<AudioPrefs>;
     const vol = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d);
-    return { master: vol(p.master, DEFAULT_PREFS.master), effects: vol(p.effects, DEFAULT_PREFS.effects), ambience: vol(p.ambience, DEFAULT_PREFS.ambience), muted: p.muted === true };
+    return { master: vol(p.master, DEFAULT_PREFS.master), effects: vol(p.effects, DEFAULT_PREFS.effects), ambience: vol(p.ambience, DEFAULT_PREFS.ambience), music: vol(p.music, DEFAULT_PREFS.music), muted: p.muted === true };
   } catch {
     return { ...DEFAULT_PREFS };
   }
@@ -84,6 +86,13 @@ export class SoundEngine {
   private master: GainNode | null = null;
   private effects: GainNode | null = null;
   private ambienceGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  /** Music (0.33.0): the next bar to compose and when it starts (audio clock). */
+  private bar = 0;
+  private nextBarAt = 0;
+  mood: Mood = 'calm';
+  /** Bars scheduled, with their mood (tests / diagnostics). */
+  readonly bars: Mood[] = [];
   private noiseBuf: AudioBuffer | null = null;
   private last = new Map<Sfx, number>();
   private voices: number[] = [];
@@ -109,6 +118,8 @@ export class SoundEngine {
         this.ambienceGain = this.ctx.createGain();
         this.effects.connect(this.master);
         this.ambienceGain.connect(this.master);
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.connect(this.master);
         this.master.connect(this.ctx.destination);
         this.applyPrefs();
       }
@@ -132,6 +143,8 @@ export class SoundEngine {
     this.master.gain.setTargetAtTime(this.prefs.muted ? 0 : this.prefs.master, t, 0.03);
     this.effects.gain.setTargetAtTime(this.prefs.effects, t, 0.03);
     this.ambienceGain.gain.setTargetAtTime(this.worldRunning ? this.prefs.ambience * 0.5 : 0, t, 0.4);
+    // The music goes on in the pause, a little softer (the pause is for decorating and thinking).
+    this.musicGain?.gain.setTargetAtTime(this.prefs.music * (this.worldRunning ? 1 : 0.6), t, 0.8);
   }
 
   /** Whether a sound would play now (rate limits, mute, pause, voices). */
@@ -154,17 +167,7 @@ export class SoundEngine {
     const t0 = ctx.currentTime + 0.005;
     let end = 0;
     for (const note of r.notes) {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = note.wave ?? 'sine';
-      osc.frequency.setValueAtTime(note.f, t0 + note.at);
-      if (note.slideTo) osc.frequency.exponentialRampToValueAtTime(note.slideTo, t0 + note.at + note.len);
-      const peak = note.gain ?? 0.2;
-      g.gain.setValueAtTime(0.0001, t0 + note.at);
-      g.gain.exponentialRampToValueAtTime(peak, t0 + note.at + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + note.at + note.len);
-      osc.connect(g); g.connect(this.effects!);
-      osc.start(t0 + note.at); osc.stop(t0 + note.at + note.len + 0.02);
+      this.tone(note, t0, 0.008, this.effects!);
       end = Math.max(end, note.at + note.len);
     }
     for (const nz of r.noise ?? []) {
@@ -184,6 +187,41 @@ export class SoundEngine {
     if (this.log.length > 200) this.log.shift();
   }
 
+  /** One oscillator note with a soft attack and an exponential release. */
+  private tone(note: Note, t0: number, attack: number, dest: AudioNode): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = note.wave ?? 'sine';
+    osc.frequency.setValueAtTime(note.f, t0 + note.at);
+    if (note.slideTo) osc.frequency.exponentialRampToValueAtTime(note.slideTo, t0 + note.at + note.len);
+    const peak = note.gain ?? 0.2;
+    g.gain.setValueAtTime(0.0001, t0 + note.at);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + note.at + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + note.at + note.len);
+    osc.connect(g); g.connect(dest);
+    osc.start(t0 + note.at); osc.stop(t0 + note.at + note.len + 0.02);
+  }
+
+  /**
+   * Music (0.33.0, D-095): composes and schedules whole bars a little ahead of
+   * the audio clock. Nothing is scheduled while muted or at volume 0 (no work
+   * for nothing); a mood change is heard from the next bar.
+   */
+  private scheduleMusic(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.musicGain || this.prefs.muted || this.prefs.master <= 0 || this.prefs.music <= 0) return;
+    const now = ctx.currentTime;
+    if (this.nextBarAt < now) this.nextBarAt = now + 0.1; // first bar, or back from a suspended tab: no burst of late bars
+    while (this.nextBarAt < now + 0.4) {
+      const b = composeBar(this.bar++, this.mood);
+      for (const n of b.notes) this.tone(n, this.nextBarAt, n.part === 'pad' ? Math.min(0.6, n.len / 3) : 0.02, this.musicGain);
+      this.bars.push(this.mood);
+      if (this.bars.length > 64) this.bars.shift();
+      this.nextBarAt += b.len;
+    }
+  }
+
   private noise(): AudioBuffer {
     if (this.noiseBuf) return this.noiseBuf;
     const ctx = this.ctx!;
@@ -200,8 +238,10 @@ export class SoundEngine {
    * click, irregular), and a very soft room tone while the world runs.
    */
   private typeAcc = 0;
-  world(dt: number, running: boolean, typists: number, speed: number): void {
+  world(dt: number, running: boolean, typists: number, speed: number, mood?: Mood): void {
     if (running !== this.worldRunning) { this.worldRunning = running; this.applyPrefs(); this.ensureAmbience(); }
+    if (mood) this.mood = mood;
+    this.scheduleMusic();
     if (!running || typists <= 0 || !this.ctx) return;
     // ~5 key presses per second per typist at 1x (a little faster at higher speeds), never more than ~14/s.
     this.typeAcc += dt * Math.min(14, typists * 5 * Math.min(2, Math.max(1, speed)));

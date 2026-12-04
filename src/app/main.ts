@@ -11,6 +11,7 @@ import { BUILD_INFO } from './buildInfo';
 import { WorldClock } from '../render/worldClock';
 import { CATALOGS, setLocale, t, type Locale } from '../i18n/i18n';
 import { SoundEngine } from '../audio/sound';
+import { moodFor } from '../audio/music';
 
 const GAME_VERSION = BUILD_INFO.version;
 const params = new URLSearchParams(location.search);
@@ -148,7 +149,10 @@ function loop(now: number): void {
   {
     const s = game.state;
     const typists = s.setupComplete ? s.empirians.filter((e) => e.activity === 'coding' || e.activity === 'testing').length : 0;
-    sound.world(world.dt, s.setupComplete && game.clock.speed > 0, typists, game.clock.speed);
+    // 0.33.0 (D-095): the music follows the studio's mood (deadline close, end of the day, people working).
+    const active = s.activeProjectId ? s.projects.find((p) => p.id === s.activeProjectId) : undefined;
+    const mood = moodFor({ typists, hour: s.setupComplete ? s.tick % 8 : 0, daysToDeadline: active && !active.result ? active.deadlineDay - s.day : null });
+    sound.world(world.dt, s.setupComplete && game.clock.speed > 0, typists, game.clock.speed, mood);
   }
   ui.frame(fps);
   requestAnimationFrame(loop);

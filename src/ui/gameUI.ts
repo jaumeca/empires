@@ -1858,7 +1858,7 @@ export class GameUI {
     this.openModal('menu', card);
   }
 
-  /** Sound settings (0.18.0): general, effects, ambience and mute. Saved in this browser. */
+  /** Sound settings (0.18.0): general, effects, ambience, music (0.33.0) and mute. Saved in this browser. */
   private soundSection(): HTMLElement | null {
     const snd = this.services.sound;
     if (!snd) return null;
@@ -1869,7 +1869,7 @@ export class GameUI {
           oninput: (ev: Event) => snd.setPrefs({ [vol]: Number((ev.target as HTMLInputElement).value) / 100 }),
           onchange: () => this.sfx('confirm') }));
     return h('div.section.sound', { id: 'menu-sound' }, h('label', null, t('sound.title')),
-      slider('master'), slider('effects'), slider('ambience'),
+      slider('master'), slider('effects'), slider('ambience'), slider('music'),
       h('div.sound-row', null, h('span', null, t('sound.mute')),
         h('input', { type: 'checkbox', id: 'sound-mute', checked: p.muted, onchange: (ev: Event) => { snd.setPrefs({ muted: (ev.target as HTMLInputElement).checked }); if (!snd.prefs.muted) this.sfx('confirm'); } })),
       snd.ready || !('AudioContext' in window) ? null : h('p.hint', null, t('sound.tap_to_start')));

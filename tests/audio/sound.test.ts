@@ -47,7 +47,7 @@ describe('sound engine', () => {
     const { e, storage } = engine();
     e.setPrefs({ master: 0.4, ambience: 0.1, muted: true });
     const again = new SoundEngine(null, storage);
-    expect(again.prefs).toEqual({ master: 0.4, effects: DEFAULT_PREFS.effects, ambience: 0.1, muted: true });
+    expect(again.prefs).toEqual({ master: 0.4, effects: DEFAULT_PREFS.effects, ambience: 0.1, music: DEFAULT_PREFS.music, muted: true });
     e.unlock();
     e.play('click');
     expect(e.log).toEqual([]); // muted
