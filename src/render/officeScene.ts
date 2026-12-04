@@ -22,6 +22,7 @@ import { BubbleSystem } from './bubbles';
 import { buildCorkBoard, buildPoster, buildRoomShell, ROOM } from './models/furniture';
 import { CLOTH_COLORS, P, PALETTE_HEX } from './palette';
 import { meshVoxels, VOXEL, type VoxelGrid } from './voxel';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type CameraMode = 'iso' | 'dim';
 export type TapTarget =
@@ -449,14 +450,24 @@ export class OfficeScene {
     outer.rotation.y = (item.rot * Math.PI) / 2;
     const pick: Object3D[] = [];
     const material = opts.ghost ? GHOST_MATERIAL : VOXEL_MATERIAL;
-    const addPart = (grid: VoxelGrid, at: [number, number, number], parent: Object3D) => {
-      const m = new Mesh(meshVoxels(grid, { jitter: def.layer === 'floor' ? 0.02 : 0.04 }), material);
-      m.position.set(at[0] * VOXEL, at[1] * VOXEL, at[2] * VOXEL);
+    // 0.31.0 (block 21): every voxel part of a piece of furniture shares one material, so they
+    // are merged into a single mesh at the end (one draw call per item instead of one per part).
+    const geos: BufferGeometry[] = [];
+    const addPart = (grid: VoxelGrid, at: [number, number, number], _parent: Object3D) => {
+      const g = meshVoxels(grid, { jitter: def.layer === 'floor' ? 0.02 : 0.04 });
+      g.translate(at[0] * VOXEL, at[1] * VOXEL, at[2] * VOXEL);
+      geos.push(g);
+    };
+    const flush = () => {
+      if (!geos.length) return;
+      const merged = geos.length > 1 ? mergeGeometries(geos) : geos[0]!;
+      if (merged && merged !== geos[0]) for (const g of geos) g.dispose();
+      const m = new Mesh(merged ?? geos[0]!, material);
       m.castShadow = !opts.ghost && def.layer !== 'floor';
       m.receiveShadow = !opts.ghost;
       m.userData.itemUid = item.uid;
       m.userData.kind = tapKindFor(def.category);
-      parent.add(m);
+      inner.add(m);
       pick.push(m);
     };
     // The framed cover shows the studio's real first game (0.19.0).
@@ -493,6 +504,7 @@ export class OfficeScene {
       light.position.set(model.light[0] * VOXEL, model.light[1] * VOXEL, model.light[2] * VOXEL);
       inner.add(light);
     }
+    flush();
     let mug: Vector3 | undefined;
     if (mugLocal) { outer.updateMatrixWorld(true); mug = inner.localToWorld(mugLocal.clone()); }
     return { group: outer, pick, screenAnchor, mug, led };
