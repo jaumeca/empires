@@ -66,6 +66,10 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(300);
   s = await st();
   check('reaching 100.000 € unlocks the neon sign', s.story.achievements.rich !== undefined);
+  // Those hours may bring a decision (an offer, an event): answer it so it does not cover the decor panel.
+  await page.evaluate(() => { const g = window.__empires.game; for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); } });
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
   await page.keyboard.press('d');
   await page.click('[data-cat="awards"]');
   await page.waitForTimeout(200);

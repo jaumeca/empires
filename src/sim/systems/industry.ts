@@ -92,6 +92,8 @@ export const AWARD_MIN = { goty: 7.5, innovation: 7, indie: 7.2 } as const;
 /** A win puts the game back in the shops' windows for a few weeks (the existing revival push). */
 export const AWARD_SPOTLIGHT_DAYS = 28;
 export const AWARD_REPUTATION = 2;
+/** Years of award winners kept in the save (the industry's history). */
+export const HISTORY_YEARS = 25;
 
 /** Weekly: once a year (around day 350 of each year), the Empires Awards. */
 export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award_won' | 'award_nominee' | 'award_rival', params: Record<string, string | number>, importance: 'major' | 'minor') => void): void {
@@ -123,7 +125,15 @@ export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award
     const r = best(theirs.filter((x) => RIVAL_STYLE[x.id] === 'indie' && x.g.score >= AWARD_MIN.indie), (x) => x.g.score);
     cats.push({ cat: 'indie', me: m ? { p: m.x, v: m.v } : null, rival: r ? { ...r.x, v: r.v } : null });
   }
+  const history = (s.world.awardsHistory ??= []);
+  const keep = (who: string, game: string, projectId?: string, cat?: AwardCategory) => {
+    history.push({ year, cat: cat!, who, game, ...(projectId ? { projectId } : {}) });
+    while (history.length && history[0]!.year <= year - HISTORY_YEARS) history.shift();
+  };
   for (const c of cats) {
+    // 0.32.0: the year's winner goes into the industry's history (ours or a rival's).
+    if (c.me && (!c.rival || c.me.v > c.rival.v)) keep('us', c.me.p.name, c.me.p.id, c.cat);
+    else if (c.rival) keep(c.rival.id, rivalTitle(c.rival.g), undefined, c.cat);
     if (c.me && (!c.rival || c.me.v > c.rival.v)) {
       const p = c.me.p;
       (s.company.awards ??= []).push({ year, cat: c.cat, projectId: p.id });

@@ -529,3 +529,12 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .catalog-tools .chip.toggle { cursor: pointer; border: 2px solid transparent; }
 .catalog-tools .chip.toggle.on { border-color: #3a9a7a; background: #e6f7ef; }
 .products-list .saga-head { font-weight: 900; padding: 4px 2px 0; color: #6a4fa8; }
+/* 0.32.0 (blocks 13 and 15): the studio's story, year by year. */
+.timeline { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.tl-year { background: #fffaf0; border-radius: 12px; padding: 6px 10px; }
+.tl-year > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; }
+.tl-year > summary::-webkit-details-marker { display: none; }
+.tl-year > summary b::before { content: '▸ '; }
+.tl-year[open] > summary b::before { content: '▾ '; }
+.tl-awards { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.timeline .memories { max-height: none; }

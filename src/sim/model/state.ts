@@ -408,6 +408,8 @@ export interface World {
   /** 0.24.0: rival studios' track record, and the last year whose awards were given. */
   rivals?: Record<string, RivalState>;
   awardsYear?: number;
+  /** 0.32.0 (block 13): the winners of each year's awards — the industry's history (last 25 years). */
+  awardsHistory?: { year: number; cat: 'goty' | 'innovation' | 'indie'; who: string; game: string; projectId?: string }[];
   /** 0.27.0: the last year the studio was invited to the Empires Expo. */
   expoYear?: number;
 }

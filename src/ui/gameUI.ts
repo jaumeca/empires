@@ -1437,9 +1437,34 @@ export class GameUI {
           );
         }))),
       h('div.section', null, h('label', null, t('story.memories')),
-        mems.length ? h('ul.memories', null, ...mems.map((m) => this.memoryRow(m))) : h('p.hint', null, t('story.empty'))),
+        mems.length ? this.timeline(mems) : h('p.hint', null, t('story.empty'))),
     );
     this.openModal('story', card);
+  }
+
+  /** 0.32.0 (blocks 13 and 15): the studio's story year by year — its games, its money, the industry's awards, its memories. */
+  private timeline(mems: GameState['story']['memories']): HTMLElement {
+    const s = this.state;
+    const byYear = new Map<number, typeof mems>();
+    for (const m of mems) (byYear.get(yearOf(m.day)) ?? byYear.set(yearOf(m.day), []).get(yearOf(m.day))!).push(m);
+    const years = [...byYear.keys()].sort((a, b) => b - a);
+    if (years.length <= 1) return h('ul.memories', null, ...mems.map((m) => this.memoryRow(m)));
+    return h('div.timeline', { id: 'story-timeline' }, ...years.map((y, i) => {
+      const games = s.projects.filter((p) => p.result && yearOf(p.result.releasedDay) === y);
+      const best = games.reduce<Project | null>((b, p) => (!b || p.result!.averageScore > b.result!.averageScore ? p : b), null);
+      const row = bookYear(s, y);
+      const awards = (s.world.awardsHistory ?? []).filter((a) => a.year === y); // the ceremony is on day 350 of each year
+      return h('details.tl-year', { open: i === 0, dataset: { year: String(y) } },
+        h('summary', null,
+          h('b', null, t('fin.year', { year: y })),
+          h('span.chip', null, icon('box', 14), t('tl.games', { n: games.length })),
+          best ? h('span.chip.good', null, icon('star', 14), t('tl.best', { game: best.name, score: best.result!.averageScore })) : null,
+          row ? h(`span.chip${profitOf(row) < 0 ? '.bad' : ''}`, null, icon('coin', 14), t('tl.profit', { n: profitOf(row) })) : null,
+        ),
+        awards.length ? h('div.tl-awards', null, ...awards.map((a) => h(`span.chip${a.who === 'us' ? '.award' : ''}`, { dataset: { awardWho: a.who } }, icon('star', 14), a.who === 'us' ? t('tl.award_us', { cat: a.cat, game: a.game }) : t('tl.award_rival', { cat: a.cat, company: a.who, game: a.game })))) : null,
+        h('ul.memories', null, ...byYear.get(y)!.map((m) => this.memoryRow(m))),
+      );
+    }));
   }
 
   // -------------------------------------------------------------- empirian

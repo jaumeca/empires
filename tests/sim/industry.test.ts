@@ -145,3 +145,25 @@ describe('the industry matures (0.25.0)', () => {
     expect(keys.length).toBeLessThanOrEqual(3); // shown among the top 3 only when it weighs most
   });
 });
+
+describe('the industry\'s history (0.32.0, block 13)', () => {
+  it('each year\'s winners are kept — ours and the rivals\' — and the save keeps only the last years', async () => {
+    const { HISTORY_YEARS } = await import('../../src/sim/systems/industry');
+    const { g, p } = released(12);
+    p.result!.averageScore = 9.1;
+    ceremony(g.state, [['pixelforge', 8.4], ['nimbus', 8.2], ['looplab', 7.6]]);
+    const h1 = g.state.world.awardsHistory ?? [];
+    expect(h1.some((a) => a.who === 'us' && a.cat === 'goty' && a.projectId === p.id && a.game === p.name)).toBe(true);
+    expect(h1.every((a) => a.year === 1)).toBe(true);
+    // A year where the rivals win: they go into the history too.
+    p.result!.averageScore = 5;
+    g.state.day = AWARD_DAY + 365;
+    rivalOf(g.state, 'pixelforge').games.push({ day: g.state.day - 20, topicId: 'kart', score: 8.9, a: 1, b: 1, n: 1 });
+    awardsWeek(g.state, () => {}, () => {});
+    expect((g.state.world.awardsHistory ?? []).some((a) => a.year === 2 && a.who === 'pixelforge' && a.cat === 'goty')).toBe(true);
+    // Bounded.
+    const s = g.state;
+    for (let y = 3; y <= HISTORY_YEARS + 10; y++) { s.day = AWARD_DAY + (y - 1) * 365; rivalOf(s, 'pixelforge').games.push({ day: s.day - 10, topicId: 'kart', score: 8.9, a: 1, b: 1, n: 1 }); awardsWeek(s, () => {}, () => {}); }
+    expect(Math.min(...s.world.awardsHistory!.map((a) => a.year))).toBeGreaterThan(10);
+  });
+});
