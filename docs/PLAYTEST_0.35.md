@@ -86,7 +86,7 @@ Hazlo en tu móvil (y si puedes en uno Android y un iPhone). La lista completa d
 5. Decoración con el dedo: deslizar las pestañas y los muebles, colocar y girar.
 6. Jugar 15 minutos a 8x: ¿se calienta, se cierra, gasta mucha batería?
 7. Cambiar de aplicación y volver; bloquear la pantalla 5 minutos: la partida sigue.
-8. Modo avión después de la primera carga: el juego sigue y guarda.
+8. Modo avión con el juego ya abierto: el juego sigue y guarda. (Abrirlo de cero sin conexión puede no funcionar: ver «Problemas conocidos».)
 
 ## Problemas conocidos (no hace falta reportarlos, pero sí si te molestan mucho)
 - **Dinero acumulado (R-018):** en partidas largas se acumulan millones sin gran cosa en qué gastarlos.
@@ -95,6 +95,7 @@ Hazlo en tu móvil (y si puedes en uno Android y un iPhone). La lista completa d
 - **Ventanas en cola:** tras muchos lanzamientos seguidos a 8x pueden aparecer varias ventanas de resultados una tras otra.
 - **Nombres provisionales** de plataformas (Kubo, Pip, Nimbo), editoriales y de la propia marca.
 - **Equilibrio provisional:** cifras de plataformas, editoriales, impuestos y funcionalidades son provisionales (decisiones D-053 en adelante sin confirmar).
+- **Sin conexión:** con el juego ya abierto, se puede seguir jugando y guarda (comprobado). Abrirlo de cero sin conexión depende de la caché del navegador: no hay modo instalable (sin *service worker*), así que puede no cargar.
 - Las partidas se guardan **en el navegador**: borrar los datos del sitio o la navegación privada las elimina. Exporta de vez en cuando.
 
 ## Qué anotar

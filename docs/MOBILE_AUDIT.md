@@ -77,4 +77,4 @@ Marcar cada una en al menos un Android y un iPhone (si es posible, uno de gama b
 11. Silencio del móvil y volumen del juego: el sonido respeta ambos.
 12. Notch / isla y barra de gestos: el HUD no queda debajo.
 13. Modo oscuro del sistema y tamaño de letra grande del sistema: el juego sigue siendo legible.
-14. Sin conexión (modo avión) tras la primera carga: el juego abre y guarda.
+14. Sin conexión (modo avión) con el juego ya abierto: sigue y guarda. Además, probar a abrirlo de cero sin conexión: puede no cargar (no hay *service worker*; depende de la caché del navegador).
