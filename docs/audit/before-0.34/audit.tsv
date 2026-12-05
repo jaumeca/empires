@@ -1,0 +1,100 @@
+desktop	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+laptop	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+laptop	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+tabletL	01-founder	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+tabletL	02-first-room	small_tap_target	#tutorial-skip «Omitir tutorial» 83×21
+tabletL	07-products	small_tap_target	[support=patch,project=P-55] «Parche (~4 días)» 130×28
+tabletL	07-products	small_tap_target	[port=pip,project=P-55] «Adaptar a Pip» 111×28
+tabletL	07-products	small_tap_target	[port=kubo,project=P-55] «Adaptar a Kubo» 124×28
+tabletL	07-products	small_tap_target	[support=patch,project=P-2] «Parche (~5 días)» 130×28
+tabletL	07-products	small_tap_target	[port=kubo,project=P-2] «Adaptar a Kubo» 124×28
+tabletL	07-products	small_tap_target	[port=pip,project=P-2] «Adaptar a Pip» 111×28
+tabletL	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+tabletL	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+tabletP	01-founder	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+tabletP	02-first-room	small_tap_target	#tutorial-skip «Omitir tutorial» 89×23
+tabletP	07-products	small_tap_target	[support=patch,project=P-55] «Parche (~4 días)» 130×28
+tabletP	07-products	small_tap_target	[port=pip,project=P-55] «Adaptar a Pip» 111×28
+tabletP	07-products	small_tap_target	[port=kubo,project=P-55] «Adaptar a Kubo» 124×28
+tabletP	07-products	small_tap_target	[support=patch,project=P-2] «Parche (~5 días)» 130×28
+tabletP	07-products	small_tap_target	[port=kubo,project=P-2] «Adaptar a Kubo» 124×28
+tabletP	07-products	small_tap_target	[port=pip,project=P-2] «Adaptar a Pip» 111×28
+tabletP	09-team	small_tap_target	[hire=H-104] «Contratar» 88×30
+tabletP	09-team	small_tap_target	[hire=H-113] «Contratar» 88×30
+tabletP	09-team	small_tap_target	[hire=H-114] «Contratar» 88×30
+tabletP	09-team	small_tap_target	#team-expand «Ampliar el estudio» 143×30
+tabletP	17-decor	control_cut_sideways	[cat=light] «Lámparas»
+tabletP	17-decor	control_cut_sideways	[cat=decor] «Decoración»
+tabletP	17-decor	control_cut_sideways	[cat=awards] «Trofeos»
+tabletP	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+tabletP	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+phoneL	01-founder	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+phoneL	02-first-room	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+phoneL	07-products	small_tap_target	[support=patch,project=P-55] «Parche (~4 días)» 130×28
+phoneL	07-products	small_tap_target	[port=pip,project=P-55] «Adaptar a Pip» 111×28
+phoneL	07-products	small_tap_target	[port=kubo,project=P-55] «Adaptar a Kubo» 124×28
+phoneL	07-products	small_tap_target	[support=patch,project=P-2] «Parche (~5 días)» 130×28
+phoneL	07-products	small_tap_target	[port=kubo,project=P-2] «Adaptar a Kubo» 124×28
+phoneL	07-products	small_tap_target	[port=pip,project=P-2] «Adaptar a Pip» 111×28
+phoneL	17-decor	control_cut_sideways	[cat=light] «Lámparas»
+phoneL	17-decor	control_cut_sideways	[cat=decor] «Decoración»
+phoneL	17-decor	control_cut_sideways	[cat=awards] «Trofeos»
+phoneL	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+phoneL	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+phoneP	01-founder	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+phoneP	02-first-room	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+phoneP	07-products	small_tap_target	[support=patch,project=P-55] «Parche (~4 días)» 130×28
+phoneP	07-products	small_tap_target	[port=pip,project=P-55] «Adaptar a Pip» 111×28
+phoneP	07-products	small_tap_target	[port=kubo,project=P-55] «Adaptar a Kubo» 124×28
+phoneP	07-products	small_tap_target	[support=patch,project=P-2] «Parche (~5 días)» 130×28
+phoneP	07-products	small_tap_target	[port=kubo,project=P-2] «Adaptar a Kubo» 124×28
+phoneP	07-products	small_tap_target	[port=pip,project=P-2] «Adaptar a Pip» 111×28
+phoneP	17-decor	control_cut_sideways	[cat=desk] «Escritorios»
+phoneP	17-decor	control_cut_sideways	[cat=creative] «Creatividad»
+phoneP	17-decor	control_cut_sideways	[cat=comfort] «Descanso»
+phoneP	17-decor	control_cut_sideways	[cat=plant] «Plantas»
+phoneP	17-decor	control_cut_sideways	[cat=light] «Lámparas»
+phoneP	17-decor	control_cut_sideways	[cat=decor] «Decoración»
+phoneP	17-decor	control_cut_sideways	[cat=awards] «Trofeos»
+phoneP	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+phoneP	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+phoneP	17-decor	control_cut_sideways	[buy=pc_dev] «Instalar»
+phoneP	17-decor	control_cut_sideways	[buy=pc_workstation] «Instalar»
+phoneP	17-decor	control_cut_sideways	[buy=pc_creative] «Instalar»
+smallL	01-founder	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+smallL	02-first-room	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+smallL	07-products	small_tap_target	[support=patch,project=P-55] «Parche (~4 días)» 130×28
+smallL	07-products	small_tap_target	[port=pip,project=P-55] «Adaptar a Pip» 111×28
+smallL	07-products	small_tap_target	[port=kubo,project=P-55] «Adaptar a Kubo» 124×28
+smallL	07-products	small_tap_target	[support=patch,project=P-2] «Parche (~5 días)» 130×28
+smallL	07-products	small_tap_target	[port=kubo,project=P-2] «Adaptar a Kubo» 124×28
+smallL	07-products	small_tap_target	[port=pip,project=P-2] «Adaptar a Pip» 111×28
+smallL	17-decor	control_cut_sideways	[cat=comfort] «Descanso»
+smallL	17-decor	control_cut_sideways	[cat=plant] «Plantas»
+smallL	17-decor	control_cut_sideways	[cat=light] «Lámparas»
+smallL	17-decor	control_cut_sideways	[cat=decor] «Decoración»
+smallL	17-decor	control_cut_sideways	[cat=awards] «Trofeos»
+smallL	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+smallL	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+smallL	17-decor	control_cut_sideways	[buy=pc_creative] «Instalar»
+smallP	01-founder	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+smallP	02-first-room	small_tap_target	#tutorial-skip «Omitir tutorial» 90×23
+smallP	07-products	small_tap_target	[support=patch,project=P-55] «Parche (~4 días)» 130×28
+smallP	07-products	small_tap_target	[port=pip,project=P-55] «Adaptar a Pip» 111×28
+smallP	07-products	small_tap_target	[port=kubo,project=P-55] «Adaptar a Kubo» 124×28
+smallP	07-products	small_tap_target	[support=patch,project=P-2] «Parche (~5 días)» 130×28
+smallP	07-products	small_tap_target	[port=kubo,project=P-2] «Adaptar a Kubo» 124×28
+smallP	07-products	small_tap_target	[port=pip,project=P-2] «Adaptar a Pip» 111×28
+smallP	17-decor	control_cut_sideways	[cat=chair] «Sillas»
+smallP	17-decor	control_cut_sideways	[cat=desk] «Escritorios»
+smallP	17-decor	control_cut_sideways	[cat=creative] «Creatividad»
+smallP	17-decor	control_cut_sideways	[cat=comfort] «Descanso»
+smallP	17-decor	control_cut_sideways	[cat=plant] «Plantas»
+smallP	17-decor	control_cut_sideways	[cat=light] «Lámparas»
+smallP	17-decor	control_cut_sideways	[cat=decor] «Decoración»
+smallP	17-decor	control_cut_sideways	[cat=awards] «Trofeos»
+smallP	17-decor	control_cut_sideways	[cat=storage] «Estanterías»
+smallP	17-decor	control_cut_sideways	[cat=tech] «Tecnología»
+smallP	17-decor	control_cut_sideways	[buy=pc_dev] «Instalar»
+smallP	17-decor	control_cut_sideways	[buy=pc_workstation] «Instalar»
+smallP	17-decor	control_cut_sideways	[buy=pc_creative] «Instalar»

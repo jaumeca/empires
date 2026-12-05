@@ -1,0 +1,1021 @@
+{
+  "desktop": {
+    "size": "1440×900",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 12
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "laptop": {
+    "size": "1280×720",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 10
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 12
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "tabletL": {
+    "size": "1180×820 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 83×21"
+          }
+        ],
+        "controls": 10
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 12
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-55] «Parche (~4 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-55] «Adaptar a Pip» 111×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-55] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-2] «Parche (~5 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-2] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-2] «Adaptar a Pip» 111×28"
+          }
+        ],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "tabletP": {
+    "size": "820×1180 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 89×23"
+          }
+        ],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-55] «Parche (~4 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-55] «Adaptar a Pip» 111×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-55] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-2] «Parche (~5 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-2] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-2] «Adaptar a Pip» 111×28"
+          }
+        ],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[hire=H-104] «Contratar» 88×30"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[hire=H-113] «Contratar» 88×30"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[hire=H-114] «Contratar» 88×30"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "#team-expand «Ampliar el estudio» 143×30"
+          }
+        ],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=light] «Lámparas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=decor] «Decoración»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=awards] «Trofeos»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "phoneL": {
+    "size": "844×390 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-55] «Parche (~4 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-55] «Adaptar a Pip» 111×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-55] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-2] «Parche (~5 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-2] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-2] «Adaptar a Pip» 111×28"
+          }
+        ],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=light] «Lámparas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=decor] «Decoración»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=awards] «Trofeos»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "phoneP": {
+    "size": "390×844 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-55] «Parche (~4 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-55] «Adaptar a Pip» 111×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-55] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-2] «Parche (~5 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-2] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-2] «Adaptar a Pip» 111×28"
+          }
+        ],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=desk] «Escritorios»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=creative] «Creatividad»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=comfort] «Descanso»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=plant] «Plantas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=light] «Lámparas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=decor] «Decoración»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=awards] «Trofeos»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_dev] «Instalar»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_workstation] «Instalar»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_creative] «Instalar»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "smallL": {
+    "size": "667×375 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-55] «Parche (~4 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-55] «Adaptar a Pip» 111×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-55] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-2] «Parche (~5 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-2] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-2] «Adaptar a Pip» 111×28"
+          }
+        ],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=comfort] «Descanso»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=plant] «Plantas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=light] «Lámparas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=decor] «Decoración»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=awards] «Trofeos»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_creative] «Instalar»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "smallP": {
+    "size": "360×640 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "#tutorial-skip «Omitir tutorial» 90×23"
+          }
+        ],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-55] «Parche (~4 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-55] «Adaptar a Pip» 111×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-55] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[support=patch,project=P-2] «Parche (~5 días)» 130×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=kubo,project=P-2] «Adaptar a Kubo» 124×28"
+          },
+          {
+            "kind": "small_tap_target",
+            "detail": "[port=pip,project=P-2] «Adaptar a Pip» 111×28"
+          }
+        ],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=chair] «Sillas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=desk] «Escritorios»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=creative] «Creatividad»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=comfort] «Descanso»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=plant] «Plantas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=light] «Lámparas»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=decor] «Decoración»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=awards] «Trofeos»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=storage] «Estanterías»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[cat=tech] «Tecnología»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_dev] «Instalar»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_workstation] «Instalar»"
+          },
+          {
+            "kind": "control_cut_sideways",
+            "detail": "[buy=pc_creative] «Instalar»"
+          }
+        ],
+        "controls": 18
+      }
+    },
+    "errors": []
+  }
+}

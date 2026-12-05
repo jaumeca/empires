@@ -1,0 +1,9 @@
+desktop  1440×900         issues=1 errors=0
+laptop   1280×720         issues=2 errors=0
+tabletL  1180×820 touch   issues=10 errors=0
+tabletP  820×1180 touch   issues=17 errors=0
+phoneL   844×390 touch    issues=13 errors=0
+phoneP   390×844 touch    issues=20 errors=0
+smallL   667×375 touch    issues=16 errors=0
+smallP   360×640 touch    issues=21 errors=0
+by kind: {"control_cut_sideways":48,"small_tap_target":52}
