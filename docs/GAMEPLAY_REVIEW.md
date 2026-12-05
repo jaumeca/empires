@@ -163,6 +163,22 @@ Por qué se acumulan millones: ingresos de 0,7–1,6 M al año frente a costes d
 
 Y2 frente a Z (6 años, 6 semillas): sin comunidad +12,7 %; comunidad sin apetito +31,6 % (dominante); con apetito +11,3 %. El equilibrio a 20 años sigue pendiente (R-018).
 
+## 12. Funcionalidades (R-017) y plataformas (0.34.0, D-098, D-099)
+**R-017** (`tools/sim-runner/r017.report.ts`, semillas 1500–1505, 6 años): FN frente a Z +104 % → **+37 %** con peor nota (8,19 frente a 8,28); tres funcionalidades que no encajan −5 %; dos que encajan +77 %, igual que Z con juegos medianos de 56 días en vez de 98 (+77 %): **el plazo sobrado de Z es la causa de fondo** (equipos con holgura absorben trabajo gratis; queda para R-018).
+
+**Plataformas** (`tools/sim-runner/platforms.report.ts`, semillas 1600–1605, dinero medio frente a Z; PB frente a PZ, mismos puzles solo en PC):
+
+| Estrategia | 3 años | 6 años | 10 años | Nota media (10 a.) |
+|---|---|---|---|---|
+| PM multiplataforma donde gusta el juego | +7,3 % | +15,2 % | +15,7 % | 8,34 (Z 8,44) |
+| PA todas las plataformas siempre (3) | −5,7 % | +4,3 % | +4,8 % | 8,19 |
+| PX exclusivas a ciegas (también juegos pequeños) | −20,4 % | −12,7 % | −4,7 % | 8,46 |
+| PS exclusiva solo si la consola adora el juego | −0,5 % | −2,0 % | +12,2 % | 8,44 |
+| PP adaptar cada juego cuando parece rentable | −3,2 % | +1,4 % | −1,4 % | 8,41 (108 adaptaciones) |
+| PB puzles en consola (mal encaje), frente a PZ | +2,6 % | −1,3 % | −1,4 % | 8,65 |
+
+Primera calibración (con solapamiento 0,5, sin coste de lanzamiento, licencia 10 %): PM +48 %, PA +54 %, PB +27 %, PP +59 % → dominante; corregido con solapamiento 1, licencia 25–30 %, coste de lanzamiento proporcional a lo que ingresa el estudio, mercados más pequeños, peor encaje para los géneros que no gustan y adaptaciones sin la expectación del lanzamiento. Las exclusivas se volvieron una alternativa (pago del fabricante, ×1,5) en lugar de un error siempre. Prueba de no-dominancia en `tests/sim/platforms.test.ts`.
+
 ## Datos completos
 
 - Antes de D-030: sección "2026-11-15" de `DEVELOPMENT_LOG.md` y tabla de arriba.

@@ -18,6 +18,8 @@ export interface FeatureDef {
   minSize?: 'medium';
   fit: Record<string, number>;
   unlock?: { released?: number; reputation?: number; tech?: number };
+  /** 0.34.0 (D-099): no longer offered once real platforms are (old games keep it). */
+  replacedByPlatforms?: boolean;
 }
 
 export const FEATURES: readonly FeatureDef[] = [
@@ -27,7 +29,7 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'smart_ai', work: 0.22, complexity: 0.15, risk: 0.3, appeal: 0.85, reach: 0, fit: { robots: 1, pirates: 0.5, 'cat-puzzle': 0.5, kart: 0.3, cooking: -0.3 }, unlock: { tech: 6 } },
   { id: 'level_editor', work: 0.2, complexity: 0.1, risk: 0.2, appeal: 0.5, reach: 0.15, fit: { 'cat-puzzle': 1, kart: 0.6, robots: 0.3, pirates: -0.3 }, unlock: { released: 2 } },
   { id: 'open_world', work: 0.35, complexity: 0.2, risk: 0.35, appeal: 1.2, reach: 0.05, minSize: 'medium', fit: { pirates: 1, 'space-farm': 0.6, robots: 0.2, 'cat-puzzle': -1, cooking: -0.6 }, unlock: { released: 3 } },
-  { id: 'cross_platform', work: 0.15, complexity: 0.12, risk: 0.25, appeal: 0, reach: 0.35, fit: {}, unlock: { reputation: 45 } },
+  { id: 'cross_platform', work: 0.15, complexity: 0.12, risk: 0.25, appeal: 0, reach: 0.35, fit: {}, unlock: { reputation: 45 }, replacedByPlatforms: true },
 ];
 
 export const FEATURE_SLOTS: Record<string, number> = { small: 2, medium: 3, large: 4 };

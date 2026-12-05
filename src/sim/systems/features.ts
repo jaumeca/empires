@@ -5,6 +5,7 @@ import { record } from '../core/ledger';
 import type { GameState, Project } from '../model/state';
 import { FEATURE_SLOTS, FEATURES, getFeature, type FeatureDef } from '../../content/features';
 import { SIM_CONFIG } from '../config';
+import { unlocked } from './progress';
 
 /**
  * Features and prototypes (AW.D.1/D.2, builds on F3.2). Choosing features adds
@@ -77,6 +78,7 @@ export function hashUnit(seed: number, a: string, b: string): number {
 
 /** Why a feature can't be chosen now (null = available). */
 export function featureLock(state: GameState, f: FeatureDef, size: string): string | null {
+  if (f.replacedByPlatforms && unlocked(state, 'platforms')) return 'replaced';
   if (f.minSize === 'medium' && size === 'small') return 'too_small';
   const u = f.unlock;
   if (!u) return null;

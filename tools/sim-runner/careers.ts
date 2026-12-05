@@ -20,11 +20,13 @@ import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { canMeetup, meetupCost } from '../../src/sim/systems/community';
 import { dealsOpen } from '../../src/sim/systems/deals';
+import { availablePlatforms, launchReach, platformShare, portBlock, portCost, portShareFor } from '../../src/sim/systems/platforms';
+import type { PlatformDef } from '../../src/content/platforms';
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
 
-type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 }; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental'; publisher?: string } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' };
+type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 }; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental'; publisher?: string; platforms?: string[] } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; platformId?: string };
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
@@ -42,6 +44,10 @@ export interface Strategy {
   secondGame?: boolean;
   /** 0.33.0 (D-096): hold a fan meetup every year it is possible (with money to spare). */
   meetup?: boolean;
+  /** 0.34.0 (D-099): the platforms of each game (once they are open); null = PC. */
+  platforms?: (s: GameState, n: { topicId: string; size: string }) => string[] | null;
+  /** 0.34.0 (D-099): port released games when it looks worth it (between jobs). */
+  ports?: boolean;
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
 }
@@ -61,6 +67,30 @@ function careFor(s: GameState, editions = false): Next | null {
     if (!patchBlock(s, p) && p.bugs.hidden + p.bugs.known >= 6 && p.result.averageScore >= 6.5 && !p.result.salesEnded) return { kind: 'support', projectId: p.id, job: 'patch' };
   }
   return null;
+}
+
+/**
+ * 0.34.0 (D-099): a sensible player's platform choice — the platforms whose
+ * players like this game (share ≥ `min`), at most `max`; null = PC only.
+ */
+export function goodPlatforms(s: GameState, n: { topicId: string; size: string }, min = 0.45, max = 3, withPc = true): string[] | null {
+  const picks = availablePlatforms(s).filter((d) => d.id !== 'pc' && platformShare(d, n.topicId, n.size, s.day) >= min).sort((a, b) => platformShare(b, n.topicId, n.size, s.day) - platformShare(a, n.topicId, n.size, s.day)).map((d) => d.id);
+  const ids = withPc ? ['pc', ...picks].slice(0, max) : picks.slice(0, 1);
+  return ids.length > (withPc ? 1 : 0) ? ids : null;
+}
+/** The port with the most expected revenue per euro, if it pays back at least twice its cost (rough player estimate). */
+function bestPort(s: GameState): { p: GameState['projects'][number]; d: PlatformDef } | null {
+  let best: { p: GameState['projects'][number]; d: PlatformDef; v: number } | null = null;
+  for (const p of s.projects) {
+    if (!p.result) continue;
+    for (const d of availablePlatforms(s)) {
+      if (portBlock(s, p, d.id)) continue;
+      const est = (p.result.weeklySales[0] ?? 0) / launchReach(p) * portShareFor(s, p, d) * 4 * p.result.price * 0.7 * (1 - d.licence);
+      const v = est / portCost(s, p, d);
+      if (v >= 2 && s.company.money > portCost(s, p, d) + 15000 && (!best || v > best.v)) best = { p, d, v };
+    }
+  }
+  return best;
 }
 
 export const STRATEGIES: Strategy[] = [
@@ -110,6 +140,14 @@ export const STRATEGIES: Strategy[] = [
   { name: 'FN ambitious features, no tools', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
   { name: 'FP measurement: FN with netcode + AI toolkit owned', hire: 3, presetTech: { netcode: 1, ai_toolkit: 1, optimization: 1 }, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
   { name: 'FR ambitious features, researching its tools', hire: 3, research: ['netcode', 'ai_toolkit', 'optimization'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['multiplayer', 'smart_ai', 'open_world'] } : kart()) },
+  // 0.34.0 (D-099): platforms.
+  { name: 'PM Z, multiplatform where the players like the game', hire: 3, platforms: (s, n) => goodPlatforms(s, n), next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'PA Z, every platform always (3)', hire: 3, platforms: (s, n) => ['pc', ...availablePlatforms(s).filter((d) => d.id !== 'pc').sort((a, b) => platformShare(b, n.topicId, n.size, s.day) - platformShare(a, n.topicId, n.size, s.day)).map((d) => d.id)].slice(0, 3), next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'PX Z, console exclusives', hire: 3, platforms: (s, n) => goodPlatforms(s, n, 0, 1, false), next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'PS Z, a console exclusive when its players love the game (else like PM)', hire: 3, platforms: (s, n) => { const ex = goodPlatforms(s, n, 0.6, 1, false); return ex && n.size !== 'small' ? ex : goodPlatforms(s, n); }, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'PB Z, multiplatform cat puzzles (bad fit for consoles)', hire: 3, platforms: (s, n) => ['pc', 'kubo2', 'kubo3', 'kubo'].filter((id) => availablePlatforms(s).some((d) => d.id === id)).slice(0, 2), next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('cat-puzzle', 'medium', 3000, 98) : game('cat-puzzle')) },
+  { name: 'PZ Z on cat puzzles (PC only, reference for PB)', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('cat-puzzle', 'medium', 3000, 98) : game('cat-puzzle')) },
+  { name: 'PP Z + ports of its games when they pay back', hire: 3, ports: true, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 
@@ -133,7 +171,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
   const ctx: Ctx = { games: 0, lastScore: 10 };
   let minMoney = g.state.company.money;
-  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0;
+  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
   const scores: number[] = [];
@@ -213,14 +251,19 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         if (b === 'tech_maxed') st.research.shift();
         else if (b === null && s.company.money > getTech(t).cost + 20000 && g.dispatch({ type: 'start_research', techId: t }).ok) { st.research.shift(); researched++; continue; }
       }
+      // 0.34.0 (D-099): a port of a released game, when its audience there looks worth the cost.
+      if (st.ports && unlocked(s, 'platforms')) {
+        const port = bestPort(s);
+        if (port && g.dispatch({ type: 'start_support', projectId: port.p.id, kind: 'port', platformId: port.d.id }).ok) { supports++; ports++; continue; }
+      }
       const n = st.next(s, ctx);
-      if (n.kind === 'support') { if (g.dispatch({ type: 'start_support', projectId: n.projectId, kind: n.job }).ok) { supports++; continue; } }
+      if (n.kind === 'support') { if (g.dispatch({ type: 'start_support', projectId: n.projectId, kind: n.job, platformId: n.platformId }).ok) { supports++; continue; } }
       if (n.kind === 'contract' && s.contracts.offers.length) {
         const best = [...s.contracts.offers].sort((a, b) => b.payment / estimateDays(s, b.work, b.focus) - a.payment / estimateDays(s, a.work, a.focus))[0]!;
         g.dispatch({ type: 'accept_contract', offerId: best.id });
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) ? n.publisher : undefined, size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) ? n.publisher : undefined, platforms: n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }
@@ -236,7 +279,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   }
   const f = g.state.empirians[0]!;
   return {
-    money: g.state.company.money, minMoney, supports, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
+    money: g.state.company.money, minMoney, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
     spentOffice, hires, salaries: g.state.hiring.salariesPaid, team: g.state.empirians.length, rep: g.state.company.reputation, skill: `${f.skills.tech.toFixed(1)}/${f.skills.design.toFixed(1)}/${f.skills.creativity.toFixed(1)}/${f.skills.management.toFixed(1)}`, decisions,
     unlockDays: g.state.progress?.days ?? {},
     relations: (g.state.relations ?? []).map((r) => ({ bond: Math.round(r.bond), shared: r.shared, hits: r.hits, days: r.days, mentor: !!r.mentor, mentorDone: !!r.mentorDone })),

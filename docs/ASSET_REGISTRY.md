@@ -37,6 +37,7 @@ Todo recurso que entre en el repositorio (modelos, texturas, animaciones, fuente
 | A-029 | Banderín del segundo equipo (escritorio) | `src/render/models/personal.ts` | Claude Code | Código (definición voxel) | Todos los derechos reservados | Original (0.31.0) | 2026-12-04 |
 | A-030 | Música ambiental procedural (cuatro estados de ánimo) | `src/audio/music.ts` | Claude Code | Código (síntesis Web Audio, sin muestras) | Todos los derechos reservados | Original (0.33.0) | 2026-12-04 |
 | A-031 | Nombres de editoriales ficticias (Pebble & Co., Lumen Publishing, Orbit Interactive) | `src/content/publishers.ts`, `src/i18n/*.ts` | Claude Code | Texto | Todos los derechos reservados | Original (0.33.0); revisar coincidencias comerciales antes del lanzamiento (Q-006) | 2026-12-04 |
+| A-032 | Nombres de plataformas ficticias (Kubo, Kubo Duo, Kubo Neo, Pip, Pip Plus, Pip Air, Nimbo) | `src/content/platforms.ts`, `src/i18n/*.ts` | Claude Code | Texto | Todos los derechos reservados | Original (0.34.0); provisionales, revisar coincidencias comerciales antes del lanzamiento (Q-006); no se afirma que estén libres de marca | 2026-12-05 |
 
 Tipografía: la interfaz usa la fuente del sistema (`system-ui`/`ui-rounded`); no se incluye ningún archivo de fuente. Sin sonidos ni música todavía.
 

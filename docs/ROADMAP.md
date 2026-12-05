@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-05):** 0.34.0 «New Horizons» (Road to Alpha): R-017 resuelto (D-098), **plataformas ficticias** con generaciones, lanzamientos multiplataforma, exclusivas y adaptaciones (D-099), **publicación reproducible** (D-100). Siguiente: auditoría de interfaz y móvil con capturas antes/después, R-018 y superproducciones. Ver `docs/CONTINUAR_DESARROLLO.md`.
+>
 > **Estado (2026-12-04):** 0.30.0 «Beyond Limits»: dos juegos a la vez (D-090) e investigación y tecnología propia (D-091). 0.31.0: libro de cuentas y finanzas, cierre anual con impuestos y revisión salarial (D-092), catálogo grande, ayuda progresiva, banderín de equipo y escenas de rendimiento (D-093). 0.32.0: muebles en una sola malla (−30 % de llamadas de dibujo), historia de la industria y línea del tiempo del estudio (D-094). 0.33.0: música procedural (D-095), comunidad de jugadores (D-096) y editoriales (D-097). Ver `docs/CONTINUAR_DESARROLLO.md`.
 >
 > **Estado (2026-11-23):** E.3 relaciones (0.11.0), F3.4 deuda técnica (0.12.0), idea de alcance (0.13.0), pausa y reputación (0.14.0), D.4 tipos de proyecto y conexiones (0.15.0) y **progresión por desbloqueos** (D-062, `docs/PROGRESSION.md`) hechas. Ver `docs/CONTINUAR_DESARROLLO.md`.
@@ -344,7 +346,7 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | R-014 | **Pruebas en dispositivos**: sin dispositivos reales no se puede validar el rendimiento | Acordar dispositivos (Q-008); servicios de granjas de dispositivos como alternativa (requiere aprobación) |
 | R-015 | **Coordinación con ChatGPT**: diseños externos que contradigan documentos | Toda propuesta entra por el propietario y se registra en GDD/DECISIONS antes de implementarse |
 | R-016 | **Complejidad de UI en móvil**: personalización profunda en pantallas pequeñas | Tarjetas, desbloqueo progresivo, delegación |
-| R-017 | **Funcionalidades casi gratis con equipos grandes** (detectado en 0.30/0.31): el trabajo extra de una funcionalidad no cuesta tiempo cuando el equipo va sobrado dentro del plazo elegido; tres funcionalidades por juego mediano rinden +84 % a 6 años frente al mismo equipo sin ellas | Medir con `beyond.report.ts` (FN frente a Z); propuesta: que el trabajo de más alargue el plazo o baje la calidad si no cabe, y que el alcance (`reach`) dependa del encaje con el tema |
+| R-017 | ✅ **Resuelto en 0.34.0 (D-098)** — **Funcionalidades casi gratis con equipos grandes** (detectado en 0.30/0.31): el trabajo extra de una funcionalidad no cuesta tiempo cuando el equipo va sobrado dentro del plazo elegido; tres funcionalidades por juego mediano rinden +84 % a 6 años frente al mismo equipo sin ellas | Medir con `beyond.report.ts` (FN frente a Z); propuesta: que el trabajo de más alargue el plazo o baje la calidad si no cabe, y que el alcance (`reach`) dependa del encaje con el tema |
 | R-018 | **Dinero acumulado** (bloque 9): incluso con impuestos y revisión salarial (D-092) quedan 5,7–7,2 M a 10 años | Reescalar ingresos o costes de forma global requiere decisión del propietario (afecta a la progresión D-062) |
 
 ## Preguntas abiertas

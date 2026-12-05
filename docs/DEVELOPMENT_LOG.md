@@ -4,6 +4,25 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-05 — Road to Alpha, primera parte (0.34.0 «New Horizons»)
+
+0.33.0 publicada (`795dfdc`).
+
+### Hecho (0.34.0)
+- **R-017 resuelto** (D-098): alcance de las funcionalidades según encaje y con rendimientos decrecientes, integración entre funcionalidades (trabajo y errores; la optimización ayuda), expectativas de las producciones ambiciosas relativas al estudio. `tests/sim/r017.test.ts` falla con el código anterior (comprobado en un worktree).
+- **Plataformas ficticias** (D-099): `src/content/platforms.ts` (PC, Kubo, Pip, Nimbo y dos generaciones más), `src/sim/systems/platforms.ts` (vida, públicos, solapamiento, costes, exclusivas, juego de lanzamiento, certificación, adaptaciones, noticias). Desbloqueo `platforms` con el tercer juego; la funcionalidad «Multiplataforma» deja de ofrecerse entonces. Interfaz: plataformas en el plan (`#np-platforms`), línea en los resultados (`#res-platforms`), adaptaciones en «Tus juegos» (`[data-port]`), tema de ayuda, noticias de Empires Daily.
+- **Adaptaciones** como trabajo de soporte (`kind: 'port'`), con su ola de ventas (`result.platforms.port`) y cola más ancha.
+- **Corrección:** las olas de ventas de las actualizaciones no descontaban la parte de la editorial (D-097).
+- **Publicación reproducible** (D-100): fecha de compilación = fecha del commit; etiqueta `-dirty` con cambios sin commit; `tools/release/release.mjs` (candidate/stamp/verify, manifiesto SHA-256); `release.json` en `production-web` (la etiqueta es el commit de origen mientras el código sea idéntico); la galería falla si una imagen listada no se generó en la ejecución y escribe `MANIFEST.json`; g46 se fuerza de forma determinista.
+- Simulador: estrategias PM, PA, PX, PS, PB, PZ, PP; informe `tools/sim-runner/platforms.report.ts`. e2e nueva `platforms.cjs` (12 comprobaciones).
+
+### Medido
+Ver `GAMEPLAY_REVIEW.md` §12: multiplataforma bien elegida +15 % a 6–10 años; a ciegas, +4–5 %; mal encaje, ≈ −1 %; exclusivas a ciegas, −5 a −20 %; adaptarlo todo, ≈ 0. La primera calibración era dominante (+48–59 %) y se corrigió antes de publicar.
+
+### Limitaciones
+- El dinero acumulado sigue siendo enorme (Z: 4 M a 6 años): R-018 pendiente; las cuotas fijas (kits) pierden peso en estudios ricos, por eso el coste de lanzamiento es proporcional.
+- La Expo todavía no presenta plataformas; no hay acuerdos de publicación con el fabricante más allá de la exclusiva.
+
 ## 2026-12-04 — Beyond Limits, cuarta parte (0.33.0)
 
 0.32.0 publicada (`7a8e4dc`, corregida en `4feeca8`; bundle `4d654340…`).

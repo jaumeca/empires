@@ -14,6 +14,9 @@ import { noteFame } from './reputation';
 import { remember } from './story';
 import { traitSpeed, workstationEffects } from './team';
 import { demandFactor, toolMultiplier } from './world';
+import { publisherCut } from './deals';
+import { finishPort, netShare, portBlock, portCost, portWeekUnits, portWork } from './platforms';
+import { getPlatform } from '../../content/platforms';
 
 /**
  * Products that stay alive after launch (GT.6, D-064). A launched game is not
@@ -98,7 +101,8 @@ function busy(state: GameState): string | null {
 }
 
 /** Work points: patches grow with the bugs left; each update costs more than the last. */
-export function supportWork(p: Project, kind: SupportJob['kind']): number {
+export function supportWork(p: Project, kind: SupportJob['kind'], platformId?: string): number {
+  if (kind === 'port') { const d = getPlatform(platformId ?? ''); return d ? portWork(p, d) : 0; }
   const base = SIM_CONFIG.work.requiredPoints[p.size] ?? 220;
   if (kind === 'patch') return Math.round(K().patchBase + shipped(p) * K().patchPerBug);
   if (kind === 'remaster') return Math.round(base * K().remasterShare);
@@ -108,18 +112,20 @@ export function supportWork(p: Project, kind: SupportJob['kind']): number {
 }
 
 /** Working days the studio needs for it (estimate shown to the player). */
-export function supportDays(state: GameState, p: Project, kind: SupportJob['kind']): number {
-  return estimateDays(state, supportWork(p, kind), kind === 'patch' ? 1 : p.focus);
+export function supportDays(state: GameState, p: Project, kind: SupportJob['kind'], platformId?: string): number {
+  return estimateDays(state, supportWork(p, kind, platformId), kind === 'patch' || kind === 'port' ? 1 : p.focus);
 }
 
-export function startSupport(state: GameState, projectId: string, kind: SupportJob['kind']): string | null {
+export function startSupport(state: GameState, projectId: string, kind: SupportJob['kind'], platformId?: string): string | null {
   const p = state.projects.find((q) => q.id === projectId);
   if (!p) return 'unknown_project';
-  const block = kind === 'patch' ? patchBlock(state, p) : kind === 'update' ? updateBlock(state, p) : editionBlock(state, p, kind);
+  const block = kind === 'patch' ? patchBlock(state, p) : kind === 'update' ? updateBlock(state, p) : kind === 'port' ? portBlock(state, p, platformId) ?? busy(state) : editionBlock(state, p, kind);
   if (block) return block;
-  book(state, 'editions', -editionCost(kind)); // special editions are paid up front (0.28.0)
-  const causeId = record(state, { kind: 'decision', text: { key: `ledger.support.${kind}_started`, params: { project: p.name } }, causes: [], tone: 0, projectId: p.id });
-  state.support = { projectId, kind, work: supportWork(p, kind), done: 0, startDay: state.day, causeId };
+  if (kind === 'port') book(state, 'platforms', -portCost(state, p, getPlatform(platformId!)!)); // 0.34.0 (D-099): kits and certification, up front
+  else book(state, 'editions', -editionCost(kind)); // special editions are paid up front (0.28.0)
+  const causeId = record(state, { kind: 'decision', text: { key: `ledger.support.${kind}_started`, params: { project: p.name, platform: platformId ?? '' } }, causes: [], tone: 0, projectId: p.id });
+  state.support = { projectId, kind, work: supportWork(p, kind, platformId), done: 0, startDay: state.day, causeId };
+  if (kind === 'port') state.support.platformId = platformId;
   return null;
 }
 
@@ -134,7 +140,7 @@ export function supportTick(state: GameState, e: Empirian, emit: EventSink, coor
   const job = state.support!;
   const p = state.projects.find((q) => q.id === job.projectId);
   if (!p) { state.support = null; return; }
-  const isTech = job.kind === 'patch' || nextFloat(state.rng.work) < p.focus;
+  const isTech = job.kind === 'patch' || job.kind === 'port' || nextFloat(state.rng.work) < p.focus;
   const fx = workstationEffects(state, e);
   const area = isTech ? 'tech' : 'design';
   const pts = SIM_CONFIG.work.basePointsPerTick * skillSpeed(skillFor(e, isTech ? 1 : 0)) * efficiency(e) * traitSpeed(e, 'normal') * coord * officeWorkMultiplier(fx, area) * toolMultiplier(state, area);
@@ -163,6 +169,14 @@ function finishSupport(state: GameState, p: Project, emit: EventSink): void {
     if (!r.salesEnded) boost(state, p, k.patchSales, k.patchWeeks);
     const id = record(state, { kind: 'consequence', text: { key: 'ledger.support.patch_done', params: { project: p.name, count: fixed } }, causes: [job.causeId], tone: 1, projectId: p.id });
     remember(state, `support:${id}`, 'decision', { key: 'ledger.support.patch_done', params: { project: p.name, count: fixed } }, { tone: 1, projectId: p.id }, emit);
+  } else if (job.kind === 'port') {
+    // 0.34.0 (D-099): a new launch on another platform (its own weeks), and a wider tail.
+    const pid = job.platformId ?? '';
+    finishPort(state, p, pid);
+    r.support = { ...s, lastDay: state.day };
+    const text = { key: 'ledger.support.port_done', params: { project: p.name, platform: pid } };
+    const id = record(state, { kind: 'consequence', text, causes: [job.causeId], tone: 1, projectId: p.id });
+    remember(state, `support:${id}`, 'decision', text, { tone: 1, projectId: p.id }, emit);
   } else if (job.kind === 'remaster' || job.kind === 'definitive' || job.kind === 'collection') {
     // 0.28.0 (D-087): a special edition — back in the shops, once.
     const targets = job.kind === 'collection' ? sagaEntries(state, p) : [p];
@@ -236,7 +250,11 @@ function updateWaves(state: GameState, emit: EventSink): void {
     const week1 = r.weeklySales[0] ?? 0;
     const units = Math.round(week1 * k.updateWaveShare * w.strength * Math.pow(k.updateWaveDecay, week) * demandFactor(state, p.topicId));
     if (units <= 0) continue;
-    const revenue = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
+    // 0.34.0: the platforms' licences and the publisher's share apply here too (they were missing).
+    const gross = Math.round(units * r.price * 0.7 * netShare(p) * 100) / 100; // 30 % store fee
+    const cut = publisherCut(p, gross);
+    const revenue = gross - cut;
+    if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
     r.totalUnits += units;
     r.revenue += revenue;
     book(state, 'sales', revenue);
@@ -249,8 +267,29 @@ function updateWaves(state: GameState, emit: EventSink): void {
  * happening per product and one every few weeks for the whole studio. Some are
  * good, some are not; all come from the product's real situation.
  */
+/** Weekly: a port's launch weeks on its platform (0.34.0, D-099). */
+function portWaves(state: GameState, emit: EventSink): void {
+  for (const p of state.projects) {
+    const r = p.result;
+    const port = r?.platforms?.port;
+    if (!r || !port) continue;
+    const units = Math.round(portWeekUnits(state, p, SIM_CONFIG.market.weeklySalesDecay, SIM_CONFIG.market.salesWeeks) * demandFactor(state, p.topicId));
+    if (units <= 0) continue;
+    const gross = Math.round(units * r.price * 0.7 * (1 - (getPlatform(port.platformId)?.licence ?? 0)) * 100) / 100;
+    const cut = publisherCut(p, gross);
+    const revenue = gross - cut;
+    if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
+    r.totalUnits += units;
+    r.portUnits = (r.portUnits ?? 0) + units;
+    r.revenue += revenue;
+    book(state, 'sales', revenue);
+    emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
+  }
+}
+
 export function productsWeek(state: GameState, emit: EventSink): void {
   updateWaves(state, emit);
+  portWaves(state, emit);
   anniversaries(state, emit);
   const k = K();
   const last = state.productsLog?.lastDay;

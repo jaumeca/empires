@@ -62,6 +62,10 @@ No todos los planes de Hostinger ejecutan Node.js. El despliegue **Git** del hos
 2. Sube el **contenido** de `dist/` (no la carpeta, sino lo que hay dentro, incluido `.htaccess` y `assets/`) a `public_html/` (o a la subcarpeta que quieras) con el Administrador de archivos de hPanel o por FTP.
 3. Si tu cliente FTP oculta los archivos que empiezan por punto, activa "mostrar archivos ocultos" para subir `.htaccess` (es opcional pero recomendable).
 
+## Qué versión es (desde 0.34.0, D-100)
+
+En `production-web` hay un archivo `release.json` con la versión, el **commit de origen** (el del código probado) y el hash del bundle probado. Al compilar esa rama, el menú del juego muestra ese commit de origen y la fecha de ese commit (no el día en que se compila): la misma rama da siempre los mismos archivos. Para comprobarlo en tu ordenador (opcional): `node tools/release/release.mjs verify` con el `candidate.json` de esa versión compara byte a byte; el hash del bundle está en `docs/WEB_RELEASES.md`.
+
 ## Actualizar la versión desplegada
 
 1. Mira el registro de versiones (`docs/WEB_RELEASES.md`) para saber qué commit de `production-web` quieres.

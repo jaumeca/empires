@@ -1,5 +1,6 @@
 import { book } from './finance';
 import { publisherCut } from './deals';
+import { launchReach, netShare, platformsAtRelease, platformsWeek, tailReach } from './platforms';
 import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
 import { activeFeatures, featureCeiling, featureReach } from './features';
 import { relationsRelease } from './relations';
@@ -155,6 +156,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   rememberSequel(state, p);
   promiseRelease(state, p, emit);
   communityRelease(state, p, shippedBugs, emit); // 0.33.0 (D-096)
+  platformsAtRelease(state, p, shippedBugs); // 0.34.0 (D-099)
   // 0.27.0: what only mattered during development leaves the save (it stays small).
   delete p.momentsOffered;
   // 0.30.0 (D-090): free the slot this game was in (main or second team).
@@ -172,6 +174,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   worldWeek(state, emit);
   fameWeek(state);
   communityWeek(state, emit); // 0.33.0 (D-096)
+  platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
   // Topic trends drift a little each week (contemporary market, D-021).
   for (const t of TOPICS) {
     const cur = state.topicTrends[t.id] ?? 1;
@@ -195,7 +198,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
-    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p);
+    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p);
     let units = Math.round(
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
@@ -203,7 +206,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const fans = w === 0 ? communityBuyers(state, p) : 0;
     communityJoin(state, p, units);
     units += fans;
-    const gross = Math.round(units * r.price * 0.7 * 100) / 100; // 30 % store fee
+    const gross = Math.round(units * r.price * 0.7 * netShare(p) * 100) / 100; // 30 % store fee (+ platform licences, D-099)
     const cut = publisherCut(p, gross); // 0.33.0 (D-097)
     const revenue = gross - cut;
     if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
@@ -224,12 +227,12 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   const week1 = r.weeklySales[0] ?? 0;
   const k = r.tailWeeks ?? 0;
   const revival = (state.world.revivals[p.id] ?? 0) > state.day ? 1 + C.world.revivalStrength * 4 : 1;
-  const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * nextRange(state.rng.market, 0.85, 1.15));
+  const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * tailReach(p) * nextRange(state.rng.market, 0.85, 1.15));
   if (units < C.market.tailStopUnits && revival === 1) {
     r.salesEnded = true;
     return;
   }
-  const gross = Math.round(units * r.price * 0.7 * 100) / 100;
+  const gross = Math.round(units * r.price * 0.7 * netShare(p) * 100) / 100;
   const cut = publisherCut(p, gross); // 0.33.0 (D-097): the publisher's share lasts the whole tail
   const revenue = gross - cut;
   if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;

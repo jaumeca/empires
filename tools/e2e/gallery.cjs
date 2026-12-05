@@ -11,6 +11,8 @@ const fs = require('fs');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || 'docs/screenshots';
 fs.mkdirSync(out, { recursive: true });
+/** 0.34.0 (block 26): what this run really generated (an image left from an older run is never presented as new). */
+const saved = new Set();
 
 const VARIANTS = [
   { skin: 0, hairStyle: 3, hairColor: 4, top: 1, topColor: 4, pantsColor: 0, accessory: 1 },
@@ -30,6 +32,7 @@ const VARIANTS = [
     if (wait) await page.waitForTimeout(wait);
     await page.addStyleTag({ content: '.diag{display:none!important}' + (name.includes('lineup') ? '.speech{display:none!important}' : '') });
     await page.screenshot({ path: path.join(out, `${name}.jpg`), type: 'jpeg', quality: 88 });
+    saved.add(`${name}.jpg`);
     console.log('saved', name);
   };
   const ev = (fn, arg) => page.evaluate(fn, arg);
@@ -363,14 +366,18 @@ const VARIANTS = [
 
   // 47 A team proposal (one per project): a code shortcut (F3.4) or a scope idea (D-058).
   for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); }
+  // 0.34.0 (block 26): reproducible — the proposal comes at most once per project and not in every one,
+  // so keep making (deterministic) games until one arrives; never keep an old image (checked at the end).
   const asked = await ev(() => {
     const g = window.__empires.game; const s = g.state;
-    if (!s.activeProjectId) g.dispatch({ type: 'start_project', name: 'Isla', topicId: 'pirates', size: 'small', focus: 0.45, budget: 1500, days: 42, price: 9.99 });
-    for (let i = 0; i < 20000 && s.activeProjectId; i++) {
-      const d = s.pendingDecision;
-      if (d && (d.kind === 'tech_shortcut' || d.kind === 'scope_idea')) return true;
-      if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'polish_plan' ? 'balanced' : d.kind === 'deadline' ? 'release' : d.options[0].id });
-      else g.tick();
+    for (let n = 0; n < 6; n++) {
+      if (!s.activeProjectId) { s.company.money = Math.max(s.company.money, 20000); g.dispatch({ type: 'start_project', name: n ? `Isla ${n + 1}` : 'Isla', topicId: 'pirates', size: 'small', focus: 0.45, budget: 1500, days: 42, price: 9.99 }); }
+      for (let i = 0; i < 20000 && s.activeProjectId; i++) {
+        const d = s.pendingDecision;
+        if (d && (d.kind === 'tech_shortcut' || d.kind === 'scope_idea')) return true;
+        if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'polish_plan' ? 'balanced' : d.kind === 'deadline' ? 'release' : d.options[0].id });
+        else g.tick();
+      }
     }
     return false;
   });
@@ -477,6 +484,31 @@ const VARIANTS = [
   await page.waitForTimeout(400);
   if (await page.isVisible('[data-sequel]')) { await page.click('[data-sequel]'); await page.evaluate(() => document.getElementById('np-sequels').scrollIntoView()); await shot('g59-sequel', 300); }
 
+  // 60 (0.34.0, D-099): platforms in the plan — players, costs and a launch title in words.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); }
+  await ev(() => { const E = window.__empires; E.unlockAll(); E.ui.setSpeed(0); if (E.game.state.activeProjectId) E.game.dispatch({ type: 'release' }); });
+  for (let k = 0; k < 2; k++) { await page.waitForTimeout(500); for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); } }
+  await ev(() => { window.__empires.ui.setSpeed(0); window.__empires.ui.showNewProject(); });
+  await page.waitForTimeout(400);
+  await page.click('[data-topic="kart"]');
+  await page.click('#np-platforms [data-platform="kubo"]');
+  await page.evaluate(() => document.getElementById('np-platforms').scrollIntoView());
+  await shot('g60-plan-platforms', 300);
 
   await browser.close();
+  // 0.34.0 (block 26): every image the index lists must come from this run; otherwise fail (and say which).
+  const listed = [...new Set([...fs.readFileSync(path.join(out, 'README.md'), 'utf8').matchAll(/\((g[\w-]+\.jpg)\)/g)].map((m) => m[1]))];
+  const missing = listed.filter((f) => !saved.has(f));
+  const extra = fs.readdirSync(out).filter((f) => f.endsWith('.jpg') && !saved.has(f));
+  let commit = 'unknown';
+  try { commit = require('child_process').execSync('git rev-parse --short=12 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+  const version = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version;
+  fs.writeFileSync(path.join(out, 'MANIFEST.json'), JSON.stringify({ version, sourceCommit: commit, generated: [...saved].sort(), note: 'All images listed here were generated by this run of tools/e2e/gallery.cjs.' }, null, 2) + '\n');
+  console.log(`gallery: ${saved.size} images generated (${listed.length} listed in README)`);
+  if (missing.length || extra.length) {
+    console.error(`gallery: NOT reproducible — listed but not generated: ${missing.join(', ') || '-'}; present but not generated (stale): ${extra.join(', ') || '-'}`);
+    process.exit(2);
+  }
 })().catch((e) => { console.error(e); process.exit(1); });

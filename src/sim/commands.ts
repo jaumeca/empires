@@ -34,6 +34,7 @@ import { getTopic } from '../content/topics';
 import { resolveDecision } from './systems/decisions';
 import { productionProgress } from './systems/project';
 import { releaseProject } from './systems/market';
+import { platformBlock, platformCost, setupPlatforms } from './systems/platforms';
 
 /** All player intents. The presentation layer never mutates GameState directly. */
 export type Command =
@@ -56,6 +57,8 @@ export type Command =
       secondTeam?: boolean;
       /** 0.33.0 (D-097): a publisher funds it (advance + marketing) for a share of its sales. */
       publisher?: string;
+      /** 0.34.0 (D-099): the platforms it is made for (absent = PC only). */
+      platforms?: string[];
       /** 0.26.0: a big production's plan (size 'large' only; D-080). */
       big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
       size: ProjectSize;
@@ -76,7 +79,7 @@ export type Command =
   | { type: 'accept_contract'; offerId: string }
   | { type: 'cancel_contract' }
   | { type: 'undo_decor' }
-  | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' }
+  | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; platformId?: string }
   | { type: 'cancel_support' }
   | { type: 'hire'; candidateId: string }
   /** 0.33.0 (D-096): a fan meetup, once a year. */
@@ -199,7 +202,13 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       // 0.33.0 (D-097): a publisher's deal, validated before anything changes.
       const offer = cmd.publisher ? dealOffer(state, cmd.publisher, cmd.size) : null;
       if (cmd.publisher && (!dealsOpen(state) || !offer)) return fail(dealsOpen(state) ? 'deal_size' : 'locked');
+      // 0.34.0 (D-099): platforms (ports cost work, kits and certification), validated before anything changes.
+      const plats = cmd.platforms?.length ? cmd.platforms : ['pc'];
+      const platErr = platformBlock(state, plats, cmd.size);
+      if (platErr) return fail(platErr);
+      if (cmd.budget + bigCost + platformCost(state, plats, cmd.size) > Math.max(0, state.company.money)) return fail('not_enough_money');
       state.projects.push(p);
+      setupPlatforms(state, p, plats, '');
       if (offer && cmd.publisher) {
         p.deal = { publisherId: cmd.publisher, share: offer.share, advance: offer.advance };
         p.hype += offer.hype;
@@ -455,8 +464,8 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     }
 
     case 'start_support': {
-      if (!unlocked(state, 'products')) return fail('locked');
-      const err = startSupport(state, cmd.projectId, cmd.kind);
+      if (!unlocked(state, cmd.kind === 'port' ? 'platforms' : 'products')) return fail('locked');
+      const err = startSupport(state, cmd.projectId, cmd.kind, cmd.platformId);
       return err ? fail(err) : { ok: true };
     }
 

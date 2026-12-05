@@ -16,6 +16,7 @@
 | Acción | Requisitos | Trabajo | Efecto |
 |---|---|---|---|
 | **Parche** | quedan bugs en el juego publicado; el estudio está libre | 20 + 3 puntos por bug restante (~1 semana con el fundador solo) | bugs a 0 (cuentan como arreglados), +1 reputación, fama de calidad +, ventas ×1,15 durante 4 semanas si sigue a la venta |
+| **Adaptación a otra plataforma** (0.34.0, D-099) | plataformas desbloqueadas; la plataforma está a la venta, el juego no está ya en ella ni es una exclusiva en su primer año; dinero para kits, certificación y lanzamiento | `portShare` de la plataforma × el tamaño original (programación) | un lanzamiento nuevo en esa plataforma: 10 semanas como las primeras de un juego, sin la expectación del original (×0,7), menos cuanto más viejo es el juego (−20 %/año, mínimo 30 %; clásicos 8+: 70 %); la cola larga se ensancha; licencia de la plataforma y parte de la editorial descontadas |
 | **Actualización de contenido** | nota ≥ 6,5, ≤ 2 por juego, ≤ 300 días desde el lanzamiento; estudio libre | 30 % del tamaño original, +50 % por cada anterior | vuelve a la venta si había parado, rebobina 8 semanas de cola y abre una ola de ventas: cada semana 25 % de las de la primera semana del juego, decayendo ×0,75 durante 8 semanas (la siguiente actualización, ×0,6); fama de innovación + |
 
 ## Vida después del lanzamiento (notas y recuerdos, máximo una por producto y una cada ~3 semanas en el estudio)

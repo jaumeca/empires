@@ -704,7 +704,21 @@ Los buenos juegos dejan jugadores fieles que compran los lanzamientos, se alegra
 Un adelanto y promoción a cambio de una parte de las ventas: liquidez y seguro frente a un fracaso, caro en un éxito.
 
 ### 29.9 Pendiente de esta petición `[PROPUESTA]`
-Superproducciones (más allá de D-080), plataformas ficticias y versiones, museo físico en la oficina, música ambiental procedural, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md`.
+Superproducciones (más allá de D-080), museo físico en la oficina, ampliación más allá de la sede. Ver `docs/CONTINUAR_DESARROLLO.md` y §30.
+
+## 30. "Road to Alpha" (19.ª sesión)
+
+### 30.1 Las funcionalidades cuestan de verdad (R-017) `[IMPLEMENTADO]` (0.34.0, D-098)
+Alcance según encaje con el tema y con rendimientos decrecientes, integración entre funcionalidades (trabajo y errores), expectativas de una producción ambiciosa relativas al propio estudio.
+
+### 30.2 Plataformas ficticias `[IMPLEMENTADO]` (0.34.0, D-099)
+PC, consola de salón, portátil y una plataforma emergente; cada una con sus jugadores (géneros, tamaños), su mercado y su vida. Aparecen con el tercer juego. Al planear un juego se eligen sus plataformas (hasta tres), con palabras: "les encanta", "les interesa", "poco público", su coste y si es juego de lanzamiento.
+
+### 30.3 Multiplataforma, exclusivas y adaptaciones `[IMPLEMENTADO]` (0.34.0, D-099)
+Cada plataforma de más es una adaptación (trabajo, errores, kits, certificación, lanzamiento, licencia); los públicos se solapan. Una exclusiva la paga y la destaca el fabricante, a cambio de un año sin otras versiones. Un juego publicado puede adaptarse después a otra plataforma (trabajo de soporte): un lanzamiento nuevo, más pequeño cuanto más viejo es el juego, salvo los clásicos.
+
+### 30.4 Generaciones de plataformas `[IMPLEMENTADO]` (0.34.0, D-099)
+Tres generaciones a lo largo de unos 25 años, graduales: cada plataforma crece, se mantiene, decae y se retira; las nuevas llegan anunciadas en Empires Daily. En la Expo todavía no se presentan plataformas `[PROPUESTA]`.
 
 ## 22. Contradicciones y tensiones identificadas
 

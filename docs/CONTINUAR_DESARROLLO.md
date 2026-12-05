@@ -1,12 +1,12 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-04, sesión «Beyond Limits» (0.30.0).
+Actualizado: 2026-12-05, sesión «Road to Alpha» (0.34.0).
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
 - **production-web:** ver la última fila de `docs/WEB_RELEASES.md`. `main` sin tocar.
 - **Guardado:** esquema v12 (carga v0–v12); 0.19.0 añade campos opcionales (`company.inspirations`, `company.lastIdeaDay`, `result.anniversaries`, `project.inspired`).
-- **Verificación al cerrar:** 451 pruebas; 34 suites e2e en serie; galería 58.
+- **Verificación al cerrar:** ver la última fila de `docs/WEB_RELEASES.md`.
 
 ## Hecho en la última sesión
 - 0.18.0: gestos y personalidad (D-065), oficina viva, sonido (D-066), shaders validados.
@@ -24,19 +24,20 @@ Actualizado: 2026-12-04, sesión «Beyond Limits» (0.30.0).
 - 0.31.0: libro de cuentas (`finance.ts`, todo cambio de dinero con `book()`), impuesto y revisión salarial (`SIM_CONFIG.economy.taxRate/salaryReview`), catálogo con búsqueda, ayuda progresiva, banderín del segundo equipo, `tools/perf/scenes.cjs`. Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/books.report.ts --silent=false` (`BK_ONLY`, `BK_YEARS`, `BK_BEFORE=1`). e2e nuevas: `finance.cjs`, `catalog.cjs`.
 - 0.32.0: muebles fusionados en una malla (`addPart`/`flush` en `officeScene.ts`), `world.awardsHistory` (`industry.ts`), línea del tiempo (`timeline()` en `gameUI.ts`, e2e `timeline.cjs`). Todas las e2e en serie: `bash tools/e2e/run-all.sh` (salida en `/tmp/empires-e2e-all`).
 - 0.33.0: música (`src/audio/music.ts`, `moodFor` en `main.ts`), comunidad (`community.ts`, `SIM_CONFIG.community`), editoriales (`deals.ts`, `src/content/publishers.ts`, `SIM_CONFIG.deals`). Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/community.report.ts --silent=false` (`CM_ONLY=Z,CM,CL,DP,DL,DO,DE`). e2e nuevas: `community.cjs`, `deals.cjs`.
-- **Compilar la candidata después de crear su commit:** el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
+- 0.34.0 («Road to Alpha», 1.ª parte): R-017 (D-098, `features.ts`, `ambition.ts`), plataformas (D-099: `src/content/platforms.ts`, `src/sim/systems/platforms.ts`, `SIM_CONFIG.platforms`; adaptaciones en `products.ts`). Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/platforms.report.ts --silent=false` (`P_CODES=Z,PM,PA,PX,PS,PP,PZ,PB P_YEARS=3,6,10 P_SEEDS=…`). e2e nueva: `platforms.cjs`. Publicación reproducible (D-100): ver «Flujo de publicación».
+- **Compilar la candidata después de crear su commit:** (resuelto en 0.34.0 con `release.mjs candidate`, que se niega a compilar con cambios sin commit) el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
 - **Worktrees de publicación:** enlazar `node_modules` para compilar, pero añadir al commit solo rutas concretas (`git add docs/...`), nunca `git add -A`; para «antes/después» con código anterior, usar `/home/user/empires/node_modules/.bin/vitest` desde el worktree.
 - Si el entorno se reinicia, el servidor de vista previa muere: relanzarlo antes de repetir suites e2e.
 - Publicación desde un worktree (`git worktree add <dir> <candidata>`, con enlace a `node_modules`) cuando la rama de desarrollo ya lleva trabajo de la siguiente versión; después se fusiona el commit de publicación en la rama.
 - Lección de método: no ejecutar `vitest` (simulaciones de carrera) mientras corren las e2e: altera los tiempos.
 
 ## Tareas pendientes (orden recomendado)
-0. **Siguiente, por orden recomendado** (petición «Beyond Limits», 25 bloques):
-   1. **R-017 funcionalidades:** que el trabajo extra cueste plazo o calidad cuando no cabe (medir FN frente a Z con `beyond.report.ts`).
-   2. **R-018 dinero acumulado:** proponer al propietario un reescalado global (ingresos o costes); medir con `books.report.ts` (`BK_BEFORE=1` = economía de 0.30.0).
-   3. **Rendimiento:** los muebles ya son una malla cada uno (0.32.0); falta fusionar las piezas estáticas de cada Empirian (≈19 llamadas cada uno, se animan por partes). Repetir `node tools/perf/scenes.cjs http://localhost:4173 docs/perf/scenes-<versión>.json` y comparar con `docs/perf/scenes-0.32.0-dev.json`.
-   4. **Espacios por equipo** en la oficina (zonas a partir de `officeZones.ts`; el banderín del segundo equipo ya existe).
-   5. Plataformas ficticias y versiones (12), superproducciones más allá de D-080 (10), museo físico (15), auditoría móvil (20) y de interfaz (16), equilibrio a 20 años (22). Hechos: historia de la industria y línea del tiempo (0.32.0); música, comunidad y editoriales (0.33.0); ayuda de cada mecánica nueva.
+0. **Siguiente** (petición «Road to Alpha», 26 bloques; orden del propietario):
+   1. **Auditoría de interfaz y móvil** (bloques 16–17, obligatoria): capturas reales antes/después en varios tamaños y orientaciones, correcciones, regresiones automáticas, lista de pruebas físicas para el propietario (no afirmar éxito en dispositivos reales con emulación).
+   2. **Rendimiento** (bloque 18): escenas 1–9 con `tools/perf/scenes.cjs`, antes/después; distinguir GPU por software, emulación y hardware.
+   3. **R-018 economía a 20 años** (bloques 1 y 23): desglose por fuente; el plazo sobrado de los equipos grandes (Z hace juegos medianos de 98 días que valdrían en 56) y el dinero acumulado; inversiones interesantes para estudios millonarios sin romper el indie pequeño.
+   4. **Superproducciones** (bloque 5), identidad de proyectos (6), lanzamientos emocionantes (7), museo físico (8), construcción avanzada (9), expansión (10), editoriales avanzadas (11: financiación de grandes producciones, publicación del fabricante), comunidad por grupos (12), acontecimientos memorables (13), vida de oficina (14), revisión de música (15), guardados (19), accesibilidad (20), calidad de vida (21), auditoría de diversión (22), preparación de la alpha (24).
+   5. Hecho en 0.34.0: R-017, plataformas, multiplataforma, exclusivas, adaptaciones, generaciones (bloques 1 parcial, 2, 3, 4) y publicación reproducible (26).
 0b. **Pendientes antiguos de «Make the Game Come Alive»:** 2 (animaciones y personalidad: estirarse, celebrar, frustración, saludar, café, cansancio), 3.2/3.3 (objetos nuevos y recuerdos físicos de hitos; registrar en `ASSET_REGISTRY.md`), 6 (decisiones contextuales), 7 (sonido procedural con volumen y silencio), 8 (revisar ritmos de progresión con `tools/sim-runner`), 10 (rendimiento: los tirones de compilación de shaders ya están corregidos en desarrollo, sin publicar; falta medir en dispositivos reales).
 1. ~~E.3 Relaciones~~ hecho en 0.11.0 (D-056, `src/sim/systems/relations.ts`). F3.4 deuda técnica hecha (D-057, `src/sim/systems/debt.ts`). Idea de alcance (D-058) y reputación con memoria (D-059) hechas. D.4 (D-060), conexiones (D-061) y progresión por desbloqueos (D-062, `docs/PROGRESSION.md`, `src/sim/systems/progress.ts`) hechos. Las suites e2e de mecánicas llaman a `__empires.unlockAll()`; `progression.cjs` y `firstminutes.cjs` prueban el comienzo real. Siguiente paso exacto: revisar con el propietario la sensación de los primeros 30 minutos; después **GT.6 productos persistentes** (mantenimiento y parches tras el lanzamiento; con él, el evento aplazado "un juego antiguo vuelve a estar de moda") o **F3.8 (2.ª parte)**: promesas explícitas al anunciar un juego y lecciones aprendidas visibles al planear el siguiente.
 2. **D.3/D.4:** decisiones de alcance, deuda técnica y comentarios de usuarios; diferenciar juego indie, ambicioso y por encargo (F3).
@@ -50,5 +51,10 @@ Actualizado: 2026-12-04, sesión «Beyond Limits» (0.30.0).
 - La prueba de economía es sensible a la suerte: usa 12 semillas y umbral 0,92× (D-055).
 - Las suites e2e deben ejecutarse en serie y solas (la de pausa falla con CPU compartida); los e2e que avanzan el tiempo deben contestar decisiones (`__empires.play`).
 
-## Flujo de publicación (resumen)
-Build → `npx vitest run` → e2e en serie con `npx vite preview --port 4173` → galería (`npm run gallery`) → prueba de actualización desde la versión anterior → commit → comprobar ancestro y `git push origin <commit>:refs/heads/production-web` → fila en `docs/WEB_RELEASES.md`. Nunca `main`, nunca PR, nunca desplegar en Hostinger (lo hace el propietario).
+## Flujo de publicación (resumen, D-100 desde 0.34.0)
+1. Commit de la candidata en la rama de desarrollo (árbol limpio).
+2. `node tools/release/release.mjs candidate` → compila `dist/` para ese commit (etiqueta = commit, fecha = fecha del commit) y escribe `.release/candidate.json` (hash de cada archivo y del bundle).
+3. Con ese mismo `dist/` (sin recompilar): `npx vitest run`, `npx vite preview --port 4173` + `bash tools/e2e/run-all.sh`, `npm run gallery` (falla si alguna imagen no se generó en esa ejecución), prueba de actualización desde la versión anterior.
+4. Worktree de `production-web`: fusionar el commit de origen, `node <repo>/tools/release/release.mjs stamp <repo>/.release/candidate.json` (escribe `release.json`), enlazar `node_modules` y `node <repo>/tools/release/release.mjs verify <repo>/.release/candidate.json` → debe decir «identical». Fila en `docs/WEB_RELEASES.md` con el commit de origen y el hash del bundle; `git add release.json docs/WEB_RELEASES.md docs/screenshots` (rutas concretas, nunca `-A`); commit; comprobar ancestro; `git push origin <commit>:refs/heads/production-web`.
+5. Fusionar el commit de publicación en la rama de desarrollo (la etiqueta de desarrollo sigue siendo correcta: `release.json` solo vale mientras el código sea el de su commit de origen).
+Nunca `main`, nunca PR, nunca desplegar en Hostinger (lo hace el propietario).

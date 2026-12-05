@@ -1,5 +1,6 @@
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, offersFor } from '../sim/systems/deals';
+import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
 import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
 import type { Speed } from '../sim/config';
@@ -875,6 +876,7 @@ export class GameUI {
       audience: 'all' as 'all' | 'family' | 'core',
       direction: undefined as 'accessible' | 'deep' | 'experimental' | undefined,
       publisher: undefined as string | undefined,
+      platforms: ['pc'] as string[],
     };
     const est = h('div.row');
     const budgetLbl = h('span');
@@ -909,7 +911,7 @@ export class GameUI {
     const drawTopics = () => {
       clear(topicTiles);
       for (const topic of TOPICS) {
-        topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); } },
+        topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); } },
           h('div.t', null, t(`topic.${topic.id}.name`)),
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
           h('div.d', null, t(`topic.${topic.id}.blurb`))));
@@ -925,7 +927,7 @@ export class GameUI {
       featureBox.append(h('label', null, t('np.features', { n: slots })));
       const grid = h('div.feature-grid');
       // Only what can be chosen now (no wall of padlocks); one line says what comes next.
-      const nextLocked = FEATURES.find((f) => featureLock(s, f, plan.size) && featureLock(s, f, plan.size) !== 'too_small');
+      const nextLocked = FEATURES.find((f) => featureLock(s, f, plan.size) && !['too_small', 'replaced'].includes(featureLock(s, f, plan.size)!));
       for (const f of FEATURES) {
         const lock = featureLock(s, f, plan.size);
         if (lock) continue;
@@ -1054,6 +1056,40 @@ export class GameUI {
             h('div.d', null, t(`publisher.${o.id}.desc`))))),
         h('div.hint', null, t('np.deal.hint')));
     };
+    // 0.34.0 (D-099): the platforms it is made for (PC by default); costs and players in words.
+    const platBox = h('div.section.platforms', { id: 'np-platforms' });
+    const drawPlatforms = () => {
+      clear(platBox);
+      if (!platformsOpen(s)) { platBox.style.display = 'none'; return; }
+      platBox.style.display = '';
+      const avail = availablePlatforms(s);
+      plan.platforms = plan.platforms.filter((id) => avail.some((d) => d.id === id));
+      if (!plan.platforms.length) plan.platforms = ['pc'];
+      const excl = plan.platforms.length === 1 && plan.platforms[0] !== 'pc';
+      platBox.append(h('label', null, t('np.platforms')),
+        h('div.tiles.small', null, ...avail.map((d) => {
+          const on = plan.platforms.includes(d.id);
+          const share = platformShare(d, plan.topicId, plan.size, s.day);
+          const fit = d.kind === 'pc' ? null : share >= 0.35 ? 'good' : share >= 0.15 ? 'ok' : 'bad';
+          const stage = platformStage(d, s.day);
+          const cost = platformCost(s, ['pc', d.id], plan.size as ProjectSize);
+          return h(`button.tile${on ? '.on' : ''}`, { dataset: { platform: d.id }, title: t(`platform.${d.id}.desc`), onclick: () => {
+            if (on && plan.platforms.length === 1) return;
+            plan.platforms = on ? plan.platforms.filter((x) => x !== d.id) : [...plan.platforms, d.id].slice(-SIM_CONFIG.platforms.maxPlatforms);
+            plan.platforms.sort((a, b) => avail.findIndex((x) => x.id === a) - avail.findIndex((x) => x.id === b));
+            drawPlatforms(); refresh();
+          } },
+            h('div.t', null, t(`platform.${d.id}.name`)),
+            h('div.d', null, d.kind === 'pc' ? t(`platform.kind.${d.kind}`) : `${t(`platform.kind.${d.kind}`)} · ${t(`platform.stage.${stage}`)}`),
+            h('div.chips', null,
+              fit ? h(`span.chip.${fit === 'good' ? 'good' : fit === 'bad' ? 'bad' : ''}`, { dataset: { fit } }, t(`np.platform.fit_${fit}`)) : null,
+              stage === 'new' && d.launchDay > 0 ? h('span.chip.good', null, t('np.platform.launch_title')) : null,
+              h('span.chip', null, d.kind === 'pc' ? t('np.platform.home') : t('np.platform.cost', { cost })),
+            ));
+        })),
+        excl ? h('div.hint', { id: 'np-exclusive' }, icon('star', 14), ` ${t('np.platform.exclusive', { pay: exclusivePay(s, plan.platforms[0]!, plan.topicId, plan.size as ProjectSize) })}`) : '',
+        h('div.hint', null, t('np.platforms.hint')));
+    };
     const bigBox = h('div.section.big-plan', { id: 'np-big' });
     const drawBig = () => {
       clear(bigBox);
@@ -1081,11 +1117,12 @@ export class GameUI {
           h('div.section', null, h('label', null, t('np.topic')), topicTiles),
           // Progression (D-062): size with the "studio" unlock, price with "planning".
           planning || studio ? h('div.grid2', null,
-            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawDeals(); syncRanges(); })) : null,
+            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
             planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
           ) : null,
           // 0.28.0 (block 12): the creative identity under size and price (the right column was getting long).
           identityBox,
+          platBox,
           dealBox,
         ),
         h('div.col', null,
@@ -1107,7 +1144,7 @@ export class GameUI {
       ),
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined });
+          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
@@ -1119,6 +1156,7 @@ export class GameUI {
     drawBig();
     drawIdentity();
     drawDeals();
+    drawPlatforms();
     refresh();
     this.openModal('new-project', card);
   }
@@ -1330,6 +1368,9 @@ export class GameUI {
         h('div', null,
           h('div.chip', null, icon('box', 16), t('res.units', { n: r.totalUnits })), ' ',
           h('div.chip.good', null, icon('coin', 16), t('res.revenue', { n: r.revenue })),
+          r.platforms ? h('div.hint', { id: 'res-platforms' }, t('res.platforms', { list: Object.keys(r.platforms.shares).map((id) => t(`platform.${id}.name`)).join(', ') }),
+            ...(r.platforms.launchTitle ?? []).map((id) => h('span.chip.good', null, t('res.platforms.launch_title', { platform: id }))),
+            ...(r.platforms.cert ?? []).map((id) => h('span.chip.bad', null, t('res.platforms.cert', { platform: id })))) : null,
           p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
           h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : t('res.sales_done')),
         ),
@@ -1763,6 +1804,20 @@ export class GameUI {
       };
       // 0.28.0 (D-087): special editions — only shown when they make sense for this game (never as permanent disabled buttons).
       const editions = (['remaster', 'definitive', 'collection'] as const).map((k) => [k, editionBlock(s, p, k)] as const).filter(([, e]) => !e || e === 'busy' || e === 'not_enough_money').map(([k, e]) => btn(k, e));
+      // 0.34.0 (D-099): ports — only to platforms with players for it (never a wall of disabled buttons).
+      const ports = platformsOpen(s) ? availablePlatforms(s)
+        .map((d) => ({ d, err: portBlock(s, p, d.id) ?? (s.support || (s.activeProjectId && !canStartSide(s)) || s.contracts.active || s.research ? 'busy' : null), share: portShareFor(s, p, d) }))
+        .filter((x) => (!x.err || x.err === 'busy' || x.err === 'not_enough_money') && x.share >= 0.08)
+        .sort((a, b) => b.share - a.share).slice(0, 2)
+        .map(({ d, err }) => h('button.big-btn.small.ghost', { dataset: { port: d.id, project: p.id }, disabled: !!err,
+          title: err ? t(`support.block.${err}`) : t('support.port.hint', { cost: portCost(s, p, d), days: supportDays(s, p, 'port', d.id) }),
+          onclick: () => {
+            const res = this.game.dispatch({ type: 'start_support', projectId: p.id, kind: 'port', platformId: d.id });
+            if (!res.ok) return this.toast(t(`error.${res.error}`));
+            this.services.save();
+            this.closeModal(true);
+            this.toast(t('support.started.port', { project: projectName(p), platform: d.id }), 'rocket');
+          } }, t('support.port.to', { platform: d.id }))) : [];
       const weeks = r.weeklySales;
       const maxW = Math.max(1, ...weeks);
       const spark = weeks.length > 1 ? h('div.sales.mini', { title: t('res.sales_chart') }, ...weeks.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null;
@@ -1776,6 +1831,7 @@ export class GameUI {
           h('span.chip', null, icon('box', 16), t('res.units', { n: r.totalUnits })),
           h('span.chip.good', null, icon('coin', 16), t('res.revenue', { n: r.revenue })),
           bugs ? h('span.chip.bad', null, icon('bug', 16), t('products.bugs', { count: bugs })) : null,
+          ...(p.platforms ?? []).filter((id) => id !== 'pc' || (p.platforms ?? []).length > 1).map((id) => h('span.chip', { dataset: { onPlatform: id } }, t(`platform.${id}.name`))),
           h('span.chip', { dataset: { version: productVersion(p) } }, t('products.version', { version: productVersion(p) })),
           sup.patches ? h('span.chip', null, t('products.patches', { count: sup.patches })) : null,
           sup.updates ? h('span.chip', null, t('products.updates', { count: sup.updates })) : null,
@@ -1787,7 +1843,7 @@ export class GameUI {
           ...(s.company.awards ?? []).filter((a) => a.projectId === p.id).map((a) => h('span.chip.award', { dataset: { award: a.cat } }, icon('star', 16), t('products.award', { cat: a.cat, year: a.year }))),
         ),
         spark,
-        working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr), ...editions),
+        working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr), ...editions, ...ports),
       );
     };
     // 0.31.0 (block 17): a big catalogue — search, filters, order and sagas together (only once there are enough games).
@@ -2078,7 +2134,7 @@ export class GameUI {
         topic('games', 'rocket'), topic('time', 'clock'), topic('energy', 'sweat'), topic('decisions', 'idea'),
         topic('sales', 'coin'), topic('finance', 'coin'), topic('office', 'decor'), topic('team', 'team'), topic('relations', 'heart'), topic('debt', 'code'), topic('fame', 'star'), topic('profiles', 'rocket'), topic('story', 'star'),
         // 0.31.0 (block 25): what the studio has discovered so far, explained as it appears (no spoilers, D-062).
-        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['studio', 'deals', 'coin']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
+        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['studio', 'deals', 'coin'], ['platforms', 'platforms', 'box']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
         // 0.33.0 (D-096): the community, once there is one.
         (s.company.community?.members ?? 0) >= 1 ? topic('community', 'heart') : null,
       ),

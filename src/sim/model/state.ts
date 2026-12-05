@@ -138,7 +138,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -267,12 +267,21 @@ export interface ProjectResult {
   salesBoost?: { factor: number; untilDay: number };
   /** 0.33.0 (D-097): what the publisher kept of the sales (revenue is the studio's part). */
   publisherTake?: number;
+  /** 0.34.0 (D-099): units sold by later ports' launch weeks. */
+  portUnits?: number;
   /** An influential critic already covered it (story event). */
   criticCovered?: boolean;
   /** GT.6: maintenance after launch (patches, content updates). */
   support?: { patches: number; updates: number; lastDay?: number; remastered?: number; definitive?: number; collection?: number };
   /** GT.6: a content update's wave of sales (a small relaunch that fades). */
   updateWave?: { startDay: number; strength: number };
+  /**
+   * 0.34.0 (D-099): the platforms it sells on (absent = PC only). `shares`: each
+   * platform's effective audience (fit, boosts) — `launch` is their combined
+   * reach at launch (week 1 already contains it); `net`: the studio's part of a
+   * sale after the platforms' licences. `port`: a later version's launch weeks.
+   */
+  platforms?: { shares: Record<string, number>; launch: number; net: number; launchTitle?: string[]; cert?: string[]; port?: { startDay: number; platformId: string; share: number } };
   /** GT.6: the one later-life happening this product had (late critic, community…). */
   happening?: string;
   /** 0.21.0: it already came back into fashion once (event). */
@@ -284,7 +293,9 @@ export interface ProjectResult {
 /** GT.6: the studio's maintenance job on a released product (like a contract, one at a time). */
 export interface SupportJob {
   projectId: string;
-  kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection';
+  kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port';
+  /** 0.34.0 (D-099): the platform of a port. */
+  platformId?: string;
   work: number;
   done: number;
   startDay: number;
@@ -357,6 +368,10 @@ export interface Project {
   sequelOf?: string;
   /** 0.33.0 (D-097): a publisher's deal: its share of this game's sales, and the advance it paid. */
   deal?: { publisherId: string; share: number; advance: number };
+  /** 0.34.0 (D-099): the platforms it is made for (absent = PC only); `exclusive` until that day. */
+  platforms?: string[];
+  exclusiveUntil?: number;
+  exclusivePaid?: number;
   sequelFans?: number;
   /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
   big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
@@ -390,7 +405,9 @@ export type NewsKind =
   | 'trend_rising' | 'trend_peak' | 'trend_over' | 'competitor_release' | 'economy_up' | 'economy_down'
   | 'tool_tech' | 'tool_design' | 'revival'
   // 0.24.0: the industry (D-074/D-075).
-  | 'rival_hit' | 'rival_flop' | 'rival_saga_tired' | 'rival_surprise' | 'award_won' | 'award_nominee' | 'award_rival';
+  | 'rival_hit' | 'rival_flop' | 'rival_saga_tired' | 'rival_surprise' | 'award_won' | 'award_nominee' | 'award_rival'
+  // 0.34.0 (D-099): platforms and their generations.
+  | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -431,6 +448,8 @@ export interface World {
   lastReadNewsId: string | null;
   /** Products whose topic is having a revival, until the given day. */
   revivals: Record<string, number>;
+  /** 0.34.0 (D-099): the life stage each platform's news already covered (1 announced … 4 retired). */
+  platformNews?: Record<string, number>;
   /** 0.24.0: rival studios' track record, and the last year whose awards were given. */
   rivals?: Record<string, RivalState>;
   awardsYear?: number;

@@ -16,6 +16,45 @@ export const SIM_CONFIG = {
   maxTicksPerFrame: 64,
 
   /**
+   * 0.34.0 (D-099): fictional platforms (content/platforms.ts). A game can be
+   * made for several (each extra one is a port: work, kits, certification,
+   * bugs) or be exclusive to one console (the maker lends the kits and
+   * features it). Players own several devices: audiences overlap.
+   */
+  platforms: {
+    /** Overlap of the audiences beyond the biggest one: reach = M + R / (1 + overlap · R). */
+    overlap: 1,
+    maxPlatforms: 3,
+    /** Certification and testing fee multiplier by size. */
+    certSize: { small: 1, medium: 3, large: 8 } as Record<string, number>,
+    /** Exclusive to one platform (not PC): kits lent, featured in its store, no port for a while. */
+    exclusiveBoost: 1.5,
+    exclusiveHype: 0.4,
+    exclusiveDays: 365,
+    /** Released within these days of a platform's launch: few games on its shelves yet. */
+    launchTitleDays: 120,
+    launchTitleBoost: 1.25,
+    /** A console version with this many bugs shipped: the maker makes it wait (fewer sales there). */
+    certBugs: 10,
+    certPenalty: 0.6,
+    /** The maker pays for an exclusive: this share of what the studio's games of that size usually make, × the platform's audience. */
+    exclusivePay: 0.6,
+    /** Launching on each extra platform (store, press): this share of what the studio's games of that size usually make. */
+    launchShare: 0.06,
+    /** A later port has no launch hype: its first weeks sell this share of a launch on that platform. */
+    portLaunch: 0.7,
+    /** Later ports: more work than at the start (the team has to dig back in), and fewer buyers as the game ages. */
+    portLate: 1,
+    portAgeYearly: 0.2,
+    portAgeMin: 0.3,
+    /** A classic (this score) keeps more buyers on a new platform. */
+    classicScore: 8,
+    classicAgeMin: 0.7,
+    /** News of a platform: this many days before its launch. */
+    announceDays: 90,
+  },
+
+  /**
    * 0.33.0 (D-096): the studio's community of players. Members join from the
    * launch weeks of good games and slowly drift away without new games; their
    * mood follows what the studio releases. Members buy in the launch week.

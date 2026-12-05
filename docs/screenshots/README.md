@@ -55,6 +55,7 @@ Capturas generadas automáticamente con `npm run gallery` (Chromium sin pantalla
 | 49 | [g48-ambitious-plan.jpg](g48-ambitious-plan.jpg) | **Tipos de proyecto** (D.4): un juego mediano con dos funcionalidades se presenta como ambicioso, junto al aviso de plazo. |
 | 48 | [g47-studio-fame.jpg](g47-studio-fame.jpg) | **Fama del estudio** (F3.8): lo que dicen jugadores y clientes, con palabras, en la Historia. |
 | 47 | [g46-team-proposal.jpg](g46-team-proposal.jpg) | **Propuesta del equipo** (una por proyecto): un atajo de código (F3.4) o añadir una funcionalidad a mitad de desarrollo (D-058). |
+| 50 | [g60-plan-platforms.jpg](g60-plan-platforms.jpg) | **Plataformas** en el plan de un juego (0.34.0, D-099): PC, consola y portátil con sus jugadores en palabras, su coste y su momento. |
 
 ## Qué decidir en la revisión (F1.12)
 

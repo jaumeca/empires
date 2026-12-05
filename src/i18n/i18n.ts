@@ -78,6 +78,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'direction': return t(`direction.${v}`);
       case 'client': return t(`client.${v}`);
       case 'publisher': return t(`publisher.${v}`);
+      case 'platform': return t(`platform.${v}.name`);
       case 'ckind': return t(`ckind.${v}`);
       case 'trait': return t(`trait.${v}`);
       case 'debt': return t(`debt.${v}`);
