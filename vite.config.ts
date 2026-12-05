@@ -17,6 +17,8 @@ const git = (cmd: string): string | null => {
   try { return execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return null; }
 };
 function buildInfo(): { commit: string; date: string } {
+  // An explicit label (release.mjs candidate) wins; then release.json; then git.
+  if (process.env.EMPIRES_COMMIT) return { commit: process.env.EMPIRES_COMMIT.slice(0, 12), date: process.env.EMPIRES_BUILD_DATE || git(`show -s --format=%cs ${process.env.EMPIRES_COMMIT}`) || 'unknown' };
   if (existsSync(new URL('./release.json', import.meta.url))) {
     const r = JSON.parse(readFileSync(new URL('./release.json', import.meta.url), 'utf8')) as { sourceCommit: string; date: string };
     // Trusted only while the code is the source commit's (docs and release.json aside), or without git at all.

@@ -21,7 +21,7 @@
  */
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -39,7 +39,6 @@ const [cmd, arg, outArg] = process.argv.slice(2);
 if (cmd === 'candidate') {
   const dirty = sh('git status --porcelain --untracked-files=no');
   if (dirty) { console.error('release: the tree has uncommitted changes — commit the candidate first:\n' + dirty); process.exit(1); }
-  if (existsSync('release.json')) { console.error('release: release.json present — candidates are built from the development branch'); process.exit(1); }
   const sourceCommit = sh('git rev-parse HEAD');
   const date = sh(`git show -s --format=%cs ${sourceCommit}`);
   sh('npx vite build --outDir dist --emptyOutDir', { EMPIRES_COMMIT: sourceCommit.slice(0, 7), EMPIRES_BUILD_DATE: date });
