@@ -1592,6 +1592,8 @@ export const es: Record<string, string> = {
   "ledger.deal": "«{project}» se hace con {publisher:publisher}: adelanto de {advance:money}, que se queda el {share} % de las ventas.",
   "res.deal": "Con {publisher:publisher}: adelanto de {advance:money}; la editorial se ha quedado {take:money} ({share} %).",
   "fin.cat.deals": "Adelantos de editoriales",
+  "np.deal.declined": "Ahora no le interesa: vuestros últimos juegos de este tamaño vendieron muy poco.",
+  "error.deal_declined": "Esa editorial no quiere financiar este juego ahora.",
   "error.deal_size": "Esa editorial solo financia juegos medianos o más grandes.",
   "community.title": "Tu comunidad",
   "community.members": "{n} jugadores fieles",

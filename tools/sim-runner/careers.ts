@@ -19,7 +19,7 @@ import { getTech } from '../../src/content/tech';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { canMeetup, meetupCost } from '../../src/sim/systems/community';
-import { dealsOpen } from '../../src/sim/systems/deals';
+import { dealOffer, dealsOpen } from '../../src/sim/systems/deals';
 import { availablePlatforms, launchReach, platformShare, portBlock, portCost, portShareFor } from '../../src/sim/systems/platforms';
 import type { PlatformDef } from '../../src/content/platforms';
 
@@ -263,7 +263,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         g.dispatch({ type: 'accept_contract', offerId: best.id });
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) ? n.publisher : undefined, platforms: n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }

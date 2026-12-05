@@ -76,6 +76,18 @@ describe('deals (D-097)', () => {
     expect(offer.advance).toBeCloseTo(p.result!.revenue * 0.3 * 0.75, -2);
   });
 
+  it('after flops a publisher says no instead of offering a hollow ~0 € advance (0.35.0)', () => {
+    const g = studio(56); unlockAll(g.state);
+    // Three small games that sold almost nothing.
+    for (let i = 0; i < 3; i++) g.state.projects.push({ ...structuredClone(g.state.projects[0] ?? {}), id: `flop${i}`, size: 'small', result: { revenue: 200, publisherTake: 0 } } as never);
+    for (const o of offersFor(g.state, 'small')) { expect(o.declined).toBe(true); expect(o.advance).toBeLessThan(1000); }
+    expect(start(g, 'pebble')).toEqual({ ok: false, error: 'deal_declined' });
+    expect(start(g).ok).toBe(true);
+    // A new studio with no history gets real offers.
+    const n = studio(57); unlockAll(n.state);
+    for (const o of offersFor(n.state, 'small')) { expect(o.declined).toBe(false); expect(o.advance).toBeGreaterThanOrEqual(1000); }
+  });
+
   it('no deal, no cut; the deal survives save and load', () => {
     const g = studio(54); unlockAll(g.state);
     start(g, 'pebble');

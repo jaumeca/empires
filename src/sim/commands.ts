@@ -202,6 +202,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       // 0.33.0 (D-097): a publisher's deal, validated before anything changes.
       const offer = cmd.publisher ? dealOffer(state, cmd.publisher, cmd.size) : null;
       if (cmd.publisher && (!dealsOpen(state) || !offer)) return fail(dealsOpen(state) ? 'deal_size' : 'locked');
+      if (offer?.declined) return fail('deal_declined');
       // 0.34.0 (D-099): platforms (ports cost work, kits and certification), validated before anything changes.
       const plats = cmd.platforms?.length ? cmd.platforms : ['pc'];
       const platErr = platformBlock(state, plats, cmd.size);

@@ -1046,13 +1046,13 @@ export class GameUI {
       if (!dealsOpen(s)) { dealBox.style.display = 'none'; return; }
       dealBox.style.display = '';
       const offers = offersFor(s, plan.size);
-      if (plan.publisher && !offers.some((o) => o.id === plan.publisher)) plan.publisher = undefined;
+      if (plan.publisher && !offers.some((o) => o.id === plan.publisher && !o.declined)) plan.publisher = undefined;
       dealBox.append(h('label', null, t('np.deal')),
         h('div.tiles.small', null,
           h(`button.tile${!plan.publisher ? '.on' : ''}`, { dataset: { publisher: 'none' }, onclick: () => { plan.publisher = undefined; drawDeals(); } }, h('div.t', null, t('np.deal.none')), h('div.d', null, t('np.deal.none.desc'))),
-          ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id }, onclick: () => { plan.publisher = o.id; drawDeals(); } },
+          ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id, declined: o.declined ? '1' : '0' }, disabled: o.declined, onclick: () => { if (o.declined) return; plan.publisher = o.id; drawDeals(); } },
             h('div.t', null, t(`publisher.${o.id}`)),
-            h('div.d', null, t('np.deal.offer', { advance: o.advance, share: Math.round(o.share * 100) })),
+            h('div.d', null, o.declined ? t('np.deal.declined') : t('np.deal.offer', { advance: o.advance, share: Math.round(o.share * 100) })),
             h('div.d', null, t(`publisher.${o.id}.desc`))))),
         h('div.hint', null, t('np.deal.hint')));
     };

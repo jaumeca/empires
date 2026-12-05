@@ -101,6 +101,8 @@ export const SIM_CONFIG = {
     repFloor: 0.6,
     /** Recent games of the same size the publisher looks at. */
     recentGames: 3,
+    /** 0.35.0: below this advance the publisher is not interested (no hollow 0 € offers). */
+    minAdvance: { small: 1000, medium: 3000, large: 8000 } as Record<string, number>,
   },
   economy: {
     startingMoney: 8000,

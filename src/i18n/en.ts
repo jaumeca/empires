@@ -1573,6 +1573,8 @@ export const en: Record<string, string> = {
   "ledger.deal": "“{project}” is made with {publisher:publisher}: a {advance:money} advance; it keeps {share} % of sales.",
   "res.deal": "With {publisher:publisher}: {advance:money} advance; the publisher has kept {take:money} ({share} %).",
   "fin.cat.deals": "Publisher advances",
+  "np.deal.declined": "Not interested right now: your last games of this size sold very little.",
+  "error.deal_declined": "That publisher does not want to fund this game right now.",
   "error.deal_size": "That publisher only funds medium or bigger games.",
   "community.title": "Your community",
   "community.members": "{n} loyal players",

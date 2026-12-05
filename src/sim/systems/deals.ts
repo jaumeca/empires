@@ -43,11 +43,13 @@ export function expectedRevenue(s: GameState, size: ProjectSize): number {
  * risk it takes). Measured: a deal costs a rich studio money on average, but
  * gives certain money now, promotion, and protection against a flop.
  */
-export function dealOffer(s: GameState, publisherId: string, size: ProjectSize): { advance: number; share: number; hype: number } | null {
+export function dealOffer(s: GameState, publisherId: string, size: ProjectSize): { advance: number; share: number; hype: number; declined: boolean } | null {
   const pub = getPublisher(publisherId);
   if (!pub || !publisherFits(pub, size)) return null;
   const advance = Math.round((expectedRevenue(s, size) * pub.share * pub.advance) / 100) * 100;
-  return { advance, share: pub.share, hype: pub.hype };
+  // 0.35.0: after flops the expected sales can be tiny; the publisher then says no instead of offering ~0 €.
+  const declined = advance < (K().minAdvance[size] ?? 0);
+  return { advance, share: pub.share, hype: pub.hype, declined };
 }
 
 export function offersFor(s: GameState, size: ProjectSize) {
