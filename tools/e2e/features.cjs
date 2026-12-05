@@ -25,7 +25,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(300);
   // D-062: only what can be chosen now is shown (no wall of padlocks); one line names the next one and how.
   check('available features with words, locked ones hidden behind one "coming up" line', (await page.locator('[data-feature]').count()) >= 2 && (await page.locator('.feature.locked').count()) === 0 && /Próximamente|Coming up/.test(await page.textContent('#np-next-feature')));
-  const est0 = await page.textContent('.card .chip');
+  const est0 = await page.textContent('#np-estimate .chip');
   await page.click('[data-topic="pirates"]');
   await page.click('[data-feature="story"]');
   await page.click('[data-feature="customization"]');
@@ -33,7 +33,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('two slots on a small game (the rest disabled once full)', full);
   await page.check('#np-prototype');
   await page.waitForTimeout(200);
-  const est1 = await page.textContent('.card .chip');
+  const est1 = await page.textContent('#np-estimate .chip');
   check('the production estimate grows with the extra work', est1 !== est0, `${est0} → ${est1}`);
   await page.screenshot({ path: path.join(out, 'features-dialog.png') });
   await page.click('#start-project');

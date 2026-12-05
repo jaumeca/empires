@@ -878,7 +878,7 @@ export class GameUI {
       publisher: undefined as string | undefined,
       platforms: ['pc'] as string[],
     };
-    const est = h('div.row');
+    const est = h('div.row', { id: 'np-estimate' });
     const budgetLbl = h('span');
     const daysLbl = h('span');
     const focusLbl = h('span');
