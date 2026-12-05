@@ -159,4 +159,8 @@ function measure(touch) {
   for (const l of lines) { const k = l.split('\t')[2]; byKind[k] = (byKind[k] || 0) + 1; }
   console.log('by kind:', JSON.stringify(byKind));
   await browser.close();
+  // Regression guard (0.35.0): any issue or page error fails the run (the 0.35 audit left none).
+  const errs = Object.values(report).reduce((a, r) => a + r.errors.length, 0);
+  if (lines.length || errs) { console.log(`FAIL ${lines.length} issues, ${errs} page errors`); process.exit(2); }
+  console.log('audit clean');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -5,5 +5,7 @@ out=${E2E_OUT:-/tmp/empires-e2e-all}; rm -rf $out; mkdir -p $out
 for s in play camera collection contracts debt decor desktop events expansion fame features identity interactions launch pause persistence products profiles progression relations roles routines scope sequels industry bigproduction marketing creative teams2 twogames research finance catalog timeline community deals platforms sound story style team tutorial; do
   if node tools/e2e/$s.cjs http://localhost:4173 $out/$s > $out/$s.log 2>&1; then echo "OK $s $(tail -1 $out/$s.log)"; else echo "FAIL $s $(grep -c FAIL $out/$s.log)"; fi
 done
+# UI audit regression (0.35.0): three representative sizes (laptop, phone landscape, small phone portrait); fails on any issue.
+node tools/e2e/audit.cjs http://localhost:4173 $out/audit laptop,phoneL,smallP > $out/audit.log 2>&1; echo "audit $? $(tail -1 $out/audit.log)"
 node tools/e2e/firstminutes.cjs http://localhost:4173 $out/fm > $out/fm.log 2>&1; echo "firstminutes $? $(grep -i 'errors' $out/fm.log | tail -1)"
 echo DONE

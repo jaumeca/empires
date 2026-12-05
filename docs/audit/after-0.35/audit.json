@@ -1,0 +1,594 @@
+{
+  "desktop": {
+    "size": "1440×900",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 12
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "laptop": {
+    "size": "1280×720",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 12
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "tabletL": {
+    "size": "1180×820 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 10
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 12
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "tabletP": {
+    "size": "820×1180 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "phoneL": {
+    "size": "844×390 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "phoneP": {
+    "size": "390×844 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 13
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "smallL": {
+    "size": "667×375 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  },
+  "smallP": {
+    "size": "360×640 touch",
+    "screens": {
+      "01-founder": {
+        "issues": [],
+        "controls": 47
+      },
+      "02-first-room": {
+        "issues": [],
+        "controls": 11
+      },
+      "03-hud-working": {
+        "issues": [],
+        "controls": 13
+      },
+      "04-new-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "05-project": {
+        "issues": [],
+        "controls": 14
+      },
+      "06-results": {
+        "issues": [],
+        "controls": 3
+      },
+      "07-products": {
+        "issues": [],
+        "controls": 7
+      },
+      "08-story": {
+        "issues": [],
+        "controls": 1
+      },
+      "09-team": {
+        "issues": [],
+        "controls": 7
+      },
+      "10-daily": {
+        "issues": [],
+        "controls": 1
+      },
+      "11-finance": {
+        "issues": [],
+        "controls": 1
+      },
+      "12-contracts": {
+        "issues": [],
+        "controls": 3
+      },
+      "13-research": {
+        "issues": [],
+        "controls": 8
+      },
+      "14-menu": {
+        "issues": [],
+        "controls": 14
+      },
+      "15-help": {
+        "issues": [],
+        "controls": 3
+      },
+      "16-decision": {
+        "issues": [],
+        "controls": 3
+      },
+      "17-decor": {
+        "issues": [],
+        "controls": 18
+      }
+    },
+    "errors": []
+  }
+}

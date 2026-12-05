@@ -192,7 +192,9 @@ input[type=range] { width: 100%; accent-color: var(--mint-dark); height: 28px; }
 .decor-tabs button, .decor-item { scroll-snap-align: start; }
 /* Wide screens: every tab visible at once (two rows if needed), no hidden ones. */
 @media (min-width: 1000px) { .decor-tabs { flex-wrap: wrap; overflow-x: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; } }
+.decor-top { max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; }
 .decor-top .pill { white-space: nowrap; }
+@media (max-width: 480px) { .decor-top { gap: 6px; } .decor-top .pill, .decor-top .big-btn { font-size: 13px; padding: 6px 10px; min-height: 38px; } }
 .decor-tabs button { flex: none; border: 0; background: var(--paper-2); font: inherit; font-weight: 800; padding: 8px 12px; border-radius: 999px; cursor: pointer; color: var(--ink); min-height: 38px; }
 .decor-tabs button.on { background: var(--mint); }
 .decor-items { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 260px); gap: 8px; overflow-x: auto; padding: 4px 2px 8px; }

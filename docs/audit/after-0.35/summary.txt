@@ -1,0 +1,9 @@
+desktop  1440×900         issues=0 errors=0
+laptop   1280×720         issues=0 errors=0
+tabletL  1180×820 touch   issues=0 errors=0
+tabletP  820×1180 touch   issues=0 errors=0
+phoneL   844×390 touch    issues=0 errors=0
+phoneP   390×844 touch    issues=0 errors=0
+smallL   667×375 touch    issues=0 errors=0
+smallP   360×640 touch    issues=0 errors=0
+(phoneP y smallP repetidos tras corregir la barra de decoración)
