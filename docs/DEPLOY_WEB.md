@@ -66,6 +66,14 @@ No todos los planes de Hostinger ejecutan Node.js. El despliegue **Git** del hos
 
 En `production-web` hay un archivo `release.json` con la versión, el **commit de origen** (el del código probado) y el hash del bundle probado. Al compilar esa rama, el menú del juego muestra ese commit de origen y la fecha de ese commit (no el día en que se compila): la misma rama da siempre los mismos archivos. Para comprobarlo en tu ordenador (opcional): `node tools/release/release.mjs verify` con el `candidate.json` de esa versión compara byte a byte; el hash del bundle está en `docs/WEB_RELEASES.md`.
 
+**Importante si se compila sin la carpeta `.git`** (descarga en ZIP, o un panel que copia los archivos sin el historial): el menú mostrará `unknown` en lugar del commit (limitación conocida de 0.35.0, el juego es el mismo). Para ver la etiqueta correcta, compila con las variables de la versión; el resultado es **idéntico byte a byte** al bundle probado (comprobado):
+
+```bash
+EMPIRES_COMMIT=a8e9f22 EMPIRES_BUILD_DATE=2026-12-05 npm run build
+```
+
+En Hostinger (opción A) se definen como variables de entorno de la aplicación: `EMPIRES_COMMIT` = `a8e9f22`, `EMPIRES_BUILD_DATE` = `2026-12-05`. Con un `git clone` normal (opción B) no hace falta nada.
+
 ## Actualizar la versión desplegada
 
 1. Mira el registro de versiones (`docs/WEB_RELEASES.md`) para saber qué commit de `production-web` quieres.
