@@ -18,6 +18,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const closeAll = async () => { for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); } };
+  // Windows queued by the UI (results, recap, news) open a moment after the last one closes: wait until none has appeared for a while.
+  const quiet = async () => { await page.evaluate(() => { const u = window.__empires.ui; if (Array.isArray(u.queuedResults)) u.queuedResults.length = 0; }); for (let k = 0, calm = 0; k < 30 && calm < 6; k++) { if (await page.isVisible('.backdrop')) { calm = 0; await closeAll(); } else calm++; await page.waitForTimeout(400); } };
   await page.goto(`${base}/?fresh&debug&seed=44`);
   await page.waitForTimeout(1500);
   await page.click('#start-game');
@@ -47,7 +49,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const headlines = await page.evaluate(() => [...document.querySelectorAll('.news h3')].map((e) => e.textContent).join(' | '));
   check('the award made the headlines', /Empires Awards/.test(headlines) && !/award\.|news\./.test(headlines));
   await page.screenshot({ path: path.join(out, 'daily-industry.png') });
-  await closeAll();
+  await quiet();
   await page.click('#hud-products');
   await page.waitForTimeout(400);
   const chip = await page.evaluate(() => [...document.querySelectorAll('[data-award]')].map((e) => e.textContent));

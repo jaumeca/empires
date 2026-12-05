@@ -1,6 +1,6 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-05, sesión «Road to Alpha» (0.34.0).
+Actualizado: 2026-12-05, sesión «Road to Alpha» (0.34.0 publicada; 0.35.0 en desarrollo, sin publicar).
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
@@ -25,6 +25,7 @@ Actualizado: 2026-12-05, sesión «Road to Alpha» (0.34.0).
 - 0.32.0: muebles fusionados en una malla (`addPart`/`flush` en `officeScene.ts`), `world.awardsHistory` (`industry.ts`), línea del tiempo (`timeline()` en `gameUI.ts`, e2e `timeline.cjs`). Todas las e2e en serie: `bash tools/e2e/run-all.sh` (salida en `/tmp/empires-e2e-all`).
 - 0.33.0: música (`src/audio/music.ts`, `moodFor` en `main.ts`), comunidad (`community.ts`, `SIM_CONFIG.community`), editoriales (`deals.ts`, `src/content/publishers.ts`, `SIM_CONFIG.deals`). Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/community.report.ts --silent=false` (`CM_ONLY=Z,CM,CL,DP,DL,DO,DE`). e2e nuevas: `community.cjs`, `deals.cjs`.
 - 0.34.0 («Road to Alpha», 1.ª parte): R-017 (D-098, `features.ts`, `ambition.ts`), plataformas (D-099: `src/content/platforms.ts`, `src/sim/systems/platforms.ts`, `SIM_CONFIG.platforms`; adaptaciones en `products.ts`). Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/platforms.report.ts --silent=false` (`P_CODES=Z,PM,PA,PX,PS,PP,PZ,PB P_YEARS=3,6,10 P_SEEDS=…`). e2e nueva: `platforms.cjs`. Publicación reproducible (D-100): ver «Flujo de publicación».
+- 0.35.0 (en desarrollo, **sin publicar**): auditoría de interfaz y móvil (`tools/e2e/audit.cjs`, resultados en `docs/audit/before-0.34/` y `docs/audit/after-0.35/`, método y lista de pruebas físicas en `docs/MOBILE_AUDIT.md`): de 100 avisos a 0 en 8 tamaños; la auditoría falla si encuentra cualquier aviso y `run-all.sh` la ejecuta en 3 tamaños. Auditoría completa: `node tools/e2e/audit.cjs http://localhost:4173 <carpeta>` (≈ 40 min con GPU por software; `[tamaños]` para filtrar). Editoras sin ofertas huecas (`SIM_CONFIG.deals.minAdvance`, `declined` en `dealOffer`). e2e `finance`/`industry`: `quiet()` vacía la cola de resultados y espera calma antes de pulsar el HUD.
 - **Compilar la candidata después de crear su commit:** (resuelto en 0.34.0 con `release.mjs candidate`, que se niega a compilar con cambios sin commit) el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
 - **Worktrees de publicación:** enlazar `node_modules` para compilar, pero añadir al commit solo rutas concretas (`git add docs/...`), nunca `git add -A`; para «antes/después» con código anterior, usar `/home/user/empires/node_modules/.bin/vitest` desde el worktree.
 - Si el entorno se reinicia, el servidor de vista previa muere: relanzarlo antes de repetir suites e2e.
@@ -33,7 +34,7 @@ Actualizado: 2026-12-05, sesión «Road to Alpha» (0.34.0).
 
 ## Tareas pendientes (orden recomendado)
 0. **Siguiente** (petición «Road to Alpha», 26 bloques; orden del propietario):
-   1. **Auditoría de interfaz y móvil** (bloques 16–17, obligatoria): capturas reales antes/después en varios tamaños y orientaciones, correcciones, regresiones automáticas, lista de pruebas físicas para el propietario (no afirmar éxito en dispositivos reales con emulación).
+   1. ~~Auditoría de interfaz y móvil~~ (bloques 16–17): primera pasada hecha en 0.35.0 (100 → 0 avisos emulados). Pendiente del propietario: la lista de 14 pruebas físicas de `docs/MOBILE_AUDIT.md`. Pendiente técnico: contraste de color (bloque 20) y medir la ocupación de pantalla (no solo que quepa).
    2. **Rendimiento** (bloque 18): escenas 1–9 con `tools/perf/scenes.cjs`, antes/después; distinguir GPU por software, emulación y hardware.
    3. **R-018 economía a 20 años** (bloques 1 y 23): desglose por fuente; el plazo sobrado de los equipos grandes (Z hace juegos medianos de 98 días que valdrían en 56) y el dinero acumulado; inversiones interesantes para estudios millonarios sin romper el indie pequeño.
    4. **Superproducciones** (bloque 5), identidad de proyectos (6), lanzamientos emocionantes (7), museo físico (8), construcción avanzada (9), expansión (10), editoriales avanzadas (11: financiación de grandes producciones, publicación del fabricante), comunidad por grupos (12), acontecimientos memorables (13), vida de oficina (14), revisión de música (15), guardados (19), accesibilidad (20), calidad de vida (21), auditoría de diversión (22), preparación de la alpha (24).

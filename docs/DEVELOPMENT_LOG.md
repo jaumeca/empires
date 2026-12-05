@@ -982,3 +982,30 @@ Más tiempo mejora la nota cada vez menos y, pasado el óptimo, reduce el benefi
 1. **F2.12** — Que el propietario juegue la v0.1 (`npm run dev`) y comente diversión, ritmo y claridad.
 2. **F1.11** — Build Capacitor en un equipo con Android Studio/Xcode y medición en 1–2 móviles.
 3. Después, **F3** (consecuencias y personalización ampliadas).
+
+
+## 0.35.0 (en desarrollo, sin publicar) — Auditoría de interfaz y móvil (Road to Alpha, bloques 16–17)
+
+### Hecho
+- **Auditoría automática** (`tools/e2e/audit.cjs`): el mismo estudio (semilla 777) en 8 tamaños (escritorio, portátil, tableta horizontal/vertical, móvil horizontal/vertical, móvil pequeño horizontal/vertical) y 17 pantallas; captura de cada una y medidas: desplazamiento lateral de la página, controles cortados o fuera de pantalla, botones táctiles < 32 px, texto < 11 px, texto cortado, × tapada, ventana más ancha que la pantalla.
+- **Antes (0.34.0): 100 avisos** (52 botones pequeños al tacto, 48 controles cortados de lado en decoración), 0 errores de página. **Después: 0 avisos**, 0 errores. Capturas: `docs/audit/before-0.34/`, `docs/audit/after-0.35/`.
+- Correcciones (`src/ui/style.css`, `src/ui/decorUI.ts`): botones pequeños y enlaces ≥ 36 px en pantallas táctiles; pestañas de decoración en dos filas en pantallas ≥ 1000 px; en estrechas, fundido en el borde, *snap* y la pestaña elegida queda a la vista al redibujar; barra superior de decoración que no supera el ancho de la pantalla (regresión creada y corregida en la misma tanda).
+- **Regresión automática:** la auditoría termina con error ante cualquier aviso; `run-all.sh` la ejecuta en portátil, móvil horizontal y móvil pequeño vertical.
+- **Editoras:** tras fracasos, la editorial ya no ofrece un adelanto de ~0 €: «Ahora no le interesa» (mínimo 1.000/3.000/8.000 € por tamaño, `SIM_CONFIG.deals.minAdvance`); comando rechazado con `deal_declined`; prueba nueva. El simulador de carreras quita la editorial si la rechaza.
+- e2e `finance` e `industry`: fallaban de forma intermitente en la batería completa (una ventana de resultados en cola tapaba el HUD). Causa: tras simular un año de golpe quedan ~6 resultados en cola, que se abren con retraso. Solución en la prueba: `quiet()` vacía la cola y espera 2,4 s sin ventanas. 2 pasadas seguidas sin fallos.
+
+### Cambio de criterio (transparencia)
+Un control dentro de una fila con desplazamiento lateral que cabe en pantalla ya no cuenta como «cortado». Parte de la bajada en decoración viene de este cambio; el problema real (no se notaba que la fila seguía y saltaba al principio) sí se corrigió.
+
+### Verificación
+- 519 pruebas unitarias.
+- Batería e2e completa: 40 OK; `finance` e `industry` fallaron por la carrera descrita (corregida, 2/2 cada una después); auditoría limpia; primeros minutos sin errores.
+
+### Limitaciones
+- Todo es emulación (Chromium, GPU por software): nada dice cómo va en un móvil real. Lista de 14 pruebas físicas en `docs/MOBILE_AUDIT.md`.
+- No mide contraste de color ni si una pantalla está demasiado llena.
+- La regla de 36 px es propia (las guías de plataforma recomiendan 44–48 px); se eligió para no rediseñar las listas densas. A revisar en el bloque de accesibilidad.
+- El rechazo de editoras no se ha medido con el simulador de carreras: solo afecta tras fracasos.
+
+### Próxima tarea recomendada
+Rendimiento (bloque 18) con `tools/perf/scenes.cjs`, antes/después.

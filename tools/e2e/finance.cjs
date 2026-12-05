@@ -16,12 +16,14 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const closeAll = async () => { await page.evaluate(() => { const E = window.__empires, g = E.game; E.ui.setSpeed(0); for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); } }); for (let r = 0; r < 3; r++) { for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); } await page.waitForTimeout(450); if (!(await page.isVisible('.backdrop'))) break; } };
+  // Windows queued by the UI (results, recap, news) open a moment after the last one closes: wait until none has appeared for a while.
+  const quiet = async () => { await page.evaluate(() => { const u = window.__empires.ui; if (Array.isArray(u.queuedResults)) u.queuedResults.length = 0; }); for (let k = 0, calm = 0; k < 30 && calm < 6; k++) { if (await page.isVisible('.backdrop')) { calm = 0; await closeAll(); } else calm++; await page.waitForTimeout(400); } };
   await page.goto(`${base}/?fresh&debug&seed=171`);
   await page.waitForTimeout(1500);
   await page.click('#start-game');
   await page.waitForTimeout(500);
   await page.evaluate(() => { const E = window.__empires; E.game.dispatch({ type: 'tutorial', action: 'skip' }); E.ui.setSpeed(0); });
-  await closeAll();
+  await quiet();
   await page.click('#hud-money');
   await page.waitForTimeout(400);
   check('the money in the HUD opens the studio\'s finances', await page.isVisible('#finance-card'));
@@ -40,7 +42,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(800);
   const toasts = await page.$$eval('.toast', (xs) => xs.map((x) => x.textContent).join(' | '));
   check('closing the year is announced', /Año 1 cerrado|Year 1 closed/.test(toasts) || (await page.evaluate(() => window.__empires.game.state.ledger.some((l) => l.kind === 'finance'))), toasts.slice(0, 200));
-  await closeAll();
+  await quiet();
   await page.click('#hud-money');
   await page.waitForTimeout(400);
   const txt = await page.textContent('#finance-card');
