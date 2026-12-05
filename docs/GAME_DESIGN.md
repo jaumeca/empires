@@ -708,6 +708,8 @@ Superproducciones (más allá de D-080), museo físico en la oficina, ampliació
 
 ## 30. "Road to Alpha" (19.ª sesión)
 
+> 0.35.0 (D-101): las editoriales de §29.8 ya no ofrecen adelantos de ~0 € tras fracasos: «Ahora no le interesa». `[IMPLEMENTADO]`
+
 ### 30.1 Las funcionalidades cuestan de verdad (R-017) `[IMPLEMENTADO]` (0.34.0, D-098)
 Alcance según encaje con el tema y con rendimientos decrecientes, integración entre funcionalidades (trabajo y errores), expectativas de una producción ambiciosa relativas al propio estudio.
 
