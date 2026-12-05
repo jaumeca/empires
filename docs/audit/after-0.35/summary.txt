@@ -6,4 +6,4 @@ phoneL   844×390 touch    issues=0 errors=0
 phoneP   390×844 touch    issues=0 errors=0
 smallL   667×375 touch    issues=0 errors=0
 smallP   360×640 touch    issues=0 errors=0
-(phoneP y smallP repetidos tras corregir la barra de decoración)
+(candidata 0.35.0 a8e9f22, auditoría completa en una sola pasada)

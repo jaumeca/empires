@@ -8,11 +8,11 @@
       },
       "02-first-room": {
         "issues": [],
-        "controls": 11
+        "controls": 10
       },
       "03-hud-working": {
         "issues": [],
-        "controls": 12
+        "controls": 13
       },
       "04-new-project": {
         "issues": [],
@@ -82,11 +82,11 @@
       },
       "02-first-room": {
         "issues": [],
-        "controls": 11
+        "controls": 10
       },
       "03-hud-working": {
         "issues": [],
-        "controls": 12
+        "controls": 13
       },
       "04-new-project": {
         "issues": [],
@@ -156,11 +156,11 @@
       },
       "02-first-room": {
         "issues": [],
-        "controls": 10
+        "controls": 11
       },
       "03-hud-working": {
         "issues": [],
-        "controls": 12
+        "controls": 13
       },
       "04-new-project": {
         "issues": [],
@@ -434,7 +434,7 @@
       },
       "16-decision": {
         "issues": [],
-        "controls": 13
+        "controls": 3
       },
       "17-decor": {
         "issues": [],
