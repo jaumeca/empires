@@ -49,7 +49,11 @@ function measure(touch) {
     // Inside a scrollable container, being below the fold is fine (it can be scrolled to); cut sideways is not.
     let scroller = el.parentElement; while (scroller && scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     const inScroller = scroller && scroller !== document.body;
-    if (r.right > W + 1 || r.left < -1) issues.push({ kind: 'control_cut_sideways', detail: label(el) });
+    // Inside a row that scrolls sideways (and itself fits the screen), a control past the edge can be swiped to.
+    let hs = el.parentElement; while (hs && hs !== document.body && !(hs.scrollWidth > hs.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(hs).overflowX))) hs = hs.parentElement;
+    const hsr = hs && hs !== document.body ? hs.getBoundingClientRect() : null;
+    const inRow = hsr && hsr.left >= -1 && hsr.right <= W + 1;
+    if (!inRow && (r.right > W + 1 || r.left < -1)) issues.push({ kind: 'control_cut_sideways', detail: label(el) });
     else if (!inScroller && (r.bottom > H + 1 || r.top < -1)) issues.push({ kind: 'control_off_screen', detail: label(el) });
     if (touch && el.type !== 'range' && el.type !== 'checkbox' && (r.width < 32 || r.height < 32) && !el.closest('.diag')) issues.push({ kind: 'small_tap_target', detail: `${label(el)} ${Math.round(r.width)}×${Math.round(r.height)}` });
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX === 'hidden') issues.push({ kind: 'text_cut', detail: label(el) });

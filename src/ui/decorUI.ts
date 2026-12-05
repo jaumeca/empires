@@ -369,6 +369,7 @@ export class DecorUI {
     const cozyHint = h('div', null, this.identity(s), h(`div.hint.cozy${cozy ? '.on' : ''}`, null, t(cozy ? 'decor.cozy_on' : 'decor.cozy_off')));
     if (this.category === 'style') {
       el.append(h('div.decor-sheet.card', null, tabs, this.styleSheet(s), cozyHint));
+      showChosenTab(tabs);
       return;
     }
     el.append(h('div.decor-sheet.card', null,
@@ -392,6 +393,7 @@ export class DecorUI {
       cozyHint,
       h('div.hint', null, t('decor.hint')),
     ));
+    showChosenTab(tabs);
   }
 
   /** 0.22.0 (D-072): the office described back — its style (combinable) and the zones its furniture makes. */
@@ -458,4 +460,12 @@ export class DecorUI {
 /** True on devices with a mouse/trackpad (desktop web). */
 function finePointer(): boolean {
   try { return matchMedia('(pointer: fine)').matches; } catch { return false; }
+}
+
+/** 0.35.0 (UI audit): after redrawing, the chosen tab stays in view on a narrow screen (the row used to jump back to the start). */
+function showChosenTab(tabs: HTMLElement): void {
+  const on = tabs.querySelector<HTMLElement>('button.on');
+  if (!on || tabs.scrollWidth <= tabs.clientWidth) return;
+  const dx = on.getBoundingClientRect().left - tabs.getBoundingClientRect().left;
+  tabs.scrollLeft = Math.max(0, tabs.scrollLeft + dx - 8);
 }
