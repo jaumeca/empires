@@ -64,7 +64,8 @@ export function ambitionVerdict(state: GameState, p: Project, emit: EventSink): 
   if (p.profile !== 'ambitious' || !p.result) return;
   const k = K();
   const score = p.result.averageScore;
-  const verdict = score >= k.phenomenonAt ? 'phenomenon' : score < k.letdownBelow ? 'letdown' : null;
+  const bar = ambitionBar(state, p);
+  const verdict = score >= bar.phenomenon ? 'phenomenon' : score < bar.letdown ? 'letdown' : null;
   if (!verdict) return;
   const factor = verdict === 'phenomenon' ? k.phenomenonSales : k.letdownSales;
   const prev = p.result.salesBoost && p.result.salesBoost.untilDay > state.day ? p.result.salesBoost.factor : 1;
@@ -72,6 +73,19 @@ export function ambitionVerdict(state: GameState, p: Project, emit: EventSink): 
   const id = record(state, { kind: 'consequence', text: { key: `ledger.ambition.${verdict}`, params: { project: p.name } }, causes: [], tone: verdict === 'phenomenon' ? 1 : -1, projectId: p.id });
   remember(state, `ambition:${p.id}`, 'decision', { key: `ledger.ambition.${verdict}`, params: { project: p.name } }, { tone: verdict === 'phenomenon' ? 1 : -1, projectId: p.id });
   void id; void emit;
+}
+
+/**
+ * 0.34.0 (D-098, R-017): what the public expects of an ambitious game from THIS
+ * studio. A phenomenon is beating that (the studio's recent games + a margin,
+ * never below phenomenonAt); a letdown is falling clearly below it. A studio
+ * that always makes 8s no longer turns every ambitious 8 into a phenomenon.
+ */
+export function ambitionBar(state: GameState, p: Project): { phenomenon: number; letdown: number } {
+  const k = K();
+  const recent = state.projects.filter((q) => q !== p && q.result).slice(-k.expectationGames);
+  const avg = recent.length ? recent.reduce((a, q) => a + q.result!.averageScore, 0) / recent.length : 0;
+  return { phenomenon: Math.max(k.phenomenonAt, avg + k.expectationMargin), letdown: Math.max(k.letdownBelow, avg - k.expectationMargin) };
 }
 
 /** What the public expects of a big production (its campaign raises the bar). */

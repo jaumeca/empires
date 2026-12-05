@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, getProject } from '../../src/sim/state';
-import { effectiveRisk, featureCeiling, featureLock, featureReach, FEATURE_CFG, hashUnit, openTrouble } from '../../src/sim/systems/features';
+import { effectiveRisk, featureCeiling, featureLock, featureReach, FEATURE_CFG, hashUnit, integrationFactor, openTrouble, reachFit } from '../../src/sim/systems/features';
 import { FEATURES, getFeature } from '../../src/content/features';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { deserialize, serialize } from '../../src/sim/save/save';
@@ -63,7 +63,9 @@ describe('features and prototypes (AW.D)', () => {
     expect(g.state.projects).toHaveLength(0); // nothing changed on refusal
     expect(start(g, { features: ['story', 'customization'] }).ok).toBe(true);
     const p = getProject(g.state, g.state.activeProjectId!)!;
-    expect(p.requiredPoints).toBe(Math.round(SIM_CONFIG.work.requiredPoints.small! * (1 + getFeature('story')!.work + getFeature('customization')!.work)));
+    // 0.34.0 (D-098): two features also have to be integrated with each other (work × integrationFactor(2)).
+    expect(integrationFactor(2)).toBeCloseTo(1 + FEATURE_CFG.integration);
+    expect(p.requiredPoints).toBe(Math.round(SIM_CONFIG.work.requiredPoints.small! * (1 + (getFeature('story')!.work + getFeature('customization')!.work) * integrationFactor(2))));
     expect(p.bugRateMods.some((m) => m.factor > 1 && m.causeId)).toBe(true);
     expect(featureLock(game(3, 3).state, getFeature('multiplayer')!, 'small')).toBeNull();
   });

@@ -1230,7 +1230,7 @@ export const en: Record<string, string> = {
   "tech.accessibility.name": "Accessibility",
   "tech.accessibility.desc": "Families forgive complexity more easily.",
   "tech.optimization.name": "Optimisation",
-  "tech.optimization.desc": "Complex features cause fewer bugs; prototypes cost less.",
+  "tech.optimization.desc": "Complex features cause fewer bugs and fit together more easily; prototypes cost less.",
   "research.button": "Research",
   "fin.button": "Studio finances",
   "fin.title": "Studio finances",

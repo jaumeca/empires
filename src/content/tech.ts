@@ -13,7 +13,7 @@ export interface TechDef {
   /** Daily upkeep once owned (keeping the tool alive). */
   upkeep: number;
   /** What it does (read by the systems; the strength scales with the level). */
-  effect: { featureRisk?: string[]; testing?: number; bigCoordination?: number; deepCeiling?: number; familyComplexity?: number; featureBugs?: number; prototypeCost?: number };
+  effect: { featureRisk?: string[]; testing?: number; bigCoordination?: number; deepCeiling?: number; familyComplexity?: number; featureBugs?: number; prototypeCost?: number; integration?: number };
 }
 
 export const TECHS: readonly TechDef[] = [
@@ -30,7 +30,7 @@ export const TECHS: readonly TechDef[] = [
   // Accessibility: families forgive complexity; simpler controls for everyone.
   { id: 'accessibility', work: 240, cost: 7000, upkeep: 6, effect: { familyComplexity: 0.5 } },
   // Optimisation: complex features cause fewer bugs; prototypes are cheaper.
-  { id: 'optimization', work: 280, cost: 9000, upkeep: 8, effect: { featureBugs: 0.3, prototypeCost: 0.5 } },
+  { id: 'optimization', work: 280, cost: 9000, upkeep: 8, effect: { featureBugs: 0.3, prototypeCost: 0.5, integration: 0.4 } },
 ];
 
 export function getTech(id: string): TechDef {

@@ -26,7 +26,7 @@ export function techLevel(s: GameState, id: string): number {
 }
 
 /** The strength of an effect across owned tools (level-scaled). */
-export function techEffect(s: GameState, kind: 'testing' | 'bigCoordination' | 'deepCeiling' | 'familyComplexity' | 'featureBugs' | 'prototypeCost'): number {
+export function techEffect(s: GameState, kind: 'testing' | 'bigCoordination' | 'deepCeiling' | 'familyComplexity' | 'featureBugs' | 'prototypeCost' | 'integration'): number {
   let v = 0;
   for (const t of TECHS) { const lvl = techLevel(s, t.id); if (lvl && t.effect[kind]) v += t.effect[kind]! * Math.min(1, lvl) * (lvl > 1 ? 1.5 : 1); }
   return v;

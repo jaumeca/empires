@@ -40,7 +40,30 @@ export const FEATURE_CFG = {
   diminishing: 0.35,
   /** Progress at which an unprototyped problem shows up. */
   discoverAt: 0.35,
+  /**
+   * 0.34.0 (D-098, R-017): systems have to work together. Each feature beyond
+   * the first adds this share to the work and the complexity of all of them
+   * (integration, testing the combinations): three features cost 1,6× what
+   * they cost alone, four 1,9×.
+   */
+  integration: 0.3,
 } as const;
+
+/** 0.34.0 (D-098): integration multiplier for a game with n features. */
+export function integrationFactor(n: number, s?: GameState): number {
+  // The studio's own optimisation tools make systems easier to fit together (D-091).
+  return 1 + FEATURE_CFG.integration * Math.max(0, n - 1) * (1 - Math.min(0.8, s ? techEffect(s, 'integration') : 0));
+}
+
+/**
+ * 0.34.0 (D-098): how much a feature's reach applies to this topic. A feature
+ * that does not fit (multiplayer in a cat puzzle) does not bring new players;
+ * universal features (no fit table, e.g. cross-platform) always apply.
+ */
+export function reachFit(f: FeatureDef, topicId: string): number {
+  if (!Object.keys(f.fit).length) return 1;
+  return Math.max(0, Math.min(1, 0.5 + 0.5 * (f.fit[topicId] ?? 0)));
+}
 
 const base = (p: Project) => SIM_CONFIG.work.requiredPoints[p.size] ?? p.requiredPoints;
 
@@ -80,9 +103,14 @@ export function featureCeiling(p: Project): number {
   return sum;
 }
 
-/** Sales multiplier from features that let more people play. */
+/**
+ * Sales multiplier from features that let more people play. 0.34.0 (D-098,
+ * R-017): only as far as the feature fits the topic, and with diminishing
+ * returns (the same new players are not reached twice): R → 1 + R / (1 + R).
+ */
 export function featureReach(p: Project): number {
-  return 1 + activeFeatures(p).reduce((a, f) => a + f.reach, 0);
+  const r = activeFeatures(p).reduce((a, f) => a + f.reach * reachFit(f, p.topicId), 0);
+  return 1 + r / (1 + r);
 }
 
 /** Validates and applies the plan at project start. Returns an error code or null. */
@@ -101,8 +129,10 @@ export function setupFeatures(state: GameState, p: Project, ids: string[], proto
   if (prototype && state.company.money < protoCost) return 'not_enough_money';
   p.features = unique;
   p.featureTrouble = defs.filter((f) => hashUnit(state.seed, p.id, f.id) < effectiveRisk(state, f)).map((f) => f.id);
-  p.requiredPoints = Math.round(p.requiredPoints + base(p) * defs.reduce((a, f) => a + f.work, 0) + (prototype ? base(p) * FEATURE_CFG.prototypeWork : 0));
-  const complexity = defs.reduce((a, f) => a + f.complexity, 0);
+  // 0.34.0 (D-098): features have to be integrated with each other (work and bugs grow with how many there are).
+  const integ = integrationFactor(defs.length, state);
+  p.requiredPoints = Math.round(p.requiredPoints + base(p) * defs.reduce((a, f) => a + f.work, 0) * integ + (prototype ? base(p) * FEATURE_CFG.prototypeWork : 0));
+  const complexity = defs.reduce((a, f) => a + f.complexity, 0) * integ;
   if (complexity > 0) p.bugRateMods.push({ factor: 1 + complexity * (1 - Math.min(0.8, techEffect(state, 'featureBugs'))), causeId }); // 0.30.0: optimisation tools
   if (prototype) {
     p.prototype = true;
@@ -168,8 +198,8 @@ export function scopeCandidate(state: GameState, p: Project, trending: boolean):
 /** Adds a feature during production: late changes cost more work than planned ones. */
 export function addFeatureLate(state: GameState, p: Project, f: FeatureDef, causeId: string): void {
   p.features = [...(p.features ?? []), f.id];
-  p.requiredPoints = Math.round(p.requiredPoints + base(p) * f.work * FEATURE_CFG.lateWork);
-  if (f.complexity > 0) p.bugRateMods.push({ factor: 1 + f.complexity, causeId });
+  p.requiredPoints = Math.round(p.requiredPoints + base(p) * f.work * FEATURE_CFG.lateWork * integrationFactor((p.features ?? []).length, state));
+  if (f.complexity > 0) p.bugRateMods.push({ factor: 1 + f.complexity * integrationFactor((p.features ?? []).length, state), causeId });
   // Its hidden risk is the same as if it had been planned (deterministic).
   if (hashUnit(state.seed, p.id, f.id) < effectiveRisk(state, f)) p.featureTrouble = [...(p.featureTrouble ?? []), f.id];
 }

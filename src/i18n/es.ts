@@ -1249,7 +1249,7 @@ export const es: Record<string, string> = {
   "tech.accessibility.name": "Accesibilidad",
   "tech.accessibility.desc": "Las familias perdonan mejor la complejidad.",
   "tech.optimization.name": "Optimización",
-  "tech.optimization.desc": "Las funcionalidades complejas dan menos errores; los prototipos cuestan menos.",
+  "tech.optimization.desc": "Las funcionalidades complejas dan menos errores y encajan mejor entre sí; los prototipos cuestan menos.",
   "research.button": "Investigación",
   "fin.button": "Finanzas del estudio",
   "fin.title": "Finanzas del estudio",

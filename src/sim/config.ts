@@ -265,6 +265,9 @@ export const SIM_CONFIG = {
     maxCoordination: 0.15,
     phenomenonAt: 8,
     phenomenonSales: 1.35,
+    /** 0.34.0 (D-098): expectations follow the studio's last games (average ± margin). */
+    expectationGames: 3,
+    expectationMargin: 0.5,
     letdownBelow: 7,
     letdownSales: 0.75,
     verdictDays: 42,
