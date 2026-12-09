@@ -238,6 +238,13 @@ export const SIM_CONFIG = {
     salaryPerLevel: 140,
     /** Coordination: each person works at 1 / (1 + coordination · (team − 1)). */
     coordination: 0.15,
+    /**
+     * 0.36.0 (D-104): a game only has room for so many hands. Beyond this many
+     * people, each extra one adds only `crowdShare` of what they would (small and
+     * medium games; large games have room for everyone).
+     */
+    crowdCap: { small: 3, medium: 6 } as Partial<Record<string, number>>,
+    crowdShare: 0.3,
     severanceWeeks: 2,
     fireMorale: 12,
     fireReputation: 2,

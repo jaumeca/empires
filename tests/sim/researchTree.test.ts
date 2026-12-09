@@ -172,3 +172,16 @@ describe('studio specialty (D-103)', () => {
     expect(specialtyProfile({ company: {} } as never)).toBe(null);
   });
 });
+
+describe('too many hands (D-104)', () => {
+  it('output never drops with people, but past the room of a small game it barely grows', async () => {
+    const { crowdingFactor, coordinationFactor } = await import('../../src/sim/systems/team');
+    const out = (size: string, n: number) => n * coordinationFactor(n) * crowdingFactor(size, n);
+    for (let n = 1; n < 12; n++) for (const sz of ['small', 'medium', 'large']) expect(out(sz, n + 1)).toBeGreaterThanOrEqual(out(sz, n));
+    expect(crowdingFactor('small', 3)).toBe(1);
+    expect(crowdingFactor('large', 10)).toBe(1);
+    expect(out('small', 10) - out('small', 3)).toBeLessThan((out('large', 10) - out('large', 3)) * 0.35);
+    expect(crowdingFactor('medium', 6)).toBe(1);
+    expect(crowdingFactor('medium', 8)).toBeLessThan(1);
+  });
+});

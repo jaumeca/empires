@@ -15,7 +15,7 @@ import { harmony } from './relations';
 import { twoFrontsFactors } from './teams';
 import { ambitionCoordination, indieSpark } from './ambition';
 import { accrueDebt, debtBugs, debtCeiling, debtSpeed } from './debt';
-import { coordinationFactor, traitBugs, traitSpeed, workstationEffects } from './team';
+import { coordinationFactor, crowdingFactor, traitBugs, traitSpeed, workstationEffects } from './team';
 import { onBreak } from './routines';
 import { featureCeiling, featuresTick } from './features';
 
@@ -144,7 +144,7 @@ export function workTick(state: GameState, p: Project, founder: Empirian, emit: 
   if (state.pendingDecision) return;
   // Everyone in the studio works on the project (GT.1); coordination costs grow with the team.
   // 0.29.0 (D-089): only the people on the game (the second team may be on something else).
-  const coord = coordinationFactor(workers.length) * harmony(state) * ambitionCoordination(state, p) * twoFrontsFactors(state)[0];
+  const coord = coordinationFactor(workers.length) * crowdingFactor(p.size, workers.length) * harmony(state) * ambitionCoordination(state, p) * twoFrontsFactors(state)[0];
   const building = p.phase === 'concept' || p.phase === 'production';
   for (const e of workers) if (!onBreak(state, e)) contribute(state, p, e, founder, emit, coord);
   if (building) maybeOfferBigIdea(state, p, founder, emit);

@@ -1872,6 +1872,8 @@ export const en: Record<string, string> = {
   "np.tech": "Studio technology",
   "np.visuals.showcase": "Showcase",
   "np.visuals.hint": "Better visuals: the game can go higher, but there is a lot more work.",
+  "np.crowded": "Too many hands",
+  "np.crowded.hint": "A game this size only really has work for about {cap} people: the rest add little. A bigger game (or a second team) uses the whole studio.",
   "np.soundtrack": "Original soundtrack ({cost:money})",
   "np.soundtrack.hint": "A little more polish, and players remember it: more fans.",
 };

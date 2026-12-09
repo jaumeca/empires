@@ -66,6 +66,19 @@ export function coordinationFactor(teamSize: number): number {
   return 1 / (1 + K().coordination * Math.max(0, teamSize - 1));
 }
 
+/**
+ * 0.36.0 (D-104): too many hands on a small game. Output keeps growing with
+ * people (never drops), but past the game's room each extra person adds little.
+ * Returned as a multiplier on everyone's work.
+ */
+export function crowdingFactor(size: string | undefined, people: number): number {
+  const cap = size ? K().crowdCap[size] : undefined;
+  if (cap === undefined || people <= cap) return 1;
+  const out = (n: number) => n * coordinationFactor(n);
+  const eff = out(cap) + K().crowdShare * (out(people) - out(cap));
+  return eff / out(people);
+}
+
 export function teamSize(state: GameState): number {
   return state.empirians.length;
 }

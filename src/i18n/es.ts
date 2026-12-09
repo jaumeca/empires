@@ -1891,6 +1891,8 @@ export const es: Record<string, string> = {
   "np.tech": "Tecnología del estudio",
   "np.visuals.showcase": "Escaparate",
   "np.visuals.hint": "Mejores gráficos: el juego puede llegar más alto, pero hay bastante más trabajo.",
+  "np.crowded": "Demasiadas manos",
+  "np.crowded.hint": "Un juego solo da trabajo de verdad a unas {cap} personas: el resto aporta poco. Un juego más grande (o un segundo equipo) aprovecha a todo el estudio.",
   "np.soundtrack": "Banda sonora propia ({cost:money})",
   "np.soundtrack.hint": "Algo más de pulido, y quien lo juega lo recuerda: más fans.",
 };

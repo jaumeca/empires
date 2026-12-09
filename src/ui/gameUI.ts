@@ -8,7 +8,7 @@ import type { SimEvent } from '../sim/core/events';
 import { PROJECT_LIMITS } from '../sim/commands';
 import { SIM_CONFIG } from '../sim/config';
 import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimates';
-import { employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
+import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
 import { ACHIEVEMENTS, memoriesOf } from '../sim/systems/story';
 import { biography } from '../sim/systems/biography';
@@ -888,13 +888,15 @@ export class GameUI {
     const refresh = () => {
       // Features and a prototype add work (AW.D): the estimate includes them.
       const extra = plan.features.reduce((a, id) => a + (getFeature(id)?.work ?? 0), 0) + (plan.prototype ? FEATURE_CFG.prototypeWork : 0) - (s.company.solidBase ? SIM_CONFIG.debt.solidBaseSaving : 0) - (plan.sequelOf ? SIM_CONFIG.sequels.reuse : 0) + (plan.direction ? SIM_CONFIG.identity.direction[plan.direction]!.work : 0);
-      const e = estimatePlan(founder, plan.size, plan.focus, plan.budget, plan.days, teamSpeedFactor(s, plan.focus) / (1 + extra));
+      const e = estimatePlan(founder, plan.size, plan.focus, plan.budget, plan.days, teamSpeedFactor(s, plan.focus, 'normal', plan.size) / (1 + extra));
       clear(est);
       const verdict = { too_short: 'bad', tight: 'warn', ok: 'good', generous: 'warn' }[e.verdict];
       est.append(
         h('span.chip', null, icon('clock', 16), t('np.production_est', { min: e.productionDays[0], max: e.productionDays[1] })),
         h(`span.chip.${verdict}`, null, t(`np.verdict.${e.verdict}`)),
       );
+      // 0.36.0 (D-104): too many hands for a game this size.
+      if (crowdingFactor(plan.size, s.empirians.length) < 1) est.append(h('span.chip.warn', { id: 'np-crowded', title: t('np.crowded.hint', { cap: SIM_CONFIG.team.crowdCap[plan.size] ?? 0 }) }, icon('team', 16), t('np.crowded')));
       // D.4: what kind of project this plan makes (same system, different strategy).
       const profile = profileFor(s, plan.size, plan.features.length);
       if (planning && profile !== 'standard') est.append(h(`span.chip.profile.${profile}`, { id: 'np-profile', title: t(`profile.${profile}.desc`) }, icon(profile === 'indie' ? 'heart' : profile === 'blockbuster' ? 'star' : 'rocket', 16), t(`profile.${profile}`)));

@@ -1,7 +1,7 @@
 import { SIM_CONFIG } from './config';
 import type { Empirian, GameState, Project, ProjectSize } from './model/state';
 import { officeWorkMultiplier, pointsPerTick, skillFor, skillSpeed, trueQuality } from './systems/project';
-import { coordinationFactor, traitSpeed, workstationEffects } from './systems/team';
+import { coordinationFactor, crowdingFactor, traitSpeed, workstationEffects } from './systems/team';
 import { getFounder } from './state';
 
 /**
@@ -9,9 +9,9 @@ import { getFounder } from './state';
  * (GT.1): each person's skill, trait and workstation, times the coordination cost.
  * Solo founder: equals the founder's office multiplier.
  */
-export function teamSpeedFactor(state: GameState, focus: number, pace = 'normal'): number {
+export function teamSpeedFactor(state: GameState, focus: number, pace = 'normal', size?: ProjectSize): number {
   const f = getFounder(state);
-  const coord = coordinationFactor(state.empirians.length);
+  const coord = coordinationFactor(state.empirians.length) * crowdingFactor(size, state.empirians.length); // 0.36.0 (D-104)
   let sum = 0;
   for (const e of state.empirians) {
     sum += skillSpeed(skillFor(e, focus)) * traitSpeed(e, pace) * officeWorkMultiplier(workstationEffects(state, e), 'mixed', focus) * coord;
