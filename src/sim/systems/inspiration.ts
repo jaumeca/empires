@@ -1,7 +1,7 @@
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { GameState, Inspiration, Project } from '../model/state';
-import { TOPICS } from '../../content/topics';
+import { openTopics } from './research';
 import { FEATURES } from '../../content/features';
 import { getFounder } from '../state';
 import { hashUnit } from './features';
@@ -84,7 +84,7 @@ export function inspirationDay(s: GameState, emit: EventSink): void {
   if (active && s.day - quietSince >= QUIET_DAYS) {
     const dreamer = [...s.empirians].sort((a, b) => b.skills.creativity - a.skills.creativity || (a.id < b.id ? -1 : 1))[0]!;
     // What the market wants right now (an opportunity, not a random wish).
-    const others = TOPICS.filter((t) => t.id !== active.topicId);
+    const others = openTopics(s).filter((t) => t.id !== active.topicId);
     const topic = [...others].sort((a, b) => demandFactor(s, b.id) - demandFactor(s, a.id) || hashUnit(s.seed, a.id, `d${s.day}`) - hashUnit(s.seed, b.id, `d${s.day}`))[0]!;
     return add(s, { kind: 'topic', source: 'daydream', topicId: topic.id, by: dreamer.id }, emit);
   }
@@ -92,7 +92,8 @@ export function inspirationDay(s: GameState, emit: EventSink): void {
   // 2. Two friends chatting today: a combination (their favourite topic + a feature that suits it).
   const friends = relationsOf(s).find((r) => r.bond >= 50 && [r.a, r.b].every((id) => s.empirians.find((e) => e.id === id)?.lastBreakDay === s.day));
   if (friends) {
-    const topic = TOPICS[Math.floor(hashUnit(s.seed, `day${s.day}`, 'ins-topic') * TOPICS.length)]!;
+    const open = openTopics(s);
+    const topic = open[Math.floor(hashUnit(s.seed, `day${s.day}`, 'ins-topic') * open.length)]!;
     const fits = FEATURES.filter((f) => (f.fit[topic.id] ?? 0) >= 0.5 && !f.unlock);
     const feat = fits[Math.floor(hashUnit(s.seed, `day${s.day}`, 'ins-feat') * fits.length)];
     if (feat) return add(s, { kind: 'combo', source: 'chat', topicId: topic.id, featureId: feat.id, by: friends.a, with: friends.b }, emit);
@@ -100,7 +101,7 @@ export function inspirationDay(s: GameState, emit: EventSink): void {
   // 3. A curious mind: a topic the studio hasn't tried yet (or least tried).
   const curious = s.empirians.find((e) => e.trait === 'curious');
   if (curious && roll < 0.2) {
-    const counts = TOPICS.map((t) => ({ t, n: s.projects.filter((p) => p.topicId === t.id).length }));
+    const counts = openTopics(s).map((t) => ({ t, n: s.projects.filter((p) => p.topicId === t.id).length }));
     const fresh = counts.sort((a, b) => a.n - b.n || hashUnit(s.seed, a.t.id, `c${s.day}`) - hashUnit(s.seed, b.t.id, `c${s.day}`))[0]!.t;
     return add(s, { kind: 'topic', source: 'curious', topicId: fresh.id, by: curious.id }, emit);
   }

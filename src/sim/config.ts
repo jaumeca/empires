@@ -562,6 +562,20 @@ export const SIM_CONFIG = {
   },
 
   /** Big productions (0.26.0, D-080). Measured with tools/sim-runner/economy20.report.ts (strategy L). */
+  /** 0.36.0 (D-102): what the research tree's possibilities cost and do. */
+  tree: {
+    /** "High" visuals on a medium game (shader lab): as a big production's. */
+    showcaseCeiling: 0.75,
+    showcaseWork: 0.45,
+    /** Console and handheld players love a showcase look (their share of the launch). */
+    showcaseConsole: 1.15,
+    /** Its own soundtrack: money up front (by size), a little more polish, and fans who remember it. */
+    soundtrackCost: { small: 3000, medium: 9000, large: 25000 } as Record<string, number>,
+    soundtrackCeiling: 0.2,
+    soundtrackFans: 1.3,
+    /** Games with smart AI or open worlds keep selling longer with a simulation engine. */
+    livingWorldsTail: 1.2,
+  },
   big: {
     minTeam: 3,
     minBudget: 15000,

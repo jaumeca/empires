@@ -60,7 +60,7 @@ describe('research (D-091)', () => {
     expect(effectiveRisk(g.state, mp)).toBeLessThan(before);
     expect(effectiveRisk(g.state, getFeature('story')!)).toBe(effectiveRisk(studio().state, getFeature('story')!)); // not covered
     expect(techEffect(g.state, 'testing')).toBeGreaterThan(0);
-    expect(TECHS.every((t) => Object.keys(t.effect).length > 0)).toBe(true);
+    expect(TECHS.every((t) => Object.keys(t.effect).length > 0 || !!t.unlocks)).toBe(true);
   });
 
   it('next to a game only with a second team; the second team researches while the main one makes the game', () => {

@@ -1,8 +1,9 @@
 import { book } from './finance';
+import { techUnlock } from './research';
 import { publisherCut } from './deals';
 import { launchReach, netShare, platformsAtRelease, platformsWeek, tailReach } from './platforms';
 import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
-import { activeFeatures, featureCeiling, featureReach } from './features';
+import { activeFeatures, featureCeiling, featureReach, hashUnit } from './features';
 import { relationsRelease } from './relations';
 import { bugTolerance, fameRelease, fameWeek } from './reputation';
 import { ambitionVerdict, indieSpark } from './ambition';
@@ -12,7 +13,7 @@ import type { EventSink } from '../core/events';
 import { entriesFor, record } from '../core/ledger';
 import { nextRange } from '../core/rng';
 import type { Empirian, GameState, Project, Review, TextRef } from '../model/state';
-import { getTopic, TOPICS } from '../../content/topics';
+import { BASE_TOPICS, getTopic, TOPICS } from '../../content/topics';
 import { compactHistory } from './history';
 import { demandFactor, worldWeek } from './world';
 import { gainXp } from './progression';
@@ -176,9 +177,15 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   communityWeek(state, emit); // 0.33.0 (D-096)
   platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
   // Topic trends drift a little each week (contemporary market, D-021).
-  for (const t of TOPICS) {
+  for (const t of BASE_TOPICS) {
     const cur = state.topicTrends[t.id] ?? 1;
     const next = cur * nextRange(state.rng.market, 0.94, 1.06);
+    state.topicTrends[t.id] = Math.max(0.6, Math.min(1.5, next * 0.9 + 0.1));
+  }
+  // 0.36.0 (D-102): the researched genres drift too, by hash (the base genres' random sequence is unchanged).
+  for (const t of TOPICS) if (t.requires) {
+    const cur = state.topicTrends[t.id] ?? 1;
+    const next = cur * (0.94 + 0.12 * hashUnit(state.seed, t.id, `w${state.day}`));
     state.topicTrends[t.id] = Math.max(0.6, Math.min(1.5, next * 0.9 + 0.1));
   }
   // Released products keep selling for a few weeks.
@@ -227,7 +234,7 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   const week1 = r.weeklySales[0] ?? 0;
   const k = r.tailWeeks ?? 0;
   const revival = (state.world.revivals[p.id] ?? 0) > state.day ? 1 + C.world.revivalStrength * 4 : 1;
-  const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * tailReach(p) * nextRange(state.rng.market, 0.85, 1.15));
+  const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * tailReach(p) * livingWorlds(state, p) * nextRange(state.rng.market, 0.85, 1.15));
   if (units < C.market.tailStopUnits && revival === 1) {
     r.salesEnded = true;
     return;
@@ -289,4 +296,9 @@ function contextualQuote(p: Project, reviews: Review[], factors: Factor[]): void
   if (!pickFrom.length) return;
   const r = pickFrom.reduce((a, b) => (positive ? (b.score > a.score ? b : a) : (b.score < a.score ? b : a)));
   r.quote = { key };
+}
+
+/** 0.36.0 (D-102): with a simulation engine, games with smart AI or open worlds keep selling longer. */
+function livingWorlds(s: GameState, p: Project): number {
+  return techUnlock(s, 'topic_city') && activeFeatures(p).some((f) => f.id === 'smart_ai' || f.id === 'open_world') ? SIM_CONFIG.tree.livingWorldsTail : 1;
 }

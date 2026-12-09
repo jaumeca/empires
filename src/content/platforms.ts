@@ -38,8 +38,8 @@ export interface PlatformDef {
 
 const Y = 365;
 const FOREVER = 1e9;
-const CONSOLE_TOPICS = { kart: 1.35, pirates: 1.2, robots: 1.15, 'space-farm': 0.85, cooking: 0.6, 'cat-puzzle': 0.4 };
-const HANDHELD_TOPICS = { 'cat-puzzle': 1.4, cooking: 1.3, 'space-farm': 1.1, kart: 0.85, pirates: 0.65, robots: 0.5 };
+const CONSOLE_TOPICS = { kart: 1.35, pirates: 1.2, robots: 1.15, 'space-farm': 0.85, cooking: 0.6, 'cat-puzzle': 0.4, mystery: 0.9, city: 0.55 };
+const HANDHELD_TOPICS = { 'cat-puzzle': 1.4, cooking: 1.3, 'space-farm': 1.1, kart: 0.85, pirates: 0.65, robots: 0.5, mystery: 1.15, city: 0.7 };
 const CONSOLE_SIZES = { small: 0.6, medium: 1, large: 1.25 };
 const HANDHELD_SIZES = { small: 1.25, medium: 0.85, large: 0.5 };
 
@@ -49,7 +49,7 @@ export const PLATFORMS: readonly PlatformDef[] = [
   { id: 'kubo', kind: 'console', launchDay: -Y, peakDay: 2 * Y, fadeDay: 5 * Y, endDay: 8 * Y, market: 0.5, topicFit: CONSOLE_TOPICS, sizeFit: CONSOLE_SIZES, devkit: 3000, cert: 1500, portShare: 0.35, complexity: 0.15, licence: 0.25 },
   { id: 'pip', kind: 'handheld', launchDay: -Y, peakDay: Y, fadeDay: 4 * Y, endDay: 7 * Y, market: 0.35, topicFit: HANDHELD_TOPICS, sizeFit: HANDHELD_SIZES, devkit: 1500, cert: 800, portShare: 0.2, complexity: 0.08, licence: 0.25 },
   // An emerging platform: tiny at first, cheap, curious players (it grows for years).
-  { id: 'nimbo', kind: 'micro', launchDay: 3 * Y, peakDay: 10 * Y, fadeDay: 16 * Y, endDay: 24 * Y, rampFrom: 0.1, market: 0.5, topicFit: { 'cat-puzzle': 1.3, cooking: 1.2, 'space-farm': 1.2, kart: 0.9, pirates: 0.9, robots: 1 }, sizeFit: { small: 1.3, medium: 0.9, large: 0.6 }, devkit: 500, cert: 300, portShare: 0.15, complexity: 0.05, licence: 0.3 },
+  { id: 'nimbo', kind: 'micro', launchDay: 3 * Y, peakDay: 10 * Y, fadeDay: 16 * Y, endDay: 24 * Y, rampFrom: 0.1, market: 0.5, topicFit: { 'cat-puzzle': 1.3, cooking: 1.2, 'space-farm': 1.2, kart: 0.9, pirates: 0.9, robots: 1, mystery: 1.1, city: 1.15 }, sizeFit: { small: 1.3, medium: 0.9, large: 0.6 }, devkit: 500, cert: 300, portShare: 0.15, complexity: 0.05, licence: 0.3 },
   // Second generation.
   { id: 'kubo2', kind: 'console', successorOf: 'kubo', launchDay: 5 * Y, peakDay: 8 * Y, fadeDay: 12 * Y, endDay: 16 * Y, market: 0.6, topicFit: CONSOLE_TOPICS, sizeFit: CONSOLE_SIZES, devkit: 4500, cert: 2000, portShare: 0.4, complexity: 0.2, licence: 0.25 },
   { id: 'pip2', kind: 'handheld', successorOf: 'pip', launchDay: 6 * Y, peakDay: 8 * Y, fadeDay: 11 * Y, endDay: 15 * Y, market: 0.42, topicFit: HANDHELD_TOPICS, sizeFit: HANDHELD_SIZES, devkit: 2000, cert: 1000, portShare: 0.22, complexity: 0.1, licence: 0.25 },

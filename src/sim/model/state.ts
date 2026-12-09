@@ -374,7 +374,11 @@ export interface Project {
   exclusivePaid?: number;
   sequelFans?: number;
   /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
-  big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
+  big?: { visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2 };
+  /** 0.36.0 (D-102): the look of a medium game (a shader lab; a lighting engine for "showcase"). Large games use big.visuals. */
+  visuals?: 'high' | 'showcase';
+  /** 0.36.0 (D-102): its own soundtrack (a sound studio). */
+  soundtrack?: boolean;
   /** 0.27.0 (D-083): announced (once), with a promise and a campaign level. */
   /** 0.28.0 (D-086): creative identity (absent = everyone, no particular direction). */
   audience?: 'all' | 'family' | 'core';

@@ -23,11 +23,11 @@ import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { undoDecor } from './systems/decorUndo';
 import { sequelBlock, startSequel } from './systems/sequels';
-import { bigPlanCost, startBig } from './systems/bigProduction';
+import { applyVisuals, bigPlanCost, soundtrackCost, startBig, startSoundtrack, visualsBlock } from './systems/bigProduction';
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
-import { cancelResearch, startResearch } from './systems/research';
+import { cancelResearch, engineWorkFactor, openTopics, startResearch, techUnlock } from './systems/research';
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
@@ -60,7 +60,11 @@ export type Command =
       /** 0.34.0 (D-099): the platforms it is made for (absent = PC only). */
       platforms?: string[];
       /** 0.26.0: a big production's plan (size 'large' only; D-080). */
-      big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 };
+      big?: { visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2 };
+      /** 0.36.0 (D-102): a medium game's look (needs the shader lab / the lighting engine). */
+      visuals?: 'standard' | 'high' | 'showcase';
+      /** 0.36.0 (D-102): its own soundtrack (needs the sound studio). */
+      soundtrack?: boolean;
       size: ProjectSize;
       focus: number;
       budget: number;
@@ -133,6 +137,12 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       } catch {
         return fail('unknown_topic');
       }
+      // 0.36.0 (D-102): a genre opened by research only once the studio has the tool.
+      if (!openTopics(state).some((t) => t.id === cmd.topicId)) return fail('topic_locked');
+      const visErr = visualsBlock(state, cmd.size, cmd.size === 'large' ? cmd.big?.visuals : cmd.visuals);
+      if (visErr) return fail(visErr);
+      if (cmd.soundtrack && !techUnlock(state, 'soundtrack')) return fail('locked');
+      const extraCost = cmd.soundtrack ? soundtrackCost(cmd.size) : 0;
       // 0.26.0 (D-080): a big production needs the milestone, a team, a real budget, and gets more time.
       const B = SIM_CONFIG.big;
       const large = cmd.size === 'large';
@@ -142,13 +152,14 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
         if (cmd.budget < B.minBudget) return fail('large_budget');
       }
       if (cmd.days < PROJECT_LIMITS.minDays || cmd.days > (large ? B.maxDays : PROJECT_LIMITS.maxDays)) return fail('invalid_duration');
-      const bigPlan = large ? { visuals: cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
-      const bigCost = bigPlanCost(bigPlan);
+      const bigPlan = large ? { visuals: cmd.big?.visuals === 'showcase' ? 'showcase' as const : cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
+      const bigCost = bigPlanCost(bigPlan) + extraCost;
       if (bigCost && cmd.budget + bigCost > Math.max(0, state.company.money)) return fail('budget_exceeds_money');
       if (cmd.budget < 0 || cmd.budget > Math.max(0, state.company.money)) return fail('budget_exceeds_money');
       if (cmd.price <= 0) return fail('invalid_price');
-      const required = SIM_CONFIG.work.requiredPoints[cmd.size];
-      if (!required) return fail('invalid_size');
+      const baseRequired = SIM_CONFIG.work.requiredPoints[cmd.size];
+      if (!baseRequired) return fail('invalid_size');
+      const required = Math.round(baseRequired * engineWorkFactor(state)); // 0.36.0 (D-102): the studio's own engine
       const p: Project = {
         id: newId(state, 'P'),
         name: cmd.name.trim().slice(0, 32), // '' = untitled (UI shows project.unnamed)
@@ -219,6 +230,9 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (asSecond) state.secondProjectId = p.id; else state.activeProjectId = p.id;
       if (orig) { startSequel(state, p, orig); favouriteSequel(state, p, orig, emit); }
       if (bigPlan) startBig(state, p, bigPlan);
+      // 0.36.0 (D-102): what the research tree makes possible in this game.
+      if (!large && cmd.visuals && cmd.visuals !== 'standard') applyVisuals(state, p, cmd.visuals);
+      if (cmd.soundtrack) startSoundtrack(state, p);
       useSavedIdeas(state, p);
       inheritDebt(state, p, emit);
       // 0.21.0: money set aside for the next launch (office-or-project decision) goes to its marketing.

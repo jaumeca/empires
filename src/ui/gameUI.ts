@@ -24,9 +24,10 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { researchBlock, techLevel } from '../sim/systems/research';
+import { openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
-import { TECHS } from '../content/tech';
+import { TECH_BRANCHES, TECHS } from '../content/tech';
+import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
@@ -872,7 +873,9 @@ export class GameUI {
       prototype: false,
       ideaId: undefined as string | undefined,
       sequelOf: undefined as string | undefined,
-      big: { visuals: 'standard' as 'standard' | 'high', qa: false, campaign: 0 as 0 | 1 | 2 },
+      big: { visuals: 'standard' as 'standard' | 'high' | 'showcase', qa: false, campaign: 0 as 0 | 1 | 2 },
+      visuals: 'standard' as 'standard' | 'high' | 'showcase',
+      soundtrack: false,
       audience: 'all' as 'all' | 'family' | 'core',
       direction: undefined as 'accessible' | 'deep' | 'experimental' | undefined,
       publisher: undefined as string | undefined,
@@ -910,7 +913,7 @@ export class GameUI {
     const topicTiles = h('div.tiles');
     const drawTopics = () => {
       clear(topicTiles);
-      for (const topic of TOPICS) {
+      for (const topic of openTopics(s)) { // 0.36.0 (D-102): researched genres join the list
         topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); } },
           h('div.t', null, t(`topic.${topic.id}.name`)),
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
@@ -1099,13 +1102,26 @@ export class GameUI {
       bigBox.append(h('label', null, t('np.big')),
         h('p.hint', null, t('np.big.requires', { team: B.minTeam, budget: B.minBudget })),
         h('div.hint', null, t('np.big.visuals')),
-        seg([['standard', t('np.big.visuals.standard')], ['high', t('np.big.visuals.high')]], () => bp.visuals, (v) => { bp.visuals = v as 'standard' | 'high'; }),
+        seg([['standard', t('np.big.visuals.standard')], ['high', t('np.big.visuals.high')], ...(techUnlock(s, 'visuals_showcase') ? [['showcase', t('np.visuals.showcase')] as [string, string]] : [])], () => bp.visuals, (v) => { bp.visuals = v as 'standard' | 'high' | 'showcase'; }),
         h('div.hint', null, t('np.big.visuals_hint')),
         h('label.check', null, h('input', { type: 'checkbox', id: 'np-big-qa', checked: bp.qa, onchange: (e: Event) => { bp.qa = (e.target as HTMLInputElement).checked; } }), ` ${t('np.big.qa', { cost: B.qaCost })}`),
         h('div.hint', null, t('np.big.qa_hint')),
         h('div.hint', null, t('np.big.campaign')),
         seg([0, 1, 2].map((c) => [String(c), t(`np.big.campaign.${c}`, { cost: B.campaignCost[c] ?? 0 })] as [string, string]), () => String(bp.campaign), (v) => { bp.campaign = Number(v) as 0 | 1 | 2; drawBig(); }),
         h('div.hint', { id: 'np-big-bar' }, t('np.big.campaign_hint', { bar: B.expectation[bp.campaign] ?? 7 })));
+    };
+    // 0.36.0 (D-102): what the studio's research makes possible in this game (only once it has the tools).
+    const techBox = h('div.section.tech-plan', { id: 'np-tech' });
+    const drawTechBox = () => {
+      clear(techBox);
+      const looks = plan.size === 'medium' ? (['standard', ...(techUnlock(s, 'visuals_medium') ? ['high'] : []), ...(techUnlock(s, 'visuals_showcase') ? ['showcase'] : [])] as const) : ['standard'];
+      if (!looks.includes(plan.visuals as never)) plan.visuals = 'standard';
+      const sound = techUnlock(s, 'soundtrack') > 0;
+      if (looks.length < 2 && !sound) { techBox.style.display = 'none'; plan.soundtrack = false; return; }
+      techBox.style.display = '';
+      techBox.append(h('label', null, t('np.tech')));
+      if (looks.length > 1) techBox.append(h('div.hint', null, t('np.big.visuals')), seg(looks.map((v) => [v, t(v === 'showcase' ? 'np.visuals.showcase' : `np.big.visuals.${v}`)] as [string, string]), () => plan.visuals, (v) => { plan.visuals = v as 'standard' | 'high' | 'showcase'; }), h('div.hint', null, t('np.visuals.hint')));
+      if (sound) techBox.append(h('label.check', null, h('input', { type: 'checkbox', id: 'np-soundtrack', checked: plan.soundtrack, onchange: (e: Event) => { plan.soundtrack = (e.target as HTMLInputElement).checked; } }), ` ${t('np.soundtrack', { cost: soundtrackCost(plan.size) })}`), h('div.hint', null, t('np.soundtrack.hint')));
     };
 
     const card = h('div.card.wide', null, this.closeBtn(),
@@ -1117,7 +1133,7 @@ export class GameUI {
           h('div.section', null, h('label', null, t('np.topic')), topicTiles),
           // Progression (D-062): size with the "studio" unlock, price with "planning".
           planning || studio ? h('div.grid2', null,
-            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
+            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
             planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
           ) : null,
           // 0.28.0 (block 12): the creative identity under size and price (the right column was getting long).
@@ -1137,6 +1153,7 @@ export class GameUI {
             h('div.hint', null, daysLbl)),
           est,
           bigBox,
+          techBox,
           planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null,
           planning && sequelable.length ? h('div.section', null, sequelBox) : null,
           planning ? h('div.section', null, featureBox) : h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`),
@@ -1144,7 +1161,7 @@ export class GameUI {
       ),
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
+          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
@@ -1154,6 +1171,7 @@ export class GameUI {
     );
     drawSequels();
     drawBig();
+    drawTechBox();
     drawIdentity();
     drawDeals();
     drawPlatforms();
@@ -2074,20 +2092,27 @@ export class GameUI {
       h('p.sub', null, t('research.sub')),
       s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
       r ? h('div.section', null, h('p', null, icon('idea', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
-      h('div.tech-grid', null, ...TECHS.map((tech) => {
-        const lvl = techLevel(s, tech.id);
-        const block = researchBlock(s, tech.id);
-        const work = tech.work * (lvl >= 1 ? 1.3 : 1);
-        return h(`div.tech${lvl ? '.owned' : ''}`, { dataset: { tech: tech.id } },
-          h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
-          h('div.d', null, t(`tech.${tech.id}.desc`)),
-          h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null),
-          lvl >= 2 ? null : h('button.big-btn.mint.small', { dataset: { research: tech.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
-            const res = this.game.dispatch({ type: 'start_research', techId: tech.id });
-            if (!res.ok) return this.toast(t(`error.${res.error}`));
-            this.closeModal(true);
-          } }, t(lvl ? 'research.refine' : 'research.start', { cost: tech.cost, days: days(work) })));
-      })),
+      // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
+      (() => { const sp = studioSpecialty(s); return sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')); })(),
+      h('div.tech-tree', null, ...TECH_BRANCHES.map((branch) => h('div.tech-branch', { dataset: { branch } },
+        h('h3', null, t(`tech.branch.${branch}`)),
+        ...TECHS.filter((tech) => tech.branch === branch).map((tech) => {
+          const lvl = techLevel(s, tech.id);
+          const block = researchBlock(s, tech.id);
+          const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).map((id) => t(`tech.${id}.name`)).join(', ') })
+            : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : null;
+          return h(`div.tech${lvl ? '.owned' : ''}${tech.tier === 2 ? '.tier2' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
+            h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
+            h('div.d', null, t(`tech.${tech.id}.desc`)),
+            tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
+            h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null),
+            need ? h('div.hint', { dataset: { need: block! } }, need) : null,
+            lvl >= 2 || need ? null : h('button.big-btn.mint.small', { dataset: { research: tech.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+              const res = this.game.dispatch({ type: 'start_research', techId: tech.id });
+              if (!res.ok) return this.toast(t(`error.${res.error}`));
+              this.closeModal(true);
+            } }, t(lvl ? 'research.refine' : 'research.start', { cost: researchCost(s, tech.id), days: days(researchWork(s, tech.id)) })));
+        })))),
     );
     this.openModal('research', card);
   }

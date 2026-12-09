@@ -31,6 +31,10 @@ const TOPIC: Record<string, { covers: number[]; band: number; motif: number; pat
   cooking: { covers: [P.mustard, P.cream], band: P.coral, motif: P.terracottaDark, pattern: [0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 0] },
   // Robots: a robot face.
   robots: { covers: [P.lavender, P.sky], band: P.metalDark, motif: P.mint, pattern: [1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0] },
+  // 0.36.0: city builders — little towers.
+  city: { covers: [P.sky, P.mint], band: P.white, motif: P.metalDark, pattern: [0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1] },
+  // 0.36.0: mysteries — a magnifying glass.
+  mystery: { covers: [P.woodDeep, P.ink], band: P.lavender, motif: P.cream, pattern: [0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1] },
 };
 
 const hashName = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };

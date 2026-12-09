@@ -1,0 +1,52 @@
+economy: tax 0.2, salary review true
+A games only (small): money 12970655 (min 4544) team 1.0 games 155.0 score 7.88
+  y1: in 264k [sales 264k] | out 29k [living 15k, budgets 12k, marketing 3k, events 0k] | margin 89%
+  y3: in 795k [sales 795k] | out 172k [living 15k, budgets 12k, marketing 3k, events 1k, tax 143k] | margin 78%
+  y5: in 890k [sales 890k] | out 191k [living 15k, budgets 12k, marketing 2k, events 0k, tax 162k] | margin 79%
+  y10: in 812k [sales 812k] | out 176k [living 15k, budgets 12k, marketing 3k, events 0k, tax 147k] | margin 78%
+  y20: in 887k [sales 887k] | out 191k [living 15k, budgets 12k, marketing 3k, events 0k, tax 162k] | margin 79%
+K realistic + hire 2: money 17246156 (min 1801) team 3.0 games 71.3 score 8.59
+  y1: in 380k [sales 373k, contracts 7k] | out 113k [living 15k, salaries 38k, running 17k, budgets 11k, office 30k, marketing 2k, events 1k] | margin 70%
+  y3: in 1245k [sales 1245k] | out 390k [living 15k, salaries 137k, running 24k, budgets 11k, marketing 3k, events 1k, tax 201k] | margin 69%
+  y5: in 1312k [sales 1312k] | out 417k [living 15k, salaries 155k, running 24k, budgets 11k, marketing 2k, events 0k, tax 211k] | margin 68%
+  y10: in 1215k [sales 1215k] | out 409k [living 15k, salaries 167k, running 24k, budgets 11k, marketing 3k, events 1k, tax 189k] | margin 66%
+  y20: in 1405k [sales 1405k] | out 451k [living 15k, salaries 173k, running 24k, budgets 11k, marketing 2k, events 0k, tax 226k] | margin 68%
+economy: tax 0.2, salary review true
+PM Z, multiplatform where the players like the game: money 17600132 (min -6430) team 4.0 games 72.0 score 8.40
+  y1: in 351k [sales 351k] | out 155k [living 15k, salaries 64k, running 16k, budgets 11k, office 27k, marketing 1k, platforms 22k, events 0k] | margin 56%
+  y3: in 1484k [sales 1484k] | out 556k [living 15k, salaries 214k, running 22k, budgets 11k, marketing 3k, platforms 73k, events 1k, tax 219k] | margin 63%
+  y5: in 1471k [sales 1471k] | out 577k [living 15k, salaries 241k, running 22k, budgets 11k, marketing 1k, platforms 76k, events 0k, tax 211k] | margin 61%
+  y10: in 1469k [sales 1469k] | out 624k [living 15k, salaries 260k, running 22k, budgets 11k, marketing 3k, platforms 115k, events 0k, tax 199k] | margin 58%
+  y20: in 1544k [sales 1544k] | out 637k [living 15k, salaries 272k, running 22k, budgets 11k, marketing 3k, platforms 101k, events 0k, tax 214k] | margin 59%
+RS research (test suite, optimisation) + K team: money 22505588 (min -6316) team 4.0 games 71.0 score 8.71
+  y1: in 442k [sales 442k] | out 133k [living 15k, salaries 64k, running 16k, budgets 11k, office 27k, marketing 1k, events 0k] | margin 70%
+  y3: in 1709k [sales 1709k] | out 547k [living 15k, salaries 212k, running 28k, budgets 11k, marketing 3k, events 1k, tax 278k] | margin 68%
+  y5: in 1858k [sales 1858k] | out 599k [living 15k, salaries 240k, running 28k, budgets 11k, marketing 3k, events 1k, tax 302k] | margin 68%
+  y10: in 1798k [sales 1798k] | out 602k [living 15k, salaries 260k, running 28k, budgets 11k, marketing 3k, events 1k, tax 286k] | margin 66%
+  y20: in 1833k [sales 1833k] | out 618k [living 15k, salaries 271k, running 28k, budgets 11k, marketing 3k, events 0k, tax 291k] | margin 66%
+economy: tax 0.2, salary review true
+P big productions: money 17577789 (min 4544) team 3.0 games 44.0 score 8.49
+  y1: in 319k [sales 319k] | out 98k [living 15k, salaries 41k, budgets 29k, office 1k, marketing 13k, events 0k] | margin 69%
+  y3: in 1025k [sales 1025k] | out 391k [living 15k, salaries 143k, budgets 65k, marketing 23k, events 0k, tax 146k] | margin 62%
+  y5: in 1407k [sales 1407k] | out 490k [living 15k, salaries 171k, budgets 65k, marketing 23k, events 0k, tax 217k] | margin 65%
+  y10: in 1443k [sales 1443k] | out 503k [living 15k, salaries 179k, budgets 65k, marketing 23k, events 0k, tax 222k] | margin 65%
+  y20: in 1874k [sales 1874k] | out 593k [living 15k, salaries 179k, budgets 67k, marketing 25k, events 0k, tax 308k] | margin 68%
+Q empire (team, facilities, big productions): money 16335483 (min 367) team 5.0 games 45.7 score 8.53
+  y1: in 357k [sales 357k] | out 194k [living 15k, salaries 57k, running 29k, budgets 22k, office 59k, marketing 11k, events 1k] | margin 46%
+  y3: in 1390k [sales 1390k] | out 645k [living 15k, salaries 293k, running 43k, budgets 97k, marketing 24k, events 0k, tax 174k] | margin 54%
+  y5: in 1712k [sales 1712k] | out 744k [living 15k, salaries 337k, running 43k, budgets 97k, marketing 23k, events 0k, tax 230k] | margin 57%
+  y10: in 1596k [sales 1596k] | out 734k [living 15k, salaries 355k, running 43k, budgets 97k, marketing 23k, events 0k, tax 203k] | margin 54%
+  y20: in 1650k [sales 1650k] | out 747k [living 15k, salaries 357k, running 43k, budgets 97k, marketing 23k, events 0k, tax 213k] | margin 55%
+economy: tax 0.2, salary review true
+Z same team, one activity at a time: money 15564064 (min -6430) team 4.0 games 72.0 score 8.55
+  y1: in 330k [sales 330k] | out 133k [living 15k, salaries 64k, running 16k, budgets 11k, office 27k, marketing 1k, events 0k] | margin 60%
+  y3: in 1244k [sales 1244k] | out 449k [living 15k, salaries 213k, running 22k, budgets 11k, marketing 3k, events 1k, tax 186k] | margin 64%
+  y5: in 1223k [sales 1223k] | out 465k [living 15k, salaries 239k, running 22k, budgets 11k, marketing 1k, events 1k, tax 177k] | margin 62%
+  y10: in 1203k [sales 1203k] | out 475k [living 15k, salaries 255k, running 22k, budgets 11k, marketing 3k, events 0k, tax 170k] | margin 61%
+  y20: in 1263k [sales 1263k] | out 498k [living 15k, salaries 269k, running 22k, budgets 11k, marketing 3k, events 1k, tax 179k] | margin 61%
+Y2 two teams, two games at once: money 16203036 (min 3121) team 4.0 games 241.2 score 8.35
+  y1: in 415k [sales 415k] | out 143k [living 15k, salaries 64k, running 16k, budgets 20k, office 27k, marketing 3k, events 0k] | margin 66%
+  y3: in 1309k [sales 1309k] | out 480k [living 15k, salaries 222k, running 22k, budgets 24k, marketing 3k, events 0k, tax 195k] | margin 63%
+  y5: in 1365k [sales 1365k] | out 508k [living 15k, salaries 245k, running 22k, budgets 24k, marketing 1k, events 0k, tax 202k] | margin 63%
+  y10: in 1256k [sales 1256k] | out 502k [living 15k, salaries 263k, running 22k, budgets 24k, marketing 3k, events 1k, tax 176k] | margin 60%
+  y20: in 1387k [sales 1387k] | out 536k [living 15k, salaries 273k, running 22k, budgets 24k, marketing 3k, events 0k, tax 200k] | margin 61%

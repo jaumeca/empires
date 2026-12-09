@@ -1,7 +1,7 @@
 import type { EventSink } from '../core/events';
 import type { Empirian, GameState, Project } from '../model/state';
 import { suggestIdea } from './inspiration';
-import { TOPICS } from '../../content/topics';
+import { BASE_TOPICS } from '../../content/topics';
 import { hashUnit } from './features';
 import { SKILLS } from './progression';
 import { remember } from './story';
@@ -39,8 +39,8 @@ export function careerRank(s: GameState, e: Empirian): CareerRank {
 /** The topic this person dreams of making (stable: from the seed and their id). */
 export function dreamOf(s: GameState, e: Empirian): string {
   if (e.dream) return e.dream;
-  const i = Math.floor(hashUnit(s.seed, e.id, 'dream') * TOPICS.length);
-  return TOPICS[Math.min(TOPICS.length - 1, i)]!.id;
+  const i = Math.floor(hashUnit(s.seed, e.id, 'dream') * BASE_TOPICS.length);
+  return BASE_TOPICS[Math.min(BASE_TOPICS.length - 1, i)]!.id;
 }
 
 /** Daily: anniversaries and dreams come true (both remembered once). */

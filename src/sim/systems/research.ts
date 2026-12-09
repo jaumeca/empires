@@ -2,7 +2,8 @@ import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { Empirian, GameState } from '../model/state';
-import { getTech, TECHS } from '../../content/tech';
+import { getTech, TECH_BRANCHES, TECHS, type TechBranch, type TechUnlock } from '../../content/tech';
+import { TOPICS, type TopicDef } from '../../content/topics';
 import { hashUnit } from './features';
 import { unlocked } from './progress';
 import { remember } from './story';
@@ -49,8 +50,11 @@ export function researchBlock(s: GameState, id: string): string | null {
   let t;
   try { t = getTech(id); } catch { return 'unknown_tech'; }
   if (techLevel(s, t.id) >= MAX_LEVEL) return 'tech_maxed';
+  // 0.36.0 (D-102): the tree — a tier-2 tool needs its tier-1 tools and sometimes a bigger office.
+  if (t.requires?.some((id) => techLevel(s, id) < 1)) return 'tech_requires';
+  if (t.office && (OFFICE_RANK[s.office.size ?? 'room'] ?? 0) < (OFFICE_RANK[t.office] ?? 0)) return 'tech_office';
   if (s.research) return 'research_in_progress';
-  if (s.company.money < t.cost) return 'not_enough_money';
+  if (s.company.money < researchCost(s, t.id)) return 'not_enough_money';
   // Next to a game only with the second team (like a contract); otherwise when the studio is free.
   if (s.activeProjectId && !canStartSide(s)) return 'busy';
   if (!s.activeProjectId && (s.contracts.active || s.support)) return 'busy';
@@ -60,11 +64,58 @@ export function researchBlock(s: GameState, id: string): string | null {
 export function startResearch(s: GameState, id: string): string | null {
   const block = researchBlock(s, id);
   if (block) return block;
-  const t = getTech(id);
-  book(s, 'research', -t.cost);
+  book(s, 'research', -researchCost(s, id));
   const causeId = record(s, { kind: 'decision', text: { key: 'ledger.research.started', params: { tech: id } }, causes: [], tone: 0 });
-  s.research = { techId: id, work: t.work * (techLevel(s, id) >= 1 ? 1.3 : 1), done: 0, startDay: s.day, causeId };
+  s.research = { techId: id, work: researchWork(s, id), done: 0, startDay: s.day, causeId };
   return null;
+}
+
+const OFFICE_RANK: Record<string, number> = { room: 0, studio: 1, hq: 2 };
+
+/**
+ * 0.36.0 (D-102): what the next round costs. Finishing a tool that came out
+ * half-working costs less (40 % of the money, half the work); improving a
+ * working tool to level 2 costs the same money and 30 % more work.
+ */
+export function researchCost(s: GameState, id: string): number {
+  return Math.round(getTech(id).cost * (techLevel(s, id) === 0.5 ? 0.4 : 1));
+}
+export function researchWork(s: GameState, id: string): number {
+  const lvl = techLevel(s, id);
+  return getTech(id).work * (lvl === 0.5 ? 0.5 : lvl >= 1 ? 1.3 : 1);
+}
+
+/** 0.36.0 (D-102): does a working tool (level ≥ 1) open this possibility? Level 2 = stronger (returned as 2). */
+export function techUnlock(s: GameState, u: TechUnlock): number {
+  let best = 0;
+  for (const t of TECHS) if (t.unlocks === u) { const lvl = techLevel(s, t.id); if (lvl >= 1) best = Math.max(best, lvl >= 2 ? 2 : 1); }
+  return best;
+}
+
+/**
+ * 0.36.0 (D-102): how much the studio has put into each branch (tier-2 tools
+ * count double; a half-working tool counts half).
+ */
+export function branchScores(s: GameState): Record<TechBranch, number> {
+  const out = Object.fromEntries(TECH_BRANCHES.map((b) => [b, 0])) as Record<TechBranch, number>;
+  for (const t of TECHS) { const lvl = techLevel(s, t.id); if (lvl) out[t.branch] += Math.min(MAX_LEVEL, lvl) * t.tier; }
+  return out;
+}
+
+/**
+ * 0.36.0 (D-102): what the studio is known for — the branch it has clearly
+ * invested in most (at least a tier-2 tool's worth, and ahead of the next).
+ */
+export function studioSpecialty(s: GameState): TechBranch | null {
+  const sc = Object.entries(branchScores(s)).sort((a, b) => b[1] - a[1]);
+  const [first, second] = [sc[0]!, sc[1]!];
+  return first[1] >= SPECIALTY_MIN && first[1] > second[1] ? (first[0] as TechBranch) : null;
+}
+export const SPECIALTY_MIN = 3;
+
+/** 0.36.0 (D-102): the genres this studio can make now (the base ones + those its research opened). */
+export function openTopics(s: GameState): TopicDef[] {
+  return TOPICS.filter((t) => !t.requires || techUnlock(s, t.requires) >= 1);
 }
 
 export function cancelResearch(s: GameState): string | null {
@@ -95,4 +146,32 @@ function finishResearch(s: GameState, emit: EventSink): void {
   const id = record(s, { kind: 'consequence', text: { key, params: { tech: r.techId, level } }, causes: [r.causeId], tone: partial ? 0 : 1 });
   remember(s, `research:${id}`, 'record', { key, params: { tech: r.techId, level } }, { tone: partial ? 0 : 1 }, emit);
   emit({ type: 'research_done', techId: r.techId, level, severity: 'important' });
+}
+
+// ------------------------------------------------- 0.36.0 (D-102): what the tree's tools change
+/** New games need less work with the studio's own engine (level 2: a little more). */
+export function engineWorkFactor(s: GameState): number {
+  const e = techUnlock(s, 'own_engine');
+  return e >= 2 ? 0.8 : e ? 0.85 : 1;
+}
+/** Adapting a game: the porting kit halves the work, the engine helps too. */
+export function portWorkFactor(s: GameState): number {
+  const k = techUnlock(s, 'porting_kit');
+  return (k >= 2 ? 0.4 : k ? 0.5 : 1) * (techUnlock(s, 'own_engine') ? 0.75 : 1);
+}
+/** Certification money with the porting kit. */
+export function certCostFactor(s: GameState): number {
+  return techUnlock(s, 'porting_kit') ? 0.5 : 1;
+}
+/** Shipped bugs a console version tolerates before certification holds it back (automated QA doubles it). */
+export function certBugsFactor(s: GameState): number {
+  const q = techUnlock(s, 'qa_automation');
+  return q >= 2 ? 2.5 : q ? 2 : 1;
+}
+/** Support work (patches, updates, editions; not ports): a build pipeline; automated QA halves patches. */
+export function supportWorkFactor(s: GameState, kind: string): number {
+  if (kind === 'port') return 1;
+  let f = techUnlock(s, 'support_pipeline') ? 0.75 : 1;
+  if (kind === 'patch' && techUnlock(s, 'qa_automation')) f *= 0.5;
+  return f;
 }

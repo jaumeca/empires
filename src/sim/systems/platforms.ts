@@ -5,7 +5,8 @@ import type { GameState, Project, ProjectSize } from '../model/state';
 import { getPlatform, PLATFORMS, type PlatformDef } from '../../content/platforms';
 import { book } from './finance';
 import { unlocked } from './progress';
-import { techEffect } from './research';
+import { visualsOf } from './bigProduction';
+import { certBugsFactor, certCostFactor, techEffect } from './research';
 import { addNews } from './world';
 import { expectedRevenue } from './deals';
 
@@ -83,7 +84,7 @@ const exclusiveOf = (ids: string[]) => ids.length === 1 && ids[0] !== 'pc';
 export function platformCost(s: GameState, ids: string[], size: ProjectSize): number {
   const excl = exclusiveOf(ids);
   const launch = Math.round((expectedRevenue(s, size) * K().launchShare) / 100) * 100;
-  return ids.reduce((a, id) => { const d = getPlatform(id); return d && d.kind !== 'pc' ? a + (excl ? 0 : d.devkit + launch) + d.cert * (K().certSize[size] ?? 1) : a; }, 0);
+  return ids.reduce((a, id) => { const d = getPlatform(id); return d && d.kind !== 'pc' ? a + (excl ? 0 : d.devkit + launch) + Math.round(d.cert * (K().certSize[size] ?? 1) * certCostFactor(s)) : a; }, 0);
 }
 
 /** Extra work (a share of the game's base work): every version but the most demanding one is a port. */
@@ -161,8 +162,9 @@ export function platformsAtRelease(s: GameState, p: Project, shippedBugs: number
     if (!d) continue;
     let sh = platformShare(d, p.topicId, p.size, s.day);
     if (excl) sh *= K().exclusiveBoost;
+    if (d.kind !== 'pc' && visualsOf(p) === 'showcase') sh *= SIM_CONFIG.tree.showcaseConsole; // 0.36.0 (D-102)
     if (d.kind !== 'pc' && s.day - d.launchDay < K().launchTitleDays && d.launchDay > 0) { sh *= K().launchTitleBoost; launchTitle.push(id); }
-    if (d.kind !== 'pc' && shippedBugs >= K().certBugs) { sh *= K().certPenalty; cert.push(id); }
+    if (d.kind !== 'pc' && shippedBugs >= K().certBugs * certBugsFactor(s)) { sh *= K().certPenalty; cert.push(id); }
     shares[id] = Math.round(sh * 1000) / 1000;
   }
   const launch = combineReach(Object.values(shares));
@@ -210,7 +212,7 @@ export function portShareFor(s: GameState, p: Project, d: PlatformDef): number {
 }
 
 export function portCost(s: GameState, p: Project, d: PlatformDef): number {
-  return d.devkit + d.cert * (K().certSize[p.size] ?? 1) + Math.round((expectedRevenue(s, p.size) * K().launchShare * K().portLaunch) / 100) * 100;
+  return d.devkit + Math.round(d.cert * (K().certSize[p.size] ?? 1) * certCostFactor(s)) + Math.round((expectedRevenue(s, p.size) * K().launchShare * K().portLaunch) / 100) * 100;
 }
 
 export function portWork(p: Project, d: PlatformDef): number {

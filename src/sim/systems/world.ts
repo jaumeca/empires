@@ -3,7 +3,7 @@ import type { EventSink } from '../core/events';
 import { newId } from '../core/ledger';
 import { nextFloat, nextInt, nextRange, pick } from '../core/rng';
 import type { GameState, NewsItem, NewsKind, Trend, World } from '../model/state';
-import { TOPICS } from '../../content/topics';
+import { openTopics } from './research';
 import { awardsWeek, RIVAL_STYLE, rivalQuality, rivalRelease } from './industry';
 import { hashUnit } from './features';
 
@@ -94,7 +94,7 @@ export function worldWeek(state: GameState, emit: EventSink): void {
   w.trends = w.trends.filter((t) => day < t.endDay + 28);
   const active = w.trends.filter((t) => day < t.endDay);
   if (day >= w.nextTrendDay && active.length < W().maxTrends) {
-    const candidates = TOPICS.filter((x) => !active.some((t) => t.topicId === x.id));
+    const candidates = openTopics(state).filter((x) => !active.some((t) => t.topicId === x.id)); // 0.36.0: researched genres join the fashions
     if (candidates.length) {
       const topic = pick(rng, candidates);
       const rise = nextInt(rng, W().riseDays[0], W().riseDays[1]);

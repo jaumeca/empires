@@ -4,6 +4,7 @@ import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import { nextFloat } from '../core/rng';
+import { portWorkFactor, supportWorkFactor } from './research';
 import { hashUnit } from './features';
 import { estimateDays } from './contracts';
 import type { Empirian, GameState, Project, SupportJob } from '../model/state';
@@ -101,8 +102,11 @@ function busy(state: GameState): string | null {
 }
 
 /** Work points: patches grow with the bugs left; each update costs more than the last. */
-export function supportWork(p: Project, kind: SupportJob['kind'], platformId?: string): number {
-  if (kind === 'port') { const d = getPlatform(platformId ?? ''); return d ? portWork(p, d) : 0; }
+export function supportWork(p: Project, kind: SupportJob['kind'], platformId?: string, s?: GameState): number {
+  if (kind === 'port') { const d = getPlatform(platformId ?? ''); return d ? Math.round(portWork(p, d) * (s ? portWorkFactor(s) : 1)) : 0; }
+  return Math.round(baseSupportWork(p, kind) * (s ? supportWorkFactor(s, kind) : 1)); // 0.36.0 (D-102): the studio's tools
+}
+function baseSupportWork(p: Project, kind: SupportJob['kind']): number {
   const base = SIM_CONFIG.work.requiredPoints[p.size] ?? 220;
   if (kind === 'patch') return Math.round(K().patchBase + shipped(p) * K().patchPerBug);
   if (kind === 'remaster') return Math.round(base * K().remasterShare);
@@ -113,7 +117,7 @@ export function supportWork(p: Project, kind: SupportJob['kind'], platformId?: s
 
 /** Working days the studio needs for it (estimate shown to the player). */
 export function supportDays(state: GameState, p: Project, kind: SupportJob['kind'], platformId?: string): number {
-  return estimateDays(state, supportWork(p, kind, platformId), kind === 'patch' || kind === 'port' ? 1 : p.focus);
+  return estimateDays(state, supportWork(p, kind, platformId, state), kind === 'patch' || kind === 'port' ? 1 : p.focus);
 }
 
 export function startSupport(state: GameState, projectId: string, kind: SupportJob['kind'], platformId?: string): string | null {
@@ -124,7 +128,7 @@ export function startSupport(state: GameState, projectId: string, kind: SupportJ
   if (kind === 'port') book(state, 'platforms', -portCost(state, p, getPlatform(platformId!)!)); // 0.34.0 (D-099): kits and certification, up front
   else book(state, 'editions', -editionCost(kind)); // special editions are paid up front (0.28.0)
   const causeId = record(state, { kind: 'decision', text: { key: `ledger.support.${kind}_started`, params: { project: p.name, platform: platformId ?? '' } }, causes: [], tone: 0, projectId: p.id });
-  state.support = { projectId, kind, work: supportWork(p, kind, platformId), done: 0, startDay: state.day, causeId };
+  state.support = { projectId, kind, work: supportWork(p, kind, platformId, state), done: 0, startDay: state.day, causeId };
   if (kind === 'port') state.support.platformId = platformId;
   return null;
 }

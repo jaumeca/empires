@@ -3,6 +3,7 @@ import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { CommunityRequest, GameState, Project } from '../model/state';
 import { TOPICS } from '../../content/topics';
+import { openTopics } from './research';
 import { hashUnit } from './features';
 import { book } from './finance';
 import { suggestIdea } from './inspiration';
@@ -62,7 +63,8 @@ export function appetite(s: GameState, p?: Project): number {
 export function communityJoin(s: GameState, p: Project, units: number): void {
   const score = p.result?.averageScore ?? 0;
   if (score <= K().joinFrom || units <= 0) return;
-  const share = K().joinShare * Math.min(1, (score - K().joinFrom) / (10 - K().joinFrom));
+  // 0.36.0 (D-102): a game with its own soundtrack is remembered (more of its players stay).
+  const share = K().joinShare * Math.min(1, (score - K().joinFrom) / (10 - K().joinFrom)) * (p.soundtrack ? SIM_CONFIG.tree.soundtrackFans : 1);
   const c = ensure(s);
   c.members = r1(c.members + units * share);
 }
@@ -107,7 +109,7 @@ function drawRequest(s: GameState): CommunityRequest | null {
   if (fav && roll < 0.45) return { kind: 'sequel', projectId: fav.id, untilDay: until, day: s.day };
   if (roll < 0.8) {
     const recent = new Set(s.projects.slice(-4).map((p) => p.topicId));
-    const options = TOPICS.filter((t) => !recent.has(t.id));
+    const options = openTopics(s).filter((t) => !recent.has(t.id));
     const pick = options[Math.floor(hashUnit(s.seed, 'community', `topic${s.day}`) * options.length)] ?? TOPICS[0]!;
     return { kind: 'topic', topicId: pick.id, untilDay: until, day: s.day };
   }
