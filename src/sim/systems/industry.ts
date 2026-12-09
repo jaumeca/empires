@@ -1,5 +1,7 @@
 import type { EventSink } from '../core/events';
-import type { GameState, RivalGame, RivalState } from '../model/state';
+import type { GameState, Project, RivalGame, RivalState } from '../model/state';
+import { SIM_CONFIG } from '../config';
+import { addNews } from './world';
 import { activeFeatures, hashUnit } from './features';
 import { remember } from './story';
 
@@ -149,4 +151,35 @@ export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award
       addNews('award_rival', { cat: c.cat, company: c.rival.id, game: rivalTitle(c.rival.g), topic: c.rival.g.topicId }, 'minor');
     }
   }
+}
+
+// ------------------------------------------------------------ 0.36.0 (D-107): eras
+/**
+ * Every era of a long career rewards something different: the garage years
+ * (the start), the online era (multiplayer, several platforms), the era of
+ * worlds (living worlds, big games). Fixed years, announced in the Daily.
+ */
+export function eraOf(day: number): 'garage' | 'online' | 'worlds' {
+  const year = Math.floor(day / 365) + 1;
+  const E = SIM_CONFIG.eras;
+  return year >= E.worldsYear ? 'worlds' : year >= E.onlineYear ? 'online' : 'garage';
+}
+
+/** Sales multiplier for a game in the current era (≥ 1: a boost, never a cut). */
+export function eraReach(s: GameState, p: Project): number {
+  const E = SIM_CONFIG.eras;
+  const era = eraOf(s.day);
+  const f = (p.features ?? []);
+  if (era === 'online') return (f.includes('multiplayer') ? E.onlineMultiplayer : 1) * ((p.platforms?.length ?? 1) >= 2 ? E.onlineMultiplatform : 1);
+  if (era === 'worlds') return (f.includes('open_world') || f.includes('smart_ai') || p.topicId === 'city' ? E.worldsLiving : 1) * (p.size === 'large' ? E.worldsLarge : 1);
+  return 1;
+}
+
+/** Weekly: a new era is announced once (news and a memory). */
+export function eraWeek(s: GameState, emit: EventSink): void {
+  const era = eraOf(s.day);
+  if (era === (s.world.era ?? 'garage')) return;
+  s.world.era = era;
+  addNews(s, era === 'online' ? 'era_online' : 'era_worlds', {}, 'major', emit);
+  remember(s, `era:${era}`, 'legacy', { key: `memory.era.${era}` }, { tone: 0 }, emit);
 }

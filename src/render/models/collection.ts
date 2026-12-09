@@ -256,3 +256,29 @@ export function fountain(): VoxelGrid {
   for (const [x, z] of [[2, 5], [9, 6], [5, 9], [6, 2]] as const) g.set(x, 2, z, P.skyLight);
   return g;
 }
+
+// ---------------------------------------------------------------- 0.36.0: keepsakes of the studio's big moments (D-106)
+
+/** A superproduction became a landmark: a clapperboard-topped plinth with a golden "1". 1×1 cell. */
+export function landmarkPlinth(): VoxelGrid {
+  const g = new VoxelGrid(6, 18, 6);
+  g.box(0, 0, 0, 6, 2, 6, P.ink);
+  g.box(1, 2, 1, 5, 9, 5, P.cream); // plinth
+  g.box(1, 5, 0, 5, 6, 1, P.mustard); // golden band
+  g.box(0, 9, 0, 6, 10, 6, P.ink); // top slab
+  g.box(1, 10, 2, 5, 13, 4, P.ink); // clapperboard
+  for (const x of [1, 3]) g.box(x, 13, 2, x + 1, 14, 4, P.white); // stripes
+  g.box(2, 14, 2, 4, 17, 4, P.mustard); g.set(2, 16, 2, P.amberGlow); // golden "1"
+  return g;
+}
+
+/** What the studio is known for: a framed plaque with a branch-coloured emblem. 1×1 cell. */
+export function specialtyPlaque(): VoxelGrid {
+  const g = new VoxelGrid(6, 12, 3);
+  g.box(2, 0, 1, 4, 4, 2, P.woodDark); // stand
+  g.box(0, 4, 0, 6, 12, 2, P.woodDeep); // frame
+  g.box(1, 5, 1, 5, 11, 2, P.cream);
+  g.box(2, 7, 2, 4, 10, 3, P.sky); g.set(2, 9, 2, P.mint); g.set(3, 7, 2, P.coral); // emblem
+  g.box(1, 5, 2, 5, 6, 3, P.mustard); // brass name plate
+  return g;
+}

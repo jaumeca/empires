@@ -418,7 +418,7 @@ export type NewsKind =
   // 0.34.0 (D-099): platforms and their generations.
   | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired'
   // 0.36.0 (D-103): what the studio has become known for.
-  | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid';
+  | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -468,6 +468,8 @@ export interface World {
   awardsHistory?: { year: number; cat: 'goty' | 'innovation' | 'indie'; who: string; game: string; projectId?: string }[];
   /** 0.27.0: the last year the studio was invited to the Empires Expo. */
   expoYear?: number;
+  /** 0.36.0 (D-107): the industry era already announced. */
+  era?: 'garage' | 'online' | 'worlds';
 }
 
 export interface ContractOffer {

@@ -120,6 +120,9 @@ export const ITEMS: readonly ItemDef[] = [
   // 0.24.0 (D-075): won an Empires Award.
   { id: 'award_statue', category: 'awards', price: 200, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'award_statue', effects: { ambiance: 1.2 } },
   { id: 'fan_board', category: 'awards', price: 90, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'fan_board', effects: { ambiance: 0.8 } },
+  // 0.36.0 (D-106): the studio's big moments — a superproduction that made history, a specialty.
+  { id: 'landmark_plinth', category: 'awards', price: 400, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'landmark_plinth', effects: { ambiance: 1.4 } },
+  { id: 'specialty_plaque', category: 'awards', price: 150, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'specialty_plaque', effects: { ambiance: 0.9 } },
   { id: 'lucky_cactus', category: 'awards', price: 50, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'lucky_cactus', effects: { ambiance: 0.6 } },
   // --- Later
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', locked: 'later', effects: {} },

@@ -14,7 +14,7 @@ import type { GameState, Rot } from '../../src/sim/model/state';
 import type { Command } from '../../src/sim/commands';
 import { editionBlock, editionCost, patchBlock, updateBlock } from '../../src/sim/systems/products';
 import { canStartSide } from '../../src/sim/systems/teams';
-import { researchBlock } from '../../src/sim/systems/research';
+import { researchBlock, techUnlock } from '../../src/sim/systems/research';
 import { getTech } from '../../src/content/tech';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
@@ -26,7 +26,7 @@ import type { PlatformDef } from '../../src/content/platforms';
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
 
-type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high'; qa: boolean; campaign: 0 | 1 | 2 }; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental'; publisher?: string; platforms?: string[] } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; platformId?: string };
+type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: number; days: number; features?: string[]; ideaId?: string; sequelOf?: string; big?: { visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2; super?: boolean }; visuals?: 'high' | 'showcase'; soundtrack?: boolean; audience?: 'all' | 'family' | 'core'; direction?: 'accessible' | 'deep' | 'experimental'; publisher?: string; platforms?: string[] } | { kind: 'contract' } | { kind: 'wait' } | { kind: 'support'; projectId: string; job: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; platformId?: string };
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
@@ -48,6 +48,10 @@ export interface Strategy {
   platforms?: (s: GameState, n: { topicId: string; size: string }) => string[] | null;
   /** 0.34.0 (D-099): port released games when it looks worth it (between jobs). */
   ports?: boolean;
+  /** 0.36.0: research what a listed tool requires first, and finish tools that came out half-working. */
+  completeResearch?: boolean;
+  /** 0.36.0 (D-105): the answer at a superproduction's crossroads (default: hold). */
+  crossroads?: 'polish' | 'cut' | 'hype' | 'hold';
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
 }
@@ -148,8 +152,38 @@ export const STRATEGIES: Strategy[] = [
   { name: 'PB Z, multiplatform cat puzzles (bad fit for consoles)', hire: 3, platforms: (s, n) => ['pc', 'kubo2', 'kubo3', 'kubo'].filter((id) => availablePlatforms(s).some((d) => d.id === id)).slice(0, 2), next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('cat-puzzle', 'medium', 3000, 98) : game('cat-puzzle')) },
   { name: 'PZ Z on cat puzzles (PC only, reference for PB)', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('cat-puzzle', 'medium', 3000, 98) : game('cat-puzzle')) },
   { name: 'PP Z + ports of its games when they pay back', hire: 3, ports: true, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  // 0.36.0 (D-102…D-105): where the money can go — a specialised research tree, superproductions.
+  { completeResearch: true, name: 'TG tree: graphics specialist (showcase looks)', hire: 5, research: ['shader_lab', 'lighting_engine', 'shader_lab'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), visuals: techUnlock(s, 'visuals_showcase') ? 'showcase' : techUnlock(s, 'visuals_medium') ? 'high' : undefined } as Next : kart()) },
+  { completeResearch: true, name: 'TA tree: AI specialist (living cities)', hire: 5, research: ['ai_toolkit', 'simulation_engine', 'ai_toolkit'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game(techUnlock(s, 'topic_city') ? 'city' : 'kart', 'medium', 3000, 98), features: ['smart_ai'] } : kart()) },
+  { completeResearch: true, name: 'TD tree: design + sound (mysteries with a soundtrack)', hire: 5, research: ['dialogue_system', 'sound_studio', 'story_engine'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game(techUnlock(s, 'topic_mystery') ? 'mystery' : 'pirates', 'medium', 3000, 98), features: ['story'], soundtrack: techUnlock(s, 'soundtrack') ? true : undefined } as Next : kart()) },
+  { completeResearch: true, name: 'TT tree: tools (own engine)', hire: 5, research: ['build_pipeline', 'optimization', 'own_engine'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'TAN no tree, same games as TA on kart (smart AI)', hire: 5, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['smart_ai'] } : kart()) },
+  { name: 'TDN no tree, same games as TD on pirates (story)', hire: 5, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('pirates', 'medium', 3000, 98), features: ['story'] } : kart()) },
+  { name: 'TN no tree, same team as the T strategies', hire: 5, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'SP superproductions (300 000 €, polish at the crossroads)', hire: 9, completeResearch: true, crossroads: 'polish', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 450000) ? superGame(300000) : bigOrMedium(s, c)) },
+  { name: 'SB superproductions all-in (up to 1.2 M, hype at the crossroads)', hire: 9, completeResearch: true, crossroads: 'hype', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 900000) ? superGame(Math.min(1_200_000, Math.floor(s.company.money * 0.6 / 5000) * 5000)) : bigOrMedium(s, c)) },
+  { name: 'SH superproductions (300 000 €, staying the course at the crossroads)', hire: 9, completeResearch: true, crossroads: 'hold', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 450000) ? superGame(300000) : bigOrMedium(s, c)) },
+  { name: 'SN same team as SP, big productions only (no superproductions)', hire: 9, next: (s, c) => bigOrMedium(s, c) },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
+
+/** 0.36.0: a requirement missing → research it first; queue empty → finish half-working listed tools. */
+function fixQueue(s: GameState, st: Strategy & { wanted?: string[] }): void {
+  if (!st.research) return;
+  st.wanted ??= [...st.research];
+  if (!st.research.length) { const half = st.wanted.find((id) => (s.company.tech?.[id] ?? 0) === 0.5); if (half) st.research.push(half); return; }
+  if (researchBlock(s, st.research[0]!) === 'tech_requires') {
+    const need = (getTech(st.research[0]!).requires ?? []).find((id) => (s.company.tech?.[id] ?? 0) < 1);
+    if (need && !st.research.includes(need)) st.research.unshift(need);
+    else if (need) { st.research.splice(st.research.indexOf(need), 1); st.research.unshift(need); }
+  }
+}
+
+function superReady(s: GameState, money: number): boolean {
+  return s.company.money > money && techUnlock(s, 'superproduction') >= 1 && s.office.size === 'hq' && s.empirians.length >= SIM_CONFIG.superprod.minTeam;
+}
+const superGame = (budget: number): Next => ({ ...game('pirates', 'large', budget, 330), big: { visuals: 'high', qa: true, campaign: 1, super: true } }) as Next;
+const bigOrMedium = (s: GameState, c: Ctx): Next => (unlocked(s, 'bigproduction') && s.company.money > 80000 ? { ...game('pirates', 'large', 40000, 168), big: { visuals: 'high', qa: true, campaign: 1 } } as Next : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart());
 
 function placeAnywhere(s: GameState, defId: string): Command | null {
   for (let z = 0; z < s.office.d; z++)
@@ -187,6 +221,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
     const d = s.pendingDecision;
     if (d) {
       const opt = d.kind === 'deadline' ? 'release' : d.kind === 'big_idea' ? 'keep' : d.kind === 'exhausted' ? 'rest' : d.kind === 'rival_similar' ? 'differentiate' : d.kind === 'critical_bug' ? 'patch_now' : d.kind === 'unexpected_idea' ? 'save'
+        : d.kind === 'super_crossroads' ? st.crossroads ?? 'hold'
         : STORY_POLICY[d.kind] ?? d.options[d.options.length - 1]!.id;
       const ok = d.options.some((o) => o.id === opt) ? opt : d.options[0]!.id;
       decisions.add(`${d.kind}:${ok}`);
@@ -230,6 +265,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
     if (st.sideTeam && unlocked(s, 'teams')) {
       const staff = s.empirians.filter((e) => e.id !== s.founderId);
       staff.forEach((e, i) => { const want = i < st.sideTeam! ? 'side' : 'main'; if ((e.team === 'side') !== (want === 'side')) g.dispatch({ type: 'set_team', empirianId: e.id, team: want }); });
+      if (st.completeResearch) fixQueue(s, st);
       if (st.research?.length && unlocked(s, 'research') && canStartSide(s)) {
         const t = st.research[0]!;
         if (researchBlock(s, t) === null && s.company.money > getTech(t).cost + 20000 && g.dispatch({ type: 'start_research', techId: t }).ok) { st.research.shift(); researched++; continue; }
@@ -245,6 +281,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
     }
     if (!s.activeProjectId && !s.contracts.active && !s.support && !s.research && s.day >= idleUntil) {
       // 0.30.0: research between jobs (everyone) when there is no second team for it.
+      if (st.completeResearch) fixQueue(s, st);
       if (st.research?.length && !st.sideTeam && unlocked(s, 'research')) {
         const t = st.research[0]!;
         const b = researchBlock(s, t);
@@ -263,7 +300,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
         g.dispatch({ type: 'accept_contract', offerId: best.id });
         ctx.justContracted = true;
       } else if (n.kind === 'game') {
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, visuals: n.visuals, soundtrack: n.soundtrack, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: n.big?.super ? 29.99 : (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }

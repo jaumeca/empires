@@ -1127,7 +1127,7 @@ export class GameUI {
             syncRanges(); drawBig();
           } }), ` ${t('np.super')}`),
           h('div.hint', { id: 'np-super-hint' }, why && !bp.super ? t(`error.${why}`) : t('np.super.hint', { team: SP.minTeam, min: SP.minBudget, max: SP.maxBudget, days: SP.maxDays })),
-          bp.super ? h('div.hint', { id: 'np-super-bar' }, icon('star', 14), ` ${t('np.super.bar', { bar: Math.round(superBar(B.expectation[bp.campaign] ?? 7, { big: bp } as never) * 10) / 10, lift: Math.round(superCeiling(plan.budget) * 100) / 100 })}`) : '',
+          bp.super ? h('div.hint', { id: 'np-super-bar' }, icon('star', 14), ` ${t('np.super.bar', { bar: Math.round(superBar(B.expectation[bp.campaign] ?? 7, { id: '', big: bp } as never, s) * 10) / 10, lift: Math.round(superCeiling(plan.budget) * 100) / 100 })}`) : '',
         );
       }
     };

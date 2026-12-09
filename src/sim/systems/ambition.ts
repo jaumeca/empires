@@ -96,7 +96,7 @@ export function bigExpectation(p: Project): number {
 
 /** 0.26.0 (D-080): a big production is a memorable success or a big letdown (for some weeks of sales; in the Story). */
 function bigVerdict(state: GameState, p: Project, emit?: EventSink): void {
-  if (isSuper(p)) return superVerdict(state, p, superBar(bigExpectation(p), p), emit); // 0.36.0 (D-105)
+  if (isSuper(p)) return superVerdict(state, p, superBar(bigExpectation(p), p, state), emit); // 0.36.0 (D-105)
   const B = SIM_CONFIG.big;
   const score = p.result!.averageScore;
   const verdict = score >= B.phenomenonAt ? 'phenomenon' : score < bigExpectation(p) ? 'letdown' : null;

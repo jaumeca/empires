@@ -75,7 +75,7 @@ describe('superproductions (D-105)', () => {
     const p = g.state.projects[0]!;
     const fake = (score: number) => { p.result = { averageScore: score } as Project['result']; return p; };
     const rep0 = g.state.company.reputation;
-    superVerdict(g.state, fake(9.2), 8, () => {});
+    superVerdict(g.state, fake(9.8), 8, () => {});
     expect(g.state.company.reputation).toBe(Math.min(100, rep0 + SP.landmarkRep));
     expect(p.result!.salesBoost?.factor).toBe(SP.landmarkSales);
     expect(g.state.world.news.some((n) => n.kind === 'super_landmark')).toBe(true);

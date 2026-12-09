@@ -21,7 +21,7 @@ import { gainXp } from './progression';
 import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
 import { promiseRelease } from './marketing';
 import { cultTail, identityReach, identityVerdict } from './identity';
-import { CRITIC_BAR, industryMaturity } from './industry';
+import { CRITIC_BAR, eraReach, eraWeek, industryMaturity } from './industry';
 import { fitModifier, investmentRatio, productionProgress, qualityCeiling, trueQuality } from './project';
 
 const C = SIM_CONFIG;
@@ -174,6 +174,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
 /** Called at the start of each new week. */
 export function marketWeek(state: GameState, emit: EventSink): void {
   worldWeek(state, emit);
+  eraWeek(state, emit); // 0.36.0 (D-107)
   fameWeek(state);
   communityWeek(state, emit); // 0.33.0 (D-096)
   platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
@@ -206,7 +207,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0) + superPriceBonus(p);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
-    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p);
+    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p) * eraReach(state, p);
     let units = Math.round(
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );

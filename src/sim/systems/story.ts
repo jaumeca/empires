@@ -39,6 +39,9 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'ten_games', item: 'gold_cartridge', done: (s) => released(s).length >= 10 },
   { id: 'first_update', item: 'fan_board', done: (s) => s.projects.some((p) => (p.result?.support?.updates ?? 0) > 0) },
   { id: 'award', item: 'award_statue', done: (s) => (s.company.awards ?? []).length > 0 },
+  // 0.36.0 (D-106): a superproduction that became a landmark; a specialty the press talks about.
+  { id: 'landmark', item: 'landmark_plinth', done: (s) => s.story.memories.some((m) => m.fact.startsWith('super:') && m.kind === 'legacy') },
+  { id: 'specialty', item: 'specialty_plaque', done: (s) => !!s.company.specialty },
   { id: 'comeback', item: 'lucky_cactus', done: (s) => s.story.memories.some((m) => m.kind === 'comeback') },
 ];
 

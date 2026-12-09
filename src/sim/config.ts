@@ -572,18 +572,18 @@ export const SIM_CONFIG = {
   /** 0.36.0 (D-102): what the research tree's possibilities cost and do. */
   tree: {
     /** "High" visuals on a medium game (shader lab): as a big production's. */
-    showcaseCeiling: 0.75,
-    showcaseWork: 0.45,
+    showcaseCeiling: 0.5,
+    showcaseWork: 0.5,
     /** Console and handheld players love a showcase look (their share of the launch). */
     showcaseConsole: 1.15,
     /** Its own soundtrack: money up front (by size), a little more polish, and fans who remember it. */
     soundtrackCost: { small: 3000, medium: 9000, large: 25000 } as Record<string, number>,
-    soundtrackCeiling: 0.2,
+    soundtrackCeiling: 0.15,
     soundtrackFans: 1.3,
     /** Games with smart AI or open worlds keep selling longer with a simulation engine. */
-    livingWorldsTail: 1.2,
+    livingWorldsTail: 1.1,
     /** 0.36.0 (D-103): a game that plays to the studio's specialty (ceiling; for quality, bug-rate factor). */
-    specialtyCeiling: 0.25,
+    specialtyCeiling: 0.12,
     specialtyBugs: 0.85,
     /** Chance an applicant is of the specialty's profile (instead of a uniform pick). */
     specialtyApplicant: 0.5,
@@ -609,6 +609,12 @@ export const SIM_CONFIG = {
     verdictDays: 56,
   },
 
+  /**
+   * 0.36.0 (D-107): the industry's eras — each one rewards something different
+   * (a boost, never a cut: what worked before keeps working).
+   */
+  eras: { onlineYear: 8, worldsYear: 15, onlineMultiplayer: 1.2, onlineMultiplatform: 1.1, worldsLiving: 1.2, worldsLarge: 1.1 },
+
   /** 0.36.0 (D-105): superproductions (systems/superproduction.ts). Measured with careers.ts (strategy SP). */
   superprod: {
     minTeam: 8,
@@ -616,24 +622,29 @@ export const SIM_CONFIG = {
     maxBudget: 1500000,
     maxDays: 365,
     /** Work multiplier on a large game. */
-    work: 2.2,
+    work: 3,
     /** Ceiling bought by the budget: base at the minimum, + perDecade for each ×10. */
-    ceilingBase: 0.35,
-    ceilingPerDecade: 0.6,
+    ceilingBase: 0.15,
+    ceilingPerDecade: 0.5,
     hype: 2.5,
+    /** A huge codebase: more bugs made. */
+    bugs: 1.3,
     /** Audience multiplier (on a large game's) and the extra price players accept. */
-    audience: 2.2,
+    audience: 1.9,
     priceBonus: 8,
     /** Extra bar over a big production's expectation. */
-    bar: 0.6,
-    phenomenonAt: 8.9,
-    landmarkSales: 1.6,
+    bar: 1,
+    /** …or this much above the studio's last games' average. */
+    recentGames: 5,
+    aboveOwn: 0.8,
+    phenomenonAt: 9.5,
+    landmarkSales: 1.4,
     letdownSales: 0.6,
     verdictDays: 84,
     landmarkRep: 6,
     letdownRep: 10,
     crossroadsAt: 0.55,
-    crossroads: { polishDays: 45, polishCeiling: 0.3, cutWork: 0.85, cutCeiling: 0.25, hypeCost: 80000, hype: 2, hypeBar: 0.3 },
+    crossroads: { polishDays: 45, polishCeiling: 0.2, cutWork: 0.85, cutCeiling: 0.25, hypeCost: 80000, hype: 2, hypeBar: 0.3 },
   },
 
   /** Sequels and sagas (0.23.0, D-073). Measured with tools/sim-runner/careers.ts (strategy S). */

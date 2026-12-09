@@ -43,6 +43,7 @@ export function startSuper(s: GameState, p: Project, emit: EventSink): void {
   const id = record(s, { kind: 'decision', text: k('ledger.super.start', { project: p.name, budget: p.budget }), causes: [], tone: 0, projectId: p.id });
   p.requiredPoints = Math.round(p.requiredPoints * S().work);
   p.ceilingMods.push({ amount: superCeiling(p.budget), causeId: id });
+  p.bugRateMods.push({ factor: S().bugs, causeId: id });
   p.hype += S().hype;
   addNews(s, 'super_announced', { project: p.name, company: s.company.name }, 'major', emit);
 }
@@ -59,9 +60,14 @@ export function superPriceBonus(p: Project): number {
   return isSuper(p) ? S().priceBonus : 0;
 }
 
-/** What the public expects (on top of a big production's bar). */
-export function superBar(base: number, p: Project): number {
-  return base + S().bar + (p.big?.barMod ?? 0);
+/**
+ * What the public expects: a big production's bar plus more — and at least
+ * clearly better than the studio's own recent games (its fame raises the bar).
+ */
+export function superBar(base: number, p: Project, s?: GameState): number {
+  const recent = s ? s.projects.filter((q) => q.result && q.id !== p.id && !q.big?.super).slice(-S().recentGames).map((q) => q.result!.averageScore) : [];
+  const own = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length + S().aboveOwn : 0;
+  return Math.max(base + S().bar, own) + (p.big?.barMod ?? 0);
 }
 
 // ------------------------------------------------------------ the crossroads
