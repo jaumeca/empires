@@ -4,6 +4,64 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-09 — v0.36 «Una economía con sentido y un estudio que crece de verdad» (0.36.0, no publicada)
+
+0.35.0 sigue siendo la versión estable en `production-web` (sin tocar).
+
+### Hecho
+- **Árbol de investigación por ramas** (D-102): 8 ramas y herramientas de nivel 1 y 2, con requisitos y oficina mínima. Abre posibilidades reales:
+  - géneros «ciudad» y «misterio»;
+  - aspecto cuidado o escaparate;
+  - banda sonora propia;
+  - motor propio;
+  - kit de adaptación;
+  - QA automatizado;
+  - flujo de soporte;
+  - superproducciones.
+
+  Ventana nueva por ramas (`.tech-tree`) y bloque «Tecnología del estudio» en el plan (`#np-tech`).
+- **Especialidad del estudio** (D-103): noticia en el Daily, recuerdo, bonus explicado en el libro causal para los juegos afines y candidatos de su perfil.
+- **Demasiadas manos** (D-104, coste de crecer): juegos pequeños y medianos con sitio para pocas personas; aviso en el plan.
+- **Superproducciones** (D-105): presupuesto que compra calidad, encrucijada a mitad, veredicto memorable (hito o decepción), con noticias y reputación.
+- **Recuerdos físicos** (D-106): pedestal del hito y placa de la especialidad.
+- **Eras de la industria** (D-107): garaje, online (año 8) y mundos (año 15); solo suman.
+- **Simulador:** estrategias TG/TA/TD/TT (árbol), TN/TAN/TDN (referencias) y SP/SH/SB/SN (superproducciones); informe `tools/sim-runner/invest.report.ts`.
+- **Pruebas:**
+  - Unitarias nuevas: `researchTree.test.ts` (13), `superproduction.test.ts` (6) y `eras.test.ts` (3); en total 543.
+  - e2e nueva: `tools/e2e/tree.cjs` (12/12).
+  - e2e repetidas: research 11/11, bigproduction 10/10, platforms 12/12, play 21/21.
+
+### Medido (R-018; `docs/balance/r018-before-0.36.txt` → `docs/balance/r018-after-0.36.txt`; 6 semillas, 20 años)
+- **Estrategias existentes conservadas:**
+
+  | Estrategia | Antes | Después | Cambio | Motivo |
+  |---|---|---|---|---|
+  | A | 12,97 M | 13,01 M | +0 % | |
+  | K | 17,2 M | 17,1 M | −1 % | |
+  | Z | 15,6 M | 15,4 M | −1 % | |
+  | Y2 | 16,2 M | 16,5 M | +2 % | |
+  | P | 17,6 M | 18,4 M | +5 % | Era de los mundos |
+  | Q | 16,3 M | 17,0 M | +4 % | Era de los mundos |
+  | PM | 17,6 M | 18,5 M | +5 % | Era online |
+  | RS | 22,5 M | 24,2 M | +8 % | Multijugador en la era online |
+
+  Nada pierde ingresos.
+- **Árbol** (frente al mismo equipo y los mismos juegos sin árbol): TG +16 %, TT +7 %, TD +13 %, TA +17 %, con ~80–150 k invertidos. La primera calibración daba +40–60 % y se corrigió.
+- **Superproducciones** (frente a SN, 8,9 M):
+
+  | Estrategia | Dinero | Diferencia | Detalle |
+  |---|---|---|---|
+  | SP (pulir) | 11,1 M | +25 % | 40 % hitos, 42 % decepciones |
+  | SH (mantener rumbo) | 8,3 M | −7 % | |
+  | SB (todo a una) | 6,2 M | −31 % | Más premios |
+
+### Limitaciones
+- R-018 queda **parcialmente** resuelto. Hay destinos de dinero que importan (superproducciones de 150 k–1,5 M; árbol de ~400 k en total), pero un estudio de 6 personas sigue acumulando 13–21 M en 20 años. No se recortan ingresos, por la regla del propietario.
+- La investigación es barata comparada con los ingresos tardíos. Si el propietario lo pide, se puede hacer que el coste escale con la fama.
+- El simulador sigue políticas fijas: «pulir» es la mejor respuesta de la estrategia en la encrucijada, pero con presupuestos y temas distintos cambia.
+- No hay modelo voxel propio para «ciudad» y «misterio» más allá de las portadas.
+- Las eras no tienen evento visual en la oficina (solo el Daily y el recuerdo).
+
 ## 2026-12-05 — Road to Alpha, primera parte (0.34.0 «New Horizons»)
 
 0.33.0 publicada (`795dfdc`).

@@ -630,13 +630,13 @@ export const SIM_CONFIG = {
     /** A huge codebase: more bugs made. */
     bugs: 1.3,
     /** Audience multiplier (on a large game's) and the extra price players accept. */
-    audience: 1.9,
+    audience: 2.6,
     priceBonus: 8,
     /** Extra bar over a big production's expectation. */
     bar: 1,
     /** …or this much above the studio's last games' average. */
     recentGames: 5,
-    aboveOwn: 0.8,
+    aboveOwn: 0.6,
     phenomenonAt: 9.5,
     landmarkSales: 1.4,
     letdownSales: 0.6,

@@ -1,7 +1,6 @@
 import { it } from 'vitest';
 import { career, mean, STRATEGIES } from './careers';
 import { bookYear, total } from '../../src/sim/systems/finance';
-import { SIM_CONFIG } from '../../src/sim/config';
 import { branchScores } from '../../src/sim/systems/research';
 
 /**
@@ -17,7 +16,7 @@ it('investments', () => {
     const rs = seeds.map((sd) => career(sd, st, 365 * years + 2));
     const sup = rs.map((r) => r.state.projects.filter((p) => p.big?.super && p.result));
     const supScores = sup.flat().map((p) => p.result!.averageScore);
-    const verdicts = sup.flat().map((p) => (p.result!.averageScore >= SIM_CONFIG.superprod.phenomenonAt ? 'L' : p.result!.salesBoost?.factor && p.result!.salesBoost.factor < 1 ? 'x' : '='));
+    const verdicts = rs.flatMap((r, i) => sup[i]!.map((p) => { const m = r.state.story.memories.find((x) => x.fact === `super:${p.id}`); return m?.kind === 'legacy' ? 'L' : m?.text.key.endsWith('letdown') ? 'x' : '='; }));
     const supNet = sup.flat().map((p) => p.result!.revenue - p.budget);
     const spent = (cat: string) => mean(rs.map((r) => Array.from({ length: years }, (_, y) => (bookYear(r.state, y + 1)?.out as Record<string, number> | undefined)?.[cat] ?? 0).reduce((a, b) => a + b, 0)));
     const inc = (y: number) => mean(rs.map((r) => { const b = bookYear(r.state, y); return b ? total(b.in) : 0; }));

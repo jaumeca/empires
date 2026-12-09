@@ -722,6 +722,25 @@ Cada plataforma de más es una adaptación (trabajo, errores, kits, certificaci�
 ### 30.4 Generaciones de plataformas `[IMPLEMENTADO]` (0.34.0, D-099)
 Tres generaciones a lo largo de unos 25 años, graduales: cada plataforma crece, se mantiene, decae y se retira; las nuevas llegan anunciadas en Empires Daily. En la Expo todavía no se presentan plataformas `[PROPUESTA]`.
 
+## 31. «v0.36: una economía con sentido» (20.ª sesión)
+### 31.1 Árbol de investigación por ramas `[IMPLEMENTADO]` (0.36.0, D-102)
+Ocho ramas con herramientas de nivel 1 y 2. Las de nivel 2 abren posibilidades (géneros, aspectos, banda sonora, motor, kit de adaptación, QA automatizado, superproducciones), no solo números.
+### 31.2 Especialidad del estudio `[IMPLEMENTADO]` (0.36.0, D-103)
+Se ve en el Daily, en los recuerdos, en los juegos que juegan a esa baza y en los candidatos.
+### 31.3 Demasiadas manos `[IMPLEMENTADO]` (0.36.0, D-104)
+Crecer pide juegos más grandes o un segundo equipo; la producción nunca baja al sumar gente.
+### 31.4 Superproducciones `[IMPLEMENTADO]` (0.36.0, D-105)
+Gran inversión, equipo y sede, hasta un año, encrucijada estratégica, expectativas relativas al estudio, hito o decepción memorables.
+### 31.5 Recuerdos de grandes momentos `[IMPLEMENTADO]` (0.36.0, D-106)
+### 31.6 Eras de la industria `[IMPLEMENTADO]` (0.36.0, D-107)
+Garaje, online y mundos: cada década premia algo distinto, sin recortar lo anterior.
+### 31.7 Pendiente de esta petición `[PROPUESTA]`
+- Museo físico con vitrinas por juego que muestren hechos concretos (premios, hitos, decepciones) al pasar el ratón.
+- Ediciones especiales y relanzamientos con límite por juego basado en su historia, no infinitos.
+- Conexiones con la comunidad (peticiones que abren investigación).
+- Eventos visuales de era en la oficina (pósteres, maquetas).
+- Financiación de superproducciones con editoriales.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

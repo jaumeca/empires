@@ -702,7 +702,78 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Qué:** si lo que la editorial espera ganar (según vuestros últimos juegos de ese tamaño) da un adelanto por debajo de 1.000 € (pequeño), 3.000 € (mediano) u 8.000 € (grande), la editorial **no se interesa**: su opción aparece desactivada con «Ahora no le interesa», y el comando se rechaza (`deal_declined`). Antes ofrecía adelantos de 0 € a cambio de una parte de las ventas: una opción hueca y engañosa.
 - **No medido** con el simulador de carreras: solo actúa tras fracasos (un estudio sin historial siempre recibe ofertas reales). Las cifras mínimas son provisionales.
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
+### D-102 — Árbol de investigación por ramas (0.36.0)
+- **Fecha:** 2026-12-09 · **Estado:** Aplicada (provisional; `src/content/tech.ts`, `src/sim/systems/research.ts`)
+- **Qué:** ocho ramas (gráficos, IA, diseño, sonido, herramientas, optimización, producción, calidad), cada una con herramientas de nivel 1 y de nivel 2. Las de nivel 2 piden herramientas previas y, algunas, una oficina mayor (estudio o sede). No son números: **abren posibilidades**:
+  - géneros nuevos: «ciudad» y «misterio»;
+  - aspecto «cuidado» en juegos medianos y aspecto «escaparate»;
+  - banda sonora propia;
+  - motor propio (menos trabajo por juego);
+  - kit de adaptación (adaptaciones y certificación más baratas);
+  - QA automatizado;
+  - flujo de soporte;
+  - superproducciones.
+- **Detalles:** una investigación a medias (0,5) se completa por el 40 % del coste. La aleatoriedad usa `hashUnit`, así que la secuencia del generador aleatorio del mercado no cambia si no se investiga nada.
+
+### D-103 — La especialidad del estudio se ve en el mundo
+- **Fecha:** 2026-12-09 · **Estado:** Aplicada (provisional)
+- **Qué:** la rama con más inversión es la especialidad del estudio si cumple dos condiciones: tener al menos una herramienta de nivel 2 y quedar claramente por delante de la segunda rama.
+  - Se anuncia en Empires Daily, queda como recuerdo y llena el libro de cuentas causal.
+  - Los juegos que juegan a esa baza ganan +0,12 de techo de calidad (con la rama «calidad», ×0,85 de errores en su lugar).
+  - Los candidatos tienden al perfil de la especialidad (50 %).
+- **Por qué:** el usuario pidió que la especialización se reflejara en decisiones, noticias y resultados.
+
+### D-104 — Demasiadas manos (coste de crecer, R-017 / B)
+- **Fecha:** 2026-12-09 · **Estado:** Aplicada (provisional; `crowdingFactor` en `team.ts`)
+- **Qué:** un juego pequeño solo aprovecha a unas 3 personas y uno mediano a unas 6. Pasado ese número, cada persona extra aporta el 30 % de lo que aportaría. La producción total **nunca baja** al sumar gente. Los juegos grandes tienen sitio para todos.
+- **En el plan:** aparece el aviso «Demasiadas manos» y la estimación de días lo incluye.
+- **Por qué:** sin esto, una plantilla grande hacía juegos pequeños gratis (el «plazo sobrado» de R-017). Ahora crecer pide juegos más grandes o un segundo equipo. No es un gasto obligatorio.
+
+### D-105 — Superproducciones
+- **Fecha:** 2026-12-09 · **Estado:** Aplicada (provisional; `src/sim/systems/superproduction.ts`, `SIM_CONFIG.superprod`)
+- **Requisitos:** la herramienta «superproducción» (rama de producción), la sede, 8 personas o más, un presupuesto de 150.000 € a 1,5 M y hasta 365 días.
+- **Lo que cambia:**
+  - El juego es ×3 de trabajo y ×1,3 de errores.
+  - El presupuesto **sí compra calidad**, con rendimiento logarítmico: +0,15 de techo con 150.000 € y +0,65 con 1,5 M.
+  - Llega a ×1,9 más jugadores y se acepta un precio mayor.
+  - Se anuncia en el Daily.
+- **Expectativas:** el listón es el de una gran producción +1, o la media de los últimos 5 juegos normales del estudio +0,6 si es mayor.
+- **Encrucijada a mitad de producción:**
+  - pulir (+45 días, +0,2 de techo);
+  - recortar (−15 % de trabajo, −0,25 de techo);
+  - gran campaña (80.000 €, más interés y +0,3 de listón);
+  - mantener el rumbo.
+- **Veredicto:**
+  - Hito (≥ 9,5): ×1,4 de ventas durante 84 días, +6 de reputación, recuerdo de legado, noticia y objeto «pedestal del hito».
+  - Decepción (por debajo del listón): ×0,6 de ventas y −10 de reputación.
+  - Cumple: noticia menor.
+- **Medido** (6 semillas, 20 años, frente a SN: la misma plantilla de 10 personas con grandes producciones, 8,9 M):
+  - SP (300.000 €, pulir en la encrucijada): 11,1 M (+25 %); 40 % hitos y 42 % decepciones.
+  - SH (mantener el rumbo): 8,3 M (−7 %).
+  - SB (hasta 1,2 M y gran campaña): 6,2 M (−31 %), pero es la que más premios gana (12,2 frente a 8,0).
+  - Lectura: apuesta real; la encrucijada importa; ninguna opción domina sin riesgo.
+- **Valores intermedios descartados:** con alcance ×2,2 y sin listón relativo, 9,8 de media y 6/6 hitos (dominante); con alcance ×1,6–1,9, −20 a −70 % (un pozo de dinero).
+
+### D-106 — Recuerdos físicos de los grandes momentos
+- **Fecha:** 2026-12-09 · **Estado:** Aplicada (provisional)
+- **Qué:** dos logros nuevos con objeto en Decorar, ligados a hechos reales de la partida (nada aleatorio):
+  - «pedestal del hito», por una superproducción que hace historia;
+  - «placa de la especialidad».
+- **Prueba de catálogo:** su tope pasa de 48 a 50 objetos, porque estos se ganan y no se compran a ciegas.
+
+### D-107 — Eras de la industria
+- **Fecha:** 2026-12-09 · **Estado:** Aplicada (provisional; `eraOf`/`eraReach` en `industry.ts`, `SIM_CONFIG.eras`)
+- **Qué:** cada etapa de una carrera larga premia algo distinto. Se anuncian en el Daily y quedan como recuerdo.
+
+  | Era | Años | Qué premia |
+  |---|---|---|
+  | Garaje | 1–7 | — |
+  | Online | 8–14 | Multijugador ×1,2; varias plataformas ×1,1 |
+  | Mundos | 15+ | Mundo abierto, IA o ciudad ×1,2; juegos grandes ×1,1 |
+
+- **Por qué:** pedido de partidas de 20 años en las que cada década sea distinta. Las eras **solo suman** (nunca recortan), para no destruir estrategias que funcionan.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

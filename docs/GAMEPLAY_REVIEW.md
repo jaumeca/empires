@@ -179,6 +179,24 @@ Y2 frente a Z (6 años, 6 semillas): sin comunidad +12,7 %; comunidad sin apetit
 
 Primera calibración (con solapamiento 0,5, sin coste de lanzamiento, licencia 10 %): PM +48 %, PA +54 %, PB +27 %, PP +59 % → dominante; corregido con solapamiento 1, licencia 25–30 %, coste de lanzamiento proporcional a lo que ingresa el estudio, mercados más pequeños, peor encaje para los géneros que no gustan y adaptaciones sin la expectación del lanzamiento. Las exclusivas se volvieron una alternativa (pago del fabricante, ×1,5) en lugar de un error siempre. Prueba de no-dominancia en `tests/sim/platforms.test.ts`.
 
+## 13. Destinos del dinero (R-018, 0.36.0, D-102…D-107)
+`tools/sim-runner/invest.report.ts` (`INV_ONLY=…`, `INV_YEARS=20`, semillas 1300–1305). Antes y después en `docs/balance/`.
+- **Estrategias existentes:** de −1 % a +8 % (las eras solo suman). Ninguna se destruye.
+- **Árbol, a igualdad de juegos:**
+  - gráficos +16 % (TG frente a TN);
+  - herramientas +7 %;
+  - diseño y sonido +13 % (TD frente a TDN);
+  - IA y ciudades +17 % (TA frente a TAN).
+
+  Rentable sin ser dominante; la primera calibración daba +40–60 % (escaparate +0,75, especialidad +0,25).
+- **Superproducciones frente a SN (8,9 M):**
+  - SP +25 % (pulir; 40 % hitos, 42 % decepciones);
+  - SH −7 % (mantener rumbo);
+  - SB −31 % (todo a una, más premios).
+
+  Valores descartados: dominante con alcance ×2,2 y sin listón relativo (9,8 de media, siempre hitos); un pozo de dinero con alcance ×1,6–1,9.
+- **Crecer:** 10 personas con grandes producciones (SN, 8,9 M) ganan menos que 6 con juegos medianos (TN, 13,4 M). La plantilla grande da prestigio y premios, no más dinero, salvo con superproducciones bien llevadas. Vigilar en las pruebas del propietario.
+
 ## Datos completos
 
 - Antes de D-030: sección "2026-11-15" de `DEVELOPMENT_LOG.md` y tabla de arriba.

@@ -80,8 +80,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('it starts and the Daily announces it', !!started && started.super && started.news, JSON.stringify(started));
   await closeAll();
   const cross = await page.evaluate(() => { const E = window.__empires, s = E.game.state; for (let i = 0; i < 6000 && !(s.pendingDecision?.kind === 'super_crossroads'); i++) { const d = s.pendingDecision; if (d) E.game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); else E.advance(1); } return s.pendingDecision?.kind; });
-  await page.waitForTimeout(2000);
-  check('halfway, the crossroads asks how to take the final stretch', cross === 'super_crossroads' && (await page.isVisible('.decision')), String(cross));
+  const shown = await page.waitForSelector('.decision', { timeout: 8000 }).then(() => true, () => false);
+  check('halfway, the crossroads asks how to take the final stretch', cross === 'super_crossroads' && shown, String(cross));
   await page.screenshot({ path: path.join(out, 'crossroads.png') });
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();

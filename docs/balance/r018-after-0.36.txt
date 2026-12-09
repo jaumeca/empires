@@ -1,0 +1,112 @@
+# R-018 después de 0.36.0 (D-102…D-107) — 6 semillas (1300–1305), 20 años
+# Estrategias de la línea base (books.report.ts, BK_YEARS=20)
+economy: tax 0.2, salary review true
+A games only (small): money 13013202 (min 4544) team 1.0 games 155.0 score 7.88
+  y1: in 264k [sales 264k] | out 29k [living 15k, budgets 12k, marketing 3k, events 0k] | margin 89%
+  y3: in 795k [sales 795k] | out 172k [living 15k, budgets 12k, marketing 3k, events 1k, tax 143k] | margin 78%
+  y5: in 890k [sales 890k] | out 191k [living 15k, budgets 12k, marketing 2k, events 0k, tax 162k] | margin 79%
+  y10: in 805k [sales 805k] | out 174k [living 15k, budgets 12k, marketing 2k, events 0k, tax 145k] | margin 78%
+  y20: in 871k [sales 871k] | out 188k [living 15k, budgets 12k, marketing 3k, events 0k, tax 158k] | margin 78%
+K realistic + hire 2: money 17091141 (min 1801) team 3.0 games 71.3 score 8.58
+  y1: in 380k [sales 373k, contracts 7k] | out 113k [living 15k, salaries 38k, running 17k, budgets 11k, office 30k, marketing 2k, events 1k] | margin 70%
+  y3: in 1245k [sales 1245k] | out 390k [living 15k, salaries 137k, running 24k, budgets 11k, marketing 3k, events 1k, tax 201k] | margin 69%
+  y5: in 1312k [sales 1312k] | out 417k [living 15k, salaries 155k, running 24k, budgets 11k, marketing 2k, events 0k, tax 211k] | margin 68%
+  y10: in 1245k [sales 1245k] | out 415k [living 15k, salaries 167k, running 24k, budgets 11k, marketing 3k, events 1k, tax 195k] | margin 67%
+  y20: in 1343k [sales 1343k] | out 439k [living 15k, salaries 173k, running 24k, budgets 11k, marketing 2k, events 1k, tax 214k] | margin 67%
+economy: tax 0.2, salary review true
+PM Z, multiplatform where the players like the game: money 18466716 (min -6430) team 4.0 games 72.0 score 8.38
+  y1: in 350k [sales 350k] | out 155k [living 15k, salaries 64k, running 16k, budgets 11k, office 27k, marketing 1k, platforms 22k, events 0k] | margin 56%
+  y3: in 1506k [sales 1506k] | out 561k [living 15k, salaries 214k, running 22k, budgets 11k, marketing 3k, platforms 73k, events 1k, tax 224k] | margin 63%
+  y5: in 1459k [sales 1459k] | out 574k [living 15k, salaries 241k, running 22k, budgets 11k, marketing 1k, platforms 76k, events 0k, tax 209k] | margin 61%
+  y10: in 1602k [sales 1602k] | out 656k [living 15k, salaries 260k, running 22k, budgets 11k, marketing 3k, platforms 122k, events 0k, tax 224k] | margin 59%
+  y20: in 1617k [sales 1617k] | out 653k [living 15k, salaries 272k, running 22k, budgets 11k, marketing 3k, platforms 103k, events 0k, tax 228k] | margin 60%
+RS research (test suite, optimisation) + K team: money 24222535 (min -6316) team 4.0 games 71.0 score 8.68
+  y1: in 442k [sales 442k] | out 133k [living 15k, salaries 64k, running 16k, budgets 11k, office 27k, marketing 1k, events 0k] | margin 70%
+  y3: in 1733k [sales 1733k] | out 551k [living 15k, salaries 212k, running 28k, budgets 11k, marketing 3k, events 0k, tax 283k] | margin 68%
+  y5: in 1846k [sales 1846k] | out 596k [living 15k, salaries 240k, running 28k, budgets 11k, marketing 3k, events 1k, tax 300k] | margin 68%
+  y10: in 2077k [sales 2077k] | out 658k [living 15k, salaries 260k, running 28k, budgets 11k, marketing 3k, events 0k, tax 342k] | margin 68%
+  y20: in 1749k [sales 1749k] | out 602k [living 15k, salaries 271k, running 28k, budgets 11k, marketing 3k, events 0k, tax 274k] | margin 66%
+economy: tax 0.2, salary review true
+P big productions: money 18416672 (min 4544) team 3.0 games 44.0 score 8.50
+  y1: in 319k [sales 319k] | out 98k [living 15k, salaries 41k, budgets 29k, office 1k, marketing 13k, events 0k] | margin 69%
+  y3: in 1025k [sales 1025k] | out 391k [living 15k, salaries 143k, budgets 65k, marketing 23k, events 0k, tax 146k] | margin 62%
+  y5: in 1407k [sales 1407k] | out 490k [living 15k, salaries 171k, budgets 65k, marketing 23k, events 0k, tax 217k] | margin 65%
+  y10: in 1443k [sales 1443k] | out 503k [living 15k, salaries 179k, budgets 65k, marketing 23k, events 0k, tax 222k] | margin 65%
+  y20: in 2092k [sales 2092k] | out 637k [living 15k, salaries 179k, budgets 67k, marketing 25k, events 0k, tax 351k] | margin 70%
+Q empire (team, facilities, big productions): money 17005207 (min 367) team 5.0 games 45.7 score 8.53
+  y1: in 357k [sales 357k] | out 194k [living 15k, salaries 57k, running 29k, budgets 22k, office 59k, marketing 11k, events 1k] | margin 46%
+  y3: in 1407k [sales 1407k] | out 649k [living 15k, salaries 293k, running 43k, budgets 97k, marketing 24k, events 0k, tax 177k] | margin 54%
+  y5: in 1770k [sales 1770k] | out 756k [living 15k, salaries 338k, running 43k, budgets 97k, marketing 23k, events 0k, tax 241k] | margin 57%
+  y10: in 1542k [sales 1542k] | out 724k [living 15k, salaries 355k, running 43k, budgets 97k, marketing 23k, events 0k, tax 192k] | margin 53%
+  y20: in 1802k [sales 1802k] | out 778k [living 15k, salaries 357k, running 43k, budgets 97k, marketing 23k, events 0k, tax 244k] | margin 57%
+economy: tax 0.2, salary review true
+Z same team, one activity at a time: money 15433417 (min -6430) team 4.0 games 72.0 score 8.55
+  y1: in 330k [sales 330k] | out 133k [living 15k, salaries 64k, running 16k, budgets 11k, office 27k, marketing 1k, events 0k] | margin 60%
+  y3: in 1244k [sales 1244k] | out 449k [living 15k, salaries 212k, running 22k, budgets 11k, marketing 3k, events 1k, tax 186k] | margin 64%
+  y5: in 1223k [sales 1223k] | out 465k [living 15k, salaries 239k, running 22k, budgets 11k, marketing 1k, events 1k, tax 177k] | margin 62%
+  y10: in 1217k [sales 1217k] | out 478k [living 15k, salaries 255k, running 22k, budgets 11k, marketing 3k, events 0k, tax 172k] | margin 61%
+  y20: in 1247k [sales 1247k] | out 495k [living 15k, salaries 269k, running 22k, budgets 11k, marketing 3k, events 0k, tax 176k] | margin 60%
+Y2 two teams, two games at once: money 16489379 (min 3121) team 4.0 games 241.3 score 8.36
+  y1: in 415k [sales 415k] | out 143k [living 15k, salaries 64k, running 16k, budgets 20k, office 27k, marketing 3k, events 0k] | margin 66%
+  y3: in 1309k [sales 1309k] | out 480k [living 15k, salaries 222k, running 22k, budgets 24k, marketing 3k, events 0k, tax 195k] | margin 63%
+  y5: in 1365k [sales 1365k] | out 508k [living 15k, salaries 245k, running 22k, budgets 24k, marketing 1k, events 0k, tax 202k] | margin 63%
+  y10: in 1243k [sales 1243k] | out 500k [living 15k, salaries 263k, running 22k, budgets 24k, marketing 3k, events 0k, tax 173k] | margin 60%
+  y20: in 1348k [sales 1348k] | out 528k [living 15k, salaries 273k, running 22k, budgets 24k, marketing 3k, events 0k, tax 192k] | margin 61%
+
+# Destinos del dinero (invest.report.ts, INV_YEARS=20). Árbol: tras el ajuste final; superproducciones: calibración final
+TA tree: AI specialist (living cities)
+  money 21.33M (min -6k) team 6.0 games 71.5 score 9.27 rep 100 awards 18.2
+  income/yr y3 1606k y10 1843k y20 2348k | spent: research 80k budgets 210k marketing 46k salaries 8082k
+  specialty ai,ai,ai,ai,ai,ai | tree ai3 ai4 ai4 ai4 ai4 ai3
+TAN no tree, same games as TA on kart (smart AI)
+  money 16.62M (min -6k) team 6.0 games 71.8 score 8.79 rep 100 awards 12.7
+  income/yr y3 1381k y10 1447k y20 1750k | spent: research 0k budgets 211k marketing 46k salaries 8006k
+  specialty -,-,-,-,-,- | tree - - - - - -
+  money 8.91M (min -68k) team 10.0 games 45.8 score 8.61 rep 100 awards 8.0
+  income/yr y3 1402k y10 1400k y20 1698k | spent: research 0k budgets 1824k marketing 443k salaries 14988k
+  specialty -,-,-,-,-,- | tree - - - - - -
+TD tree: design + sound (mysteries with a soundtrack)
+  money 18.41M (min -11k) team 6.0 games 71.0 score 9.59 rep 100 awards 19.7
+  income/yr y3 1479k y10 1822k y20 1908k | spent: research 77k budgets 814k marketing 45k salaries 8396k
+  specialty design,design,design,design,design,design | tree design3+sound1 design3+sound1 design3+sound1 design3+sound1 design3+sound1 design3+sound1
+TDN no tree, same games as TD on pirates (story)
+  money 16.35M (min -11k) team 6.0 games 72.0 score 9.46 rep 100 awards 19.7
+  income/yr y3 1322k y10 1744k y20 1507k | spent: research 0k budgets 213k marketing 43k salaries 8415k
+  specialty -,-,-,-,-,- | tree - - - - - -
+  money 3.39M (min -159k) team 10.0 games 33.0 score 8.60 rep 95 awards 8.8
+  income/yr y3 1129k y10 872k y20 1275k | spent: research 130k budgets 4842k marketing 293k salaries 14775k
+  specialty production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3
+TG tree: graphics specialist (showcase looks)
+  money 15.45M (min -11k) team 6.0 games 71.3 score 8.90 rep 100 awards 12.5
+  income/yr y3 1396k y10 1365k y20 1661k | spent: research 106k budgets 211k marketing 45k salaries 8026k
+  specialty graphics,graphics,graphics,graphics,graphics,graphics | tree graphics4 graphics3 graphics4 graphics4 graphics4 graphics4
+TN no tree, same team as the T strategies
+  money 13.36M (min -11k) team 6.0 games 72.0 score 8.59 rep 100 awards 6.7
+  income/yr y3 1236k y10 1202k y20 1316k | spent: research 0k budgets 213k marketing 43k salaries 7939k
+  specialty -,-,-,-,-,- | tree - - - - - -
+  money 2.39M (min -365k) team 10.0 games 33.8 score 8.64 rep 98 awards 10.0
+  income/yr y3 1129k y10 1044k y20 2087k | spent: research 130k budgets 4200k marketing 271k salaries 14776k
+  specialty production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3
+TT tree: tools (own engine)
+  money 14.24M (min -11k) team 6.0 games 71.0 score 8.72 rep 100 awards 8.2
+  income/yr y3 1340k y10 1366k y20 1470k | spent: research 152k budgets 211k marketing 45k salaries 7823k
+  specialty tools,tools,tools,tools,tools,tools | tree tools3+optimization1 tools3+optimization1 tools3+optimization1 tools3+optimization1 tools3+optimization1 tools3+optimization1
+  money 1.87M (min -141k) team 10.0 games 38.0 score 8.67 rep 97 awards 9.0
+  income/yr y3 1129k y10 1024k y20 2335k | spent: research 130k budgets 8018k marketing 1076k salaries 14798k
+  specialty production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3
+SP superproductions (300 000 €, polish at the crossroads)
+  money 11.12M (min -226k) team 10.0 games 29.5 score 8.67 rep 97 awards 9.8
+  income/yr y3 1129k y10 1892k y20 2908k | spent: research 130k budgets 4755k marketing 252k salaries 14788k
+  specialty production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3
+  superproductions 14.3/career score 9.36 [=LxLxLxxxLxxLxxL====Lx=LL=xLx==L=xL=x=LxLxx==LxxxxLxxLLxL==xLxxLLLxLLLLLLLxxLxLLxxxxxL] net (revenue − budget) avg 1864k, worst 379k, best 5032k
+SH superproductions (300 000 €, staying the course at the crossroads)
+  money 8.30M (min -153k) team 10.0 games 30.7 score 8.59 rep 94 awards 7.8
+  income/yr y3 1129k y10 1737k y20 2233k | spent: research 130k budgets 5357k marketing 275k salaries 14704k
+  specialty production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3
+  superproductions 16.2/career score 9.12 [===LLxxxx=xLxxxLxx=====LxxxxxxLxLx==LL=xx===L=xL=x===xx=xxxxxx=xx==xxxxxxxxxxLxx===xxxxxLx=LLxxxL] net (revenue − budget) avg 1432k, worst 259k, best 6508k
+SB superproductions all-in (up to 1.2 M, hype at the crossroads)
+  money 6.18M (min -155k) team 10.0 games 33.8 score 8.74 rep 98 awards 12.2
+  income/yr y3 1129k y10 2225k y20 2576k | spent: research 130k budgets 14590k marketing 1425k salaries 14800k
+  specialty production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3
+  superproductions 13.2/career score 9.44 [=LLLLLLLxxLxxLxxLL=L=LLLLLxxxLLLL=xLLxLLxxxLx====xxxLLLx=====LxLL=L=LLLxLLLxxLL] net (revenue − budget) avg 1417k, worst -297k, best 4565k
+# Nota: en la ejecución del árbol, 'city' tenía interés 0,7 (luego 0,65; TA repetida: 19,38 M).

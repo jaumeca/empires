@@ -22,7 +22,7 @@ export const TOPICS: readonly TopicDef[] = [
   { id: 'cooking', interest: 0.55, idealFocus: 0.4 },
   { id: 'robots', interest: 0.6, idealFocus: 0.75 },
   // 0.36.0 (D-102): genres opened by research (a simulation engine; a story engine).
-  { id: 'city', interest: 0.7, idealFocus: 0.6, requires: 'topic_city' },
+  { id: 'city', interest: 0.65, idealFocus: 0.6, requires: 'topic_city' },
   { id: 'mystery', interest: 0.6, idealFocus: 0.3, requires: 'topic_mystery' },
 ];
 
