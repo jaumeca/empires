@@ -575,6 +575,11 @@ export const SIM_CONFIG = {
     soundtrackFans: 1.3,
     /** Games with smart AI or open worlds keep selling longer with a simulation engine. */
     livingWorldsTail: 1.2,
+    /** 0.36.0 (D-103): a game that plays to the studio's specialty (ceiling; for quality, bug-rate factor). */
+    specialtyCeiling: 0.25,
+    specialtyBugs: 0.85,
+    /** Chance an applicant is of the specialty's profile (instead of a uniform pick). */
+    specialtyApplicant: 0.5,
   },
   big: {
     minTeam: 3,

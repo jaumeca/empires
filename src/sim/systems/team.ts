@@ -10,6 +10,7 @@ import { rememberFarewell, rememberHire } from './story';
 import { forgetRelations } from './relations';
 import { OFFICE_SIZES } from '../../content/officeSizes';
 import { unlocked } from './progress';
+import { specialtyProfile } from './research';
 
 /**
  * Team growth (GT.1–GT.3): applicants, hiring and firing, weekly salaries,
@@ -99,7 +100,9 @@ export function teamMoraleBonus(state: GameState): number {
 
 function makeCandidate(state: GameState): Candidate {
   const r = state.rng.hiring;
-  const profile = pick(r, ['coder', 'designer', 'generalist'] as const);
+  // 0.36.0 (D-103): a known specialty draws applicants of its kind.
+  const lean = specialtyProfile(state);
+  const profile = lean && nextFloat(r) < SIM_CONFIG.tree.specialtyApplicant ? lean : pick(r, ['coder', 'designer', 'generalist'] as const);
   const lvl = (lo: number, hi: number) => Math.round(nextRange(r, lo, hi) * 2) / 2;
   const strong = () => lvl(4, 7.5);
   const weak = () => lvl(2, 4.5);

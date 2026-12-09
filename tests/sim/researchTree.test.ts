@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll } from '../../src/sim/systems/progress';
-import { branchScores, certBugsFactor, engineWorkFactor, openTopics, portWorkFactor, researchBlock, researchCost, researchWork, studioSpecialty, supportWorkFactor, techUnlock } from '../../src/sim/systems/research';
+import { branchScores, noticeSpecialty, specialtyFits, specialtyProfile, certBugsFactor, engineWorkFactor, openTopics, portWorkFactor, researchBlock, researchCost, researchWork, studioSpecialty, supportWorkFactor, techUnlock } from '../../src/sim/systems/research';
 import { supportWork } from '../../src/sim/systems/products';
 import { communityJoin } from '../../src/sim/systems/community';
 import { getTech, TECH_BRANCHES, TECHS } from '../../src/content/tech';
@@ -93,7 +93,7 @@ describe('research tree (D-102)', () => {
     const p = g.state.projects[0]!;
     expect(p.soundtrack).toBe(true);
     const fake = (ost: boolean) => ({ ...p, soundtrack: ost, result: { averageScore: 9 } } as unknown as Project);
-    g.state.company.community = { members: 0, mood: 50 } as never;
+    g.state.company.community = { members: 0, mood: 50 } as typeof g.state.company.community;
     communityJoin(g.state, fake(false), 10000); const plain = g.state.company.community!.members;
     g.state.company.community!.members = 0;
     communityJoin(g.state, fake(true), 10000);
@@ -126,5 +126,49 @@ describe('research tree (D-102)', () => {
     own(g, 'lighting_engine');
     expect(branchScores(g.state).graphics).toBe(3);
     expect(studioSpecialty(g.state)).toBe('graphics');
+  });
+});
+
+describe('studio specialty (D-103)', () => {
+  it('is announced once in the Daily and remembered when it emerges', () => {
+    const g = studio();
+    own(g, 'shader_lab');
+    g.state.company.tech!.lighting_engine = 1;
+    noticeSpecialty(g.state, () => {});
+    expect(g.state.company.specialty).toBe('graphics');
+    expect(g.state.world.news.filter((n) => n.kind === 'studio_specialty')).toHaveLength(1);
+    expect(g.state.story.memories.some((m) => m.fact === 'specialty:graphics')).toBe(true);
+    noticeSpecialty(g.state, () => {});
+    expect(g.state.world.news.filter((n) => n.kind === 'studio_specialty')).toHaveLength(1);
+  });
+
+  it('a game that plays to it gets a modest, explained bonus; one that does not, nothing', () => {
+    const g = studio();
+    own(g, 'shader_lab', 'lighting_engine');
+    noticeSpecialty(g.state, () => {});
+    expect(start(g, { visuals: 'high' }).ok).toBe(true);
+    const fits = g.state.projects[0]!;
+    expect(fits.ceilingMods.some((m) => m.amount === SIM_CONFIG.tree.specialtyCeiling)).toBe(true);
+    const g2 = studio();
+    own(g2, 'shader_lab', 'lighting_engine');
+    noticeSpecialty(g2.state, () => {});
+    expect(start(g2).ok).toBe(true);
+    expect(g2.state.projects[0]!.ceilingMods.some((m) => m.amount === SIM_CONFIG.tree.specialtyCeiling)).toBe(false);
+    expect(specialtyFits(g2.state, g2.state.projects[0]!)).toBe(false);
+  });
+
+  it('quality shows as fewer bugs, not a higher ceiling', () => {
+    const g = studio();
+    own(g, 'test_suite', 'qa_automation');
+    noticeSpecialty(g.state, () => {});
+    expect(g.state.company.specialty).toBe('quality');
+    expect(start(g).ok).toBe(true);
+    expect(g.state.projects[0]!.bugRateMods.some((m) => m.factor === SIM_CONFIG.tree.specialtyBugs)).toBe(true);
+  });
+
+  it('draws applicants of its kind', () => {
+    expect(specialtyProfile({ company: { specialty: 'design' } } as never)).toBe('designer');
+    expect(specialtyProfile({ company: { specialty: 'ai' } } as never)).toBe('coder');
+    expect(specialtyProfile({ company: {} } as never)).toBe(null);
   });
 });

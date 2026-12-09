@@ -1,12 +1,13 @@
 import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
-import type { Empirian, GameState } from '../model/state';
+import type { Empirian, GameState, Project } from '../model/state';
 import { getTech, TECH_BRANCHES, TECHS, type TechBranch, type TechUnlock } from '../../content/tech';
 import { TOPICS, type TopicDef } from '../../content/topics';
 import { hashUnit } from './features';
 import { unlocked } from './progress';
 import { remember } from './story';
+import { addNews } from './world';
 import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
 
@@ -146,6 +147,58 @@ function finishResearch(s: GameState, emit: EventSink): void {
   const id = record(s, { kind: 'consequence', text: { key, params: { tech: r.techId, level } }, causes: [r.causeId], tone: partial ? 0 : 1 });
   remember(s, `research:${id}`, 'record', { key, params: { tech: r.techId, level } }, { tone: partial ? 0 : 1 }, emit);
   emit({ type: 'research_done', techId: r.techId, level, severity: 'important' });
+  noticeSpecialty(s, emit);
+}
+
+/**
+ * 0.36.0 (D-103): when what the studio is known for changes, the Empires Daily
+ * says so and it becomes a memory (once per branch).
+ */
+export function noticeSpecialty(s: GameState, emit: EventSink): void {
+  const now = studioSpecialty(s);
+  if (!now || now === s.company.specialty) return;
+  s.company.specialty = now;
+  addNews(s, 'studio_specialty', { branch: now }, 'major', emit);
+  remember(s, `specialty:${now}`, 'unlock', { key: 'memory.specialty', params: { branch: now } }, { tone: 1 }, emit);
+}
+
+/**
+ * 0.36.0 (D-103): does this game play to the studio's strength? Graphics: a
+ * better look; AI: living worlds and clever characters; design: stories and
+ * mysteries; sound: its own soundtrack; tools: medium or large games;
+ * optimisation: several platforms; production: large games; quality: any game
+ * (it shows in fewer bugs instead of a higher ceiling).
+ */
+export function specialtyFits(s: GameState, p: Project): boolean {
+  const sp = s.company.specialty;
+  const f = p.features ?? [];
+  switch (sp) {
+    case 'graphics': return !!p.visuals || (!!p.big && p.big.visuals !== 'standard');
+    case 'ai': return f.includes('smart_ai') || f.includes('open_world') || p.topicId === 'city';
+    case 'design': return f.includes('story') || p.topicId === 'mystery';
+    case 'sound': return !!p.soundtrack;
+    case 'tools': return p.size !== 'small';
+    case 'optimization': return (p.platforms?.length ?? 1) >= 2;
+    case 'production': return p.size === 'large';
+    case 'quality': return true;
+    default: return false;
+  }
+}
+
+/** 0.36.0 (D-103): at a game's start, the studio's specialty shows if the game plays to it. */
+export function applySpecialty(s: GameState, p: Project): void {
+  if (!specialtyFits(s, p)) return;
+  const sp = s.company.specialty!;
+  const id = record(s, { kind: 'decision', text: { key: 'ledger.specialty', params: { project: p.name, branch: sp } }, causes: [], tone: 1, projectId: p.id });
+  if (sp === 'quality') p.bugRateMods.push({ factor: SIM_CONFIG.tree.specialtyBugs, causeId: id });
+  else p.ceilingMods.push({ amount: SIM_CONFIG.tree.specialtyCeiling, causeId: id });
+}
+
+/** 0.36.0 (D-103): applicants lean towards the studio's specialty (coders for tech branches, designers for creative ones). */
+export function specialtyProfile(s: GameState): 'coder' | 'designer' | null {
+  const sp = s.company.specialty;
+  if (!sp) return null;
+  return sp === 'design' || sp === 'sound' ? 'designer' : sp === 'production' ? null : 'coder';
 }
 
 // ------------------------------------------------- 0.36.0 (D-102): what the tree's tools change

@@ -411,7 +411,9 @@ export type NewsKind =
   // 0.24.0: the industry (D-074/D-075).
   | 'rival_hit' | 'rival_flop' | 'rival_saga_tired' | 'rival_surprise' | 'award_won' | 'award_nominee' | 'award_rival'
   // 0.34.0 (D-099): platforms and their generations.
-  | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired';
+  | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired'
+  // 0.36.0 (D-103): what the studio has become known for.
+  | 'studio_specialty';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -550,6 +552,8 @@ export interface GameState {
     inspirations?: Inspiration[];
     /** 0.30.0 (D-091): the studio's own technology: tech id → level (0.5 partial, 1, 2). */
     tech?: Record<string, number>;
+    /** 0.36.0 (D-103): the research branch the studio is known for (last announced). */
+    specialty?: 'graphics' | 'ai' | 'design' | 'sound' | 'tools' | 'optimization' | 'production' | 'quality';
     /** 0.31.0 (D-092): the books by year and category (last 25 years). */
     books?: { year: number; in: Partial<Record<string, number>>; out: Partial<Record<string, number>> }[];
     /** 0.28.0: since when the natural next goal has been waiting (the HUD rotates after a while). */

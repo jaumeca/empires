@@ -27,7 +27,7 @@ import { applyVisuals, bigPlanCost, soundtrackCost, startBig, startSoundtrack, v
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
-import { cancelResearch, engineWorkFactor, openTopics, startResearch, techUnlock } from './systems/research';
+import { applySpecialty, cancelResearch, engineWorkFactor, openTopics, startResearch, techUnlock } from './systems/research';
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
@@ -233,6 +233,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       // 0.36.0 (D-102): what the research tree makes possible in this game.
       if (!large && cmd.visuals && cmd.visuals !== 'standard') applyVisuals(state, p, cmd.visuals);
       if (cmd.soundtrack) startSoundtrack(state, p);
+      applySpecialty(state, p);
       useSavedIdeas(state, p);
       inheritDebt(state, p, emit);
       // 0.21.0: money set aside for the next launch (office-or-project decision) goes to its marketing.
