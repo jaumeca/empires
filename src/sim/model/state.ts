@@ -231,7 +231,8 @@ export interface PendingDecision {
   id: string;
   kind: 'big_idea' | 'deadline' | 'exhausted' | 'running_late' | 'polish_plan' | 'feature_trouble' | 'prototype_result' | 'streamer_preview' | 'rival_similar' | 'critical_bug' | 'unexpected_idea'
     | 'tech_shortcut' | 'debt_review' | 'scope_idea'
-    | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival' | 'expo' | 'vision_test';
+    | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival' | 'expo' | 'vision_test'
+    | 'super_crossroads';
   speakerId: string;
   text: TextRef;
   options: DecisionOption[];
@@ -374,7 +375,11 @@ export interface Project {
   exclusivePaid?: number;
   sequelFans?: number;
   /** 0.26.0 (D-080): a big production's plan (large games only). campaign: 0 none, 1 modest, 2 big. */
-  big?: { visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2 };
+  big?: {
+    visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2;
+    /** 0.36.0 (D-105): a superproduction; its crossroads already offered; how much its promises raised the bar. */
+    super?: boolean; crossroads?: boolean; barMod?: number;
+  };
   /** 0.36.0 (D-102): the look of a medium game (a shader lab; a lighting engine for "showcase"). Large games use big.visuals. */
   visuals?: 'high' | 'showcase';
   /** 0.36.0 (D-102): its own soundtrack (a sound studio). */
@@ -413,7 +418,7 @@ export type NewsKind =
   // 0.34.0 (D-099): platforms and their generations.
   | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired'
   // 0.36.0 (D-103): what the studio has become known for.
-  | 'studio_specialty';
+  | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }

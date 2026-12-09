@@ -1,3 +1,4 @@
+import { resolveCrossroads } from './superproduction';
 import { hashUnit } from './features';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
@@ -104,6 +105,8 @@ export function resolveDecision(
 
   if (resolveMoment(state, p, boss, d.kind, optionId)) {
     // handled by systems/moments.ts
+  } else if (d.kind === 'super_crossroads') {
+    resolveCrossroads(state, p, optionId); // 0.36.0 (D-105)
   } else if (d.kind === 'big_idea') {
     const extraDays = p.size === 'small' ? 10 : 14;
     if (optionId === 'approve') {

@@ -8,6 +8,7 @@ import type { SimEvent } from '../sim/core/events';
 import { PROJECT_LIMITS } from '../sim/commands';
 import { SIM_CONFIG } from '../sim/config';
 import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimates';
+import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
 import { ACHIEVEMENTS, memoriesOf } from '../sim/systems/story';
@@ -873,7 +874,7 @@ export class GameUI {
       prototype: false,
       ideaId: undefined as string | undefined,
       sequelOf: undefined as string | undefined,
-      big: { visuals: 'standard' as 'standard' | 'high' | 'showcase', qa: false, campaign: 0 as 0 | 1 | 2 },
+      big: { visuals: 'standard' as 'standard' | 'high' | 'showcase', qa: false, campaign: 0 as 0 | 1 | 2, super: false },
       visuals: 'standard' as 'standard' | 'high' | 'showcase',
       soundtrack: false,
       audience: 'all' as 'all' | 'family' | 'core',
@@ -1020,13 +1021,17 @@ export class GameUI {
     // 0.26.0 (D-080): big productions get a bigger budget range, more time and their own plan.
     const B = SIM_CONFIG.big;
     const bigMaxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 120000) / 1000) * 1000);
-    const budgetRange = h('input', { type: 'range', id: 'np-budget', min: 0, max: maxBudget, step: 100, value: plan.budget, 'aria-label': t('np.budget'), oninput: (e: Event) => { plan.budget = Number((e.target as HTMLInputElement).value); refresh(); } }) as HTMLInputElement;
+    const budgetRange = h('input', { type: 'range', id: 'np-budget', min: 0, max: maxBudget, step: 100, value: plan.budget, 'aria-label': t('np.budget'), oninput: (e: Event) => { plan.budget = Number((e.target as HTMLInputElement).value); refresh(); if (plan.size === 'large' && plan.big.super) drawBig(); } }) as HTMLInputElement;
     const daysRange = h('input', { type: 'range', id: 'np-days', min: PROJECT_LIMITS.minDays, max: PROJECT_LIMITS.maxDays, step: 7, value: plan.days, 'aria-label': t('np.deadline'), oninput: (e: Event) => { plan.days = Number((e.target as HTMLInputElement).value); refresh(); } }) as HTMLInputElement;
     const syncRanges = () => {
       const large = plan.size === 'large';
-      budgetRange.max = String(large ? bigMaxBudget : maxBudget);
-      budgetRange.step = large ? '1000' : '100';
-      daysRange.max = String(large ? B.maxDays : PROJECT_LIMITS.maxDays);
+      // 0.36.0 (D-105): a superproduction takes a real budget and up to a year.
+      const sup = large && plan.big.super;
+      const SP = SIM_CONFIG.superprod;
+      budgetRange.max = String(sup ? Math.max(SP.minBudget, Math.floor(Math.min(s.company.money - 500, SP.maxBudget) / 5000) * 5000) : large ? bigMaxBudget : maxBudget);
+      budgetRange.step = sup ? '5000' : large ? '1000' : '100';
+      daysRange.max = String(sup ? SP.maxDays : large ? B.maxDays : PROJECT_LIMITS.maxDays);
+      if (large && !sup) { plan.budget = Math.min(plan.budget, Math.max(bigMaxBudget, B.minBudget)); plan.days = Math.min(plan.days, B.maxDays); }
       if (!large) { plan.budget = Math.min(plan.budget, maxBudget); plan.days = Math.min(plan.days, PROJECT_LIMITS.maxDays); }
       budgetRange.value = String(plan.budget);
       daysRange.value = String(plan.days);
@@ -1111,6 +1116,20 @@ export class GameUI {
         h('div.hint', null, t('np.big.campaign')),
         seg([0, 1, 2].map((c) => [String(c), t(`np.big.campaign.${c}`, { cost: B.campaignCost[c] ?? 0 })] as [string, string]), () => String(bp.campaign), (v) => { bp.campaign = Number(v) as 0 | 1 | 2; drawBig(); }),
         h('div.hint', { id: 'np-big-bar' }, t('np.big.campaign_hint', { bar: B.expectation[bp.campaign] ?? 7 })));
+      // 0.36.0 (D-105): the superproduction (once the studio has the tool).
+      if (techUnlock(s, 'superproduction')) {
+        const SP = SIM_CONFIG.superprod;
+        const why = superBlock(s, Math.max(plan.budget, SP.minBudget), Math.min(plan.days, SP.maxDays));
+        bigBox.append(
+          h('label.check', null, h('input', { type: 'checkbox', id: 'np-super', checked: bp.super, disabled: !!why && !bp.super, onchange: (e: Event) => {
+            bp.super = (e.target as HTMLInputElement).checked;
+            if (bp.super) { plan.budget = Math.max(plan.budget, SP.minBudget); plan.days = Math.max(plan.days, 280); }
+            syncRanges(); drawBig();
+          } }), ` ${t('np.super')}`),
+          h('div.hint', { id: 'np-super-hint' }, why && !bp.super ? t(`error.${why}`) : t('np.super.hint', { team: SP.minTeam, min: SP.minBudget, max: SP.maxBudget, days: SP.maxDays })),
+          bp.super ? h('div.hint', { id: 'np-super-bar' }, icon('star', 14), ` ${t('np.super.bar', { bar: Math.round(superBar(B.expectation[bp.campaign] ?? 7, { big: bp } as never) * 10) / 10, lift: Math.round(superCeiling(plan.budget) * 100) / 100 })}`) : '',
+        );
+      }
     };
     // 0.36.0 (D-102): what the studio's research makes possible in this game (only once it has the tools).
     const techBox = h('div.section.tech-plan', { id: 'np-tech' });

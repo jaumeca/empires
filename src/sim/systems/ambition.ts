@@ -1,3 +1,4 @@
+import { isSuper, superBar, superVerdict } from './superproduction';
 import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
@@ -60,7 +61,7 @@ export function ambitionCoordination(state: GameState, p: Project): number {
 
 /** At launch: did an ambitious game live up to expectations? (sales for some weeks; in the Story). */
 export function ambitionVerdict(state: GameState, p: Project, emit: EventSink): void {
-  if (p.profile === 'blockbuster' && p.result) return bigVerdict(state, p);
+  if (p.profile === 'blockbuster' && p.result) return bigVerdict(state, p, emit);
   if (p.profile !== 'ambitious' || !p.result) return;
   const k = K();
   const score = p.result.averageScore;
@@ -94,7 +95,8 @@ export function bigExpectation(p: Project): number {
 }
 
 /** 0.26.0 (D-080): a big production is a memorable success or a big letdown (for some weeks of sales; in the Story). */
-function bigVerdict(state: GameState, p: Project): void {
+function bigVerdict(state: GameState, p: Project, emit?: EventSink): void {
+  if (isSuper(p)) return superVerdict(state, p, superBar(bigExpectation(p), p), emit); // 0.36.0 (D-105)
   const B = SIM_CONFIG.big;
   const score = p.result!.averageScore;
   const verdict = score >= B.phenomenonAt ? 'phenomenon' : score < bigExpectation(p) ? 'letdown' : null;

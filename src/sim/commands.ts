@@ -23,6 +23,7 @@ import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { undoDecor } from './systems/decorUndo';
 import { sequelBlock, startSequel } from './systems/sequels';
+import { startSuper, superBlock } from './systems/superproduction';
 import { applyVisuals, bigPlanCost, soundtrackCost, startBig, startSoundtrack, visualsBlock } from './systems/bigProduction';
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
@@ -60,7 +61,7 @@ export type Command =
       /** 0.34.0 (D-099): the platforms it is made for (absent = PC only). */
       platforms?: string[];
       /** 0.26.0: a big production's plan (size 'large' only; D-080). */
-      big?: { visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2 };
+      big?: { visuals: 'standard' | 'high' | 'showcase'; qa: boolean; campaign: 0 | 1 | 2; super?: boolean };
       /** 0.36.0 (D-102): a medium game's look (needs the shader lab / the lighting engine). */
       visuals?: 'standard' | 'high' | 'showcase';
       /** 0.36.0 (D-102): its own soundtrack (needs the sound studio). */
@@ -151,7 +152,10 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
         if (state.empirians.length < B.minTeam) return fail('large_team');
         if (cmd.budget < B.minBudget) return fail('large_budget');
       }
-      if (cmd.days < PROJECT_LIMITS.minDays || cmd.days > (large ? B.maxDays : PROJECT_LIMITS.maxDays)) return fail('invalid_duration');
+      // 0.36.0 (D-105): a superproduction (large only) has its own requirements and up to a year.
+      const superP = large && !!cmd.big?.super;
+      if (superP) { const se = superBlock(state, cmd.budget, cmd.days); if (se) return fail(se); }
+      if (cmd.days < PROJECT_LIMITS.minDays || cmd.days > (superP ? SIM_CONFIG.superprod.maxDays : large ? B.maxDays : PROJECT_LIMITS.maxDays)) return fail('invalid_duration');
       const bigPlan = large ? { visuals: cmd.big?.visuals === 'showcase' ? 'showcase' as const : cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
       const bigCost = bigPlanCost(bigPlan) + extraCost;
       if (bigCost && cmd.budget + bigCost > Math.max(0, state.company.money)) return fail('budget_exceeds_money');
@@ -230,6 +234,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (asSecond) state.secondProjectId = p.id; else state.activeProjectId = p.id;
       if (orig) { startSequel(state, p, orig); favouriteSequel(state, p, orig, emit); }
       if (bigPlan) startBig(state, p, bigPlan);
+      if (superP) startSuper(state, p, emit);
       // 0.36.0 (D-102): what the research tree makes possible in this game.
       if (!large && cmd.visuals && cmd.visuals !== 'standard') applyVisuals(state, p, cmd.visuals);
       if (cmd.soundtrack) startSoundtrack(state, p);

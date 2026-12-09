@@ -609,6 +609,33 @@ export const SIM_CONFIG = {
     verdictDays: 56,
   },
 
+  /** 0.36.0 (D-105): superproductions (systems/superproduction.ts). Measured with careers.ts (strategy SP). */
+  superprod: {
+    minTeam: 8,
+    minBudget: 150000,
+    maxBudget: 1500000,
+    maxDays: 365,
+    /** Work multiplier on a large game. */
+    work: 2.2,
+    /** Ceiling bought by the budget: base at the minimum, + perDecade for each ×10. */
+    ceilingBase: 0.35,
+    ceilingPerDecade: 0.6,
+    hype: 2.5,
+    /** Audience multiplier (on a large game's) and the extra price players accept. */
+    audience: 2.2,
+    priceBonus: 8,
+    /** Extra bar over a big production's expectation. */
+    bar: 0.6,
+    phenomenonAt: 8.9,
+    landmarkSales: 1.6,
+    letdownSales: 0.6,
+    verdictDays: 84,
+    landmarkRep: 6,
+    letdownRep: 10,
+    crossroadsAt: 0.55,
+    crossroads: { polishDays: 45, polishCeiling: 0.3, cutWork: 0.85, cutCeiling: 0.25, hypeCost: 80000, hype: 2, hypeBar: 0.3 },
+  },
+
   /** Sequels and sagas (0.23.0, D-073). Measured with tools/sim-runner/careers.ts (strategy S). */
   sequels: {
     /** The original needs fans: at least this average score. */

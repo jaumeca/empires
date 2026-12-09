@@ -1,3 +1,4 @@
+import { superPriceBonus, superReach } from './superproduction';
 import { book } from './finance';
 import { techUnlock } from './research';
 import { publisherCut } from './deals';
@@ -203,9 +204,9 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const appeal = Math.pow(r.averageScore / 10, 2.2) * 1.6;
     const visibility = 0.8 + 0.6 * (1 - Math.exp(-p.hype / 1.6)) + (state.company.reputation / 100) * 0.5;
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
-    const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0);
+    const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0) + superPriceBonus(p);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
-    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p);
+    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p);
     let units = Math.round(
       C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );

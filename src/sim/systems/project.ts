@@ -1,3 +1,4 @@
+import { maybeOfferCrossroads } from './superproduction';
 import { book } from './finance';
 import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
@@ -148,6 +149,7 @@ export function workTick(state: GameState, p: Project, founder: Empirian, emit: 
   const building = p.phase === 'concept' || p.phase === 'production';
   for (const e of workers) if (!onBreak(state, e)) contribute(state, p, e, founder, emit, coord);
   if (building) maybeOfferBigIdea(state, p, founder, emit);
+  if (building) maybeOfferCrossroads(state, p, founder, emit); // 0.36.0 (D-105)
 }
 
 /** One working hour of one Empirian on the project. */
