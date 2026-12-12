@@ -319,6 +319,8 @@ export function ceilingFactorKey(causeKey: string, amount: number): string {
   if (causeKey === 'ledger.super.start') return 'factor.super_budget';
   if (causeKey === 'ledger.super.polish') return 'factor.super_polish';
   if (causeKey === 'ledger.super.cut') return 'factor.super_cut';
+  if (causeKey.endsWith('.save')) return 'factor.saved_idea';
+  if (causeKey === 'ledger.event.team_idea.adopt') return 'factor.team_idea';
   if (causeKey.startsWith('ledger.moment')) return neg ? 'factor.moment_bad' : 'factor.moment_good';
   return neg ? 'factor.ceiling_bad' : 'factor.ceiling_good';
 }

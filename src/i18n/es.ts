@@ -2019,4 +2019,6 @@ export const es: Record<string, string> = {
   "memory.rank.veteran": "{name} es ya veterano del estudio: tres años haciendo juegos con nosotros.",
   "memory.rank.legend": "{name} es una leyenda del estudio. Los recién llegados le preguntan de todo.",
   "memory.reaction.shuffled": "{name} ya no sabe en qué equipo está: tres cambios en un mes son demasiados.",
+  "factor.saved_idea": "Una idea guardada de un juego anterior por fin encontró su sitio.",
+  "factor.team_idea": "La idea de alguien del equipo dio al juego un toque propio.",
 };

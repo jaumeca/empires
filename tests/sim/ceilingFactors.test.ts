@@ -13,9 +13,12 @@ describe('ceiling factor explanations (0.37.0)', () => {
     expect(ceilingFactorKey('ledger.moment.vision_test.listen', -0.3)).toBe('factor.moment_bad');
     expect(ceilingFactorKey('ledger.event.x', -0.3)).toBe('factor.ceiling_bad');
     expect(ceilingFactorKey('', 0.3)).toBe('factor.ceiling_good');
+    expect(ceilingFactorKey('ledger.event.unexpected_idea.save', 0.3)).toBe('factor.saved_idea');
+    expect(ceilingFactorKey('ledger.event.team_idea.save', 0.3)).toBe('factor.saved_idea');
+    expect(ceilingFactorKey('ledger.event.team_idea.adopt', 0.3)).toBe('factor.team_idea');
   });
   it('every key it can return is translated', () => {
-    const keys = ['factor.big_idea', 'factor.visuals', 'factor.soundtrack', 'factor.specialty', 'factor.super_budget', 'factor.super_polish', 'factor.super_cut', 'factor.moment_good', 'factor.moment_bad', 'factor.ceiling_good', 'factor.ceiling_bad'];
+    const keys = ['factor.big_idea', 'factor.visuals', 'factor.soundtrack', 'factor.specialty', 'factor.super_budget', 'factor.super_polish', 'factor.super_cut', 'factor.moment_good', 'factor.moment_bad', 'factor.ceiling_good', 'factor.ceiling_bad', 'factor.saved_idea', 'factor.team_idea'];
     for (const k of keys) { expect(es[k]).toBeTruthy(); expect(en[k]).toBeTruthy(); }
   });
 });

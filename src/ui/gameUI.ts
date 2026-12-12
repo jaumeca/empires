@@ -1555,6 +1555,9 @@ export class GameUI {
       case 'first_contract': case 'money': return 'coin';
       case 'skill_master': return 'idea';
       case 'first_decor': case 'office_moved': return 'decor';
+      // 0.37.0 (audit): a decision is not an alarm (it showed a red «!» for good and neutral facts).
+      case 'decision': return 'idea';
+      case 'community': return 'heart';
       default: return 'alert';
     }
   }

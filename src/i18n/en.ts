@@ -2000,4 +2000,6 @@ export const en: Record<string, string> = {
   "memory.rank.veteran": "{name} is a studio veteran now: three years making games with us.",
   "memory.rank.legend": "{name} is a studio legend. Newcomers ask them about everything.",
   "memory.reaction.shuffled": "{name} no longer knows which team they are on: three moves in a month is too many.",
+  "factor.saved_idea": "An idea saved from an earlier game finally found its place.",
+  "factor.team_idea": "An idea from someone on the team gave the game its own touch.",
 };
