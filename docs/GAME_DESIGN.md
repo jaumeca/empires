@@ -741,6 +741,43 @@ Garaje, online y mundos: cada década premia algo distinto, sin recortar lo ante
 - Eventos visuales de era en la oficina (pósteres, maquetas).
 - Financiación de superproducciones con editoriales.
 
+## 32. «Gran ciclo: calidad, profundidad y vida propia» (21.ª sesión, 0.37.0)
+### 32.1 Créditos de cada juego `[IMPLEMENTADO]` (0.37.0, D-108)
+Cada hora de trabajo se acredita a quien la hizo. Los créditos se ven en los resultados y en la ficha («Sus juegos»).
+
+Dependen de ellos:
+- el orgullo o el escozor de cada persona;
+- su sueño cumplido;
+- su juego favorito;
+- su biografía.
+
+Trabajar en el género soñado da algo más de ritmo, explicado en el registro causal.
+### 32.2 Explicaciones por causa real `[IMPLEMENTADO]` (0.37.0, D-108)
+Cada cambio del techo de calidad se explica por lo que lo causó: visuales, banda sonora, especialidad, presupuesto, pulido o recortes de una superproducción, o una decisión durante el desarrollo. Antes todo se explicaba como «la gran idea».
+### 32.3 Sello indie `[IMPLEMENTADO]` (0.37.0, D-109)
+Un estudio reconocido recibe propuestas de equipos pequeños y puede financiarlas. Es una apuesta con pérdidas reales: a ciegas se pierde dinero de media; en los géneros que conoce, el estudio sabe leerlas.
+### 32.4 Reacciones según la historia de cada Empirian `[IMPLEMENTADO]` (0.37.0, D-110)
+Reaccionan a:
+- ascensos;
+- un juego de su género soñado o la secuela de su favorito;
+- el recelo tras un fracaso del mismo género;
+- los cambios de equipo, incluidos tres en un mes.
+
+Siempre con gestos y burbujas, nunca con ventanas.
+### 32.5 Sonido de los momentos clave `[IMPLEMENTADO]` (0.37.0)
+Empezar un proyecto, terminar la producción, un premio, una tecnología, una oficina mayor y un fracaso. Los fracasos tienen un sonido amable, nunca una sirena.
+### 32.6 Noticias que no contradicen la partida `[IMPLEMENTADO]` (0.37.0)
+El juego del rival anunciado por un acontecimiento entra en su catálogo. Una prueba comprueba cada noticia de tres carreras largas en el momento de publicarse.
+### 32.7 Ideas de esta petición sin implementar `[FUTURO]`
+- **Acuerdos comerciales:**
+  - condiciones de contrato negociables;
+  - acuerdos de distribución;
+  - derechos de explotación (vender una franquicia antigua);
+  - dependencia de una editorial (fidelidad con más adelanto, pero exigencias crecientes);
+  - financiación de superproducciones con editoriales.
+- Objetos del museo con vitrinas por juego; pósteres de era en la oficina.
+- Rivales que reaccionan a nuestros éxitos (copiar un género, fichar a alguien).
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |
