@@ -12,6 +12,7 @@ import { canPlace } from '../../src/sim/systems/office';
 import { employees, freeWorkstations } from '../../src/sim/systems/team';
 import type { GameState, Rot } from '../../src/sim/model/state';
 import type { Command } from '../../src/sim/commands';
+import type { SimEvent } from '../../src/sim/core/events';
 import { editionBlock, editionCost, patchBlock, updateBlock } from '../../src/sim/systems/products';
 import { canStartSide } from '../../src/sim/systems/teams';
 import { researchBlock, techUnlock } from '../../src/sim/systems/research';
@@ -205,7 +206,8 @@ export const STORY_POLICY: Record<string, string> = {
   office_or_project: 'neither', old_game_revival: 'carry_on', expo: 'stand',
 };
 
-export function career(seed: number, st: Strategy, horizon = 365) {
+/** `watch`: called with every simulation event as it happens (consistency checks). */
+export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: GameState, e: SimEvent) => void) {
   const g = new Game(createNewGame(seed));
   g.dispatch({ type: 'setup_founder', name: 'T', companyName: 'T', appearance: DEFAULT_APPEARANCE });
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
@@ -219,7 +221,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   // 0.20.0: days with something notable happening (to find long quiet stretches).
   const NOTABLE = new Set(['unlock', 'decision_requested', 'inspiration', 'project_released', 'achievement', 'product_happening', 'client_referral', 'hired', 'contract_done', 'support_done', 'fame', 'relation']);
   const notable: number[] = [];
-  g.onUpdate((ev) => { for (const e of ev) { if (e.type === 'contract_done') { contracts++; if (e.lateDays > 0) late++; } if (NOTABLE.has(e.type) && notable[notable.length - 1] !== g.state.day) notable.push(g.state.day); } });
+  g.onUpdate((ev) => { for (const e of ev) { watch?.(g.state, e); if (e.type === 'contract_done') { contracts++; if (e.lateDays > 0) late++; } if (NOTABLE.has(e.type) && notable[notable.length - 1] !== g.state.day) notable.push(g.state.day); } });
   let pid: string | null = null;
   let idleUntil = 0;
   while (g.state.day < horizon) {

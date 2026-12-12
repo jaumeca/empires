@@ -773,7 +773,49 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 
 - **Por qué:** pedido de partidas de 20 años en las que cada década sea distinta. Las eras **solo suman** (nunca recortan), para no destruir estrategias que funcionan.
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
+### D-108 — Créditos de cada juego y explicaciones por causa real
+- **Fecha:** 2026-12-12 · **Estado:** Aplicada (provisional; `crew.ts`, `SIM_CONFIG.crew`, `ceilingFactorKey` en `market.ts`)
+- **Qué:**
+  - Cada hora de trabajo en un juego se acredita a quien la hizo (`project.crew`).
+  - Al salir el juego solo quedan quienes aportaron al menos el 5 % de las horas.
+  - Los créditos aparecen en la tarjeta de resultados y en la ficha («Sus juegos»).
+  - Las consecuencias personales dependen de esos créditos:
+    - orgullo o escozor (moral ±6, recordados la primera vez);
+    - el sueño cumplido;
+    - el juego favorito;
+    - la biografía.
+  - Trabajar en el género soñado da +10 % de ritmo, explicado en el registro causal.
+  - Las partidas antiguas, sin créditos, usan «publicado mientras estaba».
+- **Corrección:** antes, **todo** cambio del techo de calidad se explicaba como «la gran idea», incluidos la banda sonora, la especialidad, los recortes de una superproducción o un momento negativo. Ahora cada cambio se explica por su causa.
+- **Por qué:** los empleados reaccionaban a juegos en los que no habían trabajado, y las explicaciones engañaban.
+
+### D-109 — Sello indie (nueva línea de negocio)
+- **Fecha:** 2026-12-12 · **Estado:** Aplicada (provisional; `label.ts`, `SIM_CONFIG.label`)
+- **Qué:**
+  - Con 8 juegos publicados y reputación 55, cada 60 días llegan 2 propuestas de estudios pequeños: nombre, género, si es veterano y cuánto piden.
+  - Se financian desde Finanzas: se paga ahora y, a los 90–160 días, vuelve una parte según la nota: <5 → 15 %; <7 → 60 %; <8,5 → 130 %; ≥8,5 → 220 %, más reputación y un recuerdo.
+  - Máximo dos a la vez; las propuestas caducan a los 30 días.
+  - Con dos juegos propios del género, el equipo «lee» la propuesta (prometedora, con dudas, no convence), con ruido.
+- **Medido** (`tests/sim/label.test.ts`, 600 apuestas deterministas):
+  - financiar a ciegas devuelve **0,81 por euro**, con un 27 % de fracasos;
+  - financiar solo lo «prometedor» devuelve **1,20 por euro**;
+  - las pruebas exigen <1 a ciegas y entre 1,05 y 1,6 con ojo experto.
+- **Por qué:** se pidieron líneas de negocio nuevas con pros y contras reales y sin dinero gratis. Es un destino para el capital que premia el conocimiento del estudio, no la acumulación.
+
+### D-110 — Reacciones de los Empirians según su historia
+- **Fecha:** 2026-12-12 · **Estado:** Aplicada (provisional; `reactions.ts`, `SIM_CONFIG.reactions`)
+- **Qué:** reacciones pequeñas (moral de 2 a 5 puntos, gesto y burbuja; nunca una ventana), siempre por hechos propios de cada persona:
+  - **Ascensos** a sénior, veterano o leyenda: se celebran una vez y se recuerdan.
+  - **Al empezar un juego:**
+    - ganas si es del género que sueñan o la secuela de su favorito;
+    - recelo si es del género con el que fracasaron.
+  - **Cambios de equipo:**
+    - alegría si pasan al juego de su género soñado;
+    - disgusto si los sacan de él;
+    - tres cambios en un mes frustran y se recuerdan.
+- **Por qué:** se pidieron Empirians que recuerden éxitos y fracasos y reaccionen a ascensos, cambios de departamento y proyectos nuevos, sin azar ni interrupciones.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-108 a D-110 (0.37.0: créditos, sello indie, reacciones). D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

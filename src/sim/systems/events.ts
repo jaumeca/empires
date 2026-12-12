@@ -1,4 +1,5 @@
 import { SIM_CONFIG } from '../config';
+import { RIVAL_STYLE, rivalRelease } from './industry';
 import type { EventSink } from '../core/events';
 import { newId, record } from '../core/ledger';
 import { nextFloat, pick } from '../core/rng';
@@ -10,6 +11,8 @@ import { addNews } from './world';
 import { speakerOf, STORY_EVENTS } from './storyEvents';
 import { noteFame } from './reputation';
 import { unlocked } from './progress';
+/** Score of the similar game a rival launches after the rival_similar event. */
+const C_RIVAL_SCORE = 7.4;
 
 /**
  * Dynamic events (LS.7). Unlike the project moments (systems/moments.ts),
@@ -281,7 +284,10 @@ export function applyScheduled(state: GameState, emit: EventSink): void {
       case 'competition':
         state.world.competition[e.topic] = (state.world.competition[e.topic] ?? 0) + e.amount;
         record(state, { kind: 'consequence', text: k('ledger.consequence.rival_arrives', { company: e.company, topic: e.topic }), causes: [s.causeId], tone: -1 });
-        addNews(state, 'competitor_release', { company: e.company, topic: e.topic, score: 7.4 }, 'major', emit);
+        // 0.37.0: the rival's game really exists — in its catalog too (its card no longer contradicts the news).
+        if (!(e.company in RIVAL_STYLE) || !rivalRelease(state, e.company, e.topic, C_RIVAL_SCORE, emit, (kk, pp, imp) => addNews(state, kk, pp, imp, emit))) {
+          addNews(state, 'competitor_release', { company: e.company, topic: e.topic, score: C_RIVAL_SCORE }, 'major', emit);
+        }
         break;
       case 'fix_bugs': {
         const p = proj(state, e.projectId);
