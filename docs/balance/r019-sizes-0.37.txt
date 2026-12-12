@@ -1,0 +1,54 @@
+# 0.37.0 — tamaños de estudio a 20 años, 8 semillas (1300–1307), código final de 0.37
+# Comando: EMPIRES_REPORT=1 INV_ONLY=<estrategias> INV_YEARS=20 npx vitest run tools/sim-runner/invest.report.ts --silent=false
+# Referencia 0.36.0 (docs/balance/r018-after-0.36.txt, 6 semillas): A 13,01 M · K 17,1 M · Z 15,4 M · Y2 16,5 M · Q 17,0 M
+
+== small
+A games only (small)
+  money 15.71M (min 5k) team 1.0 games 155.0 score 8.29 rep 100 awards 22.0
+  income/yr y3 1001k y10 1004k y20 1087k | spent: research 0k budgets 233k marketing 45k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+K realistic + hire 2
+  money 17.02M (min 2k) team 3.0 games 71.4 score 8.60 rep 100 awards 6.4
+  income/yr y3 1173k y10 1286k y20 1412k | spent: research 0k budgets 213k marketing 46k salaries 3105k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+Z same team, one activity at a time
+  money 15.55M (min -7k) team 4.0 games 72.0 score 8.55 rep 100 awards 6.4
+  income/yr y3 1215k y10 1253k y20 1304k | spent: research 0k budgets 213k marketing 44k salaries 4780k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+== medium
+TN no tree, same team as the T strategies
+  money 13.42M (min -11k) team 6.0 games 72.1 score 8.57 rep 100 awards 6.9
+  income/yr y3 1191k y10 1257k y20 1351k | spent: research 0k budgets 213k marketing 43k salaries 7828k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+Y2 two teams, two games at once
+  money 16.22M (min 2k) team 4.0 games 241.5 score 8.32 rep 100 awards 4.8
+  income/yr y3 1276k y10 1297k y20 1412k | spent: research 0k budgets 469k marketing 46k salaries 4922k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+LE TN + indie label, only promising pitches
+  money 13.68M (min -11k) team 6.0 games 72.1 score 8.58 rep 100 awards 7.3
+  income/yr y3 1223k y10 1330k y20 1450k | spent: research 0k budgets 213k marketing 43k salaries 7839k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+  indie label: 12.0 bets/career, paid 1249k, back 1602k (1.28), hits 3.3
+
+== large
+SN same team as SP, big productions only (no superproductions)
+  money 8.98M (min -71k) team 10.0 games 46.0 score 8.60 rep 100 awards 7.8
+  income/yr y3 1386k y10 1446k y20 1768k | spent: research 0k budgets 1816k marketing 442k salaries 14923k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+SP superproductions (300 000 €, polish at the crossroads)
+  money 10.70M (min -207k) team 10.0 games 30.0 score 8.62 rep 99 awards 9.9
+  income/yr y3 1157k y10 1794k y20 3098k | spent: research 128k budgets 4706k marketing 252k salaries 14810k
+  specialty production,production,production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3 production3 production3
+  superproductions 13.9/career score 9.31 [=L=LxLxxxLxxLxxL====LLxLxxxxxLx===LLLxLLLL===L======xL=LL====Lx=L=L=LLL=====xLLxxx=L=LL==xLxxxx======L=LxxLLxxL] net (revenue − budget) avg 1865k, worst 306k, best 5032k
+
+Q empire (team, facilities, big productions)
+  money 16.88M (min 0k) team 5.0 games 45.6 score 8.54 rep 100 awards 7.0
+  income/yr y3 1410k y10 1607k y20 1749k | spent: research 0k budgets 1863k marketing 457k salaries 6612k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+

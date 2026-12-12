@@ -1,6 +1,6 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-09. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, 0.36.0 (sin publicar): economía con destinos (R-018 parcial), árbol de investigación, superproducciones, eras. Todo provisional (D-102…D-107) hasta que el propietario lo juegue.
+Actualizado: 2026-12-12. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, 0.37.0 (sin publicar): créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
@@ -27,6 +27,16 @@ Actualizado: 2026-12-09. **0.35.0 sigue siendo la estable en `production-web`.**
 - 0.34.0 («Road to Alpha», 1.ª parte): R-017 (D-098, `features.ts`, `ambition.ts`), plataformas (D-099: `src/content/platforms.ts`, `src/sim/systems/platforms.ts`, `SIM_CONFIG.platforms`; adaptaciones en `products.ts`). Informe: `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/platforms.report.ts --silent=false` (`P_CODES=Z,PM,PA,PX,PS,PP,PZ,PB P_YEARS=3,6,10 P_SEEDS=…`). e2e nueva: `platforms.cjs`. Publicación reproducible (D-100): ver «Flujo de publicación».
 - 0.35.0 (publicada, versión estable para pruebas personales): auditoría de interfaz y móvil (`tools/e2e/audit.cjs`, resultados en `docs/audit/before-0.34/` y `docs/audit/after-0.35/`, método y lista de pruebas físicas en `docs/MOBILE_AUDIT.md`): de 100 avisos a 0 en 8 tamaños; la auditoría falla si encuentra cualquier aviso y `run-all.sh` la ejecuta en 3 tamaños. Auditoría completa: `node tools/e2e/audit.cjs http://localhost:4173 <carpeta>` (≈ 40 min con GPU por software; `[tamaños]` para filtrar). Editoras sin ofertas huecas (`SIM_CONFIG.deals.minAdvance`, `declined` en `dealOffer`). e2e `finance`/`industry`: `quiet()` vacía la cola de resultados y espera calma antes de pulsar el HUD.
 - 0.36.0 (sin publicar): árbol (`src/content/tech.ts`: `TECH_BRANCHES`, `requires`, `office`, `unlocks`; `research.ts`: `techUnlock`, `openTopics`, `studioSpecialty`, `applySpecialty`, factores de motor/kit/QA), demasiadas manos (`crowdingFactor` en `team.ts`), superproducciones (`superproduction.ts`, `SIM_CONFIG.superprod`), eras (`eraOf`/`eraReach`/`eraWeek` en `industry.ts`). Informe: `EMPIRES_REPORT=1 INV_ONLY=SP,SN INV_YEARS=20 npx vitest run tools/sim-runner/invest.report.ts --silent=false` (unos 5 min por estrategia a 20 años; lanzar 4 en paralelo). e2e: `tree.cjs`.
+- 0.37.0 (sin publicar):
+  - **Código:** créditos (`crew.ts`), explicaciones del techo (`ceilingFactorKey` en `market.ts`), sello indie (`label.ts`, `SIM_CONFIG.label`, `labelSection()` en Finanzas), reacciones (`reactions.ts`, `SIM_CONFIG.reactions`), ritmo (`momentOrder`/`momentCap` en `moments.ts`).
+  - **Informes:** tamaños y sello con `invest.report.ts` (`INV_ONLY=A,K,Z` / `TN,Y2,LE` / `SN,SP,Q`, 20 años, ≈ 5 min por grupo en paralelo).
+  - **e2e:** `label.cjs`, `crew.cjs`, `career.cjs`.
+  - **Rendimiento antes/después:** compilar la versión anterior en un worktree con `node_modules` enlazado (`npx vite build --outDir <carpeta>`), servirla con `npx vite preview --outDir <carpeta> --port 4174` y pasar `tools/perf/scenes.cjs` a las dos.
+  - **Siguiente:**
+    - acuerdos de negocio diseñados en GAME_DESIGN §32 ([FUTURO]);
+    - decidir si crecer debe pesar más que ir solo (D-111);
+    - vitrinas del museo;
+    - rivales que reaccionen.
 - **Compilar la candidata después de crear su commit:** (resuelto en 0.34.0 con `release.mjs candidate`, que se niega a compilar con cambios sin commit) el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
 - **Worktrees de publicación:** enlazar `node_modules` para compilar, pero añadir al commit solo rutas concretas (`git add docs/...`), nunca `git add -A`; para «antes/después» con código anterior, usar `/home/user/empires/node_modules/.bin/vitest` desde el worktree.
 - Si el entorno se reinicia, el servidor de vista previa muere: relanzarlo antes de repetir suites e2e.

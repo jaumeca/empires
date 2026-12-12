@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-12):** 0.37.0 en la rama de desarrollo (no publicada): créditos por juego y explicaciones por causa (D-108), sello indie (D-109), reacciones de los Empirians (D-110), ritmo de interrupciones (D-111), noticias coherentes con la partida, sonidos de momentos clave y arreglos de la auditoría por la interfaz real (`GAMEPLAY_REVIEW.md` §14). R-018 sigue parcial. Todo provisional.
+>
 > **Estado (2026-12-09):** 0.36.0 en la rama de desarrollo (no publicada): árbol de investigación por ramas (D-102), especialidad (D-103), demasiadas manos (D-104), superproducciones (D-105), recuerdos (D-106), eras (D-107). R-018 parcial. Todo provisional.
 >
 > **Estado (2026-12-05):** 0.34.0 «New Horizons» (Road to Alpha): R-017 resuelto (D-098), **plataformas ficticias** con generaciones, lanzamientos multiplataforma, exclusivas y adaptaciones (D-099), **publicación reproducible** (D-100). **0.35.0 estable** (versión para las pruebas personales del propietario): **auditoría de interfaz y móvil** hecha (100 → 0 avisos en 8 tamaños emulados, capturas antes/después en `docs/audit/`, regresión automática; `docs/MOBILE_AUDIT.md`) y editoras sin ofertas de ~0 €. **Desarrollo en pausa** mientras el propietario juega (`docs/PLAYTEST_0.35.md`); las prioridades siguientes se decidirán después (pendientes en `docs/CONTINUAR_DESARROLLO.md`). Ver `docs/CONTINUAR_DESARROLLO.md`.
@@ -349,7 +351,7 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | R-015 | **Coordinación con ChatGPT**: diseños externos que contradigan documentos | Toda propuesta entra por el propietario y se registra en GDD/DECISIONS antes de implementarse |
 | R-016 | **Complejidad de UI en móvil**: personalización profunda en pantallas pequeñas | Tarjetas, desbloqueo progresivo, delegación |
 | R-017 | ✅ **Resuelto en 0.34.0 (D-098)** — **Funcionalidades casi gratis con equipos grandes** (detectado en 0.30/0.31): el trabajo extra de una funcionalidad no cuesta tiempo cuando el equipo va sobrado dentro del plazo elegido; tres funcionalidades por juego mediano rinden +84 % a 6 años frente al mismo equipo sin ellas | Medir con `beyond.report.ts` (FN frente a Z); propuesta: que el trabajo de más alargue el plazo o baje la calidad si no cabe, y que el alcance (`reach`) dependa del encaje con el tema |
-| R-018 | 🟦 **Parcial en 0.36.0 (D-102…D-107):** destinos que importan (árbol, superproducciones), medido en `docs/balance/`. **Dinero acumulado** (bloque 9): incluso con impuestos y revisión salarial (D-092) quedan 5,7–7,2 M a 10 años | Reescalar ingresos o costes de forma global requiere decisión del propietario (afecta a la progresión D-062) |
+| R-018 | 🟦 **Parcial en 0.36.0 (D-102…D-107); 0.37.0 añade el sello indie (D-109), modesto a propósito:** destinos que importan (árbol, superproducciones), medido en `docs/balance/`. **Dinero acumulado** (bloque 9): incluso con impuestos y revisión salarial (D-092) quedan 5,7–7,2 M a 10 años | Reescalar ingresos o costes de forma global requiere decisión del propietario (afecta a la progresión D-062) |
 
 ## Preguntas abiertas
 

@@ -4,6 +4,89 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-12 — v0.37 «Calidad, profundidad y vida propia» (0.37.0, no publicada)
+
+0.35.0 sigue siendo la estable en `production-web` (sin tocar). Todo lo nuevo es provisional (D-108…D-111).
+
+### Hecho (implementado y probado)
+- **Créditos por juego** (D-108): quién hizo cada juego y cuántas horas, en la tarjeta de resultados (`#res-credits`) y en la ficha de cada persona («Sus juegos», `#emp-games`). Las partidas antiguas se rellenan con un respaldo.
+- **Explicaciones por causa real:** el techo de calidad dice de dónde viene:
+  - idea guardada;
+  - idea del equipo;
+  - gran idea;
+  - aspecto o banda sonora;
+  - especialidad;
+  - presupuesto, pulido o recorte de una superproducción;
+  - un momento concreto.
+
+  Antes decía «techo bueno» o «techo malo» sin más.
+- **Sello indie** (D-109), una línea de negocio nueva:
+  - Se abre con 8 juegos y reputación 55.
+  - Llegan propuestas de estudios pequeños; financiar cuesta de verdad y el retorno depende del juego que salga.
+  - Leer bien una propuesta exige conocer el género (2 juegos propios de él); si no, la lectura sale «desconocida».
+  - Financiar a ciegas pierde dinero (0,80 € por euro); elegir con criterio gana poco (1,28).
+  - Aciertos y fracasos salen en el Daily y en los recuerdos.
+- **Reacciones de los Empirians** (D-110): ascensos celebrados una vez; ganas o recelo al empezar un juego según su historia; alegría, disgusto o frustración al cambiarlos de equipo. Pequeñas, sin azar y sin ventanas.
+- **Noticias que no contradicen la partida:** el juego del rival de un acontecimiento entra en su catálogo y la noticia coincide con él. Prueba de veracidad del Daily (`newsTruth.test.ts`) en 3 carreras largas.
+- **Sonidos de momentos clave:**
+  - empezar proyecto;
+  - fin de producción;
+  - premio;
+  - investigación terminada;
+  - ampliación;
+  - fracaso (amable, después del resultado).
+
+  Respetan pausa y volúmenes.
+- **Ritmo** (D-111): un juego pequeño en un estudio veterano es una historia corta (1 momento y 1 acontecimiento), y los momentos repetidos pasan al final de la cola.
+- **Arreglos de la auditoría por la interfaz real** (`GAMEPLAY_REVIEW.md` §14):
+  - el plazo se ajusta al tamaño elegido (antes «Mediano» proponía un plan imposible);
+  - el rótulo «¡A la venta!» ya no tapa ventanas;
+  - el confeti no sale de la habitación;
+  - iconos de recuerdos sin «!» de alarma.
+
+### Pruebas
+- **Unitarias:** 571/571 en 79 archivos. Nuevas:
+  - `label` (8)
+  - `reactions` (5)
+  - `newsTruth` (3)
+  - `onePlace` (1; nadie está en dos juegos a la vez)
+  - `save037` (partida 0.36 de 10 años cargada y jugada en 0.37)
+  - `pacing037` (2)
+  - `ceilingFactors`
+- **e2e nuevas:** `label.cjs` (16/16) y `crew.cjs` (12/12), en escritorio y en móvil apaisado. `career.cjs` (2 años por la interfaz real) es más robusta. Batería completa: ver «Verificación» abajo.
+
+### Medido
+- **Sello indie a 20 años** (8 semillas; `docs/balance/r019-label-0.37.txt`):
+
+  | Estrategia | Dinero | Frente a TN |
+  |---|---|---|
+  | TN | 13,42 M | |
+  | LB (financiar todo) | 11,50 M | −14 % |
+  | LE (solo lo prometedor) | 13,68 M | +2 % |
+
+  No es dinero gratis ni estrategia dominante.
+- **Tamaños de estudio a 20 años** (8 semillas; `docs/balance/r019-sizes-0.37.txt`):
+
+  | Grupo | Estrategias |
+  |---|---|
+  | Pequeños | A 15,7 M · K 17,0 M · Z 15,6 M |
+  | Medianos | TN 13,4 M · Y2 16,2 M · LE 13,7 M |
+  | Grandes | SN 9,0 M · SP 10,7 M · Q 16,9 M |
+
+  Nada pierde ingresos frente a 0.36. A sube por D-111 (ver riesgo).
+- **Rendimiento** (`tools/perf/scenes.cjs`, 0.36.0 frente a 0.37.0, misma máquina; `docs/perf/scenes-0.36.0.json`, `docs/perf/scenes-0.37.0.json`):
+  - Llamadas de dibujo, triángulos, geometrías y texturas iguales, con ±8 llamadas según lo que hagan las personas.
+  - Fotograma y memoria, dentro del ruido de la GPU por software: repetidas, las escenas 5 y 7 oscilan entre 29 y 80 MB en ambas versiones.
+  - Sin regresión medible; sin mejora tampoco.
+
+### Riesgos y limitaciones
+- **El fundador en solitario se acerca a crecer:** −8 % frente a K, antes −24 %. No domina, pero crecer pesa menos.
+- **R-018 sigue parcial:** el sello indie es otro destino del dinero, pero modesto.
+- **Diseñado y no implementado** (`[FUTURO]` en GAME_DESIGN §32): condiciones de contratos, distribución, derechos, dependencia de editora, financiación de superproducciones, vitrinas del museo y carteles por era, y rivales que reaccionen.
+- La revisión de interfaz de este ciclo se limitó a las pantallas nuevas y a la auditoría automática en 3 tamaños; no hubo una revisión visual completa pantalla a pantalla.
+
+---
+
 ## 2026-12-09 — v0.36 «Una economía con sentido y un estudio que crece de verdad» (0.36.0, no publicada)
 
 0.35.0 sigue siendo la versión estable en `production-web` (sin tocar).
