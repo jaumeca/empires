@@ -1,3 +1,4 @@
+import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, offersFor } from '../sim/systems/deals';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
@@ -1414,6 +1415,8 @@ export class GameUI {
           h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : t('res.sales_done')),
         ),
       ),
+      // 0.37.0 (D-108): the people who made it.
+      ((cr) => cr.length ? h('div.hint.credits', { id: 'res-credits' }, h('b', null, `${t('res.credits')}: `), cr.slice(0, 6).map((c) => t('res.credits.hours', { name: this.state.empirians.find((e) => e.id === c.id)?.name ?? '—', hours: c.hours })).join(' · ')) : null)(creditsOf(p)),
       h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, `«${tr(rv.quote)}»`)))),
       r.weeklySales.length ? h('div.sales', { title: t('res.sales_chart') }, ...r.weeklySales.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null,
       h('div.section', null, h('label', null, t('res.why')),
@@ -1655,6 +1658,9 @@ export class GameUI {
       h('div.section', null, h('div.label', null, t('emp.skills')), ...SKILLS.map(skillRow), h('div.hint', null, t('emp.learning_hint'))),
       h('div.section', null, h('div.label', null, t('emp.specialties')),
         specs.length ? h('div.row', null, ...specs.map((sp) => h('span.chip.good', null, icon('star', 16), t('emp.specialty', { topic: sp.topicId, bonus: sp.bonus })))) : h('div.hint', null, t('emp.no_specialty'))),
+      // 0.37.0 (D-108): the games they really made.
+      ((games) => h('div.section', { id: 'emp-games' }, h('div.label', null, t('emp.games')),
+        games.length ? h('div.row', null, ...games.slice(0, 6).map((g) => h(`span.chip.${g.result!.averageScore >= 8 ? 'good' : g.result!.averageScore < 5 ? 'bad' : ''}`, { title: projectName(g) }, `${projectName(g)} · ${fmtNum1(g.result!.averageScore)}`))) : h('div.hint', null, t('emp.no_games'))))(gamesOf(s, e)),
       s.empirians.length >= 2 ? this.relationsSection(e.id) : null,
       h('div.section', null, h('div.label', null, t('emp.story')),
         mems.length ? h('ul.memories', null, ...mems.map((m) => this.memoryRow(m))) : h('div.hint', null, t('emp.no_memories'))),

@@ -609,6 +609,9 @@ export const SIM_CONFIG = {
     verdictDays: 56,
   },
 
+  /** 0.37.0 (D-108): the people behind each game (systems/crew.ts). */
+  crew: { minShare: 0.05, prideAt: 8, stingBelow: 5, prideMorale: 6, stingMorale: 6, dreamSpeed: 1.1 },
+
   /**
    * 0.36.0 (D-107): the industry's eras — each one rewards something different
    * (a boost, never a cut: what worked before keeps working).

@@ -228,6 +228,16 @@ export const es: Record<string, string> = {
   'factor.bugs_more_testing': 'El juego salió con {total} bugs ({hidden} que nadie había detectado). El ritmo de trabajo y las prisas influyeron.',
   'factor.incomplete': 'Se publicó con solo el {pct:pct} % del contenido terminado.',
   'factor.big_idea': 'La gran idea aprobada durante el desarrollo se nota en el resultado.',
+  'factor.visuals': 'La apuesta visual elevó lo que el juego podía llegar a ser.',
+  'factor.soundtrack': 'La banda sonora propia le dio un alma que se nota.',
+  'factor.specialty': 'La especialidad del estudio se nota en cada detalle.',
+  'factor.super_budget': 'El presupuesto de superproducción permitió apuntar más alto.',
+  'factor.super_polish': 'El pulido extra de la superproducción dio sus frutos.',
+  'factor.super_cut': 'Los recortes de la superproducción se notan en el resultado.',
+  'factor.moment_good': 'Una decisión tomada durante el desarrollo elevó el juego.',
+  'factor.moment_bad': 'Una decisión tomada durante el desarrollo le restó techo al juego.',
+  'factor.ceiling_good': 'Una idea surgida durante el desarrollo mejoró el juego.',
+  'factor.ceiling_bad': 'Algo ocurrido durante el desarrollo limitó lo que el juego podía ser.',
   'factor.promise': 'Los jugadores esperan la mecánica prometida en una actualización.',
 
   // ---- Fictional review outlets
@@ -1943,4 +1953,11 @@ export const es: Record<string, string> = {
   "hint.less_work": "Menos trabajo",
   "hint.more_interest": "Interés ↑↑",
   "hint.higher_bar": "Expectativas ↑",
+  "ledger.crew.dream": "{names} sueña con un juego de {topic:topic}: trabajará con más ganas",
+  "memory.crew.pride": "{name} celebró su primer éxito: «{game}» ({score:num1})",
+  "memory.crew.sting": "«{game}» ({score:num1}) dolió a {name}: su primer tropiezo",
+  "res.credits": "Créditos",
+  "res.credits.hours": "{name} · {hours} h",
+  "emp.games": "Sus juegos",
+  "emp.no_games": "Todavía no ha publicado ningún juego con el estudio.",
 };

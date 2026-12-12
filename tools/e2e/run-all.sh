@@ -2,7 +2,7 @@
 # Runs every e2e in series against the preview server (npx vite preview --port 4173). Usage: bash tools/e2e/run-all.sh
 cd "$(dirname "$0")/../.."
 out=${E2E_OUT:-/tmp/empires-e2e-all}; rm -rf $out; mkdir -p $out
-for s in play camera collection contracts debt decor desktop events expansion fame features identity interactions launch pause persistence products profiles progression relations roles routines scope sequels industry bigproduction marketing creative teams2 twogames research finance catalog timeline community deals platforms sound story style team tutorial; do
+for s in play camera collection contracts debt decor desktop events expansion fame features identity interactions launch pause persistence products profiles progression relations roles routines scope sequels industry bigproduction marketing creative teams2 twogames research tree finance catalog timeline community deals platforms sound story style team tutorial; do
   if node tools/e2e/$s.cjs http://localhost:4173 $out/$s > $out/$s.log 2>&1; then echo "OK $s $(tail -1 $out/$s.log)"; else echo "FAIL $s $(grep -c FAIL $out/$s.log)"; fi
 done
 # UI audit regression (0.35.0): three representative sizes (laptop, phone landscape, small phone portrait); fails on any issue.

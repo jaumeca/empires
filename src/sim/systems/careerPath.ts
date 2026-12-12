@@ -1,3 +1,4 @@
+import { workedOn } from './crew';
 import type { EventSink } from '../core/events';
 import type { Empirian, GameState, Project } from '../model/state';
 import { suggestIdea } from './inspiration';
@@ -59,7 +60,7 @@ export function careerDay(s: GameState, emit: EventSink): void {
     // A dream comes true: the studio released a game of their topic since they joined.
     if (e.dreamDone || e.id === s.founderId) continue;
     const dream = dreamOf(s, e);
-    const game = s.projects.find((p) => p.topicId === dream && p.result && p.result.releasedDay >= since && p.result.releasedDay >= s.day - 1); // just released (not old games of a loaded save)
+    const game = s.projects.find((p) => p.topicId === dream && p.result && p.result.releasedDay >= since && p.result.releasedDay >= s.day - 1 && workedOn(s, e, p)); // just released, and they worked on it (0.37.0)
     if (game) {
       e.dream = dream;
       e.dreamDone = true;
@@ -74,9 +75,9 @@ export function careerDay(s: GameState, emit: EventSink): void {
 /** Their favourite game: the one that made their dream come true, else the best they helped make (7+). */
 export function favouriteOf(s: GameState, e: Empirian): string | null {
   const since = e.id === s.founderId ? 0 : e.hiredDay ?? 0;
-  const dreamGame = e.dreamDone ? s.projects.find((p) => p.result && p.topicId === e.dream && p.result.releasedDay >= since) : undefined;
+  const dreamGame = e.dreamDone ? s.projects.find((p) => p.result && p.topicId === e.dream && p.result.releasedDay >= since && workedOn(s, e, p)) : undefined;
   if (dreamGame) return dreamGame.id;
-  const mine = s.projects.filter((p) => p.result && p.result.releasedDay >= since && p.result.averageScore >= FAVOURITE_MIN);
+  const mine = s.projects.filter((p) => p.result && p.result.releasedDay >= since && p.result.averageScore >= FAVOURITE_MIN && workedOn(s, e, p));
   if (!mine.length) return null;
   return mine.reduce((a, b) => (b.result!.averageScore > a.result!.averageScore ? b : a)).id;
 }

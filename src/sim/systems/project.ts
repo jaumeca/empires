@@ -1,3 +1,4 @@
+import { creditHour, dreamSpark } from './crew';
 import { maybeOfferCrossroads } from './superproduction';
 import { book } from './finance';
 import { techEffect } from './research';
@@ -155,8 +156,9 @@ export function workTick(state: GameState, p: Project, founder: Empirian, emit: 
 /** One working hour of one Empirian on the project. */
 function contribute(state: GameState, p: Project, e: Empirian, founder: Empirian, emit: EventSink, coord: number): void {
   const fx = workstationEffects(state, e);
-  const basePts = pointsPerTick(p, e) * coord;
+  const basePts = pointsPerTick(p, e) * coord * dreamSpark(state, e, p); // 0.37.0 (D-108): their dream game
   const rngW = state.rng.work;
+  creditHour(p, e);
 
   const role = e.role ?? 'auto';
   // A tester during production hunts bugs early instead of building (AW.E.2).

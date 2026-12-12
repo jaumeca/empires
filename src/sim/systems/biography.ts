@@ -1,3 +1,4 @@
+import { gamesOf } from './crew';
 import type { Empirian, GameState, SkillId, TextRef } from '../model/state';
 import { SKILLS, specializations } from './progression';
 import { memoriesOf } from './story';
@@ -13,7 +14,7 @@ export function biography(state: GameState, e: Empirian): TextRef[] {
   const since = founder ? 1 : e.hiredDay ?? 1;
   if (founder) out.push({ key: 'bio.founder', params: { company: state.company.name } });
   else out.push({ key: 'bio.joined', params: { day: since, days: Math.max(0, state.day - since) } });
-  const games = state.projects.filter((p) => p.result && p.result.releasedDay >= since);
+  const games = gamesOf(state, e); // 0.37.0 (D-108): the games they really worked on
   if (games.length) {
     const best = games.reduce((a, b) => (b.result!.averageScore > a.result!.averageScore ? b : a));
     out.push({ key: 'bio.games', params: { count: games.length, best: best.name, score: Math.round(best.result!.averageScore * 10) / 10 } });

@@ -1,3 +1,4 @@
+import { crewStart } from './systems/crew';
 import { book } from './systems/finance';
 import { dealOffer, dealsOpen } from './systems/deals';
 import { canMeetup, holdMeetup } from './systems/community';
@@ -239,6 +240,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (!large && cmd.visuals && cmd.visuals !== 'standard') applyVisuals(state, p, cmd.visuals);
       if (cmd.soundtrack) startSoundtrack(state, p);
       applySpecialty(state, p);
+      crewStart(state, p); // 0.37.0 (D-108)
       useSavedIdeas(state, p);
       inheritDebt(state, p, emit);
       // 0.21.0: money set aside for the next launch (office-or-project decision) goes to its marketing.

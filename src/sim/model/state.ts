@@ -382,6 +382,8 @@ export interface Project {
   };
   /** 0.36.0 (D-102): the look of a medium game (a shader lab; a lighting engine for "showcase"). Large games use big.visuals. */
   visuals?: 'high' | 'showcase';
+  /** 0.37.0 (D-108): who made it — working hours per Empirian (compacted at release). */
+  crew?: Record<string, number>;
   /** 0.36.0 (D-102): its own soundtrack (a sound studio). */
   soundtrack?: boolean;
   /** 0.27.0 (D-083): announced (once), with a promise and a campaign level. */

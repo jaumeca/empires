@@ -1,3 +1,4 @@
+import { crewRelease } from './crew';
 import { superPriceBonus, superReach } from './superproduction';
 import { book } from './finance';
 import { techUnlock } from './research';
@@ -104,7 +105,8 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
     factors.push({ amount: -incompletePenalty, text: { key: 'factor.incomplete', params: { pct: Math.round(prog * 100) / 100 } }, causes: entriesFor(state, p.id, ['delay']).map((e) => e.id) });
   }
   for (const m of p.ceilingMods) {
-    factors.push({ amount: m.amount * 0.85, text: { key: 'factor.big_idea' }, causes: [m.causeId] });
+    const causeKey = state.ledger.find((l) => l.id === m.causeId)?.text.key ?? '';
+    factors.push({ amount: m.amount * 0.85, text: { key: ceilingFactorKey(causeKey, m.amount) }, causes: [m.causeId] });
   }
   // A public preview of a buggy build comes back at launch (LS.7, deferred consequence).
   if (p.previewGiven === 'give_build' && shippedBugs >= C.events.previewBugThreshold) {
@@ -158,6 +160,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   rememberSequel(state, p);
   promiseRelease(state, p, emit);
   communityRelease(state, p, shippedBugs, emit); // 0.33.0 (D-096)
+  crewRelease(state, p, emit); // 0.37.0 (D-108)
   platformsAtRelease(state, p, shippedBugs); // 0.34.0 (D-099)
   // 0.27.0: what only mattered during development leaves the save (it stays small).
   delete p.momentsOffered;
@@ -303,4 +306,19 @@ function contextualQuote(p: Project, reviews: Review[], factors: Factor[]): void
 /** 0.36.0 (D-102): with a simulation engine, games with smart AI or open worlds keep selling longer. */
 function livingWorlds(s: GameState, p: Project): number {
   return techUnlock(s, 'topic_city') && activeFeatures(p).some((f) => f.id === 'smart_ai' || f.id === 'open_world') ? SIM_CONFIG.tree.livingWorldsTail : 1;
+}
+
+/** 0.37.0: every quality-ceiling change is explained by what actually caused it
+ *  (before, all of them read as «the big idea», even a soundtrack or a cut). */
+export function ceilingFactorKey(causeKey: string, amount: number): string {
+  const neg = amount < 0;
+  if (causeKey.startsWith('ledger.big_idea')) return 'factor.big_idea';
+  if (causeKey.startsWith('ledger.visuals') || causeKey === 'ledger.big.plan') return 'factor.visuals';
+  if (causeKey === 'ledger.soundtrack') return 'factor.soundtrack';
+  if (causeKey === 'ledger.specialty') return 'factor.specialty';
+  if (causeKey === 'ledger.super.start') return 'factor.super_budget';
+  if (causeKey === 'ledger.super.polish') return 'factor.super_polish';
+  if (causeKey === 'ledger.super.cut') return 'factor.super_cut';
+  if (causeKey.startsWith('ledger.moment')) return neg ? 'factor.moment_bad' : 'factor.moment_good';
+  return neg ? 'factor.ceiling_bad' : 'factor.ceiling_good';
 }
