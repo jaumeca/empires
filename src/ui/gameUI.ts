@@ -701,7 +701,9 @@ export class GameUI {
   private openModal(kind: string, card: HTMLElement, opts: { pause?: boolean; cls?: string } = {}): void {
     this.closeModal(false, true);
     this.logModal(`open ${kind}`);
-    this.root.querySelector('#launch-banner')?.remove(); // 0.37.0 (audit): the «on sale» banner never covers a window
+    // 0.37.0 (audit): the «on sale» banner never covers a window — it moves behind it (still over the office).
+    const banner = this.root.querySelector('#launch-banner');
+    if (banner) { banner.classList.add('under'); this.root.prepend(banner); }
     if (opts.pause !== false) {
       if (this.game.clock.speed !== 0) this.resumeSpeed = this.game.clock.speed;
       this.game.clock.setSpeed(0);
