@@ -22,7 +22,26 @@ export const MOMENT_RULES = {
   maxPerProject: 3,
   /** Minimum days between two moments of the same project. */
   minGapDays: 4,
+  /** 0.37.0 (audit): a studio with this many games out… */
+  veteranGames: 5,
+  /** …asks at most this many moments in a small game (a short story; medium and large games keep theirs). */
+  smallVeteranMax: 1,
+  /** 0.37.0 (audit): moments seen in the last N games go to the back of the queue (variety). */
+  varietyGames: 2,
 } as const;
+
+/** 0.37.0 (audit): the order to try moments in — what the studio has not been asked lately goes first. */
+export function momentOrder(state: GameState, p: Project): MomentDef[] {
+  const recent = new Set(state.projects.filter((q) => q.id !== p.id && (q.momentsOffered?.length ?? 0) > 0).slice(-MOMENT_RULES.varietyGames).flatMap((q) => q.momentsOffered ?? []));
+  return [...MOMENTS.filter((m) => !recent.has(m.kind)), ...MOMENTS.filter((m) => recent.has(m.kind))];
+}
+
+/** Moments a project may still ask (fewer for an experienced studio, and fewer still in its small games). */
+export function momentCap(state: GameState, p: Project): number {
+  const released = state.projects.filter((q) => q.result).length;
+  if (p.size === 'small' && released >= MOMENT_RULES.veteranGames) return MOMENT_RULES.smallVeteranMax;
+  return released >= 3 ? MOMENT_RULES.maxPerProject - 1 : MOMENT_RULES.maxPerProject;
+}
 
 const k = (key: string, params?: TextRef['params']): TextRef => (params ? { key, params } : { key });
 const opt = (id: string, kind: string, hints: string[]): DecisionOption => ({ id, label: k(`moment.${kind}.${id}`), hints: hints.map((h) => k(h)) });
@@ -309,10 +328,9 @@ export function maybeOfferMoment(state: GameState, p: Project, founder: Empirian
   if (state.pendingDecision || p.phase === 'released') return;
   const offered = p.momentsOffered ?? [];
   // 0.28.0 (D-085): an experienced studio is asked less often (the same questions every game become routine).
-  const max = state.projects.filter((q) => q.result).length >= 3 ? MOMENT_RULES.maxPerProject - 1 : MOMENT_RULES.maxPerProject;
-  if (offered.length >= max) return;
+  if (offered.length >= momentCap(state, p)) return;
   if (p.lastMomentDay !== undefined && state.day - p.lastMomentDay < MOMENT_RULES.minGapDays) return;
-  for (const m of MOMENTS) {
+  for (const m of momentOrder(state, p)) {
     if (offered.includes(m.kind) || !m.trigger(state, p, founder)) continue;
     const { text, options, speakerId } = m.build(state, p, founder);
     const speaker = state.empirians.find((e) => e.id === speakerId) ?? founder;

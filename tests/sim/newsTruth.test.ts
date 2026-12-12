@@ -17,13 +17,13 @@ function check(s: GameState, e: SimEvent, bad: string[], seen: Record<string, nu
   switch (n.kind) {
     case 'competitor_release': {
       if (!(String(p.company) in { pixelforge: 1, bytebakery: 1, nimbus: 1, looplab: 1 })) break;
-      const g = rivalOf(s, String(p.company)).games.at(-1);
-      if (!g || g.day !== n.day || g.topicId !== p.topic || g.score !== p.score) fail('not the rival\'s latest game');
+      // (events are checked at the end of the hour: the rival may have released something else the same day)
+      if (!rivalOf(s, String(p.company)).games.some((g) => g.day === n.day && g.topicId === p.topic && g.score === p.score)) fail('not in the rival\'s catalog');
       break;
     }
     case 'rival_hit': case 'rival_flop': case 'rival_surprise': case 'rival_saga_tired': {
-      const g = rivalOf(s, String(p.company)).games.at(-1)!;
-      if (rivalTitle(g) !== p.game || g.score !== p.score) fail('title/score differ from the catalog');
+      const g = rivalOf(s, String(p.company)).games.find((x) => x.day === n.day && rivalTitle(x) === p.game);
+      if (!g || g.score !== p.score) { fail('title/score differ from the catalog'); break; }
       if (n.kind === 'rival_hit' && g.score < 8.5) fail('a "hit" below 8.5');
       if (n.kind === 'rival_flop' && g.score >= 5) fail('a "flop" at 5+');
       break;

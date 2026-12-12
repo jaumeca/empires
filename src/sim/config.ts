@@ -293,6 +293,9 @@ export const SIM_CONFIG = {
     /** Minimum days between two dynamic events. */
     minGapDays: 14,
     maxPerProject: 2,
+    /** 0.37.0 (audit): with this many games out, a small game gets at most `smallVeteranMax` events. */
+    veteranGames: 5,
+    smallVeteranMax: 1,
     rivalCompetition: 0.5,
     criticalBugMinHidden: 2,
     savedIdeaBonus: 0.4,

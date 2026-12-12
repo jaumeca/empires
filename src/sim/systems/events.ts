@@ -238,7 +238,9 @@ export function maybeTriggerEvent(state: GameState, emit: EventSink): void {
     return;
   }
   const active = getActiveProject(state);
-  if (active && (active.eventsSeen ?? 0) >= E().maxPerProject) return;
+  // 0.37.0 (audit): an experienced studio's small games are short stories (one event); bigger games keep two.
+  const veteran = state.projects.filter((q) => q.result).length >= E().veteranGames;
+  if (active && (active.eventsSeen ?? 0) >= (active.size === 'small' && veteran ? E().smallVeteranMax : E().maxPerProject)) return;
   for (const def of EVENTS) {
     if (def.calendar) continue;
     const last = ev.lastByKind[def.kind];
