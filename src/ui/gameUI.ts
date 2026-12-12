@@ -701,6 +701,7 @@ export class GameUI {
   private openModal(kind: string, card: HTMLElement, opts: { pause?: boolean; cls?: string } = {}): void {
     this.closeModal(false, true);
     this.logModal(`open ${kind}`);
+    this.root.querySelector('#launch-banner')?.remove(); // 0.37.0 (audit): the «on sale» banner never covers a window
     if (opts.pause !== false) {
       if (this.game.clock.speed !== 0) this.resumeSpeed = this.game.clock.speed;
       this.game.clock.setSpeed(0);
@@ -898,10 +899,18 @@ export class GameUI {
     const budgetLbl = h('span');
     const daysLbl = h('span');
     const focusLbl = h('span');
-    const refresh = () => {
+    const estimateNow = () => {
       // Features and a prototype add work (AW.D): the estimate includes them.
       const extra = plan.features.reduce((a, id) => a + (getFeature(id)?.work ?? 0), 0) + (plan.prototype ? FEATURE_CFG.prototypeWork : 0) - (s.company.solidBase ? SIM_CONFIG.debt.solidBaseSaving : 0) - (plan.sequelOf ? SIM_CONFIG.sequels.reuse : 0) + (plan.direction ? SIM_CONFIG.identity.direction[plan.direction]!.work : 0);
-      const e = estimatePlan(founder, plan.size, plan.focus, plan.budget, plan.days, teamSpeedFactor(s, plan.focus, 'normal', plan.size) / (1 + extra));
+      return estimatePlan(founder, plan.size, plan.focus, plan.budget, plan.days, teamSpeedFactor(s, plan.focus, 'normal', plan.size) / (1 + extra));
+    };
+    /** 0.37.0 (audit): a new size starts with a deadline that fits it (before, «Medium» kept the small game's date: «not enough time»). */
+    const fitDays = () => {
+      const mid = estimateNow().productionDays[1] / 1.25;
+      plan.days = Math.max(PROJECT_LIMITS.minDays, Math.min(PROJECT_LIMITS.maxDays, Math.ceil((mid * 1.5) / 7) * 7));
+    };
+    const refresh = () => {
+      const e = estimateNow();
       clear(est);
       const verdict = { too_short: 'bad', tight: 'warn', ok: 'good', generous: 'warn' }[e.verdict];
       est.append(
@@ -1166,7 +1175,7 @@ export class GameUI {
           h('div.section', null, h('label', null, t('np.topic')), topicTiles),
           // Progression (D-062): size with the "studio" unlock, price with "planning".
           planning || studio ? h('div.grid2', null,
-            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
+            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
             planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
           ) : null,
           // 0.28.0 (block 12): the creative identity under size and price (the right column was getting long).

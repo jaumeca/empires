@@ -1,0 +1,17 @@
+TN no tree, same team as the T strategies
+  money 13.42M (min -11k) team 6.0 games 72.1 score 8.57 rep 100 awards 6.9
+  income/yr y3 1191k y10 1257k y20 1351k | spent: research 0k budgets 213k marketing 43k salaries 7828k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+LB TN + indie label, every pitch
+  money 11.50M (min -11k) team 6.0 games 72.1 score 8.56 rep 100 awards 6.8
+  income/yr y3 1513k y10 1644k y20 1862k | spent: research 0k budgets 213k marketing 43k salaries 7835k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+  indie label: 99.6 bets/career, paid 10232k, back 8154k (0.80), hits 1.5
+LE TN + indie label, only promising pitches
+  money 13.68M (min -11k) team 6.0 games 72.1 score 8.58 rep 100 awards 7.3
+  income/yr y3 1223k y10 1330k y20 1450k | spent: research 0k budgets 213k marketing 43k salaries 7839k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+  indie label: 12.0 bets/career, paid 1249k, back 1602k (1.28), hits 3.3
+ ✓ tools/sim-runner/invest.report.ts > investments 159607ms
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
