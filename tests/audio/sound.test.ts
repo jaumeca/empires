@@ -98,7 +98,7 @@ describe('sound engine', () => {
   });
 
   it('every sound has a short, soft recipe', () => {
-    for (const s of ['click', 'open', 'close', 'confirm', 'error', 'buy', 'place', 'unlock', 'release', 'celebrate', 'notify', 'decision', 'coin', 'bug', 'idea', 'fixed', 'type'] as Sfx[]) {
+    for (const s of ['click', 'open', 'close', 'confirm', 'error', 'buy', 'place', 'unlock', 'release', 'celebrate', 'notify', 'decision', 'coin', 'bug', 'idea', 'fixed', 'type', 'start', 'phase', 'award', 'tech', 'expand', 'flop'] as Sfx[]) {
       const r = recipe(s, 0.5);
       expect(r.notes.length + (r.noise?.length ?? 0), s).toBeGreaterThan(0);
       for (const n of r.notes) { expect(n.at + n.len, s).toBeLessThan(1.2); expect(n.gain ?? 0.2, s).toBeLessThanOrEqual(0.3); }

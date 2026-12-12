@@ -451,6 +451,11 @@ export class GameUI {
           if (this.unlockQueue.length === 1) this.nextUnlockNote();
           this.renderHud(true);
           break;
+        // 0.37.0: key moments with their own sound (each has a minimum gap; world sounds stop with the pause).
+        case 'project_started': this.sfx('start'); break;
+        case 'award': this.sfx('award'); break;
+        case 'research_done': this.sfx('tech'); break;
+        case 'office_expanded': this.sfx('expand'); break;
         case 'label':
           // 0.37.0 (D-109): a backed indie game that shines is a small party (the news toast says which).
           if (e.what === 'hit') this.sfx('celebrate');
@@ -459,7 +464,7 @@ export class GameUI {
           this.services.save();
           this.logModal(`released ${e.projectId}`);
           this.sfx('release');
-          { const sc = getProject(this.state, e.projectId)?.result?.averageScore ?? 0; if (sc >= 6.5) setTimeout(() => this.sfx('celebrate'), 900); }
+          { const sc = getProject(this.state, e.projectId)?.result?.averageScore ?? 0; if (sc >= 6.5) setTimeout(() => this.sfx('celebrate'), 900); else if (sc < 5) setTimeout(() => this.sfx('flop'), 1400); }
           this.launchBanner(e.projectId);
           setTimeout(() => this.autoResults(e.projectId), 1800);
           break;
@@ -495,6 +500,7 @@ export class GameUI {
           break;
         }
         case 'phase_changed':
+          if (e.phase === 'polish') this.sfx('phase'); // 0.37.0: production is done (once per game)
           // 0.28.0 (audit): explained in the first games; afterwards the project bar shows the phase.
           if (this.state.projects.filter((p) => p.result).length >= 3) break;
           if (e.phase === 'polish') this.toast(t('toast.polish'), 'star');

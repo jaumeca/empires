@@ -35,6 +35,8 @@ fs.mkdirSync(out, { recursive: true });
   let started = 0, optionTurn = 0, hires = 0;
   const S = () => page.evaluate(() => { const s = window.__empires.game.state; return { day: s.day, money: Math.round(s.company.money), active: !!s.activeProjectId, contract: !!s.contracts.active, support: !!s.support, research: !!s.research, pending: s.pendingDecision?.kind ?? null, games: s.projects.filter((p) => p.result).length, team: s.empirians.length, cands: s.hiring.candidates.length, unlocked: Object.keys(s.progress?.days ?? {}), modal: window.__empires.ui.modalKind || '', goal: document.querySelector('#hud-goal')?.textContent?.trim() ?? '' }; });
   const note = (day, kind, what) => { log.push({ day, kind, what }); windows[`${kind}:${what}`] = (windows[`${kind}:${what}`] ?? 0) + 1; if (day - lastEventDay > longestQuiet.len) longestQuiet = { from: lastEventDay, len: day - lastEventDay }; lastEventDay = day; };
+  /** Click without waiting forever: a window that pops up in between (a decision arrives ~0.6 s after its event) is answered by the main loop. */
+  const tap = async (sel) => { try { await page.click(sel, { timeout: 1500 }); return true; } catch { return false; } };
   const shot = async (name) => { if (shots.has(name)) return; shots.add(name); await page.screenshot({ path: path.join(out, `${name}.png`) }); };
 
   /** Answer whatever window is open, by clicking it. Returns true if something was handled. */
@@ -47,7 +49,7 @@ fs.mkdirSync(out, { recursive: true });
       // Deadline: release; otherwise rotate through the options (a varied, not optimal, player).
       const ids = await page.$$eval('.card.decision button.option:not([disabled])', (xs) => xs.map((x) => x.dataset.option));
       const pick = ids.includes('release') ? 'release' : ids[optionTurn++ % Math.max(1, n)];
-      await page.click(`.card.decision button.option[data-option="${pick}"]`);
+      if (!(await tap(`.card.decision button.option[data-option="${pick}"]`))) return false;
       await page.waitForTimeout(250);
       return true;
     }
@@ -55,16 +57,19 @@ fs.mkdirSync(out, { recursive: true });
       const kind = s.modal || (await page.evaluate(() => document.querySelector('.backdrop .card')?.className ?? 'card'));
       note(s.day, 'window', kind.replace(/:.*/, ''));
       await shot(`window-${kind.replace(/[^a-z0-9_-]/gi, '_').slice(0, 40)}`);
-      if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('Escape');
+      if (!(await page.isVisible('.card .close')) || !(await tap('.card .close'))) await page.keyboard.press('Escape');
       await page.waitForTimeout(250);
       return true;
     }
     return false;
   };
 
-  for (let step = 0; step < DAYS * 2; step++) {
+  let lastReport = 0;
+  try {
+  for (let step = 0; step < DAYS * 3; step++) {
     let s = await S();
     if (s.day >= DAYS) break;
+    if (s.day - lastReport >= 30) { lastReport = s.day; console.log(`day ${s.day} games ${s.games} team ${s.team} money ${s.money}`); }
     // Windows first (a player answers what is in front of them).
     let guard = 0;
     while (guard++ < 8 && (await handleWindow(s))) s = await S();
@@ -73,25 +78,28 @@ fs.mkdirSync(out, { recursive: true });
     if (s.cands && s.money > 25000 && s.team < 5 && step % 7 === 0) {
       const desk = await page.evaluate(() => { const E = window.__empires, g = E.game, st = g.state; const free = st.office.items.filter((i) => i.defId.startsWith('desk')).length > st.empirians.length; if (free) return true; for (let z = 0; z < st.office.d; z++) for (let x = 0; x < st.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: 'desk_basic', x, z, rot }).ok) return true; return false; });
       if (desk && (await page.isVisible('#hud-team'))) {
-        await page.click('#hud-team'); await page.waitForTimeout(300);
-        const btn = await page.$('[data-hire]:not([disabled])');
-        if (btn) { await btn.click(); hires++; note(s.day, 'action', 'hire'); }
+        if (!(await tap('#hud-team'))) continue;
         await page.waitForTimeout(300);
-        if (await page.isVisible('.card .close')) await page.click('.card .close');
+        const btn = await page.$('[data-hire]:not([disabled])');
+        if (btn) { try { await btn.click({ timeout: 1500 }); hires++; note(s.day, 'action', 'hire'); } catch { /* a window came first */ } }
+        await page.waitForTimeout(300);
+        if (await page.isVisible('.card .close')) await tap('.card .close');
         await page.waitForTimeout(200);
         continue;
       }
     }
     // Start a game from the dialog when the studio is free.
     if (!s.active && !s.contract && !s.support && !s.research && (await page.isVisible('#hud-new-project'))) {
-      await page.click('#hud-new-project'); await page.waitForTimeout(400);
-      if (s.games >= 2 && (await page.isVisible('.seg button:has-text("Mediano")'))) { await page.click('.seg button:has-text("Mediano")'); await page.waitForTimeout(150); }
+      if (!(await tap('#hud-new-project'))) continue;
+      await page.waitForTimeout(400);
+      if (s.games >= 2 && (await page.isVisible('.seg button:has-text("Mediano")'))) { await tap('.seg button:has-text("Mediano")'); await page.waitForTimeout(150); }
       await shot(`plan-${s.games}`);
       const before = await page.evaluate(() => window.__empires.game.state.projects.length);
-      await page.click('#start-project'); await page.waitForTimeout(400);
+      if (!(await tap('#start-project'))) { note(s.day, 'problem', 'start_button_blocked'); continue; }
+      await page.waitForTimeout(400);
       const after = await page.evaluate(() => window.__empires.game.state.projects.length);
       if (after > before) { started++; note(s.day, 'action', 'start_game'); }
-      else { note(s.day, 'problem', 'start_failed'); await shot(`start-failed-${s.day}`); if (await page.isVisible('.card .close')) await page.click('.card .close'); }
+      else { note(s.day, 'problem', 'start_failed'); await shot(`start-failed-${s.day}`); if (await page.isVisible('.card .close')) await tap('.card .close'); }
       continue;
     }
     if (!s.active && !s.contract && !s.support && !s.research) note(s.day, 'idle', 'nothing_running');
@@ -99,6 +107,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.evaluate(() => window.__empires.advance(8));
     await page.waitForTimeout(60);
   }
+  } catch (err) { log.push({ day: -1, kind: 'problem', what: `script: ${String(err.message).split('\n')[0]}` }); }
   const s = await S();
   const perMonth = {};
   for (const e of log.filter((x) => x.kind === 'decision' || x.kind === 'window')) { const m = Math.floor(e.day / 30); perMonth[m] = (perMonth[m] ?? 0) + 1; }

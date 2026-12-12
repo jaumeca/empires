@@ -15,7 +15,9 @@ import { composeBar, type Mood } from './music';
  */
 export type Sfx =
   | 'click' | 'open' | 'close' | 'confirm' | 'error' | 'buy' | 'place' | 'unlock' | 'release' | 'celebrate'
-  | 'notify' | 'decision' | 'coin' | 'bug' | 'idea' | 'fixed' | 'type';
+  | 'notify' | 'decision' | 'coin' | 'bug' | 'idea' | 'fixed' | 'type'
+  // 0.37.0: key moments that had no sound of their own.
+  | 'start' | 'phase' | 'award' | 'tech' | 'expand' | 'flop';
 
 export interface AudioPrefs { master: number; effects: number; ambience: number; music: number; muted: boolean }
 /** 0.33.0 (D-095): procedural music, soft by default; older saved preferences get this default. */
@@ -29,6 +31,7 @@ export const WORLD_SFX: ReadonlySet<Sfx> = new Set(['type', 'bug', 'idea', 'fixe
 export const MIN_GAP: Record<Sfx, number> = {
   click: 0.05, open: 0.1, close: 0.1, confirm: 0.15, error: 0.3, buy: 0.2, place: 0.2, unlock: 1, release: 2, celebrate: 1.5,
   notify: 0.6, decision: 1, coin: 0.8, bug: 0.5, idea: 1.2, fixed: 0.6, type: 0.07,
+  start: 2, phase: 3, award: 3, tech: 2, expand: 3, flop: 3,
 };
 const MAX_VOICES = 10;
 
@@ -74,6 +77,14 @@ export function recipe(s: Sfx, v: number): { notes: Note[]; noise?: Noise[] } {
     case 'bug': return { notes: [n(220, 0, 0.09, 'triangle', 0.08, 180)] };
     case 'idea': return { notes: [n(1397, 0, 0.12, 'sine', 0.07), n(2093, 0.08, 0.22, 'sine', 0.06)] };
     case 'fixed': return { notes: [n(880, 0, 0.06, 'sine', 0.06), n(1175, 0.05, 0.1, 'sine', 0.06)] };
+    // 0.37.0: a project begins (two hopeful steps up), production done (a settled chord), an award (a small fanfare),
+    // a tool researched (a sparkle), a bigger studio (a warm rising chord), a flop (a gentle, kind descent — never a buzzer).
+    case 'start': return { notes: [n(523, 0, 0.12, 'triangle', 0.13), n(784, 0.1, 0.2, 'triangle', 0.13), n(1047, 0.2, 0.3, 'sine', 0.08)] };
+    case 'phase': return { notes: [n(659, 0, 0.35, 'sine', 0.09), n(784, 0.04, 0.35, 'sine', 0.07), n(988, 0.08, 0.4, 'sine', 0.06)] };
+    case 'award': return { notes: [...[392, 523, 659, 784].map((f, i) => n(f, i * 0.1, 0.2, 'triangle', 0.13)), n(1047, 0.42, 0.7, 'triangle', 0.15), n(1319, 0.42, 0.7, 'sine', 0.07)] };
+    case 'tech': return { notes: [1175, 1568, 1976, 2349].map((f, i) => n(f, i * 0.06, 0.16, 'sine', 0.07)) };
+    case 'expand': return { notes: [n(262, 0, 0.6, 'triangle', 0.1), n(392, 0.08, 0.6, 'triangle', 0.09), n(523, 0.16, 0.7, 'sine', 0.1), n(659, 0.24, 0.8, 'sine', 0.08)] };
+    case 'flop': return { notes: [n(523, 0, 0.25, 'sine', 0.09), n(440, 0.2, 0.25, 'sine', 0.08), n(392, 0.4, 0.5, 'sine', 0.07)] };
     case 'type': return { notes: [], noise: [{ at: 0, len: 0.018, gain: 0.05 + v * 0.03, filter: 2500 + v * 2500 }] };
   }
 }
