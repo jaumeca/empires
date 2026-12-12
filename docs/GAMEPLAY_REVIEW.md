@@ -197,6 +197,36 @@ Primera calibración (con solapamiento 0,5, sin coste de lanzamiento, licencia 1
   Valores descartados: dominante con alcance ×2,2 y sin listón relativo (9,8 de media, siempre hitos); un pozo de dinero con alcance ×1,6–1,9.
 - **Crecer:** 10 personas con grandes producciones (SN, 8,9 M) ganan menos que 6 con juegos medianos (TN, 13,4 M). La plantilla grande da prestigio y premios, no más dinero, salvo con superproducciones bien llevadas. Vigilar en las pruebas del propietario.
 
+## 14. Auditoría de carrera por la interfaz real (0.37.0)
+`tools/e2e/career.cjs` simula a un jugador que juega dos años (720 días, semilla 401) **por la interfaz**:
+- responde cada ventana haciendo clic, rotando entre opciones;
+- empieza cada juego desde el diálogo y contrata desde la ficha del equipo;
+- pasa el tiempo de día en día, sin saltarse ventanas.
+
+Mide interrupciones por mes, ventanas repetidas, rachas sin novedades, objetivos del HUD, desbloqueos y errores de página.
+
+- **Resultado:**
+  - 15 juegos y 13 desbloqueos;
+  - 0 errores de página;
+  - ningún día sin actividad;
+  - máximo 31 días seguidos sin novedades.
+- **Problemas encontrados y corregidos:**
+  1. **Ventanas repetidas:**
+     - las interrupciones subían de unas 4 al mes el primer año a 8–11 el segundo, casi siempre las mismas decisiones en cada juego (gran idea 12, revisión de deuda 11, idea del equipo 10, formación 10, atajo técnico 9);
+     - la causa: los momentos se probaban siempre en el mismo orden fijo;
+     - ahora lo que salió en los dos últimos juegos va al final de la cola, y con 5 juegos publicados un juego pequeño trae como mucho 1 momento y 1 acontecimiento;
+     - medido en el año 2 con 8 semillas: juegos pequeños de 3,6 a 2,5 decisiones al mes; las estrategias con juegos medianos (Z, TN) no cambian.
+  2. **Plan imposible por defecto:** al elegir «Mediano», el plazo seguía siendo el del juego pequeño (42 días) y el propio diálogo avisaba «no da tiempo a terminar». Ahora el plazo se ajusta al tamaño elegido.
+  3. **El rótulo «¡A la venta!»** podía quedar encima del diálogo de nuevo juego y tapar el plazo. Ahora desaparece en cuanto se abre una ventana.
+  4. **Explicaciones engañosas:** todo cambio del techo de calidad se explicaba como «la gran idea» (D-108). Las ideas guardadas y las del equipo tienen ahora su propia explicación.
+  5. **«!» rojo de alarma** en la historia de cada juego para hechos neutros o buenos (las decisiones). Ahora llevan una bombilla.
+  6. **Confeti flotando en el vacío:** salía por los lados abiertos de la habitación. Ahora rebota dentro.
+  7. **Notas con punto decimal** («7.5») en textos de superproducciones, sello y créditos. Ahora llevan coma.
+  8. **Noticia sin juego:** el acontecimiento «un rival prepara un juego parecido» publicaba un lanzamiento que no entraba en el catálogo del rival. Lo cubre una prueba de veracidad del Daily.
+- **Sin cambiar, para que lo decida el propietario:**
+  - la decisión de plazo aparece en cada juego (es central);
+  - el objetivo «Mejora tu ordenador» vuelve periódicamente si el jugador nunca lo cumple.
+
 ## Datos completos
 
 - Antes de D-030: sección "2026-11-15" de `DEVELOPMENT_LOG.md` y tabla de arriba.
