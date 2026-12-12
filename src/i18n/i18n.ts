@@ -73,6 +73,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'company': return t(`company.${v}`);
       case 'rgame': { const [a, b, n] = String(v).split('-'); return `${t(`rgame.a.${a}`)} ${t(`rgame.b.${b}`)}${Number(n) > 1 ? ` ${n}` : ''}`; }
       case 'award': return t(`award.${v}`);
+      case 'iteam': return t(`indie.team.${v}`);
       case 'audience': return t(`audience.${v}`);
       case 'tech': return t(`tech.${v}.name`);
       case 'branch': return t(`tech.branch.${v}`);

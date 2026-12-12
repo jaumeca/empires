@@ -4,6 +4,7 @@ import { record } from '../core/ledger';
 import type { Empirian, GameState, Project } from '../model/state';
 import { dreamOf } from './careerPath';
 import { remember } from './story';
+import { teamOf } from './reactions';
 
 /**
  * 0.37.0 (D-108): the people behind each game. Every working hour on a game is
@@ -55,7 +56,7 @@ export function dreamSpark(s: GameState, e: Empirian, p: Project): number {
 
 /** At the start: whoever dreams of this game says so (the ledger explains the faster pace). */
 export function crewStart(s: GameState, p: Project): void {
-  const dreamers = s.empirians.filter((e) => dreamSpark(s, e, p) > 1);
+  const dreamers = teamOf(s, p).filter((e) => dreamSpark(s, e, p) > 1);
   if (!dreamers.length) return;
   record(s, { kind: 'decision', text: { key: 'ledger.crew.dream', params: { names: dreamers.map((e) => e.name).join(', '), topic: p.topicId } }, causes: [], tone: 1, projectId: p.id });
 }

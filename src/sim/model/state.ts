@@ -61,6 +61,10 @@ export interface Empirian {
   /** 0.24.0 (D-076): the topic they dream of making, and whether the studio made it. */
   dream?: string;
   dreamDone?: boolean;
+  /** 0.37.0 (D-110): last career rank they noticed (a step up is celebrated once). */
+  rankSeen?: 'newcomer' | 'junior' | 'senior' | 'veteran' | 'legend';
+  /** 0.37.0 (D-110): days they were moved between teams (the last few). */
+  teamMoves?: number[];
   /** 0.29.0 (D-089): on the second team (absent = main team). */
   team?: 'side';
   /** 0.28.0 (D-088): already proposed bringing their favourite game back. */
@@ -138,7 +142,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -420,7 +424,9 @@ export type NewsKind =
   // 0.34.0 (D-099): platforms and their generations.
   | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired'
   // 0.36.0 (D-103): what the studio has become known for.
-  | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds';
+  | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds'
+  // 0.37.0 (D-109): the indie label.
+  | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -579,6 +585,8 @@ export interface GameState {
     /** Track record with players and clients (F3.8). Optional: older saves start neutral. */
     fame?: Fame;
     community?: Community;
+    /** 0.37.0 (D-109): the studio's indie label (pitches and funded games). */
+    label?: import('../systems/label').LabelState;
   };
   founderId: string;
   empirians: Empirian[];

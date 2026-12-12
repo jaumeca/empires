@@ -20,6 +20,7 @@ import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { canMeetup, meetupCost } from '../../src/sim/systems/community';
 import { dealOffer, dealsOpen } from '../../src/sim/systems/deals';
+import { fundBlock, labelOpen, pitchRead } from '../../src/sim/systems/label';
 import { availablePlatforms, launchReach, platformShare, portBlock, portCost, portShareFor } from '../../src/sim/systems/platforms';
 import type { PlatformDef } from '../../src/content/platforms';
 
@@ -52,6 +53,8 @@ export interface Strategy {
   completeResearch?: boolean;
   /** 0.36.0 (D-105): the answer at a superproduction's crossroads (default: hold). */
   crossroads?: 'polish' | 'cut' | 'hype' | 'hold';
+  /** 0.37.0 (D-109): the indie label — fund every pitch it can ('blind') or only the ones its eye likes ('expert'). */
+  label?: 'blind' | 'expert';
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
 }
@@ -160,6 +163,9 @@ export const STRATEGIES: Strategy[] = [
   { name: 'TAN no tree, same games as TA on kart (smart AI)', hire: 5, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), features: ['smart_ai'] } : kart()) },
   { name: 'TDN no tree, same games as TD on pirates (story)', hire: 5, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('pirates', 'medium', 3000, 98), features: ['story'] } : kart()) },
   { name: 'TN no tree, same team as the T strategies', hire: 5, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  // 0.37.0 (D-109): the indie label on top of TN — blind (every pitch) or with an eye (only promising ones).
+  { name: 'LB TN + indie label, every pitch', hire: 5, label: 'blind', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'LE TN + indie label, only promising pitches', hire: 5, label: 'expert', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'SP superproductions (300 000 €, polish at the crossroads)', hire: 9, completeResearch: true, crossroads: 'polish', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 450000) ? superGame(300000) : bigOrMedium(s, c)) },
   { name: 'SB superproductions all-in (up to 1.2 M, hype at the crossroads)', hire: 9, completeResearch: true, crossroads: 'hype', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 900000) ? superGame(Math.min(1_200_000, Math.floor(s.company.money * 0.6 / 5000) * 5000)) : bigOrMedium(s, c)) },
   { name: 'SH superproductions (300 000 €, staying the course at the crossroads)', hire: 9, completeResearch: true, crossroads: 'hold', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 450000) ? superGame(300000) : bigOrMedium(s, c)) },
@@ -205,7 +211,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
   const ctx: Ctx = { games: 0, lastScore: 10 };
   let minMoney = g.state.company.money;
-  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0;
+  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0, labelBets = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
   const scores: number[] = [];
@@ -258,6 +264,11 @@ export function career(seed: number, st: Strategy, horizon = 365) {
       if (cmd && g.dispatch(cmd).ok) spentOffice += before - g.state.company.money;
       shop.shift();
       continue;
+    }
+    // 0.37.0 (D-109): the indie label, keeping a cushion.
+    if (st.label && labelOpen(s)) {
+      const p = (s.company.label?.pitches ?? []).find((x) => !fundBlock(s, x.id) && s.company.money > x.ask + 50000 && (st.label === 'blind' || pitchRead(s, x) === 'promising'));
+      if (p && g.dispatch({ type: 'label_fund', pitchId: p.id }).ok) { labelBets++; continue; }
     }
     // 0.33.0 (D-096): a fan meetup when possible.
     if (st.meetup && canMeetup(s) === 'ok' && s.company.money > meetupCost(s) + 20000 && g.dispatch({ type: 'community_meetup' }).ok) { meetups++; continue; }
@@ -316,7 +327,7 @@ export function career(seed: number, st: Strategy, horizon = 365) {
   }
   const f = g.state.empirians[0]!;
   return {
-    money: g.state.company.money, minMoney, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
+    money: g.state.company.money, minMoney, labelBets, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
     spentOffice, hires, salaries: g.state.hiring.salariesPaid, team: g.state.empirians.length, rep: g.state.company.reputation, skill: `${f.skills.tech.toFixed(1)}/${f.skills.design.toFixed(1)}/${f.skills.creativity.toFixed(1)}/${f.skills.management.toFixed(1)}`, decisions,
     unlockDays: g.state.progress?.days ?? {},
     relations: (g.state.relations ?? []).map((r) => ({ bond: Math.round(r.bond), shared: r.shared, hits: r.hits, days: r.days, mentor: !!r.mentor, mentorDone: !!r.mentorDone })),

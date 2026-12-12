@@ -23,6 +23,8 @@ import { harmony, relationsDay } from './systems/relations';
 import { progressTick } from './systems/progress';
 import { productsWeek, supportTick } from './systems/products';
 import { inspirationDay } from './systems/inspiration';
+import { labelDay } from './systems/label';
+import { promotionsDay } from './systems/reactions';
 import { coordinationFactor, hiringDay, payroll, teamMoraleBonus, traitDrain, workstationEffects } from './systems/team';
 
 const C = SIM_CONFIG;
@@ -151,11 +153,13 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     maybeDeadlineDecision(state, second, secondGameLead(state), emit);
   }
   contractsDay(state, emit);
+  labelDay(state, emit); // 0.37.0 (D-109)
   hiringDay(state, emit);
   // Relationships (E.3): a working day together, mentoring, tension fading.
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
   storyDay(state, emit);
   careerDay(state, emit);
+  promotionsDay(state, emit); // 0.37.0 (D-110)
   favouriteDay(state, emit);
   legacyDay(state, emit);
   goalsDay(state);

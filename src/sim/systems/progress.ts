@@ -12,7 +12,7 @@ import { getItemDef } from './office';
  * (stored in `state.progress.seen`) and is also granted by evidence that the
  * player already used it (old saves never lose anything).
  */
-export const UNLOCKS: readonly UnlockId[] = ['equipment', 'planning', 'newspaper', 'contracts', 'team', 'studio', 'expansion', 'products', 'bigproduction', 'direction', 'teams', 'research', 'platforms'];
+export const UNLOCKS: readonly UnlockId[] = ['equipment', 'planning', 'newspaper', 'contracts', 'team', 'studio', 'expansion', 'products', 'bigproduction', 'direction', 'teams', 'research', 'platforms', 'label'];
 
 const released = (s: GameState) => s.projects.filter((p) => p.phase === 'released').length;
 const bought = (s: GameState, cats: string[]) => s.office.items.some((it) => cats.includes(getItemDef(it.defId).category) && !['pc_basic', 'chair_basic'].includes(it.defId))
@@ -39,6 +39,8 @@ const MET: Record<UnlockId, (s: GameState) => boolean> = {
   research: (s) => ((s.office.size ?? 'room') !== 'room' && released(s) >= 5) || !!s.research || !!s.company.tech,
   // 0.34.0 (D-099): other platforms, from the third game (or already used).
   platforms: (s) => released(s) >= 3 || s.projects.some((p) => !!p.platforms),
+  // 0.37.0 (D-109): an indie label, for a studio with a name (eight games out and a good reputation) — or already used.
+  label: (s) => (released(s) >= SIM_CONFIG.label.unlockGames && s.company.reputation >= SIM_CONFIG.label.unlockRep) || (s.company.label?.bets.length ?? 0) > 0,
   expansion: (s) => released(s) >= 4 || (s.office.size ?? 'room') !== 'room' || (s.empirians.length - 1 >= OFFICE_SIZES.room.maxEmployees && (s.hiring.hired > 0)),
 };
 

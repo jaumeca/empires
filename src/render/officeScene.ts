@@ -1021,6 +1021,16 @@ export class OfficeScene {
         case 'achievement':
           this.react('good', null, now, { flash: ['joyful', 2.5], bubble: 'star', includeSource: true });
           break;
+        case 'empirian_reaction': {
+          // 0.37.0 (D-110): a personal reaction, from their own history (a gesture and a bubble, no window).
+          const a = this.actors.get(e.empirianId);
+          if (!a) break;
+          if (e.kind === 'promoted') { this.react('good', e.empirianId, now, { flash: ['joyful', 2.5], bubble: 'star', includeSource: true }); break; }
+          const good = e.kind === 'eager';
+          a.view.flash(good ? 'joyful' : 'frustrated', 2.2, now);
+          this.bubbles.spawn(a.view.head, off + 0.5, good ? 'heart' : e.kind === 'wary' ? 'sweat' : 'storm', now, { cooldown: 0.5, life: 2.6 });
+          break;
+        }
         case 'work_anniversary':
           // 0.24.0: a year (or five…) in the studio: the others cheer them.
           this.react('good', e.empirianId, now, { flash: ['joyful', 2.5], bubble: 'heart', includeSource: true });

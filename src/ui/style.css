@@ -557,3 +557,9 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .tl-year[open] > summary b::before { content: '▾ '; }
 .tl-awards { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
 .timeline .memories { max-height: none; }
+/* 0.37.0 (D-109): indie label pitches in the finance window. */
+.finance .label-pitch { background: #fff8ee; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.finance .label-pitch .t { font-weight: 700; margin-bottom: 4px; }
+.finance .label-pitch .row { flex-wrap: wrap; gap: 6px; }
+.finance .label-pitch .actions { justify-content: flex-end; margin-top: 6px; }
+.finance .label-list { margin-top: 10px; }

@@ -27,6 +27,7 @@ import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
 import { openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
@@ -449,6 +450,10 @@ export class GameUI {
           this.unlockQueue.push(e.unlockId);
           if (this.unlockQueue.length === 1) this.nextUnlockNote();
           this.renderHud(true);
+          break;
+        case 'label':
+          // 0.37.0 (D-109): a backed indie game that shines is a small party (the news toast says which).
+          if (e.what === 'hit') this.sfx('celebrate');
           break;
         case 'project_released':
           this.services.save();
@@ -2106,8 +2111,49 @@ export class GameUI {
       h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
       chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
       h('p.hint', null, t('fin.tax_note', { rate: TAX_RATE, free: TAX_FREE })),
+      this.labelSection(),
     );
     this.openModal('finance', card);
+  }
+
+  /** 0.37.0 (D-109): the indie label — pitches to fund, games on the way, what came back. */
+  private labelSection(): HTMLElement | null {
+    const s = this.state;
+    if (!labelOpen(s)) return null;
+    const L = s.company.label;
+    const pitches = L?.pitches ?? [];
+    const active = (L?.bets ?? []).filter((b) => b.score === undefined);
+    const done = (L?.bets ?? []).filter((b) => b.score !== undefined).slice(-4).reverse();
+    const readTone = { promising: '.good', uncertain: '.warn', weak: '.bad', unknown: '' } as const;
+    return h('div.section.label', { id: 'fin-label' },
+      h('h3', null, icon('box', 16), ` ${t('label.title')}`),
+      h('p.hint', null, t('label.sub')),
+      pitches.length ? null : h('p.hint', null, t('label.none')),
+      ...pitches.map((p) => {
+        const read = pitchRead(s, p);
+        const block = fundBlock(s, p.id);
+        return h('div.label-pitch', { dataset: { pitch: p.id, read } },
+          h('div.t', null, t('label.pitch', { game: p.game, team: p.team })),
+          h('div.row', null,
+            h('span.chip', null, t('label.genre', { topic: p.topicId })),
+            h('span.chip', null, t(p.veteran ? 'label.vet' : 'label.new')),
+            h('span.chip', null, t('label.ask', { ask: p.ask })),
+            h(`span.chip${readTone[read]}`, { title: read === 'unknown' ? t('label.read.hint') : '' }, t(`label.read.${read}`))),
+          h('div.hint', null, t('label.expires', { days: Math.max(1, p.expires - s.day) })),
+          h('div.actions', null,
+            h('button.big-btn.ghost.small', { dataset: { labelDecline: p.id }, onclick: () => { this.game.dispatch({ type: 'label_decline', pitchId: p.id }); this.showFinance(); } }, t('label.decline')),
+            h('button.big-btn.mint.small', { dataset: { labelFund: p.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+              const r = this.game.dispatch({ type: 'label_fund', pitchId: p.id });
+              if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+              this.services.save();
+              this.showFinance();
+            } }, t('label.fund', { ask: p.ask }))));
+      }),
+      active.length ? h('div.label-list', null, h('div.fin-head', null, h('span', null, t('label.active'))),
+        ...active.map((b) => h('div.fin-line', null, h('span', null, t('label.pitch', { game: b.game, team: b.team })), h('span.v', null, t('label.out_in', { days: Math.max(1, b.releaseDay - s.day) }))))) : null,
+      done.length ? h('div.label-list', null, h('div.fin-head', null, h('span', null, t('label.history'))),
+        ...done.map((b) => h('div.fin-line', null, h('span', null, t('label.pitch', { game: b.game, team: b.team })), h(`span.v${(b.returned ?? 0) < b.ask ? '.neg' : ''}`, null, t('label.result', { score: b.score!, back: b.returned ?? 0, ask: b.ask }))))) : null,
+    );
   }
 
   showResearch(): void {
@@ -2186,7 +2232,7 @@ export class GameUI {
         topic('games', 'rocket'), topic('time', 'clock'), topic('energy', 'sweat'), topic('decisions', 'idea'),
         topic('sales', 'coin'), topic('finance', 'coin'), topic('office', 'decor'), topic('team', 'team'), topic('relations', 'heart'), topic('debt', 'code'), topic('fame', 'star'), topic('profiles', 'rocket'), topic('story', 'star'),
         // 0.31.0 (block 25): what the studio has discovered so far, explained as it appears (no spoilers, D-062).
-        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['studio', 'deals', 'coin'], ['platforms', 'platforms', 'box']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
+        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['studio', 'deals', 'coin'], ['platforms', 'platforms', 'box'], ['label', 'label', 'box']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
         // 0.33.0 (D-096): the community, once there is one.
         (s.company.community?.members ?? 0) >= 1 ? topic('community', 'heart') : null,
       ),

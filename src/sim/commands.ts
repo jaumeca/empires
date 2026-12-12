@@ -1,4 +1,6 @@
 import { crewStart } from './systems/crew';
+import { projectReactions, teamMoved } from './systems/reactions';
+import { declinePitch, fundPitch } from './systems/label';
 import { book } from './systems/finance';
 import { dealOffer, dealsOpen } from './systems/deals';
 import { canMeetup, holdMeetup } from './systems/community';
@@ -97,6 +99,9 @@ export type Command =
   | { type: 'expand_office' }
   | { type: 'set_team'; empirianId: string; team: 'main' | 'side' }
   | { type: 'start_research'; techId: string }
+  /** 0.37.0 (D-109): the indie label. */
+  | { type: 'label_fund'; pitchId: string }
+  | { type: 'label_decline'; pitchId: string }
   | { type: 'cancel_research' }
   | { type: 'set_role'; empirianId: string; role: Role };
 
@@ -241,6 +246,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (cmd.soundtrack) startSoundtrack(state, p);
       applySpecialty(state, p);
       crewStart(state, p); // 0.37.0 (D-108)
+      projectReactions(state, p, emit); // 0.37.0 (D-110)
       useSavedIdeas(state, p);
       inheritDebt(state, p, emit);
       // 0.21.0: money set aside for the next launch (office-or-project decision) goes to its marketing.
@@ -396,13 +402,24 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       const err = startResearch(state, cmd.techId);
       return err ? fail(err) : { ok: true };
     }
+    case 'label_fund': {
+      const err = fundPitch(state, cmd.pitchId, emit);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'label_decline': {
+      declinePitch(state, cmd.pitchId);
+      return { ok: true };
+    }
     case 'cancel_research': {
       const err = cancelResearch(state);
       return err ? fail(err) : { ok: true };
     }
 
     case 'set_team': {
+      const who = state.empirians.find((x) => x.id === cmd.empirianId);
+      const from = who?.team === 'side' ? 'side' : 'main';
       const err = setTeam(state, cmd.empirianId, cmd.team);
+      if (!err && who && from !== cmd.team) teamMoved(state, who, from, cmd.team, emit); // 0.37.0 (D-110)
       return err ? fail(err) : { ok: true };
     }
 

@@ -2,6 +2,7 @@ import { it } from 'vitest';
 import { career, mean, STRATEGIES } from './careers';
 import { bookYear, total } from '../../src/sim/systems/finance';
 import { branchScores } from '../../src/sim/systems/research';
+import { SIM_CONFIG } from '../../src/sim/config';
 
 /**
  * 0.36.0 (R-018, D-102…D-105): where the money goes and what it buys back.
@@ -24,6 +25,8 @@ it('investments', () => {
     console.log(`  money ${(mean(rs.map((r) => r.money)) / 1e6).toFixed(2)}M (min ${(mean(rs.map((r) => r.minMoney)) / 1000).toFixed(0)}k) team ${mean(rs.map((r) => r.team)).toFixed(1)} games ${mean(rs.map((r) => r.allGames)).toFixed(1)} score ${mean(rs.map((r) => r.allScore)).toFixed(2)} rep ${mean(rs.map((r) => r.rep)).toFixed(0)} awards ${mean(rs.map((r) => (r.state.company.awards ?? []).length)).toFixed(1)}`);
     console.log(`  income/yr y3 ${(inc(3) / 1000).toFixed(0)}k y10 ${(inc(Math.min(10, years)) / 1000).toFixed(0)}k y${years} ${(inc(years) / 1000).toFixed(0)}k | spent: research ${(spent('research') / 1000).toFixed(0)}k budgets ${(spent('budgets') / 1000).toFixed(0)}k marketing ${(spent('marketing') / 1000).toFixed(0)}k salaries ${(spent('salaries') / 1000).toFixed(0)}k`);
     console.log(`  specialty ${rs.map((r) => r.state.company.specialty ?? '-').join(',')} | tree ${rs.map((r) => Object.entries(branchScores(r.state)).filter(([, v]) => v > 0).map(([k, v]) => `${k}${v}`).join('+') || '-').join(' ')}`);
+    const lab = rs.map((r) => (r.state.company.label?.bets ?? []));
+    if (lab.some((l) => l.length)) { const inL = spent('label'); const outL = mean(rs.map((r) => Array.from({ length: years }, (_, y) => (bookYear(r.state, y + 1)?.in as Record<string, number> | undefined)?.label ?? 0).reduce((a, b) => a + b, 0))); console.log(`  indie label: ${mean(rs.map((r) => r.labelBets)).toFixed(1)} bets/career, paid ${(inL / 1000).toFixed(0)}k, back ${(outL / 1000).toFixed(0)}k (${(outL / Math.max(1, inL)).toFixed(2)}), hits ${mean(lab.map((l) => l.filter((b) => (b.score ?? 0) >= SIM_CONFIG.label.hitScore).length)).toFixed(1)}`); }
     if (supScores.length) console.log(`  superproductions ${(supScores.length / n).toFixed(1)}/career score ${mean(supScores).toFixed(2)} [${verdicts.join('')}] net (revenue − budget) avg ${(mean(supNet) / 1000).toFixed(0)}k, worst ${(Math.min(...supNet) / 1000).toFixed(0)}k, best ${(Math.max(...supNet) / 1000).toFixed(0)}k`);
   }
 }, 7200000);

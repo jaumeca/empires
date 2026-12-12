@@ -10,9 +10,9 @@ import { SIM_CONFIG } from '../config';
  */
 export type BookCat =
   | 'sales' | 'contracts' | 'support' | 'events' | 'deals'
-  | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'platforms' | 'tax' | 'other';
-export const BOOK_IN: readonly BookCat[] = ['sales', 'contracts', 'deals', 'support', 'events', 'other'];
-export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'marketing', 'editions', 'platforms', 'events', 'tax', 'other'];
+  | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'platforms' | 'tax' | 'label' | 'other';
+export const BOOK_IN: readonly BookCat[] = ['sales', 'contracts', 'deals', 'support', 'label', 'events', 'other'];
+export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'marketing', 'editions', 'platforms', 'label', 'events', 'tax', 'other'];
 export const BOOK_YEARS = 25;
 export interface BookYear { year: number; in: Partial<Record<BookCat, number>>; out: Partial<Record<BookCat, number>> }
 

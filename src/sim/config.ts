@@ -610,6 +610,23 @@ export const SIM_CONFIG = {
   },
 
   /** 0.37.0 (D-108): the people behind each game (systems/crew.ts). */
+  /** 0.37.0 (D-109): the indie label — funding small outside games (a bet with a real downside). */
+  label: {
+    unlockGames: 8, unlockRep: 55, mediumRep: 70,
+    pitchEvery: 60, offers: 2, expireDays: 30, maxActive: 2, keepHistory: 12,
+    askSmall: [25000, 55000] as [number, number], askMedium: [90000, 180000] as [number, number],
+    veteranChance: 0.35, veteranAsk: 1.5, teamNames: 10,
+    minDays: 90, maxDays: 160,
+    expertGames: 2, readNoise: 0.4,
+    scoreBase: 3.2, scoreSpan: 5.5, luck: 3.5, hitScore: 8.5, flopScore: 5, hitRep: 2,
+    /** Share of the ask that comes back, by score (below each threshold). */
+    returns: [{ below: 5, mult: 0.15 }, { below: 7, mult: 0.6 }, { below: 8.5, mult: 1.3 }],
+    topReturn: 2.2,
+    /** Veterans: potential = vetFloor + vetSpan × luck (fewer flops, but they ask more). */
+    vetFloor: 0.25, vetSpan: 0.7,
+  },
+  /** 0.37.0 (D-110): small reactions from each person's own history (morale points). */
+  reactions: { promotedMorale: 5, eagerMorale: 3, waryMorale: 2, pulledMorale: 4, shuffleMorale: 5, shuffleDays: 30, shuffleMoves: 3 },
   crew: { minShare: 0.05, prideAt: 8, stingBelow: 5, prideMorale: 6, stingMorale: 6, dreamSpeed: 1.1 },
 
   /**
