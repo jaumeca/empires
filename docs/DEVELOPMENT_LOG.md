@@ -53,7 +53,13 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
   - `save037` (partida 0.36 de 10 años cargada y jugada en 0.37)
   - `pacing037` (2)
   - `ceilingFactors`
-- **e2e nuevas:** `label.cjs` (16/16) y `crew.cjs` (12/12), en escritorio y en móvil apaisado. `career.cjs` (2 años por la interfaz real) es más robusta. Batería completa: ver «Verificación» abajo.
+- **e2e nuevas:** `label.cjs` (16/16) y `crew.cjs` (12/12), en escritorio y en móvil apaisado. `career.cjs` (2 años por la interfaz real) es más robusta.
+- **Batería e2e completa** (`run-all.sh`, 45 suites):
+  - 43 OK a la primera; auditoría de interfaz limpia en 3 tamaños; primeros minutos sin errores.
+  - Fallaron dos, y las dos se corrigieron:
+    - `launch`: el arreglo de la auditoría quitaba el rótulo «¡A la venta!» al abrirse una ventana. Ahora pasa detrás de la ventana, de modo que sigue visible y no tapa nada.
+    - `story`: esperaba 10 logros, pero hay 12 desde D-106 (0.36.0). Era una expectativa desfasada; se actualizó con su motivo.
+  - Repetidas tras el arreglo: `story` 10/10, `launch` 10/10, `crew` 12/12, `label` 16/16; auditoría limpia.
 
 ### Medido
 - **Sello indie a 20 años** (8 semillas; `docs/balance/r019-label-0.37.txt`):

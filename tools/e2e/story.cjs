@@ -25,7 +25,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(300);
   check('H opens the studio story with the founding memory', await page.isVisible('.card.story') && (await page.locator('[data-memory="founded"]').count()) === 1);
   // 0.19.0: nine (first release, ten games and first update added as physical memories).
-  check('ten achievements to discover (0.24.0: + Empires Award)', (await page.locator('.achievement').count()) === 10 && (await page.locator('.achievement.on').count()) === 0);
+  // 0.36.0 (D-106): + landmark, specialty and comeback → twelve.
+  check('twelve achievements to discover (0.24.0: + Empires Award; 0.36.0: + landmark, specialty, comeback)', (await page.locator('.achievement').count()) === 12 && (await page.locator('.achievement.on').count()) === 0);
   await page.keyboard.press('Escape');
 
   // Ship a game (fast-forward), then the memory appears.
@@ -73,8 +74,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.keyboard.press('d');
   await page.click('[data-cat="awards"]');
   await page.waitForTimeout(200);
-  // Earned so far: first release and 100.000 € → 7 still locked.
-  check('locked trophies show how to earn them', (await page.locator('.decor-item.unearned').count()) === 8, String(await page.locator('.decor-item.unearned').count()));
+  // Earned so far: first release and 100.000 € → the other 10 still locked (12 since 0.36.0, D-106).
+  check('locked trophies show how to earn them', (await page.locator('.decor-item.unearned').count()) === 10, String(await page.locator('.decor-item.unearned').count()));
   await page.screenshot({ path: path.join(out, 'awards-tab.png') });
   await page.click('[data-buy="neon_sign"]');
   let placed = false;
