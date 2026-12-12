@@ -1412,11 +1412,15 @@ export class OfficeScene {
     const m = new Matrix4();
     const q = new Object3D();
     let n = 0;
+    // 0.37.0 (audit): confetti stays inside the room (it used to fly past the open edges and float in the void).
+    const lo = fw(0.5, 0, 0.5), hi = fw(this.officeW * CELL - 0.5, 0, this.officeD * CELL - 0.5);
     for (const c of this.confettiState) {
       c.life -= dt;
       if (c.life <= 0) continue;
       c.v.y -= 6 * dt;
       c.p.addScaledVector(c.v, dt);
+      if (c.p.x < lo.x || c.p.x > hi.x) { c.p.x = Math.max(lo.x, Math.min(hi.x, c.p.x)); c.v.x *= -0.4; }
+      if (c.p.z < lo.z || c.p.z > hi.z) { c.p.z = Math.max(lo.z, Math.min(hi.z, c.p.z)); c.v.z *= -0.4; }
       if (c.p.y < FLOOR_Y * VOXEL + 0.01) {
         c.p.y = FLOOR_Y * VOXEL + 0.01;
         c.v.set(0, 0, 0);
