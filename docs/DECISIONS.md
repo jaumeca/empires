@@ -827,7 +827,109 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
   - A (fundador en solitario) pasa de 3,6 a 2,5.
 - **Efecto secundario:** A gana dinero a 20 años (13,0 M → 15,7 M; `docs/balance/r019-sizes-0.37.txt`), porque los acontecimientos le costaban en conjunto. No es dominante (K 17,0 M, Q 16,9 M, Y2 16,2 M quedan por encima), pero la distancia entre ir solo y crecer se reduce del −24 % al −8 % frente a K. Queda para que el propietario decida si quiere que crecer pese más.
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-108 a D-111 (0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones). D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
+### D-112 — Juegos por encargo y derechos
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `commissions.ts`, `SIM_CONFIG.commissions`)
+- **Qué:**
+  - Una editorial (Pebble, Lumen, Orbit) encarga un juego con estas condiciones:
+    - género y tamaño;
+    - nota pactada: la del cliente o la que el estudio ha demostrado en sus últimos juegos, menos un margen;
+    - plazo de entrega.
+  - **Cobros:** paga la producción y una parte de la tarifa al firmar; el resto, al entregar. Cada día de retraso descuenta un 3 %, hasta un máximo del 60 %. Hay un extra si se llega a la nota.
+  - **Entregas fallidas:** una entrega tardía o floja cuesta reputación y la confianza del cliente, que deja de llamar durante un tiempo.
+  - **Derechos:** el juego es del cliente: sus ventas, secuelas, ediciones y adaptaciones.
+  - **Más adelante:**
+    - un encargo que sale bien trae el encargo de su secuela;
+    - a los dos años, un juego con buena nota puede recuperarse pagando el 35 % de lo que ganó el cliente.
+  - Las ofertas que el jugador no toca no usan el contador común de identificadores (no alteran el resto de la partida).
+- **Por qué:** se pidieron contratos de producción para terceros y derechos de propiedad intelectual (ceder, recuperar, negociar secuelas).
+- **Medido** (Z frente a CO, 10 años, 3 semillas):
+  - Aceptar todos los encargos deja un 26 % menos de dinero: se ceden las ventas.
+  - Es dinero seguro, pero no gratis.
+
+### D-113 — Otros territorios (distribución)
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `distribution.ts`, `SIM_CONFIG.distribution`)
+- **Qué:**
+  - Un juego propio que va bien recibe, en sus semanas de lanzamiento, una oferta para llegar a uno de tres territorios ficticios (Nordia, Solmar, Islas Coral), cada uno con su tamaño y sus géneros favoritos.
+  - **Con distribuidor:**
+    - adelanto, que se recupera de la parte del estudio y no se devuelve si allí se vende poco;
+    - parte de las ventas;
+    - promoción y plazo;
+    - expectativa de ventas: si no se cumple a las 8 semanas, el distribuidor lo retira;
+    - exclusiva: mientras dura, no hay ediciones ni adaptaciones.
+  - **Por cuenta propia:** se paga la traducción y una campaña, el estudio se queda todo y llega a menos gente (80 %).
+  - Las dos vías exigen que el equipo adapte el juego (un trabajo, como una adaptación de plataforma).
+  - La acogida es estable donde aman el género y una apuesta en el resto.
+- **Por qué:** se pidió distribución con adelanto, porcentaje, duración, territorios, promoción, expectativas y derechos de explotación, comparable con publicar por cuenta propia.
+- **Calibración** (10 años, 3 semillas):
+  - La primera versión, sin coste de equipo ni incertidumbre, daba +29–36 % y era una decisión hueca. Se corrigió.
+  - Después: socio 8,48 M, por cuenta propia 8,33 M, Z 7,40 M.
+
+### D-114 — Condiciones de las editoriales
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `publishers.ts`, `deals.ts`)
+- **Qué:**
+  - Lumen y Orbit fijan una fecha de entrega (plan + 14 días). Cada semana de retraso sube su parte un 3 %, hasta un 15 % más.
+  - Orbit pide 180 días sin adaptaciones a otras plataformas tras el lanzamiento.
+  - Las condiciones se muestran al elegir la editorial.
+- **Por qué:** se pidió que la financiación tuviera contrapartidas: fecha de entrega, exclusividad.
+- **Sin implementar:** participación en decisiones y características obligatorias (en `GAME_DESIGN` §33, [FUTURO]).
+
+### D-115 — Rivales con estrategia propia
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `rivals.ts`, `SIM_CONFIG.rivals`)
+- **Qué:**
+  - Cada rival se especializa en el género donde le va bien (lo elige en el 25 % de sus lanzamientos).
+  - Se convierte en referente de un género con dos éxitos en él.
+  - Tiene rachas y estancamientos, que se anuncian.
+  - Cambia de rumbo tras dos fracasos: vuelve a lo seguro durante un año, dentro de sus géneros habituales.
+  - Pierde brillo cuando su prestigio cae lejos de su máximo.
+  - Reacciona al terreno del jugador (dos éxitos suyos en un género en dos años):
+    - el grande entra a competir en él (25 %), solo si no es ya uno de sus géneros;
+    - el pequeño lo evita.
+  - Nunca copia juegos ni funcionalidades.
+  - Todo se apunta en un registro corto con su motivo y se muestra en la ventana de rivales (desde el Daily).
+- **Ajustes tras medir:**
+  - Se quitó el empujón de calidad por racha: duplicaba la deriva por prestigio que ya existía (0.24.0) y desequilibraba el mercado.
+  - Se moderó la especialización (del 40 al 25 %): concentraba la competencia en karts, y «investigar lo que el juego necesita» pasó de +3,8 % a −2,6 %. Tras el ajuste, +3,9 %.
+- **Además:** los titulares se numeran con su propio contador, porque antes cada titular nuevo cambiaba los sorteos de los proyectos posteriores.
+
+### D-116 — Más público para los juegos grandes
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `SIM_CONFIG.market.sizeAudience.large` 2,6 → 3,0)
+- **Qué:** un juego grande llega a 3,0 veces el público de uno pequeño (antes 2,6).
+- **Por qué:**
+  - Cuesta 2,4 veces el trabajo de uno mediano, pero solo llegaba a 1,37 veces su público.
+  - En 5 años casi nunca compensaba frente al mismo equipo haciendo medianos (1 de 12 semillas por encima del +8 %, también en 0.37 con otra suerte).
+  - El encargo pide que las empresas grandes tengan ventajas reales.
+- **Medido** (P frente a K, 5 años, 12 semillas):
+  - 2,6: −19 %, y solo 1 semilla positiva.
+  - 3,0: −2 % de media, con 8 semillas negativas y alguna partida en +28 %. Es una apuesta.
+  - 3,3: +10 %. Se descartó por dominante.
+
+### D-117 — Museo del estudio
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `museum.ts`, `SIM_CONFIG.museum`; modelos en `collection.ts`)
+- **Qué:**
+  - **Hitos que dan pieza:**
+    - primer juego, primer éxito (8 o más), primer premio;
+    - juego de culto, primera secuela, primera superproducción;
+    - gran fracaso (menos de 4,5);
+    - primera herramienta propia de nivel 2;
+    - aniversarios (1, 5, 10, 15, 20 y 25 años);
+    - primer encargo, primer juego en otro territorio, derechos recuperados, primer millón.
+  - Cada pieza guarda nombre, motivo, juego de origen, fecha y quién estaba (con su nombre, aunque se vaya).
+  - **Exposición:** se ven en las vitrinas de la sala del museo (8 por sala, dentro de su espacio, sin obstáculos nuevos). Las demás esperan en la ventana del museo (menú o pulsando una pieza).
+  - Quien participó en un hito se emociona a veces al verlo (+2 de moral, con burbuja).
+- **Por qué:** se pidió un museo físico construido con acontecimientos reales, sin objetos genéricos.
+
+### D-118 — Reconocimiento tardío
+- **Fecha:** 2026-12-13 · **Estado:** Aplicada (provisional; `afterlife.ts`, `SIM_CONFIG.afterlife`)
+- **Qué:**
+  - Un juego modesto (nota de 6 a 8) se examina una sola vez, a los dos años. Puede ser redescubierto si hay un motivo:
+    - se atrevió (dirección experimental o dos o más funcionalidades): 25 %;
+    - su saga triunfó después: 50 %;
+    - su género ha vuelto a estar de moda: 40 %.
+  - Como mucho uno al año. Vuelve a las tiendas unas semanas, con algo de reputación, noticia y recuerdo; puede dar la pieza «de culto» del museo.
+  - Sin motivo, nunca.
+- **Por qué:** se pidió reconocimiento tardío que no fuera automático y sin cadenas interminables de ingresos y avisos.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-112 a D-118 (0.38.0: encargos y derechos, territorios, condiciones de editoriales, rivales, juegos grandes, museo, reconocimiento tardío). D-108 a D-111 (0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones). D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

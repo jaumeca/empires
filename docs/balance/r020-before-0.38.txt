@@ -1,0 +1,67 @@
+# Antes de 0.38: código de 0.37.0 (commit 9af8588), 20 años, 8 semillas (1300–1307)
+# Comando: EMPIRES_REPORT=1 INV_ONLY=<estrategias> INV_YEARS=20 INV_SEEDS=8 npx vitest run tools/sim-runner/invest.report.ts --silent=false
+# Tamaños (A, K, Z, TN, Y2, LE, SN, SP, Q): ver docs/balance/r019-sizes-0.37.txt
+
+DE Z, a publisher only while money is short (<40 000 €)
+  money 15.48M (min 2k) team 4.0 games 72.0 score 8.55 rep 100 awards 5.5
+  income/yr y3 1215k y10 1291k y20 1223k | spent: research 0k budgets 213k marketing 46k salaries 4794k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+S sequels of the games people liked
+  money 13.76M (min 5k) team 1.0 games 155.0 score 8.31 rep 100 awards 24.5
+  income/yr y3 851k y10 872k y20 924k | spent: research 0k budgets 233k marketing 45k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+CL Z, listening to the community (the topic it asks for)
+  money 15.83M (min -7k) team 4.0 games 72.0 score 8.56 rep 100 awards 6.4
+  income/yr y3 1141k y10 1247k y20 1426k | spent: research 0k budgets 213k marketing 44k salaries 4836k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:23:02
+   Duration  265.92s (tests 100%)
+
+DP Z, every game with Pebble (small advance, 15 %)
+  money 14.14M (min -1k) team 4.0 games 72.0 score 8.54 rep 100 awards 6.8
+  income/yr y3 1151k y10 1136k y20 1170k | spent: research 0k budgets 213k marketing 45k salaries 4785k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+DL Z, every game with Lumen (advance, 30 %)
+  money 12.91M (min 2k) team 4.0 games 72.0 score 8.56 rep 100 awards 7.1
+  income/yr y3 1051k y10 1165k y20 1065k | spent: research 0k budgets 213k marketing 45k salaries 4772k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+DO Z, medium games with Orbit (big advance, 45 %)
+  money 11.25M (min 4k) team 4.0 games 72.0 score 8.56 rep 100 awards 6.5
+  income/yr y3 949k y10 1077k y20 985k | spent: research 0k budgets 213k marketing 46k salaries 4794k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:23:02
+   Duration  113.28s (tests 99%)
+
+TG tree: graphics specialist (showcase looks)
+  money 15.45M (min -11k) team 6.0 games 71.4 score 8.88 rep 100 awards 12.8
+  income/yr y3 1341k y10 1380k y20 1699k | spent: research 103k budgets 211k marketing 45k salaries 7933k
+  specialty graphics,graphics,graphics,graphics,graphics,graphics,graphics,graphics | tree graphics4 graphics3 graphics4 graphics4 graphics4 graphics4 graphics3 graphics4
+
+C contracts only (after a first game)
+  money 4.12M (min 5k) team 1.0 games 1.0 score 5.70 rep 100 awards 0.0
+  income/yr y3 255k y10 264k y20 262k | spent: research 0k budgets 2k marketing 0k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+X classics and special editions
+  money 29.99M (min 5k) team 1.0 games 96.0 score 8.24 rep 100 awards 23.6
+  income/yr y3 832k y10 953k y20 3467k | spent: research 0k budgets 145k marketing 25k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:23:02
+   Duration  143.96s (tests 100%)
+

@@ -778,6 +778,62 @@ El juego del rival anunciado por un acontecimiento entra en su catálogo. Una pr
 - Objetos del museo con vitrinas por juego; pósteres de era en la oficina.
 - Rivales que reaccionan a nuestros éxitos (copiar un género, fichar a alguien).
 
+## 33. «El negocio, la competencia y el legado» (22.ª sesión, 0.38.0)
+
+Todo provisional hasta que el propietario lo juegue (D-112…D-118).
+
+### 33.1 Juegos por encargo y derechos [IMPLEMENTADO] (D-112)
+- **El encargo:** una editorial encarga un juego con género, tamaño, nota pactada y plazo. Paga la producción y una tarifa en dos partes, más un extra si se llega a la nota.
+- **Riesgos:** el retraso descuenta, y una entrega floja cuesta reputación y la confianza del cliente.
+- **Derechos:** el juego es del cliente: ventas, secuelas, ediciones y adaptaciones.
+- **Después:** el cliente puede encargar la secuela de un juego que le fue bien, y a los dos años se pueden recuperar los derechos de un juego con buena nota.
+- **Dónde se ve:** en «¿Qué hacemos?» → «Acuerdos», con cada condición y la comparación con lo que dejaría un juego propio de ese tamaño.
+
+### 33.2 Otros territorios [IMPLEMENTADO] (D-113)
+- **Los territorios:** Nordia, Solmar y las Islas Coral, cada uno con su tamaño y sus géneros favoritos.
+- **Las dos vías:**
+  - con distribuidor: adelanto que se recupera, parte de las ventas, promoción, plazo, expectativa y exclusiva;
+  - por cuenta propia: costes ahora, todo para el estudio, menos alcance.
+- **Coste común:** las dos vías ocupan al equipo con la adaptación.
+- **Acogida:** estable donde aman el género; incierta en el resto.
+
+### 33.3 Condiciones de las editoriales [IMPLEMENTADO] (D-114)
+- Fecha de entrega: cada semana tarde sube la parte de la editorial.
+- Exclusiva de Orbit: 180 días sin adaptaciones.
+- [FUTURO] Participación en decisiones (la editorial opina en las encrucijadas) y características obligatorias (pide multijugador, por ejemplo).
+
+### 33.4 Rivales que recuerdan y reaccionan [IMPLEMENTADO] (D-115)
+- **Cómo evolucionan:** especialidad, referente de género, rachas y estancamientos, cambio de rumbo tras fracasos y pérdida de brillo.
+- **Reacción al jugador:** el grande entra en el terreno del jugador; el pequeño lo evita.
+- **Dónde se ve:** en la ventana «Los otros estudios» (desde el Daily), con el motivo de cada cambio.
+- **Garantías:** las noticias salen de su catálogo y de su registro, y nunca copian al jugador.
+- [FUTURO] Rivales que crecen o encogen en plantilla, compras y fusiones entre estudios, y fichajes de Empirians por rivales.
+
+### 33.5 Museo y legado [IMPLEMENTADO] (D-117, D-118)
+- **Las piezas:** salen de hitos reales, con nombre, motivo, origen, fecha y quién estaba. Se exponen en las vitrinas de la sala del museo, y quien participó en un hito se emociona al verlo.
+- **Reconocimiento tardío:** un juego modesto puede ser redescubierto, solo con un motivo (se atrevió, su saga triunfó, su género volvió) y como mucho uno al año.
+- [FUTURO]
+  - Varias salas temáticas.
+  - Visitas de fans.
+  - Préstamo de piezas a exposiciones.
+  - Aniversario de un juego con edición especial automática propuesta.
+
+### 33.6 Finanzas [IMPLEMENTADO]
+- Lo que dejó cada juego: ingresos frente a producción y horas del equipo, aproximadas.
+- Inversiones: investigación, sello indie y territorios.
+- Ambas aparecen plegadas en la ventana de finanzas.
+
+### 33.7 Más público para los juegos grandes [IMPLEMENTADO] (D-116)
+- Un juego grande llega a 3,0 veces el público de uno pequeño (antes 2,6): una apuesta que a veces compensa en 5 años.
+
+### 33.8 Personas: lo que ya existía y lo que queda
+- **Ya existe:** relaciones por experiencias reales (amistad, buen equipo, respeto, mentor y aprendiz, tensión, rivalidad amistosa), rangos con ascensos celebrados (D-110), biografías y juegos favoritos.
+- [FUTURO]
+  - Jubilación y despedida de veteranos (el modelo no tiene edad: requiere diseño).
+  - Responsables de equipo con efectos propios.
+  - Especialistas que enseñan a otros fuera de la relación de mentor.
+  - Mods y contenido de la comunidad.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |
