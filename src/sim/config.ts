@@ -770,8 +770,8 @@ export const SIM_CONFIG = {
 
   products: {
     /** 0.28.0 (D-087): special editions — each once per game (collection: once per saga), paid, with real work. */
-    /** 0.38.0 (D-119): each special edition of the last year multiplies the next one's push by this (re-release fatigue). */
-    editionFatigue: 0.75,
+    /** 0.38.0 (D-119): each special edition of the last year multiplies the next one’s push by this (re-release fatigue; 0.75 measured too harsh, 0.85 chosen). */
+    editionFatigue: 0.85,
     remasterMinScore: 7.5,
     remasterMinAge: 730,
     remasterShare: 0.55,
