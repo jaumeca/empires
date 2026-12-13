@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-13):** 0.38.0 en la rama de desarrollo (no publicada): encargos y derechos (D-112), otros territorios (D-113), condiciones de editoriales (D-114), rivales con estrategia (D-115), juegos grandes con más público (D-116), museo (D-117), reconocimiento tardío (D-118), fatiga de reediciones (D-119), finanzas por juego. R-018 sigue parcial: las grandes empresas ganan más. Todo provisional.
+>
 > **Estado (2026-12-12):** 0.37.0 en la rama de desarrollo (no publicada): créditos por juego y explicaciones por causa (D-108), sello indie (D-109), reacciones de los Empirians (D-110), ritmo de interrupciones (D-111), noticias coherentes con la partida, sonidos de momentos clave y arreglos de la auditoría por la interfaz real (`GAMEPLAY_REVIEW.md` §14). R-018 sigue parcial. Todo provisional.
 >
 > **Estado (2026-12-09):** 0.36.0 en la rama de desarrollo (no publicada): árbol de investigación por ramas (D-102), especialidad (D-103), demasiadas manos (D-104), superproducciones (D-105), recuerdos (D-106), eras (D-107). R-018 parcial. Todo provisional.

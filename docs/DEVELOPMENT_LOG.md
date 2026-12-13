@@ -4,6 +4,96 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-13 — v0.38 «El negocio, la competencia y el legado» (0.38.0, no publicada)
+
+0.35.0 sigue siendo la estable en `production-web` (sin tocar). Todo lo nuevo es provisional (D-112…D-119).
+
+### Hecho (implementado y probado)
+- **Juegos por encargo y derechos** (D-112, `commissions.ts`):
+  - La editorial pide género, tamaño, nota pactada y plazo, y pone la producción. Paga en dos partes, más un extra por llegar a la nota.
+  - El retraso descuenta, y una entrega floja cuesta reputación y la confianza del cliente.
+  - El juego es del cliente: sin secuelas, ediciones ni adaptaciones propias.
+  - Más adelante, el cliente puede encargar la secuela, y los derechos se pueden recuperar a los dos años.
+- **Otros territorios** (D-113, `distribution.ts`):
+  - Hay tres territorios ficticios, con su tamaño y sus géneros favoritos.
+  - Con distribuidor: adelanto que se recupera, parte, promoción, plazo, expectativa y exclusiva.
+  - Por cuenta propia: costes ahora y menos alcance.
+  - Las dos vías ocupan al equipo con la adaptación, y la acogida es incierta fuera de los géneros favoritos.
+- **Condiciones de las editoriales** (D-114): fecha de entrega (el retraso sube su parte) y exclusiva sin adaptaciones (Orbit).
+- **Rivales con estrategia propia** (D-115, `rivals.ts`):
+  - Especialidad, referente, rachas, cambio de rumbo tras fracasos y pérdida de brillo.
+  - Reacción indirecta al terreno del jugador, sin copiarle.
+  - Ventana «Los otros estudios», con el motivo de cada cambio.
+- **Museo del estudio** (D-117, `museum.ts`):
+  - Piezas de hitos reales: primer juego, éxito, premio, culto, saga, superproducción, fracaso, tecnología, aniversarios y negocios.
+  - Cada pieza con nombre, motivo, origen, fecha y quién estaba.
+  - Expuestas en las vitrinas de la sala del museo (8 por sala, sin nuevas colisiones), con nostalgia de quien participó.
+- **Reconocimiento tardío** (D-118, `afterlife.ts`): solo para juegos modestos con motivo, como mucho uno al año.
+- **Finanzas:** lo que dejó cada juego e inversiones, en apartados plegados.
+- **Equilibrio:**
+  - Juegos grandes con más público (D-116), porque casi nunca compensaban.
+  - Fatiga de reediciones (D-119), porque reeditarlo todo duplicaba el dinero.
+- **Robustez:** los titulares y las ofertas ya no usan el contador común de identificadores. Antes, añadir una noticia cambiaba la suerte de los proyectos posteriores, y eso volvía frágiles las pruebas de no dominancia.
+
+### Pruebas
+- **Unitarias:** 605/605 en 86 archivos. Nuevas:
+  - `commissions` (9)
+  - `distribution` (8)
+  - `rivals` (6)
+  - `museum` (7)
+  - `editionFatigue` (2)
+  - `save038` (partida 0.37 de 10 años cargada y jugada en 0.38)
+- **Pruebas de no dominancia:**
+  - Dos dependían de la suerte (4 semillas). Pasaron a 12 y 8 semillas, con las mismas expectativas y el motivo anotado.
+  - Medido con 12 semillas: las funcionalidades mal elegidas pierden un 7,8 % (con 4 semillas salía +0,6 %).
+- **Expectativas actualizadas, con su motivo:**
+  - Acuerdo con Lumen: ahora incluye su fecha (D-114).
+  - Tamaño de los rivales en el guardado: hasta 3 KB, acotado (D-115).
+  - Titulares de rivales: se comprueban contra su estado en el momento de publicarse.
+  - Juego que sigue vendiendo en la semana 60: solo si hubo una vuelta de su género.
+- **e2e nueva:** `business.cjs`, 34/34 en escritorio y móvil (territorios, encargos, rivales, museo y finanzas). La batería completa, en «Verificación».
+
+### Medido (20 años, 8 semillas; `docs/balance/r020-before-0.38.txt` → `docs/balance/r020-after-0.38.txt`)
+
+| Estrategia | Antes | Después | Nota |
+|---|---|---|---|
+| A (solo juegos) | 15,7 M | 16,2 M | |
+| K | 17,0 M | 17,4 M | |
+| Z | 15,6 M | 16,2 M | |
+| S (secuelas) | 13,8 M | 14,3 M | No dominan |
+| X (reediciones) | 30,0 M | 14,4 M | D-119 |
+| P (grandes) | — | 20,8 M | Con D-116 |
+| Q (imperio) | 16,9 M | 19,9 M | Con D-116 |
+| SP (superproducciones) | 10,7 M | 17,3 M | Con D-116 |
+| SN | 9,0 M | 11,6 M | Con D-116 |
+| TG | 15,5 M | 16,2 M | |
+| TN | 13,4 M | 14,2 M | |
+| Y2 | 16,2 M | 16,9 M | |
+| DL (Lumen siempre) | 12,9 M | 13,7 M | |
+| DE (editorial solo si falta dinero) | 15,5 M | 16,6 M | |
+
+Estrategias nuevas:
+
+| Estrategia | Dinero | Detalle |
+|---|---|---|
+| CO (todos los encargos) | 10,1 M | −38 % frente a Z: se ceden las ventas; 23 derechos recuperados por carrera |
+| CS (encargos solo con poco dinero) | ≈ Z | Casi nunca se da el caso |
+| DT (territorios con distribuidor) | 18,5 M | +14 % frente a Z, con tiempo del equipo; 28 adelantos sin recuperar para el distribuidor |
+| DS (territorios por cuenta propia) | 18,4 M | 1,1 M de costes |
+
+### Riesgos y limitaciones
+- **R-018 empeora:** las grandes empresas ganan más y los territorios suman un 14 %. Q y P superan los 19 M, y P (equipo de 3 con juegos grandes) pasa a ser la más rica sin contar X. Que crecer compense es lo que se pidió, pero hay que vigilar que no se convierta en la única vía.
+- **Pruebas frágiles:** las de no dominancia con pocas semillas son sensibles; se reforzaron dos. La de grandes producciones (8 semillas) pasa con D-116.
+- **Sin implementar** (`GAME_DESIGN` §33, [FUTURO]):
+  - participación de la editorial en decisiones y características obligatorias;
+  - plantillas, compras y fusiones de rivales;
+  - jubilación de veteranos;
+  - mods de la comunidad;
+  - salas temáticas del museo.
+- **Revisión de interfaz:** solo las pantallas nuevas, más la auditoría automática en 3 tamaños.
+
+---
+
 ## 2026-12-12 — v0.37 «Calidad, profundidad y vida propia» (0.37.0, no publicada)
 
 0.35.0 sigue siendo la estable en `production-web` (sin tocar). Todo lo nuevo es provisional (D-108…D-111).

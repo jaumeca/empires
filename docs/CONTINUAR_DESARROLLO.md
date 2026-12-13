@@ -1,6 +1,6 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-12. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, 0.37.0 (sin publicar): créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
+Actualizado: 2026-12-13. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, 0.38.0 (sin publicar): encargos, territorios, rivales con estrategia, museo, reconocimiento tardío, finanzas por juego (D-112…D-119), sobre 0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
@@ -37,6 +37,16 @@ Actualizado: 2026-12-12. **0.35.0 sigue siendo la estable en `production-web`.**
     - decidir si crecer debe pesar más que ir solo (D-111);
     - vitrinas del museo;
     - rivales que reaccionen.
+- 0.38.0 (sin publicar):
+  - **Código:** `commissions.ts` (encargos, derechos), `distribution.ts` (territorios; trabajo `localize`), `rivals.ts` (estrategia de rivales; ventana `showRivals`), `museum.ts` (piezas; `MUSEUM_SLOTS` y `museumPiece` en render), `afterlife.ts` (reconocimiento tardío), `gameEconomics`/`investments` en `finance.ts`, `recentEditions` en `products.ts`.
+  - **Estrategias nuevas:** CO/CS (encargos) y DT/DS (territorios).
+  - **e2e:** `business.cjs`.
+  - **Regla nueva:** lo que el jugador puede ignorar (ofertas, titulares) no usa `newId`. Ids propios y deterministas, para no cambiar la suerte del resto.
+  - **Siguiente:**
+    - vigilar R-018 (P y Q a 20 años);
+    - participación de editoriales en decisiones;
+    - plantillas de rivales;
+    - jubilación de veteranos.
 - **Compilar la candidata después de crear su commit:** (resuelto en 0.34.0 con `release.mjs candidate`, que se niega a compilar con cambios sin commit) el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
 - **Worktrees de publicación:** enlazar `node_modules` para compilar, pero añadir al commit solo rutas concretas (`git add docs/...`), nunca `git add -A`; para «antes/después» con código anterior, usar `/home/user/empires/node_modules/.bin/vitest` desde el worktree.
 - Si el entorno se reinicia, el servidor de vista previa muere: relanzarlo antes de repetir suites e2e.
