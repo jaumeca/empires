@@ -2196,4 +2196,14 @@ export const en: Record<string, string> = {
   "memory.late.dared": "“{game}” was odd for its time. Years later, people finally got it.",
   "memory.late.saga": "Thanks to its sequels, many people discovered the original “{game}”.",
   "memory.late.revival": "Its genre came back into fashion, and “{game}” came back with it.",
+  // 0.38.0: where the money comes from.
+  "fin.games": "What each game left",
+  "fin.games_hint": "Income (sales here and abroad, advances and fees for games made to order) minus production and the team's hours (approximate, at today's salaries).",
+  "fin.game_line": "Brought in {income:money} · production {production:money} · team ≈ {team:money}",
+  "fin.latest": "The latest:",
+  "fin.made_for": "for {client:publisher}",
+  "fin.inv": "Investments",
+  "fin.inv.research": "Research: {n:money} invested in tools of your own.",
+  "fin.inv.label": "Indie label: {paid:money} invested, {back:money} back.",
+  "fin.inv.abroad": "Other territories: {cost:money} on adapting games on your own, {back:money} earned there.",
 };

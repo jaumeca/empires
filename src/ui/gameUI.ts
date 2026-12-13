@@ -1,6 +1,7 @@
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
+import { gameEconomics, investments } from '../sim/systems/finance';
 import { getPublisher } from '../content/publishers';
 import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
 /** Read-only view of the studio's commissions (the UI never creates sim state). */
@@ -2365,9 +2366,43 @@ export class GameUI {
       h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
       chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
       h('p.hint', null, t('fin.tax_note', { rate: TAX_RATE, free: TAX_FREE })),
+      this.gamesSection(),
+      this.investmentsSection(),
       this.labelSection(),
     );
     this.openModal('finance', card);
+  }
+
+  /** 0.38.0: what each game brought in and cost — the best ones and the latest, folded away until asked for. */
+  private gamesSection(): HTMLElement | null {
+    const s = this.state;
+    const games = s.projects.filter((p) => p.result).map((p) => ({ p, e: gameEconomics(s, p) }));
+    if (!games.length) return null;
+    const best = [...games].sort((a, b) => b.e.profit - a.e.profit).slice(0, 5);
+    const latest = [...games].sort((a, b) => b.p.result!.releasedDay - a.p.result!.releasedDay).slice(0, 3).filter((g) => !best.includes(g));
+    const row = ({ p, e }: (typeof games)[number]) => h('div.fin-game', { dataset: { game: p.id } },
+      h('div.fin-line', null, h('span', null, projectName(p), p.commission && !p.commission.rightsBack ? h('span.hint', null, ` · ${t('fin.made_for', { client: p.commission.clientId })}`) : null), h(`span.v${e.profit < 0 ? '.neg' : ''}`, null, t('fin.amount', { n: e.profit }))),
+      h('div.hint', null, t('fin.game_line', { income: e.income, production: e.production, team: e.team })));
+    return h('details.section.fin-games', { id: 'fin-games' },
+      h('summary', null, h('h3', null, icon('box', 16), ` ${t('fin.games')}`)),
+      h('p.hint', null, t('fin.games_hint')),
+      ...best.map(row),
+      latest.length ? h('div.hint', null, t('fin.latest')) : null,
+      ...latest.map(row));
+  }
+
+  /** 0.38.0: what the studio put into investments and what came back. */
+  private investmentsSection(): HTMLElement | null {
+    const v = investments(this.state);
+    const lines = [
+      v.research ? t('fin.inv.research', { n: v.research }) : '',
+      v.labelIn ? t('fin.inv.label', { paid: v.labelIn, back: v.labelBack }) : '',
+      v.abroadCost || v.abroadBack ? t('fin.inv.abroad', { cost: v.abroadCost, back: v.abroadBack }) : '',
+    ].filter(Boolean);
+    if (!lines.length) return null;
+    return h('details.section.fin-inv', { id: 'fin-investments' },
+      h('summary', null, h('h3', null, icon('rocket', 16), ` ${t('fin.inv')}`)),
+      ...lines.map((l) => h('div.hint', null, l)));
   }
 
   /** 0.37.0 (D-109): the indie label — pitches to fund, games on the way, what came back. */

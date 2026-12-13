@@ -581,3 +581,10 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .museum-piece.focus { border-color: #d9a426; box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.35); }
 .museum-piece .t { font-weight: 800; }
 .museum-piece .why { font-size: 13px; margin: 2px 0 4px; }
+/* 0.38.0: folded details in the finance window. */
+.finance details.section > summary { cursor: pointer; list-style: none; }
+.finance details.section > summary::-webkit-details-marker { display: none; }
+.finance details.section > summary h3 { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.finance details.section > summary h3::after { content: '▸'; margin-left: 6px; opacity: 0.6; }
+.finance details.section[open] > summary h3::after { content: '▾'; }
+.finance .fin-game { margin: 4px 0; }

@@ -81,3 +81,35 @@ export function closeYear(s: GameState, emit: (e: { type: 'year_closed'; year: n
   record(year, profit, tax);
   emit({ type: 'year_closed', year, income: total(row.in), costs: total(row.out), profit: profitOf(row), tax, severity: 'important' });
 }
+
+// ------------------------------------------------------------ 0.38.0: where the money comes from
+/**
+ * What a released game brought in and what it cost (read-only, for the finance
+ * window): sales at home, abroad and its fee if made to order, against its
+ * production budget and its team's hours (approximate: today's salaries of the
+ * people in its credits; someone who left is not counted).
+ */
+export function gameEconomics(s: GameState, p: GameState['projects'][number]): { income: number; production: number; team: number; profit: number } {
+  const r = p.result;
+  // Abroad: the distributor's advance, what came after it, minus the costs of going alone.
+  const abroad = Object.values(r?.territories ?? {}).reduce((a, t) => a + t.advance + t.earned - (t.cost ?? 0), 0);
+  const fee = p.commission ? p.commission.upfront + (p.commission.paid ?? 0) : 0;
+  const advance = p.deal && !p.commission ? p.deal.advance : 0;
+  const income = Math.round((r?.revenue ?? 0) + abroad + fee + advance);
+  const production = Math.round(p.spent);
+  const hourly = (id: string) => (s.empirians.find((e) => e.id === id)?.salary ?? 0) / (7 * SIM_CONFIG.ticksPerDay);
+  const team = Math.round(Object.entries(p.crew ?? {}).reduce((a, [id, h]) => a + h * hourly(id), 0));
+  return { income, production, team, profit: income - production - team };
+}
+
+/** The studio's investments so far: what went in and what came back (from the books, all kept years). */
+export function investments(s: GameState): { research: number; labelIn: number; labelBack: number; abroadCost: number; abroadBack: number; rights: number } {
+  const b = s.company.books ?? [];
+  const sum = (side: 'in' | 'out', cat: BookCat) => Math.round(b.reduce((a, y) => a + (y[side][cat] ?? 0), 0));
+  return {
+    research: sum('out', 'research'),
+    labelIn: sum('out', 'label'), labelBack: sum('in', 'label'),
+    abroadCost: sum('out', 'distribution'), abroadBack: sum('in', 'distribution'),
+    rights: Math.round(s.projects.filter((p) => p.commission?.rightsBack).length ? sum('out', 'commissions') : 0),
+  };
+}

@@ -194,3 +194,20 @@ describe('games made to order (D-112)', () => {
     expect(b.offers.length).toBe(0);
   });
 });
+
+describe('where the money comes from (0.38.0)', () => {
+  it('a game\'s economics: income against production and its team\'s hours', async () => {
+    const { gameEconomics, investments } = await import('../../src/sim/systems/finance');
+    const g = withOffer();
+    const s = g.state;
+    const o = businessOf(s).offers[0]!;
+    g.dispatch({ type: 'commission_accept', offerId: o.id, name: 'Cuentas' });
+    const p = deliver(g, s.day + 5);
+    const e = gameEconomics(s, p);
+    expect(e.income).toBe(o.upfront + p.commission!.paid!); // its sales are the client's
+    expect(e.production).toBe(Math.round(p.spent));
+    expect(e.team).toBeGreaterThanOrEqual(0);
+    expect(e.profit).toBe(e.income - e.production - e.team);
+    expect(investments(s)).toMatchObject({ research: 0, labelIn: 0, abroadCost: 0 });
+  });
+});
