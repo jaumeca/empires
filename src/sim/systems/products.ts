@@ -44,6 +44,18 @@ export function productStatus(p: Project): 'launch' | 'tail' | 'retired' {
   return r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? 'launch' : 'tail';
 }
 
+/** 0.38.0 (D-119): special editions the studio released in the last year (re-release fatigue). */
+export function recentEditions(state: GameState): number {
+  const since = state.day - 365;
+  let n = 0;
+  for (const p of state.projects) {
+    const sup = p.result?.support;
+    if (!sup) continue;
+    for (const d of [sup.remastered, sup.definitive, sup.collection]) if (typeof d === 'number' && d > since) n++;
+  }
+  return n;
+}
+
 /** Why a patch can't be made now (null = it can). */
 export function patchBlock(state: GameState, p: Project): string | null {
   if (!p.result) return 'not_released';
@@ -193,7 +205,9 @@ function finishSupport(state: GameState, p: Project, emit: EventSink): void {
   } else if (job.kind === 'remaster' || job.kind === 'definitive' || job.kind === 'collection') {
     // 0.28.0 (D-087): a special edition — back in the shops, once.
     const targets = job.kind === 'collection' ? sagaEntries(state, p) : [p];
-    const wave = job.kind === 'remaster' ? k.remasterWave : job.kind === 'definitive' ? k.definitiveWave : k.collectionWave;
+    // 0.38.0 (D-119): players tire of re-releases — each special edition of the last year weakens the next one's push.
+    const fatigue = Math.pow(k.editionFatigue, recentEditions(state));
+    const wave = (job.kind === 'remaster' ? k.remasterWave : job.kind === 'definitive' ? k.definitiveWave : k.collectionWave) * fatigue;
     for (const q of targets) {
       const qr = q.result!;
       if (qr.salesEnded) qr.salesEnded = false;
