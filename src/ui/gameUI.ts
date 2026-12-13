@@ -7,6 +7,7 @@ import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsO
 const NO_BUSINESS: BusinessState = { offers: [], nextOffer: 0, rights: [], clients: {}, done: 0 };
 const bizOf = (s: GameState): BusinessState => s.company.business ?? NO_BUSINESS;
 import { playerStronghold } from '../sim/systems/rivals';
+import { displayedPieces, museumCapacity } from '../sim/systems/museum';
 import { distributionOpen, localizeWork, territoryExpectation, type DistributionOffer } from '../sim/systems/distribution';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
 import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
@@ -483,6 +484,13 @@ export class GameUI {
           this.renderHud(true);
           break;
         }
+        case 'museum': {
+          // 0.38.0 (D-117): a new piece for the museum (a note; the piece itself stands in the display case).
+          this.sfx('award');
+          const piece = (this.state.company.museum ?? []).find((m) => m.id === e.pieceId);
+          if (piece) this.toast(t('toast.museum', { name: t(`museum.${piece.kind}.name`, piece.params) }), 'trophy');
+          break;
+        }
         case 'commission': {
           // 0.38.0 (D-112): a note, not a window — the offer waits in «What next?».
           this.sfx('notify');
@@ -699,6 +707,9 @@ export class GameUI {
         break;
       case 'product':
         this.showResults(target.id);
+        break;
+      case 'museum':
+        this.showMuseum(target.id);
         break;
       case 'shelf':
         // The shelf (and the trophies) open the studio's story (ML.2).
@@ -2177,6 +2188,37 @@ export class GameUI {
   }
 
   /**
+   * 0.38.0 (D-117): the museum — every piece with its name, why it exists, the
+   * game or moment it comes from, when, and who was there. Without a museum
+   * facility the pieces wait here (and the window says how to show them).
+   */
+  showMuseum(focus?: string): void {
+    const s = this.state;
+    const pieces = [...(s.company.museum ?? [])].sort((a, b) => a.day - b.day);
+    const shown = new Set(displayedPieces(s).map((m) => m.id));
+    const cap = museumCapacity(s);
+    const card = h('div.card.museum-card', null, this.closeBtn(),
+      h('h2', null, icon('trophy', 22), ' ', t('museum.title')),
+      h('p.sub', null, t(pieces.length ? 'museum.sub' : 'museum.empty')),
+      pieces.length && !cap ? h('p.hint.warn', { id: 'museum-no-room' }, t('museum.no_room')) : pieces.length > cap && cap ? h('p.hint', null, t('museum.full', { shown: cap, total: pieces.length })) : null,
+      h('div.museum-list', null, ...pieces.map((m) => {
+        const crew = m.names.join(', ');
+        const year = Math.floor(Math.max(0, m.day - 1) / 365) + 1;
+        return h(`article.museum-piece${m.id === focus ? '.focus' : ''}`, { dataset: { piece: m.id, kind: m.kind, shown: shown.has(m.id) ? '1' : '0' } },
+          h('div.t', null, t(`museum.${m.kind}.name`, m.params)),
+          h('div.d.why', null, t(`museum.${m.kind}.why`, m.params)),
+          h('div.row', null,
+            h('span.chip', null, icon('calendar', 14), t('museum.when', { day: m.day, year })),
+            m.params.game ? h('span.chip', null, icon('box', 14), String(m.params.game)) : null,
+            shown.has(m.id) ? h('span.chip.good', null, t('museum.on_display')) : null),
+          crew ? h('div.hint', null, t('museum.crew', { names: crew })) : null);
+      })),
+    );
+    this.openModal('museum', card, { cls: 'desk-side' });
+    if (focus) requestAnimationFrame(() => (card.querySelector(`[data-piece="${focus}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  /**
    * 0.38.0 (D-115): each rival's evolution and why it stands out — its moment,
    * its specialty, the genre it is a reference in, its recent games and the
    * changes in its strategy (each one with its reason, from the simulation).
@@ -2228,6 +2270,7 @@ export class GameUI {
         h('button.big-btn.mint', { onclick: () => { this.services.save(); this.toast(t('toast.saved'), 'check'); this.closeModal(true); } }, t('menu.save')),
         h('button.big-btn.ghost', { id: 'menu-help', onclick: () => this.showHelp() }, t('menu.help')),
         h('button.big-btn.ghost', { id: 'menu-story', onclick: () => this.showStory() }, t('menu.story')),
+        h('button.big-btn.ghost', { id: 'menu-museum', onclick: () => this.showMuseum() }, t('menu.museum')),
         h('button.big-btn.ghost', { onclick: () => this.services.exportSave() }, t('menu.export')),
         h('button.big-btn.ghost', { onclick: () => void this.services.importSave() }, t('menu.import')),
         h('button.big-btn.ghost', { onclick: () => { this.services.setCamera(cam === 'iso' ? 'dim' : 'iso'); this.showMenu(); } }, t('menu.camera', { mode: t(`menu.camera.${cam}`) })),

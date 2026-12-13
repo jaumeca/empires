@@ -2,7 +2,8 @@ import { ScreenDeck, type ScreenMode } from './screens';
 import { CameraRig } from './cameraRig';
 import { personalItem, teamPennant } from './models/personal';
 import { productArt, productBox, type ProductArt } from './productArt';
-import { framedCover } from './models/collection';
+import { framedCover, museumPiece } from './models/collection';
+import { displayedPieces } from '../sim/systems/museum';
 import { gestureGap, hash01, idleGesture, reactionTo, type Gesture, type Persona } from './gestures';
 import type { Expression } from './face';
 import type { IconName } from './icons';
@@ -16,7 +17,7 @@ import type { SimEvent } from '../sim/core/events';
 import type { Activity, Appearance, Empirian, GameState, Office, PlacedItem, Project, Rot } from '../sim/model/state';
 import { blockedCells, founderDesk, getItemDef, rotatedSize, useSpot } from '../sim/systems/office';
 import { OFFICE_GRID } from '../content/officeItems';
-import { chairModel, computerModel, itemModel, SHOWCASE_SLOTS } from './models/catalogModels';
+import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } from './models/catalogModels';
 import { EmpirianView, VOXEL_MATERIAL, type Pose } from './empirianView';
 import { BubbleSystem } from './bubbles';
 import { buildCorkBoard, buildPoster, buildRoomShell, ROOM } from './models/furniture';
@@ -30,7 +31,8 @@ export type TapTarget =
   | { kind: 'computer' | 'shelf' | 'poster' | 'plant' | 'window' | 'beanbag' | 'news' }
   | { kind: 'floor'; cell?: [number, number] }
   | { kind: 'item'; uid: string; cell?: [number, number] }
-  | { kind: 'product'; id: string };
+  | { kind: 'product'; id: string }
+  | { kind: 'museum'; id: string };
 
 const CELL = OFFICE_GRID.cellVoxels;
 const TMP_COLOR_A = new Color();
@@ -224,6 +226,8 @@ export class OfficeScene {
   private screenTimer = 0;
   private screenLine = 0;
   private productBoxes = new Map<string, { mesh: Mesh; key: string }>();
+  /** 0.38.0 (D-117): the museum's pieces on display (by piece id). */
+  private museumMeshes = new Map<string, { mesh: Mesh; key: string }>();
   private confetti: InstancedMesh;
   private confettiState: { p: Vector3; v: Vector3; r: Vector3; life: number }[] = [];
   private camMode: CameraMode;
@@ -558,6 +562,10 @@ export class OfficeScene {
     this.pickables = this.pickables.filter((p) => p.userData.kind !== 'product');
     this.productBoxes.clear();
     if (this.lastState) this.syncProducts(this.lastState.projects);
+    for (const b of this.museumMeshes.values()) { b.mesh.removeFromParent(); b.mesh.geometry.dispose(); }
+    this.pickables = this.pickables.filter((p) => p.userData.kind !== 'museum');
+    this.museumMeshes.clear();
+    if (this.lastState) this.syncMuseum(this.lastState);
     // Walkability, rug areas and points of interest for the Empirians.
     this.blocked = blockedCells(office);
     this.rugRects = office.items
@@ -868,6 +876,7 @@ export class OfficeScene {
       if (sp) this.pois[`seat:${it.assignedTo}`] = { x: sp.vx, z: sp.vz, heading: sp.heading, pose: 'sit' };
     }
     this.syncProducts(state.projects);
+    this.syncMuseum(state);
   }
 
   /** Where to go in free time: tired → rest, thirsty → drink, curious → shelf/whiteboard, sociable → near others, low → plant/window. */
@@ -1026,6 +1035,8 @@ export class OfficeScene {
           const a = this.actors.get(e.empirianId);
           if (!a) break;
           if (e.kind === 'promoted') { this.react('good', e.empirianId, now, { flash: ['joyful', 2.5], bubble: 'star', includeSource: true }); break; }
+          // 0.38.0 (D-117): in front of a museum piece they helped make.
+          if (e.kind === 'nostalgia') { a.view.flash('joyful', 2, now); this.bubbles.spawn(a.view.head, off + 0.5, 'star', now, { cooldown: 0.5, life: 2.6 }); break; }
           const good = e.kind === 'eager';
           a.view.flash(good ? 'joyful' : 'frustrated', 2.2, now);
           this.bubbles.spawn(a.view.head, off + 0.5, good ? 'heart' : e.kind === 'wary' ? 'sweat' : 'storm', now, { cooldown: 0.5, life: 2.6 });
@@ -1145,6 +1156,41 @@ export class OfficeScene {
       this.pickables.push(m);
       this.productBoxes.set(p.id, { mesh: m, key });
     });
+  }
+
+  /**
+   * 0.38.0 (D-117): the museum's pieces stand in the museum facilities' display
+   * cases (inside their footprint: no new obstacle for anyone), in the order
+   * they were earned. Rebuilt only when a piece arrives or a museum moves.
+   */
+  private syncMuseum(state: GameState): void {
+    const museums = state.office.items.filter((it) => it.defId === 'studio_museum');
+    const slots: { inner: Object3D; at: [number, number, number] }[] = [];
+    for (const it of museums) {
+      const inner = this.itemGroups.get(it.uid)?.group.children[0];
+      if (inner) for (const at of MUSEUM_SLOTS) slots.push({ inner, at });
+    }
+    const shown = displayedPieces(state);
+    const keep = new Set<string>();
+    shown.forEach((piece, i) => {
+      const slot = slots[i];
+      if (!slot) return;
+      keep.add(piece.id);
+      const key = `${i}|${piece.kind}`;
+      const old = this.museumMeshes.get(piece.id);
+      if (old && old.key === key && old.mesh.parent === slot.inner) return;
+      if (old) { old.mesh.removeFromParent(); old.mesh.geometry.dispose(); this.pickables = this.pickables.filter((x) => x !== old.mesh); }
+      const m = new Mesh(meshVoxels(museumPiece(piece.kind), { jitter: 0.02 }), VOXEL_MATERIAL);
+      const [x, y, z] = slot.at;
+      m.position.set(x * VOXEL, y * VOXEL, z * VOXEL);
+      m.castShadow = true;
+      m.userData.kind = 'museum';
+      m.userData.pieceId = piece.id;
+      slot.inner.add(m);
+      this.pickables.push(m);
+      this.museumMeshes.set(piece.id, { mesh: m, key });
+    });
+    for (const [id, b] of this.museumMeshes) if (!keep.has(id)) { b.mesh.removeFromParent(); b.mesh.geometry.dispose(); this.pickables = this.pickables.filter((x) => x !== b.mesh); this.museumMeshes.delete(id); }
   }
 
   private firstGameArt(): ProductArt | null {
@@ -1596,6 +1642,7 @@ export class OfficeScene {
       const h = hits[0];
       const kind = h?.object.userData.kind as string | undefined;
       if (kind === 'product') target = { kind: 'product', id: h!.object.userData.productId as string };
+      else if (kind === 'museum') target = { kind: 'museum', id: h!.object.userData.pieceId as string };
       else if (kind) target = { kind } as TapTarget;
     }
     if (target) this.onTap(target);

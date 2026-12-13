@@ -168,6 +168,9 @@ function lampFloor(): VoxelGrid {
 }
 
 /** Where the collectible game boxes stand on each showcase model (item-local voxels, rot 0, front +z). */
+/** 0.38.0 (D-117): where the museum's pieces stand in the museum facility (two levels behind the glass, four each). */
+export const MUSEUM_SLOTS: [number, number, number][] = [13, 6].flatMap((y) => [2, 7.5, 12.5, 18].map((x) => [x, y, 4] as [number, number, number]));
+
 export const SHOWCASE_SLOTS: Record<string, [number, number, number][]> = {
   // 0.19.0: the old slots let boxes poke through the side and one sat inside a board; now big boxes fit too.
   bookshelf: [[7, 25, 1.5], [13, 25, 1.5], [7, 32, 1.5], [12, 32, 1.5], [17, 32, 1.5]],

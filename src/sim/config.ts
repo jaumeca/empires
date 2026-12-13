@@ -690,6 +690,19 @@ export const SIM_CONFIG = {
     fadePeak: 7.5, fadeDrop: 1.2,
     strongholdDays: 730, rivalryChance: 0.25,
   },
+  /** 0.38.0 (D-118): late recognition of modest games (systems/afterlife.ts). */
+  afterlife: {
+    minScore: 6, maxScore: 8, sagaScore: 8, age: 730,
+    chance: { dared: 0.25, saga: 0.5, revival: 0.4 } as Record<string, number>,
+    weeks: 8, rep: 1,
+  },
+  /** 0.38.0 (D-117): the museum (systems/museum.ts). */
+  museum: {
+    hit: 8, flop: 4.5, million: 1000000, anniversaries: [1, 5, 10, 15, 20, 25] as readonly number[],
+    crewKept: 8, slots: 8, visitChance: 0.06, nostalgiaMorale: 2,
+    /** Display order (the first milestones first). */
+    order: ['first_game', 'first_hit', 'first_award', 'first_saga', 'cult', 'first_super', 'big_flop', 'tech', 'first_commission', 'abroad', 'rights', 'million', 'anniversary'] as readonly string[],
+  },
   /** 0.37.0 (D-110): small reactions from each person's own history (morale points). */
   reactions: { promotedMorale: 5, eagerMorale: 3, waryMorale: 2, pulledMorale: 4, shuffleMorale: 5, shuffleDays: 30, shuffleMoves: 3 },
   crew: { minShare: 0.05, prideAt: 8, stingBelow: 5, prideMorale: 6, stingMorale: 6, dreamSpeed: 1.1 },

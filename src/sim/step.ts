@@ -26,6 +26,8 @@ import { inspirationDay } from './systems/inspiration';
 import { labelDay } from './systems/label';
 import { commissionsDay } from './systems/commissions';
 import { distributionDay } from './systems/distribution';
+import { museumDay } from './systems/museum';
+import { afterlifeWeek } from './systems/afterlife';
 import { promotionsDay } from './systems/reactions';
 import { coordinationFactor, hiringDay, payroll, teamMoraleBonus, traitDrain, workstationEffects } from './systems/team';
 
@@ -158,6 +160,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   labelDay(state, emit); // 0.37.0 (D-109)
   commissionsDay(state, emit); // 0.38.0 (D-112)
   distributionDay(state, emit); // 0.38.0 (D-113)
+  museumDay(state, emit); // 0.38.0 (D-117)
   hiringDay(state, emit);
   // Relationships (E.3): a working day together, mentoring, tension fading.
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
@@ -174,6 +177,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   applyScheduled(state, emit);
   maybeTriggerEvent(state, emit);
   if ((state.day - 1) % 7 === 0) {
+    afterlifeWeek(state, emit); // 0.38.0 (D-118)
     marketWeek(state, emit);
     productsWeek(state, emit);
     const paid = payroll(state);

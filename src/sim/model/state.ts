@@ -274,6 +274,10 @@ export interface ProjectResult {
   publisherTake?: number;
   /** 0.38.0 (D-113): sales abroad, per territory; one distribution offer per game. */
   territories?: Record<string, import('../systems/distribution').TerritoryRun>;
+  /** 0.38.0 (D-118): recognised late — a modest launch that people came to love years later (day it happened). */
+  lateFame?: number;
+  /** 0.38.0 (D-118): it already had its one look at two years old. */
+  lateLook?: boolean;
   distOffered?: boolean;
   /** 0.34.0 (D-099): units sold by later ports' launch weeks. */
   portUnits?: number;
@@ -434,7 +438,7 @@ export type NewsKind =
   | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds'
   // 0.37.0 (D-109): the indie label.
   | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop'
-  | 'commission_hit'
+  | 'commission_hit' | 'late_fame'
   | 'rival_rivalry' | 'rival_reference' | 'rival_focus' | 'rival_growing' | 'rival_stalling' | 'rival_shift' | 'rival_fading';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
@@ -608,6 +612,10 @@ export interface GameState {
     business?: import('../systems/commissions').BusinessState;
     /** 0.38.0 (D-113): offers to take games to other territories. */
     distribution?: { offers: import('../systems/distribution').DistributionOffer[] };
+    /** 0.38.0 (D-117): the museum's pieces, each from a real milestone. */
+    museum?: import('../systems/museum').MuseumPiece[];
+    /** 0.38.0 (D-118): the year of the last late recognition (at most one a year). */
+    lateFameYear?: number;
   };
   founderId: string;
   empirians: Empirian[];

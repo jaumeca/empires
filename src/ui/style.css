@@ -574,3 +574,10 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .rival-sheet .rival-why { margin: 4px 0; }
 .chip.mood-growing { background: #d9f2e6; }
 .chip.mood-stalling { background: #fde3dc; }
+
+/* 0.38.0 (D-117): the museum window. */
+.museum-card .museum-list { display: grid; gap: 8px; }
+.museum-piece { border: 2px solid rgba(90, 60, 40, 0.15); border-radius: 12px; padding: 8px 10px; background: rgba(255, 246, 220, 0.6); }
+.museum-piece.focus { border-color: #d9a426; box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.35); }
+.museum-piece .t { font-weight: 800; }
+.museum-piece .why { font-size: 13px; margin: 2px 0 4px; }

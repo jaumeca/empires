@@ -282,3 +282,30 @@ export function specialtyPlaque(): VoxelGrid {
   g.box(1, 5, 2, 5, 6, 3, P.mustard); // brass name plate
   return g;
 }
+
+/**
+ * 0.38.0 (D-117): the museum's pieces — one small object per kind of milestone
+ * (original voxel art), standing in the museum facility's display cases.
+ * Each fits in 4×6×4 voxels (MUSEUM_SLOTS in catalogModels).
+ */
+export function museumPiece(kind: string): VoxelGrid {
+  const g = new VoxelGrid(4, 6, 4);
+  g.box(0, 0, 0, 4, 1, 4, P.woodDeep); // its little plinth
+  switch (kind) {
+    case 'first_game': g.box(1, 1, 1, 3, 5, 3, P.coral); g.box(1, 4, 1, 3, 5, 3, P.cream); break; // the first box
+    case 'first_hit': g.box(1, 1, 1, 3, 2, 3, P.mustard); g.box(1, 2, 1, 3, 5, 3, P.amberGlow); g.set(2, 5, 2, P.mustard); break; // a gold cup
+    case 'first_award': g.box(1, 1, 1, 3, 2, 3, P.mustard); g.box(2, 2, 2, 3, 5, 3, P.mustard); g.set(1, 4, 2, P.amberGlow); g.set(2, 5, 2, P.amberGlow); break; // a statuette
+    case 'cult': g.box(1, 1, 1, 3, 4, 3, P.lavender); g.set(1, 4, 1, P.coral); g.set(2, 4, 1, P.coral); break; // a worn cartridge
+    case 'first_saga': g.box(0, 1, 1, 4, 2, 3, P.sky); g.box(0, 2, 1, 4, 3, 3, P.mint); g.box(1, 3, 1, 3, 4, 3, P.coral); break; // stacked boxes
+    case 'first_super': g.box(1, 1, 1, 3, 5, 3, P.white); g.set(1, 1, 1, P.coral); g.set(2, 1, 2, P.coral); g.set(2, 5, 2, P.coral); break; // a rocket
+    case 'big_flop': g.box(1, 1, 1, 3, 4, 3, P.metalDark); g.set(2, 2, 1, P.coral); g.set(1, 3, 1, P.coral); break; // a cracked cartridge
+    case 'tech': g.box(1, 1, 1, 3, 2, 3, P.mintDark); g.box(1, 2, 1, 3, 3, 3, P.metal); g.set(1, 3, 1, P.mint); g.set(2, 3, 2, P.mint); break; // a chip
+    case 'anniversary': g.box(0, 1, 0, 4, 3, 4, P.cream); g.box(0, 3, 0, 4, 4, 4, P.coral); g.set(2, 4, 2, P.mustard); g.set(2, 5, 2, P.amberGlow); break; // a cake
+    case 'first_commission': g.box(0, 1, 1, 4, 4, 3, P.woodMid); g.box(1, 4, 1, 3, 5, 3, P.woodDark); g.set(2, 2, 1, P.mustard); break; // a briefcase
+    case 'abroad': g.box(1, 1, 1, 3, 2, 3, P.woodDark); g.box(0, 2, 0, 4, 5, 4, P.sky); g.set(1, 3, 0, P.leaf); g.set(2, 4, 0, P.leaf); break; // a globe
+    case 'rights': g.box(1, 1, 1, 3, 2, 3, P.mustard); g.box(1, 2, 1, 2, 5, 2, P.mustard); g.set(2, 4, 1, P.mustard); break; // a key
+    case 'million': g.box(0, 1, 0, 4, 2, 4, P.mustard); g.box(1, 2, 1, 3, 3, 3, P.amberGlow); g.set(2, 3, 2, P.mustard); break; // a pile of coins
+    default: g.box(1, 1, 1, 3, 4, 3, P.cream);
+  }
+  return g;
+}

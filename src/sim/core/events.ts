@@ -35,7 +35,8 @@ export type SimEvent =
   | { type: 'work_anniversary'; empirianId: string; years: number; severity: 'info' }
   | { type: 'support_done'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port' | 'localize'; severity: 'important' }
   | { type: 'product_happening'; projectId: string; kind: string; severity: 'important' }
-  | { type: 'empirian_reaction'; empirianId: string; kind: 'promoted' | 'eager' | 'wary' | 'pulled' | 'shuffled'; severity: 'info' }
+  | { type: 'empirian_reaction'; empirianId: string; kind: 'promoted' | 'eager' | 'wary' | 'pulled' | 'shuffled' | 'nostalgia'; severity: 'info' }
+  | { type: 'museum'; pieceId: string; kind: import('../systems/museum').MuseumKind; severity: 'important' }
   | { type: 'distribution'; kind: 'offer' | 'dropped' | 'launched'; projectId: string; severity: 'important' | 'info' }
   | { type: 'commission'; kind: 'offer' | 'sequel' | 'rights'; severity: 'important' | 'info' }
   | { type: 'label'; what: 'funded' | 'hit' | 'ok' | 'flop'; severity: 'important' | 'info' }
