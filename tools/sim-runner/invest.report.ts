@@ -26,6 +26,12 @@ it('investments', () => {
     console.log(`  income/yr y3 ${(inc(3) / 1000).toFixed(0)}k y10 ${(inc(Math.min(10, years)) / 1000).toFixed(0)}k y${years} ${(inc(years) / 1000).toFixed(0)}k | spent: research ${(spent('research') / 1000).toFixed(0)}k budgets ${(spent('budgets') / 1000).toFixed(0)}k marketing ${(spent('marketing') / 1000).toFixed(0)}k salaries ${(spent('salaries') / 1000).toFixed(0)}k`);
     console.log(`  specialty ${rs.map((r) => r.state.company.specialty ?? '-').join(',')} | tree ${rs.map((r) => Object.entries(branchScores(r.state)).filter(([, v]) => v > 0).map(([k, v]) => `${k}${v}`).join('+') || '-').join(' ')}`);
     const lab = rs.map((r) => (r.state.company.label?.bets ?? []));
+    if (rs.some((r) => r.distributed)) {
+      const runs = rs.flatMap((r) => r.state.projects.flatMap((p) => Object.values(p.result?.territories ?? {})));
+      const din = mean(rs.map((r) => Array.from({ length: years }, (_, y) => (bookYear(r.state, y + 1)?.in as Record<string, number> | undefined)?.distribution ?? 0).reduce((a, b) => a + b, 0)));
+      const dout = mean(rs.map((r) => Array.from({ length: years }, (_, y) => (bookYear(r.state, y + 1)?.out as Record<string, number> | undefined)?.distribution ?? 0).reduce((a, b) => a + b, 0)));
+      console.log(`  abroad: ${mean(rs.map((r) => r.distributed)).toFixed(1)}/career, in ${(din / 1000).toFixed(0)}k, out ${(dout / 1000).toFixed(0)}k, dropped ${runs.filter((x) => x.dropped).length}/${runs.length}, unrecouped advances ${runs.filter((x) => x.recouped < x.advance).length}`);
+    }
     if (rs.some((r) => r.commissions)) {
       const cin = mean(rs.map((r) => Array.from({ length: years }, (_, y) => (bookYear(r.state, y + 1)?.in as Record<string, number> | undefined)?.commissions ?? 0).reduce((a, b) => a + b, 0)));
       const cg = rs.flatMap((r) => r.state.projects.filter((p) => p.commission && p.result));

@@ -21,7 +21,7 @@ import { DEFAULT_STYLE, FLOOR_STYLES, STYLE_PRICE, WALL_STYLES } from '../conten
 import { isUnlocked, remember, rememberFounding } from './systems/story';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
 import { acceptContract, cancelContract } from './systems/contracts';
-import { cancelSupport, startSupport } from './systems/products';
+import { busy, cancelSupport, startSupport } from './systems/products';
 import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { undoDecor } from './systems/decorUndo';
@@ -35,6 +35,8 @@ import { applySpecialty, cancelResearch, engineWorkFactor, openTopics, startRese
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
+import { getPublisher } from '../content/publishers';
+import { declineDistribution, distribute } from './systems/distribution';
 import { businessOf, buyRights, commissionBlock, declineCommission, signCommission } from './systems/commissions';
 import { resolveDecision } from './systems/decisions';
 import { productionProgress } from './systems/project';
@@ -109,6 +111,9 @@ export type Command =
   | { type: 'commission_accept'; offerId: string; name: string; secondTeam?: boolean }
   | { type: 'commission_decline'; offerId: string }
   | { type: 'rights_buy'; rightsId: string }
+  /** 0.38.0 (D-113): a game abroad, with the distributor or alone. */
+  | { type: 'distribute'; offerId: string; mode: 'partner' | 'self' }
+  | { type: 'distribution_decline'; offerId: string }
   | { type: 'cancel_research' }
   | { type: 'set_role'; empirianId: string; role: Role };
 
@@ -240,6 +245,10 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       setupPlatforms(state, p, plats, '');
       if (offer && cmd.publisher) {
         p.deal = { publisherId: cmd.publisher, share: offer.share, advance: offer.advance };
+        // 0.38.0 (D-114): its conditions — a delivery date and, for some, a window with no ports.
+        const pub = getPublisher(cmd.publisher);
+        if (pub?.dueGrace !== undefined) p.deal.dueDay = state.day + Math.round(cmd.days) + pub.dueGrace;
+        if (pub?.exclusiveDays) p.deal.exclusiveDays = pub.exclusiveDays;
         p.hype += offer.hype;
         book(state, 'deals', offer.advance);
         record(state, { kind: 'deal', text: { key: 'ledger.deal', params: { project: p.name, publisher: cmd.publisher, advance: offer.advance, share: Math.round(offer.share * 100) } }, causes: [], tone: 0, projectId: p.id });
@@ -432,6 +441,14 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     }
     case 'commission_decline': {
       const err = declineCommission(state, cmd.offerId);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'distribute': {
+      const err = distribute(state, cmd.offerId, cmd.mode, emit, busy(state));
+      return err ? fail(err) : { ok: true };
+    }
+    case 'distribution_decline': {
+      const err = declineDistribution(state, cmd.offerId);
       return err ? fail(err) : { ok: true };
     }
     case 'rights_buy': {

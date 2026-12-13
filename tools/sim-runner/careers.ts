@@ -59,6 +59,8 @@ export interface Strategy {
   label?: 'blind' | 'expert';
   /** 0.38.0 (D-112): accept games made to order — whenever offered ('always') or only while money is short ('short'); buy rights back when they come. */
   commissions?: 'always' | 'short';
+  /** 0.38.0 (D-113): take games abroad — always with the distributor, always alone, or decline. */
+  distribution?: 'partner' | 'self';
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
 }
@@ -146,6 +148,8 @@ export const STRATEGIES: Strategy[] = [
   { name: 'CL Z, listening to the community (the topic it asks for)', hire: 3, next: (s, c) => { const r = s.company.community?.request; const topic = r?.kind === 'topic' && r.topicId ? r.topicId : 'kart'; return c.games >= 2 && s.company.money > 14000 ? game(topic, 'medium', 3000, 98) : game(topic); } },
   { name: 'CO Z + games made to order whenever a client asks (rights bought back when offered)', hire: 3, commissions: 'always', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'CS Z + games made to order only while money is short (<40 000 €)', hire: 3, commissions: 'short', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'DT Z + every game abroad with the distributor', hire: 3, distribution: 'partner', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { name: 'DS Z + every game abroad on its own (paying the costs)', hire: 3, distribution: 'self', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'DP Z, every game with Pebble (small advance, 15 %)', hire: 3, next: (s, c) => ({ ...(c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), publisher: 'pebble' }) as Next },
   { name: 'DL Z, every game with Lumen (advance, 30 %)', hire: 3, next: (s, c) => ({ ...(c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), publisher: 'lumen' }) as Next },
   { name: 'DO Z, medium games with Orbit (big advance, 45 %)', hire: 3, next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), publisher: 'orbit' } : kart()) as Next },
@@ -218,7 +222,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
   const ctx: Ctx = { games: 0, lastScore: 10 };
   let minMoney = g.state.company.money;
-  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0, labelBets = 0, commissions = 0, rightsBought = 0;
+  let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0, labelBets = 0, commissions = 0, rightsBought = 0, distributed = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
   const scores: number[] = [];
@@ -311,6 +315,8 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
         const port = bestPort(s);
         if (port && g.dispatch({ type: 'start_support', projectId: port.p.id, kind: 'port', platformId: port.d.id }).ok) { supports++; ports++; continue; }
       }
+      // 0.38.0 (D-113): adapting a game for abroad takes the team's time (before the next game).
+      if (st.distribution) { const o = s.company.distribution?.offers[0]; if (o && g.dispatch({ type: 'distribute', offerId: o.id, mode: st.distribution === 'self' && s.company.money > o.selfCost + 20000 ? 'self' : 'partner' }).ok) { distributed++; continue; } }
       if (st.commissions && commissionsOpen(s)) {
         const b = businessOf(s);
         for (const r of [...b.rights]) if (s.company.money > r.price * 2 + 20000 && g.dispatch({ type: 'rights_buy', rightsId: r.id }).ok) rightsBought++;
@@ -341,7 +347,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   }
   const f = g.state.empirians[0]!;
   return {
-    money: g.state.company.money, minMoney, labelBets, commissions, rightsBought, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
+    money: g.state.company.money, minMoney, labelBets, commissions, rightsBought, distributed, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
     spentOffice, hires, salaries: g.state.hiring.salariesPaid, team: g.state.empirians.length, rep: g.state.company.reputation, skill: `${f.skills.tech.toFixed(1)}/${f.skills.design.toFixed(1)}/${f.skills.creativity.toFixed(1)}/${f.skills.management.toFixed(1)}`, decisions,
     unlockDays: g.state.progress?.days ?? {},
     relations: (g.state.relations ?? []).map((r) => ({ bond: Math.round(r.bond), shared: r.shared, hits: r.hits, days: r.days, mentor: !!r.mentor, mentorDone: !!r.mentorDone })),

@@ -1,7 +1,12 @@
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
-import { businessOf, commissionsOpen, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
+import { getPublisher } from '../content/publishers';
+import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
+/** Read-only view of the studio's commissions (the UI never creates sim state). */
+const NO_BUSINESS: BusinessState = { offers: [], nextOffer: 0, rights: [], clients: {}, done: 0 };
+const bizOf = (s: GameState): BusinessState => s.company.business ?? NO_BUSINESS;
+import { distributionOpen, localizeWork, territoryExpectation, type DistributionOffer } from '../sim/systems/distribution';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
 import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
@@ -56,6 +61,7 @@ import { clear, h } from './dom';
 import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
+import { busy as busyFor } from '../sim/systems/products';
 import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, setLocale, t, tr, type Locale } from '../i18n/i18n';
 
 export interface UIServices {
@@ -469,6 +475,13 @@ export class GameUI {
           this.launchBanner(e.projectId);
           setTimeout(() => this.autoResults(e.projectId), 1800);
           break;
+        case 'distribution': {
+          // 0.38.0 (D-113): a note, not a window.
+          this.sfx(e.kind === 'launched' ? 'celebrate' : 'notify');
+          this.toast(t(`toast.dist.${e.kind}`), e.kind === 'dropped' ? 'sweat' : 'rocket');
+          this.renderHud(true);
+          break;
+        }
         case 'commission': {
           // 0.38.0 (D-112): a note, not a window — the offer waits in «What next?».
           this.sfx('notify');
@@ -1094,6 +1107,8 @@ export class GameUI {
           ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id, declined: o.declined ? '1' : '0' }, disabled: o.declined, onclick: () => { if (o.declined) return; plan.publisher = o.id; drawDeals(); } },
             h('div.t', null, t(`publisher.${o.id}`)),
             h('div.d', null, o.declined ? t('np.deal.declined') : t('np.deal.offer', { advance: o.advance, share: Math.round(o.share * 100) })),
+            // 0.38.0 (D-114): its conditions, said before choosing.
+            ((pub) => !o.declined && (pub?.dueGrace !== undefined || pub?.exclusiveDays) ? h('div.d.deal-terms', { dataset: { terms: o.id } }, [pub?.dueGrace !== undefined ? t('np.deal.due', { days: plan.days + pub.dueGrace, late: Math.round(SIM_CONFIG.deals.latePerWeek * 100) }) : '', pub?.exclusiveDays ? t('np.deal.exclusive', { days: pub.exclusiveDays }) : ''].filter(Boolean).join(' ')) : null)(getPublisher(o.id)),
             h('div.d', null, t(`publisher.${o.id}.desc`))))),
         h('div.hint', null, t('np.deal.hint')));
     };
@@ -1443,6 +1458,7 @@ export class GameUI {
           r.platforms ? h('div.hint', { id: 'res-platforms' }, t('res.platforms', { list: Object.keys(r.platforms.shares).map((id) => t(`platform.${id}.name`)).join(', ') }),
             ...(r.platforms.launchTitle ?? []).map((id) => h('span.chip.good', null, t('res.platforms.launch_title', { platform: id }))),
             ...(r.platforms.cert ?? []).map((id) => h('span.chip.bad', null, t('res.platforms.cert', { platform: id })))) : null,
+          p.deal?.lateWeeks && !p.commission ? h('div.hint.warn', { id: 'res-deal-late' }, t('res.deal_late', { publisher: p.deal.publisherId, weeks: p.deal.lateWeeks, share: Math.round(p.deal.share * 100) })) : null,
           p.commission ? h('div.hint', { id: 'res-commission' }, t(p.commission.lateDays ? 'res.commission.late' : r.averageScore >= p.commission.minScore ? 'res.commission.bonus' : 'res.commission.paid', { client: p.commission.clientId, pay: (p.commission.paid ?? 0) + p.commission.upfront, days: p.commission.lateDays ?? 0, score: p.commission.minScore })) : p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
           h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : t('res.sales_done')),
         ),
@@ -1809,7 +1825,7 @@ export class GameUI {
         h('button.tile', { id: 'choose-game', onclick: () => this.showNewProject() }, h('div.t', null, icon('rocket', 20), t('work.game')), h('div.d', null, t('work.game_desc'))),
         h('button.tile', { id: 'choose-contracts', onclick: () => this.showContracts() }, h('div.t', null, icon('coin', 20), t('work.contracts'), s.contracts.offers.length ? ` (${s.contracts.offers.length})` : ''), h('div.d', null, t('work.contracts_desc'))),
         // 0.38.0 (D-112): games made to order, once publishers know the studio.
-        commissionsOpen(s) ? h('button.tile', { id: 'choose-commissions', onclick: () => this.showCommissions() }, h('div.t', null, icon('briefcase', 20), t('work.commissions'), ((n) => n ? ` (${n})` : '')(businessOf(s).offers.length + businessOf(s).rights.length)), h('div.d', null, t('work.commissions_desc'))) : null,
+        commissionsOpen(s) || distributionOpen(s) ? h('button.tile', { id: 'choose-commissions', onclick: () => this.showCommissions() }, h('div.t', null, icon('briefcase', 20), t('work.commissions'), ((n) => n ? ` (${n})` : '')((commissionsOpen(s) ? bizOf(s).offers.length + bizOf(s).rights.length : 0) + (s.company.distribution?.offers.length ?? 0))), h('div.d', null, t('work.commissions_desc'))) : null,
       ),
     );
     this.openModal('work', card);
@@ -1821,7 +1837,7 @@ export class GameUI {
    */
   showCommissions(): void {
     const s = this.state;
-    const b = businessOf(s);
+    const b = bizOf(s);
     const own = expectedRevenue;
     const busy = !!getActiveProject(s) && !canStartSide(s);
     const offer = (o: CommissionOffer) => {
@@ -1877,13 +1893,54 @@ export class GameUI {
         ),
       );
     };
+    // 0.38.0 (D-113): taking a game abroad — with a distributor or alone; both take the team's time first.
+    const jobBusy = !!busyFor(s);
+    const dist = (o: DistributionOffer) => {
+      const p = s.projects.find((q) => q.id === o.projectId);
+      if (!p) return null;
+      const P = SIM_CONFIG.distribution.partners[o.partnerId]!;
+      const loved = SIM_CONFIG.distribution.territories[o.territory]!.loves.includes(p.topicId);
+      const days = (mode: 'partner' | 'self') => estimateDays(s, localizeWork(p, mode), 0.5);
+      const choose = (mode: 'partner' | 'self') => () => {
+        const r = this.game.dispatch({ type: 'distribute', offerId: o.id, mode });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.closeModal();
+        this.setSpeed(this.resumeSpeed || 1);
+        this.toast(t('toast.dist_started', { territory: o.territory, game: p.name }), 'rocket');
+      };
+      return h('div.offer.distribution', { dataset: { dist: o.id } },
+        h('div.t', null, t('dist.offer', { partner: o.partnerId, game: p.name, territory: o.territory })),
+        h('p.hint', null, t(loved ? 'dist.loved' : 'dist.unknown', { territory: o.territory, topic: p.topicId, estimate: Math.round(o.estimate / 500) * 500 })),
+        h('div.dist-choices', null,
+          h('div.dist-choice', { dataset: { mode: 'partner' } },
+            h('div.t', null, t('dist.partner', { partner: o.partnerId })),
+            h('div.row', null,
+              h('span.chip.good', null, icon('coin', 16), t('dist.advance', { advance: o.advance })),
+              h('span.chip', null, t('dist.share', { share: Math.round(o.share * 100) })),
+              h('span.chip', null, icon('calendar', 16), t('dist.weeks', { weeks: P.weeks }))),
+            h('p.hint', null, t('dist.partner_terms', { expect: territoryExpectation({ advance: o.advance, share: o.share } as never), days: days('partner') })),
+            h(`button.big-btn.mint.small${jobBusy ? '.disabled' : ''}`, { dataset: { distPartner: o.id }, onclick: choose('partner') }, t('dist.go_partner', { partner: o.partnerId }))),
+          h('div.dist-choice', { dataset: { mode: 'self' } },
+            h('div.t', null, t('dist.self')),
+            h('div.row', null,
+              h('span.chip.bad', null, icon('coin', 16), t('dist.cost', { cost: o.selfCost })),
+              h('span.chip', null, t('dist.all_yours'))),
+            h('p.hint', null, t('dist.self_terms', { reach: Math.round(SIM_CONFIG.distribution.selfReach * 100), days: days('self') })),
+            h(`button.big-btn.small${jobBusy ? '.disabled' : ''}`, { dataset: { distSelf: o.id }, onclick: choose('self') }, t('dist.go_self')))),
+        h('div.row.between', null,
+          h('span.hint', null, t('contracts.expires', { day: o.expires })),
+          h('button.big-btn.small', { onclick: () => { this.game.dispatch({ type: 'distribution_decline', offerId: o.id }); this.showCommissions(); } }, t('commission.decline'))),
+      );
+    };
+    const distOffers = s.company.distribution?.offers ?? [];
     const mine = s.projects.filter((p) => p.commission).slice(-6).reverse();
     const card = h('div.card', null, this.closeBtn(),
       h('h2', null, t('commission.window')),
       h('p.sub', null, t('commission.sub')),
-      busy ? h('p.hint.warn', null, t('commission.busy')) : null,
+      busy || jobBusy ? h('p.hint.warn', null, t('commission.busy')) : null,
+      distOffers.length ? h('div.offers', { id: 'dist-offers' }, h('h3', null, t('dist.title')), ...distOffers.map(dist)) : null,
       b.rights.length ? h('div.offers', { id: 'rights-offers' }, ...b.rights.map(rights)) : null,
-      b.offers.length ? h('div.offers', { id: 'commission-offers' }, ...b.offers.map(offer)) : h('p.hint', null, t('commission.none')),
+      commissionsOpen(s) ? (b.offers.length ? h('div.offers', { id: 'commission-offers' }, h('h3', null, t('commission.title')), ...b.offers.map(offer)) : h('p.hint', null, t('commission.none'))) : null,
       mine.length ? h('div.commission-history', null, h('h3', null, t('commission.history')),
         ...mine.map((p) => h('div.hint', { dataset: { made: p.id } }, t(p.result ? (p.commission!.rightsBack ? 'commission.row_rights' : 'commission.row_done') : 'commission.row_now', { game: p.name, client: p.commission!.clientId, pay: (p.commission!.paid ?? 0) + p.commission!.upfront, score: p.result?.averageScore ?? 0, day: p.commission!.dueDay })))) : null,
     );
@@ -1990,6 +2047,9 @@ export class GameUI {
           bugs ? h('span.chip.bad', null, icon('bug', 16), t('products.bugs', { count: bugs })) : null,
           ...(p.platforms ?? []).filter((id) => id !== 'pc' || (p.platforms ?? []).length > 1).map((id) => h('span.chip', { dataset: { onPlatform: id } }, t(`platform.${id}.name`))),
           h('span.chip', { dataset: { version: productVersion(p) } }, t('products.version', { version: productVersion(p) })),
+          // 0.38.0 (D-112/D-113): whose it is, and where else it sells.
+          p.commission && !p.commission.rightsBack ? h('span.chip', { dataset: { owner: p.commission.clientId } }, icon('briefcase', 16), t('products.client', { client: p.commission.clientId })) : null,
+          ...Object.entries(r.territories ?? {}).map(([id, run]) => h(`span.chip${run.dropped ? '.bad' : ''}`, { dataset: { territory: id }, title: t('res.abroad', { territory: id, gross: Math.round(run.gross), earned: Math.round(run.earned) }) }, icon('rocket', 16), t(run.pending ? 'products.abroad_soon' : run.dropped ? 'products.abroad_dropped' : 'products.abroad', { territory: id }))),
           sup.patches ? h('span.chip', null, t('products.patches', { count: sup.patches })) : null,
           sup.updates ? h('span.chip', null, t('products.updates', { count: sup.updates })) : null,
           isClassic(p, s.day) ? h('span.chip.award', { dataset: { classic: '1' } }, icon('heart', 16), t('products.classic')) : null,

@@ -42,7 +42,8 @@ describe('deals (D-097)', () => {
     expect(a.state.company.money).toBe(money + offer.advance);
     expect(bookYear(a.state, 1)!.in.deals).toBe(offer.advance);
     expect(pa.hype).toBeCloseTo(pb.hype + offer.hype);
-    expect(pa.deal).toEqual({ publisherId: 'lumen', share: offer.share, advance: offer.advance });
+    // 0.38.0 (D-114): Lumen also sets a delivery date (the plan's days + its grace).
+    expect(pa.deal).toEqual({ publisherId: 'lumen', share: offer.share, advance: offer.advance, dueDay: pa.startDay + 42 + 14 });
     finish(a); finish(b);
     const ra = pa.result!;
     expect(ra.publisherTake).toBeGreaterThan(0);

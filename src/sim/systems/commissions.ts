@@ -1,7 +1,7 @@
 import { SIM_CONFIG } from '../config';
 import type { GameState, Project, ProjectSize } from '../model/state';
 import type { EventSink } from '../core/events';
-import { newId, record } from '../core/ledger';
+import { record } from '../core/ledger';
 import { book } from './finance';
 import { hashUnit } from './features';
 import { unlocked } from './progress';
@@ -106,7 +106,8 @@ function makeOffer(s: GameState, clientId: string, salt: string, sequelOf?: Proj
   const fee = Math.round(commissionFee(s, size, clientId) * (sequelOf ? K().sequelPay : 1) / 500) * 500;
   const [d0, d1] = K().days[size]!;
   return {
-    id: newId(s, 'W'),
+    // An offer the player ignores must not change the rest of the world: its id is not drawn from the shared counter.
+    id: sequelOf ? `W-s-${sequelOf.id}` : `W-d${s.day}`,
     clientId,
     title: sequelOf?.commission ? sequelOf.name : `${Math.floor(h('a') * TITLE_WORDS.a)}-${Math.floor(h('b') * TITLE_WORDS.b)}-1`,
     topicId,
@@ -154,7 +155,6 @@ export function commissionsDay(s: GameState, emit: EventSink): void {
       const o = makeOffer(s, c.clientId, `seq-${p.id}`, p);
       if (o) {
         b.offers.push({ ...o, expires: s.day + K().sequelExpire });
-        record(s, { kind: 'deal', text: { key: 'ledger.commission.sequel_offer', params: { client: c.clientId, project: p.name } }, causes: [], tone: 1, projectId: p.id });
         emit({ type: 'commission', kind: 'sequel', severity: 'important' });
       }
     }
@@ -163,8 +163,7 @@ export function commissionsDay(s: GameState, emit: EventSink): void {
       c.rightsOffered = true;
       const take = p.result.publisherTake ?? 0;
       const price = Math.max(K().rightsFloor, Math.round((take * K().rightsShare) / 1000) * 1000);
-      b.rights.push({ id: newId(s, 'R'), projectId: p.id, clientId: c.clientId, price, expires: s.day + K().rightsExpire });
-      record(s, { kind: 'deal', text: { key: 'ledger.rights.offer', params: { client: c.clientId, project: p.name, price } }, causes: [], tone: 0, projectId: p.id });
+      b.rights.push({ id: `R-${p.id}`, projectId: p.id, clientId: c.clientId, price, expires: s.day + K().rightsExpire });
       emit({ type: 'commission', kind: 'rights', severity: 'important' });
     }
   }

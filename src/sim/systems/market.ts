@@ -1,9 +1,10 @@
 import { crewRelease } from './crew';
+import { territoriesWeek } from './distribution';
 import { commissionRelease } from './commissions';
 import { superPriceBonus, superReach } from './superproduction';
 import { book } from './finance';
 import { techUnlock } from './research';
-import { publisherCut } from './deals';
+import { dealAtRelease, publisherCut } from './deals';
 import { launchReach, netShare, platformsAtRelease, platformsWeek, tailReach } from './platforms';
 import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
 import { activeFeatures, featureCeiling, featureReach, hashUnit } from './features';
@@ -163,6 +164,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   communityRelease(state, p, shippedBugs, emit); // 0.33.0 (D-096)
   crewRelease(state, p, emit); // 0.37.0 (D-108)
   commissionRelease(state, p, emit); // 0.38.0 (D-112)
+  dealAtRelease(state, p); // 0.38.0 (D-114)
   platformsAtRelease(state, p, shippedBugs); // 0.34.0 (D-099)
   // 0.27.0: what only mattered during development leaves the save (it stays small).
   delete p.momentsOffered;
@@ -200,6 +202,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const r = p.result;
     // 0.27.0: an expired sales boost is no longer needed (saves stay small).
     if (r?.salesBoost && r.salesBoost.untilDay <= state.day) delete r.salesBoost;
+    if (r?.territories) territoriesWeek(state, p, emit); // 0.38.0 (D-113): its own launch abroad, even once it no longer sells at home
     if (!r || r.salesEnded) continue;
     if (r.weeklySales.length >= C.market.salesWeeks) {
       tailWeek(state, p, emit);

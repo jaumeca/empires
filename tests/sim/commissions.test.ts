@@ -142,9 +142,10 @@ describe('games made to order (D-112)', () => {
     const seq = b.offers.find((o) => o.sequelOf === p.id)!;
     expect(seq).toBeDefined();
     expect(seq.topicId).toBe(p.topicId);
-    expect(seq.minScore).toBeGreaterThan(b.offers.find((o) => o.sequelOf === p.id)!.minScore - 1e-9);
+    expect(seq.days).toBeLessThanOrEqual(120);
     // The client's sequel can be made (the studio cannot start one on its own).
-    expect(g.dispatch({ type: 'commission_accept', offerId: seq.id, name: 'Saga 2' }).ok).toBe(true);
+    const acc = g.dispatch({ type: 'commission_accept', offerId: seq.id, name: 'Saga 2' });
+    expect(acc).toEqual({ ok: true });
     expect(s.projects.find((q) => q.id === s.activeProjectId)!.sequelOf).toBe(p.id);
     // Two years on: the rights come back, at a share of what the client made with it.
     s.day = p.result!.releasedDay + K.rightsAfter;
@@ -162,6 +163,17 @@ describe('games made to order (D-112)', () => {
     // Offered once: never again for this game.
     commissionsDay(s, noop);
     expect(b.rights.length).toBe(0);
+  });
+
+  it('every offer fits a project\'s limits (days, budget)', () => {
+    for (let seed = 400; seed < 430; seed++) {
+      const g = withOffer(seed);
+      for (const o of businessOf(g.state).offers) {
+        expect(o.days).toBeGreaterThanOrEqual(14);
+        expect(o.days).toBeLessThanOrEqual(120);
+        expect(g.dispatch({ type: 'commission_accept', offerId: o.id, name: 'X' })).toEqual({ ok: true });
+      }
+    }
   });
 
   it('not free money: the whole fee is well below what such a game of the studio\'s own makes', () => {

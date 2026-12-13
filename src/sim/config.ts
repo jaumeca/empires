@@ -103,6 +103,8 @@ export const SIM_CONFIG = {
     recentGames: 3,
     /** 0.35.0: below this advance the publisher is not interested (no hollow 0 € offers). */
     minAdvance: { small: 1000, medium: 3000, large: 8000 } as Record<string, number>,
+    /** 0.38.0 (D-114): each week past the delivery date adds this to the publisher's share (capped). */
+    latePerWeek: 0.03, lateMaxShare: 0.15,
   },
   economy: {
     startingMoney: 8000,
@@ -637,7 +639,7 @@ export const SIM_CONFIG = {
     upfrontShare: 0.35, bonusShare: 0.3,
     /** Production budget the client pays for, by size (× the client's factor). */
     budget: { small: 2500, medium: 9000 } as Record<string, number>,
-    days: { small: [49, 70], medium: [91, 126] } as Record<string, [number, number]>,
+    days: { small: [49, 70], medium: [84, 119] } as Record<string, [number, number]>, // within a project's limits (≤ 120)
     /** The bar: the client's own, or what the studio is known for (its last games) minus a margin, at most maxBar. */
     knownGames: 3, knownMargin: 0.4, maxBar: 8.8,
     latePerDay: 0.03, maxLateCut: 0.6, lateRepMax: 4, weakMargin: 1, weakRep: 3, hitScore: 8.5,
@@ -650,6 +652,32 @@ export const SIM_CONFIG = {
     sequelAfter: 150, sequelScore: 7.5, sequelPay: 1.3, sequelBar: 0.3, sequelExpire: 45,
     /** Rights coming back: after two years, for a good game, at a share of what the client made with it. */
     rightsAfter: 730, rightsScore: 7, rightsShare: 0.35, rightsFloor: 10000, rightsExpire: 60,
+  },
+  /** 0.38.0 (D-113): taking games to other territories (systems/distribution.ts). Measured with careers.ts (DT/DS). */
+  distribution: {
+    unlockGames: 4, unlockRep: 40,
+    maxOffers: 2, expireDays: 120, minScore: 6.5, afterWeeks: 3, minEstimate: 4000,
+    /** Gross sales abroad ≈ home sales per week so far × these weeks × the territory's reach. */
+    projectionWeeks: 12, lovedTopic: 1.5,
+    /** How a territory takes the game (× sales there): steady where the genre is loved, a gamble elsewhere. */
+    lovedReception: [0.8, 1.3] as [number, number], reception: [0.3, 1.5] as [number, number],
+    territories: {
+      nordia: { size: 0.2, loves: ['space-farm', 'city', 'mystery', 'robots'] },
+      solmar: { size: 0.16, loves: ['kart', 'cooking', 'pirates'] },
+      coral: { size: 0.13, loves: ['cat-puzzle', 'cooking', 'robots', 'mystery'] },
+    } as Record<string, { size: number; loves: string[] }>,
+    /** Distributors: their share of the sales there, the advance (× the studio's expected part) and how long. */
+    partners: {
+      atlas: { share: 0.45, advance: 0.5, weeks: 52 },
+      mosaic: { share: 0.35, advance: 0.3, weeks: 40 },
+      harbor: { share: 0.55, advance: 0.7, weeks: 60 },
+    } as Record<string, { share: number; advance: number; weeks: number }>,
+    /** The distributor drops the game after checkWeeks if its sales there are below expectOfAdvance × what it paid for. */
+    checkWeeks: 8, expectShare: 0.3, expectOfAdvance: 0.5,
+    /** Going alone: costs this share of the estimate (at least selfFloor) and reaches fewer players. */
+    selfCost: 0.18, selfFloor: 3000, selfReach: 0.8, selfWeeks: 52,
+    /** Adapting the game is the team's work (× a game of its size): less with a distributor (it translates). */
+    partnerWork: 0.12, selfWork: 0.25,
   },
   /** 0.37.0 (D-110): small reactions from each person's own history (morale points). */
   reactions: { promotedMorale: 5, eagerMorale: 3, waryMorale: 2, pulledMorale: 4, shuffleMorale: 5, shuffleDays: 30, shuffleMoves: 3 },

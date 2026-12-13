@@ -14,12 +14,16 @@ export interface PublisherDef {
   hype: number;
   /** Smallest game it funds. */
   minSize: 'small' | 'medium' | 'large';
+  /** 0.38.0 (D-114): a delivery date (the plan's days + this grace); each week late raises its share. */
+  dueGrace?: number;
+  /** 0.38.0 (D-114): days after launch with no ports to other platforms (its marketing is built around the launch). */
+  exclusiveDays?: number;
 }
 
 export const PUBLISHERS: readonly PublisherDef[] = [
   { id: 'pebble', advance: 0.8, share: 0.15, hype: 0.3, minSize: 'small' },
-  { id: 'lumen', advance: 0.75, share: 0.3, hype: 0.9, minSize: 'small' },
-  { id: 'orbit', advance: 0.7, share: 0.45, hype: 1.6, minSize: 'medium' },
+  { id: 'lumen', advance: 0.75, share: 0.3, hype: 0.9, minSize: 'small', dueGrace: 14 },
+  { id: 'orbit', advance: 0.7, share: 0.45, hype: 1.6, minSize: 'medium', dueGrace: 14, exclusiveDays: 180 },
 ];
 
 export function getPublisher(id: string): PublisherDef | undefined {

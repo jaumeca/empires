@@ -142,7 +142,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label' | 'commissions';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label' | 'commissions' | 'distribution';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -272,6 +272,9 @@ export interface ProjectResult {
   salesBoost?: { factor: number; untilDay: number };
   /** 0.33.0 (D-097): what the publisher kept of the sales (revenue is the studio's part). */
   publisherTake?: number;
+  /** 0.38.0 (D-113): sales abroad, per territory; one distribution offer per game. */
+  territories?: Record<string, import('../systems/distribution').TerritoryRun>;
+  distOffered?: boolean;
   /** 0.34.0 (D-099): units sold by later ports' launch weeks. */
   portUnits?: number;
   /** An influential critic already covered it (story event). */
@@ -298,9 +301,11 @@ export interface ProjectResult {
 /** GT.6: the studio's maintenance job on a released product (like a contract, one at a time). */
 export interface SupportJob {
   projectId: string;
-  kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port';
+  kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port' | 'localize';
   /** 0.34.0 (D-099): the platform of a port. */
   platformId?: string;
+  /** 0.38.0 (D-113): the territory a game is being adapted for. */
+  territory?: string;
   work: number;
   done: number;
   startDay: number;
@@ -372,7 +377,7 @@ export interface Project {
   /** 0.23.0 (D-073): the game this one is a sequel of, and the share of its fans waiting (0..1, fixed at the start). */
   sequelOf?: string;
   /** 0.33.0 (D-097): a publisher's deal: its share of this game's sales, and the advance it paid. */
-  deal?: { publisherId: string; share: number; advance: number };
+  deal?: { publisherId: string; share: number; advance: number; dueDay?: number; exclusiveDays?: number; lateWeeks?: number };
   /** 0.34.0 (D-099): the platforms it is made for (absent = PC only); `exclusive` until that day. */
   platforms?: string[];
   exclusiveUntil?: number;
@@ -592,6 +597,8 @@ export interface GameState {
     label?: import('../systems/label').LabelState;
     /** 0.38.0 (D-112): games made to order, rights, clients. */
     business?: import('../systems/commissions').BusinessState;
+    /** 0.38.0 (D-113): offers to take games to other territories. */
+    distribution?: { offers: import('../systems/distribution').DistributionOffer[] };
   };
   founderId: string;
   empirians: Empirian[];

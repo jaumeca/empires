@@ -2,6 +2,7 @@ import { SIM_CONFIG } from '../config';
 import type { GameState, Project, ProjectSize } from '../model/state';
 import { getPublisher, PUBLISHERS, type PublisherDef } from '../../content/publishers';
 import { unlocked } from './progress';
+import { record } from '../core/ledger';
 
 /**
  * Commercial deals (0.33.0, block 11, D-097). When a game starts, a publisher
@@ -54,6 +55,25 @@ export function dealOffer(s: GameState, publisherId: string, size: ProjectSize):
 
 export function offersFor(s: GameState, size: ProjectSize) {
   return PUBLISHERS.filter((p) => publisherFits(p, size)).map((p) => ({ id: p.id, ...dealOffer(s, p.id, size)! }));
+}
+
+/**
+ * 0.38.0 (D-114): delivered late — the publisher's share rises a little for
+ * each week past its delivery date (capped). Called at release.
+ */
+export function dealAtRelease(s: GameState, p: Project): void {
+  const d = p.deal;
+  if (!d?.dueDay || s.day <= d.dueDay || p.commission) return;
+  const weeks = Math.ceil((s.day - d.dueDay) / 7);
+  const extra = Math.min(K().lateMaxShare, weeks * K().latePerWeek);
+  d.lateWeeks = weeks;
+  d.share = Math.round((d.share + extra) * 100) / 100;
+  record(s, { kind: 'deal', text: { key: 'ledger.deal.late', params: { publisher: d.publisherId, project: p.name, weeks, share: Math.round(d.share * 100) } }, causes: [], tone: -1, projectId: p.id });
+}
+
+/** 0.38.0 (D-114): the publisher's window with no ports after launch (null = free). */
+export function dealExclusive(s: GameState, p: Project): boolean {
+  return !!p.deal?.exclusiveDays && !!p.result && s.day < p.result.releasedDay + p.deal.exclusiveDays;
 }
 
 /** The publisher's part of a week's revenue (0 without a deal). */

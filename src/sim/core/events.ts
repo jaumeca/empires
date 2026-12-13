@@ -33,9 +33,10 @@ export type SimEvent =
   | { type: 'announced'; projectId: string; severity: 'important' }
   | { type: 'surprise'; projectId: string; severity: 'info' }
   | { type: 'work_anniversary'; empirianId: string; years: number; severity: 'info' }
-  | { type: 'support_done'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; severity: 'important' }
+  | { type: 'support_done'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port' | 'localize'; severity: 'important' }
   | { type: 'product_happening'; projectId: string; kind: string; severity: 'important' }
   | { type: 'empirian_reaction'; empirianId: string; kind: 'promoted' | 'eager' | 'wary' | 'pulled' | 'shuffled'; severity: 'info' }
+  | { type: 'distribution'; kind: 'offer' | 'dropped' | 'launched'; projectId: string; severity: 'important' | 'info' }
   | { type: 'commission'; kind: 'offer' | 'sequel' | 'rights'; severity: 'important' | 'info' }
   | { type: 'label'; what: 'funded' | 'hit' | 'ok' | 'flop'; severity: 'important' | 'info' }
   | { type: 'news'; newsId: string; kind: string; importance: 'major' | 'minor'; severity: 'important' | 'info' }

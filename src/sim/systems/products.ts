@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { distributorHolds, localized } from './distribution';
 import { clientOwned } from './commissions';
 import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
@@ -65,6 +66,7 @@ export function editionBlock(state: GameState, p: Project, kind: 'remaster' | 'd
   const r = p.result;
   if (!r) return 'not_released';
   if (clientOwned(p)) return 'rights_client'; // 0.38.0 (D-112)
+  if (distributorHolds(state, p)) return 'dist_exclusive'; // 0.38.0 (D-113)
   const sup = supportOf(p);
   const age = state.day - r.releasedDay;
   if (kind === 'remaster') {
@@ -98,7 +100,7 @@ function sagaEntries(state: GameState, root: Project): Project[] {
   return out;
 }
 
-function busy(state: GameState): string | null {
+export function busy(state: GameState): string | null {
   // 0.29.0 (D-089): next to a game in progress only with a second team.
   if (state.activeProjectId && !canStartSide(state)) return 'busy';
   return state.contracts.active || state.support || state.research ? 'busy' : null;
@@ -126,6 +128,7 @@ export function supportDays(state: GameState, p: Project, kind: SupportJob['kind
 export function startSupport(state: GameState, projectId: string, kind: SupportJob['kind'], platformId?: string): string | null {
   const p = state.projects.find((q) => q.id === projectId);
   if (!p) return 'unknown_project';
+  if (kind === 'localize') return 'unknown_job'; // 0.38.0: only through a distribution offer
   const block = kind === 'patch' ? patchBlock(state, p) : kind === 'update' ? updateBlock(state, p) : kind === 'port' ? portBlock(state, p, platformId) ?? busy(state) : editionBlock(state, p, kind);
   if (block) return block;
   if (kind === 'port') book(state, 'platforms', -portCost(state, p, getPlatform(platformId!)!)); // 0.34.0 (D-099): kits and certification, up front
@@ -176,6 +179,9 @@ function finishSupport(state: GameState, p: Project, emit: EventSink): void {
     if (!r.salesEnded) boost(state, p, k.patchSales, k.patchWeeks);
     const id = record(state, { kind: 'consequence', text: { key: 'ledger.support.patch_done', params: { project: p.name, count: fixed } }, causes: [job.causeId], tone: 1, projectId: p.id });
     remember(state, `support:${id}`, 'decision', { key: 'ledger.support.patch_done', params: { project: p.name, count: fixed } }, { tone: 1, projectId: p.id }, emit);
+  } else if (job.kind === 'localize') {
+    // 0.38.0 (D-113): adapted — its launch there starts now.
+    localized(state, p, job.territory ?? '', emit);
   } else if (job.kind === 'port') {
     // 0.34.0 (D-099): a new launch on another platform (its own weeks), and a wider tail.
     const pid = job.platformId ?? '';

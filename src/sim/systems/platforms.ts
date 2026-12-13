@@ -1,4 +1,6 @@
 import { SIM_CONFIG } from '../config';
+import { dealExclusive } from './deals';
+import { distributorHolds } from './distribution';
 import { clientOwned } from './commissions';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -224,6 +226,8 @@ export function portWork(p: Project, d: PlatformDef): number {
 export function portBlock(s: GameState, p: Project, platformId: string | undefined): string | null {
   if (!p.result) return 'not_released';
   if (clientOwned(p)) return 'rights_client'; // 0.38.0 (D-112)
+  if (distributorHolds(s, p)) return 'dist_exclusive'; // 0.38.0 (D-113)
+  if (dealExclusive(s, p)) return 'deal_exclusive'; // 0.38.0 (D-114)
   if (!platformsOpen(s)) return 'locked';
   const d = platformId ? getPlatform(platformId) : undefined;
   if (!d || !availablePlatforms(s).some((x) => x.id === d.id)) return 'platform_unavailable';
