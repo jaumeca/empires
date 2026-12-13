@@ -1953,7 +1953,7 @@ export class GameUI {
       busy || jobBusy ? h('p.hint.warn', null, t('commission.busy')) : null,
       distOffers.length ? h('div.offers', { id: 'dist-offers' }, h('h3', null, t('dist.title')), ...distOffers.map(dist)) : null,
       b.rights.length ? h('div.offers', { id: 'rights-offers' }, ...b.rights.map(rights)) : null,
-      commissionsOpen(s) ? (b.offers.length ? h('div.offers', { id: 'commission-offers' }, h('h3', null, t('commission.title')), ...b.offers.map(offer)) : h('p.hint', null, t('commission.none'))) : null,
+      commissionsOpen(s) ? (b.offers.length ? h('div.offers', { id: 'commission-offers' }, h('h3', null, t('commission.title')), h('p.hint', { id: 'commission-explain' }, t('commission.explain')), ...b.offers.map(offer)) : h('p.hint', null, t('commission.none'))) : null,
       mine.length ? h('div.commission-history', null, h('h3', null, t('commission.history')),
         ...mine.map((p) => h('div.hint', { dataset: { made: p.id } }, t(p.result ? (p.commission!.rightsBack ? 'commission.row_rights' : 'commission.row_done') : 'commission.row_now', { game: p.name, client: p.commission!.clientId, pay: (p.commission!.paid ?? 0) + p.commission!.upfront, score: p.result?.averageScore ?? 0, day: p.commission!.dueDay })))) : null,
     );

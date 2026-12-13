@@ -2008,7 +2008,7 @@ export const en: Record<string, string> = {
   "work.commissions": "Deals",
   "work.commissions_desc": "Make a game for another company: safe money, but the game is not yours.",
   "commission.window": "Deals and commissions",
-  "commission.sub": "A publisher pays for the production and pays you to make it a game. Its sales, sequels and editions will be the publisher's.",
+  "commission.sub": "Deals with other companies: taking your games to other territories, making games to order and buying rights back. Every condition, before you say yes.",
   "commission.busy": "No team is free right now: finish the current game or form a second team.",
   "commission.none": "No publisher has asked you for a game yet. They come every month and a half or so.",
   "commission.offer": "{client:publisher} commissions “{game}”",
@@ -2206,4 +2206,5 @@ export const en: Record<string, string> = {
   "fin.inv.research": "Research: {n:money} invested in tools of your own.",
   "fin.inv.label": "Indie label: {paid:money} invested, {back:money} back.",
   "fin.inv.abroad": "Other territories: {cost:money} on adapting games on your own, {back:money} earned there.",
+  "commission.explain": "A publisher pays for the production and pays you to make it a game. Its sales, sequels and editions will be the publisher’s.",
 };

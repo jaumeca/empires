@@ -588,3 +588,10 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .finance details.section > summary h3::after { content: '▸'; margin-left: 6px; opacity: 0.6; }
 .finance details.section[open] > summary h3::after { content: '▾'; }
 .finance .fin-game { margin: 4px 0; }
+
+/* 0.38.0 (D-113): the two ways abroad, side by side (stacked on a phone). */
+.dist-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.dist-choice { border: 2px solid rgba(90, 60, 40, 0.15); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.dist-choice .t { font-weight: 800; }
+.dist-choice button { align-self: flex-start; margin-top: auto; }
+@media (max-width: 900px) { .dist-choices { grid-template-columns: 1fr; } }

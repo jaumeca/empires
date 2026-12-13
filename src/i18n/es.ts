@@ -2027,7 +2027,7 @@ export const es: Record<string, string> = {
   "work.commissions": "Acuerdos",
   "work.commissions_desc": "Hacer un juego para otra empresa: dinero seguro, pero el juego no es vuestro.",
   "commission.window": "Acuerdos y encargos",
-  "commission.sub": "Una editorial pone el dinero de la producción y os paga por hacerle un juego. Sus ventas, secuelas y ediciones serán suyas.",
+  "commission.sub": "Acuerdos con otras empresas: llevar vuestros juegos a otros territorios, hacer juegos por encargo y recuperar derechos. Cada condición, antes de decir que sí.",
   "commission.busy": "Ahora mismo no hay un equipo libre: terminad el juego en curso o formad un segundo equipo.",
   "commission.none": "Ninguna editorial os ha pedido un juego todavía. Llegan cada mes y medio, más o menos.",
   "commission.offer": "{client:publisher} os encarga «{game}»",
@@ -2225,4 +2225,5 @@ export const es: Record<string, string> = {
   "fin.inv.research": "Investigación: {n:money} invertidos en herramientas propias.",
   "fin.inv.label": "Sello indie: {paid:money} invertidos, {back:money} recuperados.",
   "fin.inv.abroad": "Otros territorios: {cost:money} en adaptaciones por vuestra cuenta, {back:money} ingresados allí.",
+  "commission.explain": "Una editorial pone el dinero de la producción y os paga por hacerle un juego. Sus ventas, secuelas y ediciones serán suyas.",
 };
