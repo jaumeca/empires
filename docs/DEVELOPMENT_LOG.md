@@ -51,7 +51,12 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
   - Tamaño de los rivales en el guardado: hasta 3 KB, acotado (D-115).
   - Titulares de rivales: se comprueban contra su estado en el momento de publicarse.
   - Juego que sigue vendiendo en la semana 60: solo si hubo una vuelta de su género.
-- **e2e nueva:** `business.cjs`, 34/34 en escritorio y móvil (territorios, encargos, rivales, museo y finanzas). La batería completa, en «Verificación».
+- **e2e nueva:** `business.cjs`, 34/34 en escritorio y móvil (territorios, encargos, rivales, museo y finanzas).
+- **Batería e2e completa** (`run-all.sh`, 46 suites): 46/46 OK; auditoría de interfaz limpia en 3 tamaños; primeros minutos sin errores.
+- **Rendimiento** (`tools/perf/scenes.cjs`, 0.37.0 frente a 0.38.0, misma máquina; `docs/perf/scenes-0.37.0.json` y `scenes-0.38.0.json`):
+  - Geometría, triángulos y llamadas iguales (±7 llamadas según lo que hagan las personas); +1 textura en la escena de la colección grande.
+  - El tiempo de fotograma y la memoria varían igual en las dos versiones (GPU por software): sin regresión medible.
+  - Las escenas no incluyen un museo lleno: son como mucho 8 piezas pequeñas por sala, reconstruidas solo cuando llega una pieza.
 
 ### Medido (20 años, 8 semillas; `docs/balance/r020-before-0.38.txt` → `docs/balance/r020-after-0.38.txt`)
 
