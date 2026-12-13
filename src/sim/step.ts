@@ -24,6 +24,7 @@ import { progressTick } from './systems/progress';
 import { productsWeek, supportTick } from './systems/products';
 import { inspirationDay } from './systems/inspiration';
 import { labelDay } from './systems/label';
+import { commissionsDay } from './systems/commissions';
 import { promotionsDay } from './systems/reactions';
 import { coordinationFactor, hiringDay, payroll, teamMoraleBonus, traitDrain, workstationEffects } from './systems/team';
 
@@ -154,6 +155,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   }
   contractsDay(state, emit);
   labelDay(state, emit); // 0.37.0 (D-109)
+  commissionsDay(state, emit); // 0.38.0 (D-112)
   hiringDay(state, emit);
   // Relationships (E.3): a working day together, mentoring, tension fading.
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);

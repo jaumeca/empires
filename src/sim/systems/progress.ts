@@ -12,7 +12,7 @@ import { getItemDef } from './office';
  * (stored in `state.progress.seen`) and is also granted by evidence that the
  * player already used it (old saves never lose anything).
  */
-export const UNLOCKS: readonly UnlockId[] = ['equipment', 'planning', 'newspaper', 'contracts', 'team', 'studio', 'expansion', 'products', 'bigproduction', 'direction', 'teams', 'research', 'platforms', 'label'];
+export const UNLOCKS: readonly UnlockId[] = ['equipment', 'planning', 'newspaper', 'contracts', 'team', 'studio', 'expansion', 'products', 'bigproduction', 'direction', 'teams', 'research', 'platforms', 'label', 'commissions'];
 
 const released = (s: GameState) => s.projects.filter((p) => p.phase === 'released').length;
 const bought = (s: GameState, cats: string[]) => s.office.items.some((it) => cats.includes(getItemDef(it.defId).category) && !['pc_basic', 'chair_basic'].includes(it.defId))
@@ -41,6 +41,8 @@ const MET: Record<UnlockId, (s: GameState) => boolean> = {
   platforms: (s) => released(s) >= 3 || s.projects.some((p) => !!p.platforms),
   // 0.37.0 (D-109): an indie label, for a studio with a name (eight games out and a good reputation) — or already used.
   label: (s) => (released(s) >= SIM_CONFIG.label.unlockGames && s.company.reputation >= SIM_CONFIG.label.unlockRep) || (s.company.label?.bets.length ?? 0) > 0,
+  // 0.38.0 (D-112): publishers commission games from a studio with some track record (three games out) — or already used.
+  commissions: (s) => (released(s) >= SIM_CONFIG.commissions.unlockGames && s.company.reputation >= SIM_CONFIG.commissions.unlockRep) || s.projects.some((p) => !!p.commission),
   expansion: (s) => released(s) >= 4 || (s.office.size ?? 'room') !== 'room' || (s.empirians.length - 1 >= OFFICE_SIZES.room.maxEmployees && (s.hiring.hired > 0)),
 };
 

@@ -1,4 +1,5 @@
 import { crewRelease } from './crew';
+import { commissionRelease } from './commissions';
 import { superPriceBonus, superReach } from './superproduction';
 import { book } from './finance';
 import { techUnlock } from './research';
@@ -161,6 +162,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   promiseRelease(state, p, emit);
   communityRelease(state, p, shippedBugs, emit); // 0.33.0 (D-096)
   crewRelease(state, p, emit); // 0.37.0 (D-108)
+  commissionRelease(state, p, emit); // 0.38.0 (D-112)
   platformsAtRelease(state, p, shippedBugs); // 0.34.0 (D-099)
   // 0.27.0: what only mattered during development leaves the save (it stays small).
   delete p.momentsOffered;

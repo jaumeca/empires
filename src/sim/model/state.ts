@@ -142,7 +142,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label' | 'commissions';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -388,6 +388,8 @@ export interface Project {
   visuals?: 'high' | 'showcase';
   /** 0.37.0 (D-108): who made it — working hours per Empirian (compacted at release). */
   crew?: Record<string, number>;
+  /** 0.38.0 (D-112): made to order for a client (who owns it unless the rights were bought back). */
+  commission?: import('../systems/commissions').CommissionTerms;
   /** 0.36.0 (D-102): its own soundtrack (a sound studio). */
   soundtrack?: boolean;
   /** 0.27.0 (D-083): announced (once), with a promise and a campaign level. */
@@ -426,7 +428,8 @@ export type NewsKind =
   // 0.36.0 (D-103): what the studio has become known for.
   | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds'
   // 0.37.0 (D-109): the indie label.
-  | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop';
+  | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop'
+  | 'commission_hit';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -587,6 +590,8 @@ export interface GameState {
     community?: Community;
     /** 0.37.0 (D-109): the studio's indie label (pitches and funded games). */
     label?: import('../systems/label').LabelState;
+    /** 0.38.0 (D-112): games made to order, rights, clients. */
+    business?: import('../systems/commissions').BusinessState;
   };
   founderId: string;
   empirians: Empirian[];

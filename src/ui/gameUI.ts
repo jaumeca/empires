@@ -1,6 +1,7 @@
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
-import { dealsOpen, offersFor } from '../sim/systems/deals';
+import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
+import { businessOf, commissionsOpen, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
 import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
@@ -468,6 +469,13 @@ export class GameUI {
           this.launchBanner(e.projectId);
           setTimeout(() => this.autoResults(e.projectId), 1800);
           break;
+        case 'commission': {
+          // 0.38.0 (D-112): a note, not a window — the offer waits in «What next?».
+          this.sfx('notify');
+          this.toast(t(`toast.commission.${e.kind}`), e.kind === 'rights' ? 'key' : 'coin');
+          this.renderHud(true);
+          break;
+        }
         case 'client_referral': {
           // 0.20.0: news, not a window. The better offer waits with the others.
           const o = this.state.contracts.offers.find((x) => x.id === e.offerId);
@@ -1281,6 +1289,8 @@ export class GameUI {
     const card = h('div.card.wide', null, this.closeBtn(),
       h('h2', null, projectName(p)),
       h('p.sub', null, t('pp.sub', { topic: p.topicId, phase: phaseLabel(p.phase), day: s.day, deadline: p.deadlineDay })),
+      // 0.38.0 (D-112): a game made to order — whose it is, when it is due and the score agreed.
+      p.commission ? h('p.hint', { id: 'pp-commission' }, icon('briefcase', 16), t(s.day > p.commission.dueDay ? 'pp.commission_late' : 'pp.commission', { client: p.commission.clientId, day: p.commission.dueDay, score: p.commission.minScore })) : null,
       h('div.row', null,
         h('span.chip', null, t('pp.content', { pct: prog })),
         h('span.chip', null, icon('star', 16), t('pp.quality', { min: est.quality[0], max: est.quality[1] })),
@@ -1433,7 +1443,7 @@ export class GameUI {
           r.platforms ? h('div.hint', { id: 'res-platforms' }, t('res.platforms', { list: Object.keys(r.platforms.shares).map((id) => t(`platform.${id}.name`)).join(', ') }),
             ...(r.platforms.launchTitle ?? []).map((id) => h('span.chip.good', null, t('res.platforms.launch_title', { platform: id }))),
             ...(r.platforms.cert ?? []).map((id) => h('span.chip.bad', null, t('res.platforms.cert', { platform: id })))) : null,
-          p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
+          p.commission ? h('div.hint', { id: 'res-commission' }, t(p.commission.lateDays ? 'res.commission.late' : r.averageScore >= p.commission.minScore ? 'res.commission.bonus' : 'res.commission.paid', { client: p.commission.clientId, pay: (p.commission.paid ?? 0) + p.commission.upfront, days: p.commission.lateDays ?? 0, score: p.commission.minScore })) : p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
           h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : t('res.sales_done')),
         ),
       ),
@@ -1798,9 +1808,86 @@ export class GameUI {
       h('div.tiles.work-tiles', null,
         h('button.tile', { id: 'choose-game', onclick: () => this.showNewProject() }, h('div.t', null, icon('rocket', 20), t('work.game')), h('div.d', null, t('work.game_desc'))),
         h('button.tile', { id: 'choose-contracts', onclick: () => this.showContracts() }, h('div.t', null, icon('coin', 20), t('work.contracts'), s.contracts.offers.length ? ` (${s.contracts.offers.length})` : ''), h('div.d', null, t('work.contracts_desc'))),
+        // 0.38.0 (D-112): games made to order, once publishers know the studio.
+        commissionsOpen(s) ? h('button.tile', { id: 'choose-commissions', onclick: () => this.showCommissions() }, h('div.t', null, icon('briefcase', 20), t('work.commissions'), ((n) => n ? ` (${n})` : '')(businessOf(s).offers.length + businessOf(s).rights.length)), h('div.d', null, t('work.commissions_desc'))) : null,
       ),
     );
     this.openModal('work', card);
+  }
+
+  /**
+   * 0.38.0 (D-112): games made to order and rights coming back. Every term is
+   * said before accepting, next to what a game of the studio's own would make.
+   */
+  showCommissions(): void {
+    const s = this.state;
+    const b = businessOf(s);
+    const own = expectedRevenue;
+    const busy = !!getActiveProject(s) && !canStartSide(s);
+    const offer = (o: CommissionOffer) => {
+      const fee = o.upfront + o.onDelivery;
+      const orig = o.sequelOf ? s.projects.find((p) => p.id === o.sequelOf) : undefined;
+      const name = orig ? t('commission.sequel_name', { game: orig.name }) : t('commission.title_fmt', { game: o.title });
+      return h('div.offer.commission', { dataset: { commission: o.id } },
+        h('div.t', null, t(orig ? 'commission.offer_sequel' : 'commission.offer', { client: o.clientId, game: name })),
+        h('div.row', null,
+          h('span.chip', null, t('commission.kind', { topic: o.topicId, size: o.size })),
+          h('span.chip', null, icon('calendar', 16), t('commission.days', { days: o.days })),
+          h('span.chip', null, icon('star', 16), t('commission.bar', { score: o.minScore })),
+        ),
+        h('div.row', null,
+          h('span.chip.good', null, icon('coin', 16), t('commission.fee', { fee, upfront: o.upfront })),
+          h('span.chip.good', null, t('commission.bonus', { bonus: o.bonus })),
+          h('span.chip', null, t('commission.budget', { budget: o.budget })),
+        ),
+        h('p.hint', null, t('commission.terms', { late: Math.round(SIM_CONFIG.commissions.latePerDay * 100), compare: Math.round(own(s, o.size) / 500) * 500 })),
+        h('div.row.between', null,
+          h('span.hint', null, t('contracts.expires', { day: o.expires })),
+          h('div.row', null,
+            h('button.big-btn.small', { dataset: { decline: o.id }, onclick: () => { this.game.dispatch({ type: 'commission_decline', offerId: o.id }); this.showCommissions(); } }, t('commission.decline')),
+            h(`button.big-btn.mint.small${busy ? '.disabled' : ''}`, { dataset: { acceptCommission: o.id }, onclick: () => {
+              const r = this.game.dispatch({ type: 'commission_accept', offerId: o.id, name, secondTeam: !!getActiveProject(s) });
+              if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+              this.closeModal();
+              this.setSpeed(this.resumeSpeed || 1);
+              this.toast(t('toast.commission_accepted', { client: o.clientId }), 'rocket');
+            } }, t('commission.accept')),
+          ),
+        ),
+      );
+    };
+    const rights = (r: RightsOffer) => {
+      const p = s.projects.find((q) => q.id === r.projectId);
+      if (!p) return null;
+      return h('div.offer.rights', { dataset: { rights: r.id } },
+        h('div.t', null, icon('key', 18), t('rights.offer', { client: r.clientId, game: p.name })),
+        h('p.hint', null, t('rights.explain', { take: Math.round(p.result?.publisherTake ?? 0), score: p.result?.averageScore ?? 0 })),
+        h('div.row.between', null,
+          h('span.chip.good', null, icon('coin', 16), t('rights.price', { price: r.price })),
+          h('div.row', null,
+            h('button.big-btn.small', { onclick: () => { this.game.dispatch({ type: 'commission_decline', offerId: r.id }); this.showCommissions(); } }, t('commission.decline')),
+            h('button.big-btn.mint.small', { dataset: { buyRights: r.id }, onclick: () => {
+              const res = this.game.dispatch({ type: 'rights_buy', rightsId: r.id });
+              if (!res.ok) return this.toast(t(`error.${res.error}`), 'alert');
+              this.sfx('celebrate');
+              this.toast(t('toast.rights_bought', { game: p.name }), 'key');
+              this.showCommissions();
+            } }, t('rights.buy')),
+          ),
+        ),
+      );
+    };
+    const mine = s.projects.filter((p) => p.commission).slice(-6).reverse();
+    const card = h('div.card', null, this.closeBtn(),
+      h('h2', null, t('commission.window')),
+      h('p.sub', null, t('commission.sub')),
+      busy ? h('p.hint.warn', null, t('commission.busy')) : null,
+      b.rights.length ? h('div.offers', { id: 'rights-offers' }, ...b.rights.map(rights)) : null,
+      b.offers.length ? h('div.offers', { id: 'commission-offers' }, ...b.offers.map(offer)) : h('p.hint', null, t('commission.none')),
+      mine.length ? h('div.commission-history', null, h('h3', null, t('commission.history')),
+        ...mine.map((p) => h('div.hint', { dataset: { made: p.id } }, t(p.result ? (p.commission!.rightsBack ? 'commission.row_rights' : 'commission.row_done') : 'commission.row_now', { game: p.name, client: p.commission!.clientId, pay: (p.commission!.paid ?? 0) + p.commission!.upfront, score: p.result?.averageScore ?? 0, day: p.commission!.dueDay })))) : null,
+    );
+    this.openModal('commissions', card, { cls: 'desk-side' });
   }
 
   showContracts(): void {
@@ -1859,7 +1946,7 @@ export class GameUI {
       const working = job?.projectId === p.id;
       const btn = (kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection', err: string | null) => {
         const reason = err && err !== 'busy' ? t(`support.block.${err}`) : null;
-        if (reason && (err === 'no_bugs' || err === 'updated_enough' || err === 'no_audience' || err === 'too_old')) return h('span.hint', { dataset: { block: `${kind}:${err}` } }, reason);
+        if (reason && (err === 'no_bugs' || err === 'updated_enough' || err === 'no_audience' || err === 'too_old' || err === 'rights_client')) return h('span.hint', { dataset: { block: `${kind}:${err}` } }, reason);
         return h(`button.big-btn.small.${kind === 'patch' ? 'ghost' : kind === 'update' ? 'mint' : 'coral'}`, {
           dataset: { support: kind, project: p.id }, disabled: !!err,
           title: err ? t(`support.block.${err}`) : t(`support.${kind}.hint`),

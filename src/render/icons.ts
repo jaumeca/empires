@@ -4,13 +4,17 @@
  */
 export type IconName =
   | 'code' | 'design' | 'bug' | 'check' | 'idea' | 'star' | 'sweat' | 'test' | 'zzz' | 'alert' | 'coin' | 'heart'
-  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book';
+  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy';
 
 const ICONS: Record<IconName, { px: string[]; colors: Record<string, string> }> = {
   decor: { px: ['........', '.aaaaaa.', '.abbbba.', '.aaaaaa.', '....c...', '....c...', '...ddd..', '...ddd..'], colors: { a: '#3b3a40', b: '#ff8a7a', c: '#8c5a3c', d: '#3b3a40' } },
   rotate: { px: ['..aaaa..', '.a....a.', 'a......a', 'a.....aaa', 'a......a.', '.a......', '..aaa...', '........'].map((r) => r.slice(0, 8)), colors: { a: '#3b3a40' } },
   cup: { px: ['..a.a...', '...a.a..', '.bbbbb..', '.bcccbdd', '.bcccb.d', '.bcccbdd', '.bbbbb..', '........'], colors: { a: '#c9e4ff', b: '#ff8a7a', c: '#8c5a3c', d: '#ff8a7a' } },
   storm: { px: ['..aaaa..', '.abbbba.', 'abbbbbba', '.aaaaaa.', '...cc...', '..cc....', '...cc...', '....c...'], colors: { a: '#5f5a57', b: '#8c8580', c: '#f2c14e' } },
+  // 0.38.0: games made to order (a briefcase), rights (a key), the museum (a trophy). Original pixel art.
+  briefcase: { px: ['........', '...aa...', '..a..a..', 'aaaaaaaa', 'abbbbbba', 'abbccbba', 'abbbbbba', 'aaaaaaaa'], colors: { a: '#8c5a3c', b: '#c98a4b', c: '#f2c14e' } },
+  key: { px: ['........', '.aaa....', 'a...a...', 'a...aaaa', 'a...a.a.', '.aaa..a.', '........', '........'], colors: { a: '#d4a33a' } },
+  trophy: { px: ['aaaaaaaa', 'abbbbbba', '.abbbba.', '..abba..', '...aa...', '...aa...', '..aaaa..', '.aaaaaa.'], colors: { a: '#d4a33a', b: '#f2c14e' } },
   book: { px: ['........', 'aaa..aaa', 'abba.bba', 'abbaabba', 'abbaabba', 'abbaabba', 'aaaaaaaa', '...cc...'], colors: { a: '#3d9c84', b: '#fff7e8', c: '#8c5a3c' } },
   chat: { px: ['.aaaaaa.', 'abbbbbba', 'abcbcbba', 'abbbbbba', '.aaaaaa.', '..a.....', '.a......', '........'], colors: { a: '#3b3a40', b: '#fff7e8', c: '#3b3a40' } },
   team: { px: ['..a..b..', '.aaabbb.', '..a..b..', '.cccddd.', 'cccccddd', 'cccccddd', '.c.c.d.d', '.c.c.d.d'], colors: { a: '#e8b48e', b: '#c98a62', c: '#7fd1b9', d: '#ff8a7a' } },

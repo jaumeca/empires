@@ -1,4 +1,5 @@
 import { SIM_CONFIG } from '../config';
+import { clientOwned } from './commissions';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { CommunityRequest, GameState, Project } from '../model/state';
@@ -104,7 +105,7 @@ function drawRequest(s: GameState): CommunityRequest | null {
   const until = s.day + K().requestDays;
   const roll = hashUnit(s.seed, 'community', `req${s.day}`);
   const fav = s.projects
-    .filter((p) => p.result && p.result.averageScore >= 7 && !s.projects.some((q) => q.sequelOf === p.id))
+    .filter((p) => p.result && p.result.averageScore >= 7 && !clientOwned(p) && !s.projects.some((q) => q.sequelOf === p.id)) // 0.38.0: not a client's game
     .sort((a, b) => b.result!.averageScore - a.result!.averageScore)[0];
   if (fav && roll < 0.45) return { kind: 'sequel', projectId: fav.id, untilDay: until, day: s.day };
   if (roll < 0.8) {

@@ -35,6 +35,7 @@ import { applySpecialty, cancelResearch, engineWorkFactor, openTopics, startRese
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
+import { businessOf, buyRights, commissionBlock, declineCommission, signCommission } from './systems/commissions';
 import { resolveDecision } from './systems/decisions';
 import { productionProgress } from './systems/project';
 import { releaseProject } from './systems/market';
@@ -59,6 +60,8 @@ export type Command =
       direction?: 'accessible' | 'deep' | 'experimental';
       /** 0.30.0 (D-090): made by the second team while the main team makes another game. */
       secondTeam?: boolean;
+      /** 0.38.0 (D-112): set by `commission_accept` (the client's offer this game is made for). */
+      commission?: string;
       /** 0.33.0 (D-097): a publisher funds it (advance + marketing) for a share of its sales. */
       publisher?: string;
       /** 0.34.0 (D-099): the platforms it is made for (absent = PC only). */
@@ -102,6 +105,10 @@ export type Command =
   /** 0.37.0 (D-109): the indie label. */
   | { type: 'label_fund'; pitchId: string }
   | { type: 'label_decline'; pitchId: string }
+  /** 0.38.0 (D-112): games made to order and their rights. `name` = the working title in the player's language. */
+  | { type: 'commission_accept'; offerId: string; name: string; secondTeam?: boolean }
+  | { type: 'commission_decline'; offerId: string }
+  | { type: 'rights_buy'; rightsId: string }
   | { type: 'cancel_research' }
   | { type: 'set_role'; empirianId: string; role: Role };
 
@@ -210,7 +217,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       // A sequel (0.23.0): of a released game people liked, in its world (same topic).
       const orig = cmd.sequelOf ? state.projects.find((q) => q.id === cmd.sequelOf) : undefined;
       if (cmd.sequelOf) {
-        const block = sequelBlock(state, orig);
+        const block = sequelBlock(state, orig, !!cmd.commission);
         if (block) return fail(block);
         if (orig!.topicId !== cmd.topicId) return fail('sequel_topic');
       }
@@ -237,6 +244,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
         book(state, 'deals', offer.advance);
         record(state, { kind: 'deal', text: { key: 'ledger.deal', params: { project: p.name, publisher: cmd.publisher, advance: offer.advance, share: Math.round(offer.share * 100) } }, causes: [], tone: 0, projectId: p.id });
       }
+      if (cmd.commission) signCommission(state, p, cmd.commission); // 0.38.0 (D-112)
       if (asSecond) state.secondProjectId = p.id; else state.activeProjectId = p.id;
       if (orig) { startSequel(state, p, orig); favouriteSequel(state, p, orig, emit); }
       if (bigPlan) startBig(state, p, bigPlan);
@@ -409,6 +417,26 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
     case 'label_decline': {
       declinePitch(state, cmd.pitchId);
       return { ok: true };
+    }
+    case 'commission_accept': {
+      const block = commissionBlock(state, cmd.offerId);
+      if (block) return fail(block);
+      const o = businessOf(state).offers.find((x) => x.id === cmd.offerId)!;
+      // The client pays for the production: the budget is there for the project's checks, and booked only if it starts.
+      state.company.money += o.budget;
+      const r = applyCommand(state, { type: 'start_project', name: cmd.name, topicId: o.topicId, size: o.size, focus: getTopic(o.topicId).idealFocus, budget: o.budget, days: o.days, price: o.size === 'small' ? 9.99 : 14.99, secondTeam: cmd.secondTeam, sequelOf: o.sequelOf, commission: o.id }, emit);
+      state.company.money -= o.budget;
+      if (!r.ok) return r;
+      book(state, 'commissions', o.budget);
+      return { ok: true };
+    }
+    case 'commission_decline': {
+      const err = declineCommission(state, cmd.offerId);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'rights_buy': {
+      const err = buyRights(state, cmd.rightsId);
+      return err ? fail(err) : { ok: true };
     }
     case 'cancel_research': {
       const err = cancelResearch(state);

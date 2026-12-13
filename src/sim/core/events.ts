@@ -36,6 +36,7 @@ export type SimEvent =
   | { type: 'support_done'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; severity: 'important' }
   | { type: 'product_happening'; projectId: string; kind: string; severity: 'important' }
   | { type: 'empirian_reaction'; empirianId: string; kind: 'promoted' | 'eager' | 'wary' | 'pulled' | 'shuffled'; severity: 'info' }
+  | { type: 'commission'; kind: 'offer' | 'sequel' | 'rights'; severity: 'important' | 'info' }
   | { type: 'label'; what: 'funded' | 'hit' | 'ok' | 'flop'; severity: 'important' | 'info' }
   | { type: 'news'; newsId: string; kind: string; importance: 'major' | 'minor'; severity: 'important' | 'info' }
   | { type: 'coffee'; empirianId: string; severity: 'info' }

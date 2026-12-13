@@ -1,4 +1,5 @@
 import { SIM_CONFIG } from '../config';
+import { clientOwned } from './commissions';
 import type { GameState, Project } from '../model/state';
 import { remember } from './story';
 
@@ -29,8 +30,10 @@ export function sagaOf(state: GameState, p: Project): Project[] {
 }
 
 /** Why a released game can't have a sequel now (null = it can). */
-export function sequelBlock(state: GameState, orig: Project | undefined): string | null {
+export function sequelBlock(state: GameState, orig: Project | undefined, forClient = false): string | null {
   if (!orig || !orig.result) return 'sequel_not_released';
+  // 0.38.0 (D-112): a game made to order belongs to its client — only the client can commission its sequel.
+  if (clientOwned(orig) && !forClient) return 'rights_client';
   if (orig.result.averageScore < K().minScore) return 'sequel_no_fans';
   if (state.projects.some((q) => q.sequelOf === orig.id)) return 'sequel_exists';
   return null;

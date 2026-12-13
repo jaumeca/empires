@@ -628,6 +628,29 @@ export const SIM_CONFIG = {
     /** Veterans: potential = vetFloor + vetSpan × luck (fewer flops, but they ask more). */
     vetFloor: 0.25, vetSpan: 0.7,
   },
+  /** 0.38.0 (D-112): games made to order for a client (systems/commissions.ts). Measured with careers.ts (CO). */
+  commissions: {
+    unlockGames: 3, unlockRep: 30, orbitRep: 60,
+    firstDelay: 10, every: 45, maxOffers: 2, expireDays: 21, awayBelow: -3,
+    /** The fee: this share of what a game of the studio of that size makes (deals.expectedRevenue), never below the floor. */
+    feeShare: 0.45, feeFloor: { small: 14000, medium: 45000 } as Record<string, number>, payPerTrust: 0.03,
+    upfrontShare: 0.35, bonusShare: 0.3,
+    /** Production budget the client pays for, by size (× the client's factor). */
+    budget: { small: 2500, medium: 9000 } as Record<string, number>,
+    days: { small: [49, 70], medium: [91, 126] } as Record<string, [number, number]>,
+    /** The bar: the client's own, or what the studio is known for (its last games) minus a margin, at most maxBar. */
+    knownGames: 3, knownMargin: 0.4, maxBar: 8.8,
+    latePerDay: 0.03, maxLateCut: 0.6, lateRepMax: 4, weakMargin: 1, weakRep: 3, hitScore: 8.5,
+    clients: {
+      pebble: { minSize: 'small', minScore: 6.5, pay: 0.9, budget: 1 },
+      lumen: { minSize: 'small', minScore: 7, pay: 1, budget: 1.2 },
+      orbit: { minSize: 'medium', minScore: 7.5, pay: 1.2, budget: 1.5 },
+    } as Record<string, { minSize: 'small' | 'medium'; minScore: number; pay: number; budget: number }>,
+    /** The client's saga: a sequel commissioned after a good game (pays more, expects a little more). */
+    sequelAfter: 150, sequelScore: 7.5, sequelPay: 1.3, sequelBar: 0.3, sequelExpire: 45,
+    /** Rights coming back: after two years, for a good game, at a share of what the client made with it. */
+    rightsAfter: 730, rightsScore: 7, rightsShare: 0.35, rightsFloor: 10000, rightsExpire: 60,
+  },
   /** 0.37.0 (D-110): small reactions from each person's own history (morale points). */
   reactions: { promotedMorale: 5, eagerMorale: 3, waryMorale: 2, pulledMorale: 4, shuffleMorale: 5, shuffleDays: 30, shuffleMoves: 3 },
   crew: { minShare: 0.05, prideAt: 8, stingBelow: 5, prideMorale: 6, stingMorale: 6, dreamSpeed: 1.1 },

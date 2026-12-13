@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { clientOwned } from './commissions';
 import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
@@ -52,6 +53,7 @@ export function patchBlock(state: GameState, p: Project): string | null {
 /** Why an update can't be made now (null = it can). */
 export function updateBlock(state: GameState, p: Project): string | null {
   if (!p.result) return 'not_released';
+  if (clientOwned(p)) return 'rights_client'; // 0.38.0 (D-112)
   if (p.result.averageScore < K().updateMinScore) return 'no_audience';
   if (supportOf(p).updates >= K().maxUpdates) return 'updated_enough';
   if (state.day - p.result.releasedDay > K().updateMaxAgeDays) return 'too_old';
@@ -62,6 +64,7 @@ export function updateBlock(state: GameState, p: Project): string | null {
 export function editionBlock(state: GameState, p: Project, kind: 'remaster' | 'definitive' | 'collection'): string | null {
   const r = p.result;
   if (!r) return 'not_released';
+  if (clientOwned(p)) return 'rights_client'; // 0.38.0 (D-112)
   const sup = supportOf(p);
   const age = state.day - r.releasedDay;
   if (kind === 'remaster') {
