@@ -123,7 +123,8 @@ describe('Empires Awards (D-075)', () => {
     const a = run(), b = run();
     expect(JSON.stringify(a.world.rivals)).toBe(JSON.stringify(b.world.rivals));
     expect(a.world.awardsYear).toBe(2);
-    expect(JSON.stringify(a.world.rivals).length).toBeLessThan(2000);
+    // 0.38.0 (D-115): + each rival's strategy (specialty, reference, momentum, its last 6 changes): bounded, ~0.7 KB more in all.
+    expect(JSON.stringify(a.world.rivals).length).toBeLessThan(3000);
   });
 });
 

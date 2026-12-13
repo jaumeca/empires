@@ -99,7 +99,8 @@ describe('non-dominance (D-090/D-091, measured with the career simulator)', () =
   it('a second game is not a money machine: games released close together share their players', async () => {
     const { career } = await import('../../tools/sim-runner/careers');
     const [Z, Y2] = await Promise.all(['Z', 'Y2'].map(pick));
-    const rel = Array.from({ length: 4 }, (_, i) => { const y = career(1500 + i, Y2!, 365 * 3); expect(y.seconds).toBeGreaterThan(3); return y.money / career(1500 + i, Z!, 365 * 3).money - 1; });
+    // 0.38.0: 8 seeds (was 4): 4 seeds measured 19.2 % against the 20 % bar, 8 seeds 15.6 % (same expectation, less luck).
+    const rel = Array.from({ length: 8 }, (_, i) => { const y = career(1500 + i, Y2!, 365 * 3); expect(y.seconds).toBeGreaterThan(3); return y.money / career(1500 + i, Z!, 365 * 3).money - 1; });
     expect(rel.reduce((a, b) => a + b, 0) / rel.length).toBeLessThan(0.2);
   }, 900000);
 });

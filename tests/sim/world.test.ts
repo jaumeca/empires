@@ -39,6 +39,21 @@ function runWorld(seed: number, days: number) {
           ok = !!r && r.games.some((g) => g.day === s.day && g.score === n.params.score && g.topicId === topic) && (s.world.competition[topic] ?? 0) > 0;
           break;
         }
+        // 0.38.0 (D-115): a change in a rival's strategy is in its log today, and matches its real state.
+        case 'rival_reference': case 'rival_focus': case 'rival_growing': case 'rival_stalling': case 'rival_shift': case 'rival_fading': case 'rival_rivalry': {
+          const r = s.world.rivals?.[n.params.company as string];
+          const kind = n.kind.slice('rival_'.length);
+          const logged = !!r?.log?.some((l) => l.day === s.day && l.kind === kind);
+          const state = n.kind === 'rival_reference' ? r?.reference === topic
+            : n.kind === 'rival_focus' ? r?.focus === topic
+            : n.kind === 'rival_growing' ? r?.mood === 'growing'
+            : n.kind === 'rival_stalling' ? r?.mood === 'stalling'
+            : n.kind === 'rival_shift' ? (r?.cautiousUntil ?? 0) > s.day
+            : n.kind === 'rival_fading' ? !!r?.faded
+            : !!r?.games.some((g) => g.day === s.day && g.topicId === topic);
+          ok = logged && state;
+          break;
+        }
         case 'award_won': ok = (s.company.awards ?? []).some((a) => a.year === s.world.awardsYear); break;
         case 'award_nominee': case 'award_rival': ok = (s.world.awardsYear ?? 0) >= 1; break;
       }
@@ -106,7 +121,11 @@ describe('Empires Daily world (LS.5)', () => {
 
 describe('products with a life of their own (LS.6)', () => {
   it('keep selling a little after the launch weeks, then stop', () => {
-    const r = autoplay({ seed: 3, weeksAfter: 60 });
+    const r60 = autoplay({ seed: 3, weeksAfter: 60 });
+    const p60 = r60.state.projects[0]!;
+    // 0.38.0: a revival of its genre (LS.6, an event of the world) can keep it selling longer — only then.
+    expect(p60.result!.salesEnded || p60.id in r60.state.world.revivals).toBe(true);
+    const r = autoplay({ seed: 3, weeksAfter: 90 });
     const res = r.state.projects[0]!.result!;
     expect(res.tailWeeks ?? 0).toBeGreaterThan(3);
     expect(res.salesEnded).toBe(true);

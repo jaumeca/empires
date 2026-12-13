@@ -37,7 +37,8 @@ describe('long games: history and saves', () => {
     // legacy milestones and identity: a few per year at most) are bounded, not per product: their own budget.
     const bounded = (m: { kind: string; fact?: string; text: { key: string } }) => m.kind === 'award' || m.kind === 'community' || m.kind === 'anniversary' || m.kind === 'legacy' || /^(legacy|identity):/.test(m.fact ?? '') || m.text.key.startsWith('ledger.event.expo.'); // the Expo: once a year
     const industry = JSON.stringify(s.world.rivals ?? {}).length + JSON.stringify(s.story.memories.filter(bounded)).length + JSON.stringify(s.ledger.filter((l) => l.text.key.startsWith('ledger.event.expo.') || l.kind === 'community')).length; // 0.33.0: the community speaks at most every 120 days (D-096)
-    expect(industry).toBeLessThan(8192); // measured 4.1 KB (0.25.0) → 6.15 KB (0.27.0: + the yearly Expo, ~0.35 KB a year) in this 30-game career; memories are capped globally too
+    // 0.38.0 (D-115): rivals keep their strategy and last 6 changes (bounded, ~0.7 KB): budget 9 KB.
+    expect(industry).toBeLessThan(9216); // measured 4.1 KB (0.25.0) → 6.15 KB (0.27.0: + the yearly Expo, ~0.35 KB a year) in this 30-game career; memories are capped globally too
     expect((text.length - industry) / s.projects.length).toBeLessThan(5120); // < 5 KB per product (more decisions per game since F3.4/D-058)
     expect(deserialize(text)).toEqual(s);
   });

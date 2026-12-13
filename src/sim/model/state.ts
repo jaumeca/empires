@@ -434,11 +434,18 @@ export type NewsKind =
   | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds'
   // 0.37.0 (D-109): the indie label.
   | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop'
-  | 'commission_hit';
+  | 'commission_hit'
+  | 'rival_rivalry' | 'rival_reference' | 'rival_focus' | 'rival_growing' | 'rival_stalling' | 'rival_shift' | 'rival_fading';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
-export interface RivalState { prestige: number; games: RivalGame[]; hits: number; flops: number }
+export interface RivalState {
+  prestige: number; games: RivalGame[]; hits: number; flops: number;
+  /** 0.38.0 (D-115): its strategy, evolving with its results (systems/rivals.ts). */
+  focus?: string; reference?: string; mood?: 'growing' | 'steady' | 'stalling'; cautiousUntil?: number;
+  rivalry?: string[]; pendingRivalry?: string; topicHits?: Record<string, number>; peak?: number; faded?: boolean;
+  log?: { day: number; kind: import('../systems/rivals').RivalChange; topic?: string; score?: number }[];
+}
 
 export interface NewsItem {
   id: string;
@@ -473,6 +480,8 @@ export interface World {
   news: NewsItem[];
   nextTrendDay: number;
   lastReadNewsId: string | null;
+  /** 0.38.0: the headlines' own counter (their ids never use the shared one). */
+  newsSeq?: number;
   /** Products whose topic is having a revival, until the given day. */
   revivals: Record<string, number>;
   /** 0.34.0 (D-099): the life stage each platform's news already covered (1 announced … 4 retired). */

@@ -564,3 +564,13 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .finance .label-pitch .row { flex-wrap: wrap; gap: 6px; }
 .finance .label-pitch .actions { justify-content: flex-end; margin-top: 6px; }
 .finance .label-list { margin-top: 10px; }
+
+/* 0.38.0 (D-115): the rivals window. */
+.rivals-card .rival-list { display: grid; gap: 10px; }
+.rival-sheet { border: 2px solid rgba(90, 60, 40, 0.15); border-radius: 12px; padding: 8px 10px; background: rgba(255, 250, 240, 0.6); }
+.rival-sheet h3 { margin: 0; font-size: 16px; }
+.rival-sheet .rival-games { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; opacity: 0.85; margin: 4px 0; }
+.rival-sheet .rival-log { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+.rival-sheet .rival-why { margin: 4px 0; }
+.chip.mood-growing { background: #d9f2e6; }
+.chip.mood-stalling { background: #fde3dc; }

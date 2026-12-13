@@ -43,7 +43,9 @@ describe('features cost real work (R-017, D-098)', () => {
 });
 
 describe('non-dominance with the career simulator (R-017)', () => {
-  const seeds = [1500, 1501, 1502, 1503];
+  // 0.38.0: 12 seeds (was 4). Measured: one career differs from another by ±10–20 %, so 4 seeds flipped
+  // with any unrelated change (bad features: +0.6 % on 4 seeds, −7.8 % on 12). The expectations are unchanged.
+  const seeds = Array.from({ length: 12 }, (_, i) => 1500 + i);
   const z = STRATEGIES.find((s) => s.name.startsWith('Z '))!;
   const variant = (f: (n: any) => any) => ({ ...z, next: (g: any, c: any) => { const n = z.next(g, c) as any; return n.kind === 'game' && n.size === 'medium' ? f(n) : n; } });
   const money = (st: any) => mean(seeds.map((sd) => career(sd, st, 365 * 4).money));

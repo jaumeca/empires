@@ -518,7 +518,9 @@ export const SIM_CONFIG = {
     weeklySalesDecay: 0.72,
     baseAudience: 2000,
     /** Bigger games reach more players and justify higher prices (D-030). */
-    sizeAudience: { small: 1, medium: 1.9, large: 2.6 } as Record<string, number>,
+    // 0.38.0 (D-116): large 2.6 → 3.0. A big game costs 2.4× the work of a medium one; with 2.6 it reached only 1.37×
+    // the players and almost never paid off in five years (1 of 12 seeds). Now a real bet: it loses more often than it wins.
+    sizeAudience: { small: 1, medium: 1.9, large: 3.0 } as Record<string, number>,
     sizePriceBonus: { small: 0, medium: 3, large: 6 } as Record<string, number>,
   },
   /** GT.6 (D-064): products after launch. See docs/PRODUCTS.md. */
@@ -678,6 +680,15 @@ export const SIM_CONFIG = {
     selfCost: 0.18, selfFloor: 3000, selfReach: 0.8, selfWeeks: 52,
     /** Adapting the game is the team's work (× a game of its size): less with a distributor (it translates). */
     partnerWork: 0.12, selfWork: 0.25,
+  },
+  /** 0.38.0 (D-115): rivals with an evolving strategy (systems/rivals.ts). */
+  rivals: {
+    hit: 8.5, flop: 5.5, keepLog: 6, newsGap: 180,
+    focusGames: 5, focusScore: 7.5, focusChance: 0.25,
+    moodDelta: 0.8,
+    cautiousDays: 365,
+    fadePeak: 7.5, fadeDrop: 1.2,
+    strongholdDays: 730, rivalryChance: 0.25,
   },
   /** 0.37.0 (D-110): small reactions from each person's own history (morale points). */
   reactions: { promotedMorale: 5, eagerMorale: 3, waryMorale: 2, pulledMorale: 4, shuffleMorale: 5, shuffleDays: 30, shuffleMoves: 3 },

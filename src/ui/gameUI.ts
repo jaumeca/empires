@@ -6,6 +6,7 @@ import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsO
 /** Read-only view of the studio's commissions (the UI never creates sim state). */
 const NO_BUSINESS: BusinessState = { offers: [], nextOffer: 0, rights: [], clients: {}, done: 0 };
 const bizOf = (s: GameState): BusinessState => s.company.business ?? NO_BUSINESS;
+import { playerStronghold } from '../sim/systems/rivals';
 import { distributionOpen, localizeWork, territoryExpectation, type DistributionOffer } from '../sim/systems/distribution';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
 import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
@@ -2171,7 +2172,50 @@ export class GameUI {
           h('div.d', null, last ? t('rival.last', { game: rivalTitle(last), score: last.score }) : t('rival.none')));
       })),
       awards ? h('p.hint', { id: 'daily-awards' }, icon('star', 14), ` ${t('daily.awards', { n: awards })}`) : h('p.hint', null, t('daily.industry_hint')),
+      h('button.big-btn.small.ghost', { id: 'open-rivals', onclick: () => this.showRivals() }, t('rivals.open')),
     );
+  }
+
+  /**
+   * 0.38.0 (D-115): each rival's evolution and why it stands out — its moment,
+   * its specialty, the genre it is a reference in, its recent games and the
+   * changes in its strategy (each one with its reason, from the simulation).
+   */
+  showRivals(): void {
+    const s = this.state;
+    const rivals = s.world.rivals ?? {};
+    const strong = playerStronghold(s);
+    const card = h('div.card.rivals-card', null, this.closeBtn(),
+      h('h2', null, t('rivals.title')),
+      h('p.sub', null, t('rivals.sub')),
+      strong ? h('p.hint', { id: 'rivals-stronghold' }, icon('star', 14), ' ', t('rivals.stronghold', { topic: strong })) : null,
+      h('div.rival-list', null, ...COMPETITORS.map((c) => {
+        const r = rivals[c.id];
+        const mood = r?.mood ?? 'steady';
+        const cautious = !!r?.cautiousUntil && s.day < r.cautiousUntil;
+        const why = [
+          r?.reference ? t('rivals.why.reference', { topic: r.reference }) : '',
+          r?.focus ? t('rivals.why.focus', { topic: r.focus }) : '',
+          cautious ? t('rivals.why.cautious', { day: r!.cautiousUntil! }) : '',
+          r?.faded ? t('rivals.why.faded') : '',
+          (r?.rivalry ?? []).length ? t('rivals.why.rivalry', { topic: r!.rivalry!.at(-1)! }) : '',
+        ].filter(Boolean);
+        return h('section.rival-sheet', { dataset: { rival: c.id, mood } },
+          h('div.row.between', null,
+            h('h3', null, t(`company.${c.id}`)),
+            h(`span.chip.mood-${mood}`, { dataset: { mood } }, t(`rivals.mood.${mood}`))),
+          h('div.row', null,
+            h('span.chip', null, t(`rival.style.${RIVAL_STYLE[c.id] ?? 'safe'}`)),
+            h('span.chip', null, icon('star', 14), t('rivals.prestige', { p: r?.prestige ?? 6.5 })),
+            h('span.chip.good', null, t('rivals.hits', { n: r?.hits ?? 0 })),
+            r?.flops ? h('span.chip.bad', null, t('rivals.flops', { n: r.flops })) : null),
+          why.length ? h('p.hint.rival-why', null, why.join(' ')) : h('p.hint', null, t('rivals.why.none')),
+          r?.games.length ? h('div.rival-games', null, ...[...r.games].reverse().map((g) => h('div.rival-game', null, t('rivals.game', { game: rivalTitle(g), topic: g.topicId, score: g.score, day: g.day })))) : h('p.hint', null, t('rival.none')),
+          r?.log?.length ? h('ul.rival-log', null, ...[...r.log].reverse().slice(0, 5).map((l) => h('li', { dataset: { change: l.kind } }, t('rivals.log_day', { day: l.day }), ' ', t(`rivals.log.${l.kind}`, { topic: l.topic ?? '', score: l.score ?? 0 })))) : null,
+        );
+      })),
+    );
+    this.openModal('rivals', card, { cls: 'desk-side' });
   }
 
   // ------------------------------------------------------------------- menu

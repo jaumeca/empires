@@ -5,6 +5,7 @@ import { nextFloat, nextInt, nextRange, pick } from '../core/rng';
 import type { GameState, NewsItem, NewsKind, Trend, World } from '../model/state';
 import { openTopics } from './research';
 import { awardsWeek, RIVAL_STYLE, rivalQuality, rivalRelease } from './industry';
+import { rivalTopic } from './rivals';
 import { hashUnit } from './features';
 
 /**
@@ -68,7 +69,10 @@ export function toolMultiplier(state: GameState, kind: 'tech' | 'design'): numbe
 }
 
 export function addNews(state: GameState, kind: NewsKind, params: NewsItem['params'], importance: NewsItem['importance'], emit: EventSink): void {
-  const item: NewsItem = { id: newId(state, 'N'), day: state.day, kind, params, importance };
+  // 0.38.0: headlines are numbered on their own ('n…', never the shared counter): a new kind of
+  // news must not shift the ids — and with them the hashed draws — of projects and decisions.
+  const seq = (state.world.newsSeq = (state.world.newsSeq ?? 0) + 1);
+  const item: NewsItem = { id: `n${seq}`, day: state.day, kind, params, importance };
   state.world.news.unshift(item);
   if (state.world.news.length > W().keepNews) state.world.news.length = W().keepNews;
   emit({ type: 'news', newsId: item.id, kind, importance, severity: importance === 'major' ? 'important' : 'info' });
@@ -112,10 +116,12 @@ export function worldWeek(state: GameState, emit: EventSink): void {
     let p = W().competitorReleaseChance;
     // Rivals react late: they pile into a trend once it is at its peak (and crowd it while it fades).
     const hotTopic = w.trends.find((t) => day >= t.peakDay && day < t.endDay);
-    const topicId = hotTopic && nextFloat(rng) < W().followTrendChance ? hotTopic.topicId : pick(rng, c.topics as readonly string[]);
-    if (hotTopic && topicId === hotTopic.topicId) p += W().trendReleaseBonus;
+    const drawn = hotTopic && nextFloat(rng) < W().followTrendChance ? hotTopic.topicId : pick(rng, c.topics as readonly string[]);
+    if (hotTopic && drawn === hotTopic.topicId) p += W().trendReleaseBonus;
     if (nextFloat(rng) >= p) continue;
     const score = Math.round(Math.max(3, Math.min(9.5, rivalQuality(state, c.id, c.quality) + nextRange(rng, -1.5, 1.5))) * 10) / 10;
+    // 0.38.0 (D-115): its own strategy (specialty, caution, the player's stronghold) — after the world's draws, so its stream is unchanged.
+    const topicId = rivalTopic(state, c.id, RIVAL_STYLE[c.id] ?? 'safe', drawn, c.topics, !!hotTopic && drawn === hotTopic.topicId);
     w.competition[topicId] = (w.competition[topicId] ?? 0) + W().competitionPerRelease * (score / 7);
     // Only notable releases make the paper (the crowding itself is always simulated and shown on topic tags).
     const mine = state.projects.find((p) => p.id === state.activeProjectId)?.topicId ?? state.projects.at(-1)?.topicId;

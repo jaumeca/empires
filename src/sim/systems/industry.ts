@@ -2,6 +2,8 @@ import type { EventSink } from '../core/events';
 import type { GameState, Project, RivalGame, RivalState } from '../model/state';
 import { SIM_CONFIG } from '../config';
 import { addNews } from './world';
+import { addNews as addNewsW } from './world';
+import { rivalEvolves } from './rivals';
 import { activeFeatures, hashUnit } from './features';
 import { remember } from './story';
 
@@ -48,6 +50,7 @@ export function rivalRelease(s: GameState, companyId: string, topicId: string, s
   r.games.push(game);
   if (r.games.length > KEEP_GAMES) r.games.shift();
   r.prestige = Math.round((r.prestige * 0.75 + score * 0.25) * 100) / 100;
+  rivalEvolves(s, companyId, game, (k, p, imp) => addNewsW(s, k, p, imp, emit), emit); // 0.38.0 (D-115)
   const params = { company: companyId, topic: topicId, score, game: rivalTitle(game) };
   if (saga && score < prev.score - 1) {
     addNews('rival_saga_tired', { ...params, prev: rivalTitle(prev) }, 'minor');
