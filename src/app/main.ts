@@ -224,6 +224,35 @@ function loop(now: number): void {
 requestAnimationFrame(loop);
 window.addEventListener('resize', () => scene.resize());
 
+// 0.39.0 (D-122): the installable web game. Only on the web (the app carries its files), never in
+// test sessions. A new version never reloads a game in progress: the player is told, and updating
+// saves first. Saves are not in the caches (localStorage / IndexedDB), so no version change touches them.
+if (!platform.native && !debug && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  void navigator.serviceWorker.register('./sw.js').then((reg) => {
+    const offer = (): void => {
+      if (!reg.waiting || !navigator.serviceWorker.controller) return;
+      ui.showUpdateReady(() => {
+        if (game.state.setupComplete) services.save();
+        reloading = true;
+        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+        reg.waiting?.postMessage('SKIP_WAITING');
+      });
+    };
+    offer();
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(); });
+    });
+    // Look for a new version now and then while playing online (cheap: one small request).
+    setInterval(() => { if (navigator.onLine) void reg.update().catch(() => {}); }, 30 * 60_000);
+  }).catch(() => { /* no offline mode: the game works the same online */ });
+}
+// The browser's own «install» offer (Chromium): kept for the menu's «Install EMPIRES».
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  ui.setInstallPrompt(() => { void (ev as Event & { prompt(): Promise<void> }).prompt(); ui.setInstallPrompt(null); });
+});
+
 if (debug) {
   (window as unknown as Record<string, unknown>).__empires = {
     get game() { return game; },

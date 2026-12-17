@@ -95,6 +95,8 @@ async function main() {
   await png(iconSvg(512), out('docs/store/icon-512.png'), 512, 512);
   await png(iconSvg(1024), out('docs/store/app-store-icon.png'), 1024, 1024);
   await png(featureSvg(), out('docs/store/feature-graphic.png'), 1024, 500);
+  // Sharing preview for the web (Open Graph, 1200×630).
+  await png(featureSvg().replace('width="1024" height="500" viewBox="0 0 1024 500"', 'width="1200" height="630" viewBox="0 -65 1024 630"').replace('<rect width="1024" height="500"', '<rect y="-65" width="1024" height="630"'), out('public/og-image.png'), 1200, 630);
   await browser.close();
   console.log('brand assets written');
 }

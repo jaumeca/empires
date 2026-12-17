@@ -7,5 +7,7 @@ for s in play camera collection contracts debt decor desktop events expansion fa
 done
 # UI audit regression (0.35.0): three representative sizes (laptop, phone landscape, small phone portrait); fails on any issue.
 node tools/e2e/audit.cjs http://localhost:4173 $out/audit laptop,phoneL,smallP > $out/audit.log 2>&1; echo "audit $? $(tail -1 $out/audit.log)"
+# The public web build with the .htaccess headers (CSP), offline and updates (0.39.0): needs `npm run build` first.
+node tools/e2e/webprod.cjs dist $out/webprod > $out/webprod.log 2>&1; echo "webprod $? $(tail -1 $out/webprod.log)"
 node tools/e2e/firstminutes.cjs http://localhost:4173 $out/fm > $out/fm.log 2>&1; echo "firstminutes $? $(grep -i 'errors' $out/fm.log | tail -1)"
 echo DONE

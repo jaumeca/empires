@@ -13,10 +13,10 @@
   --lavender: #b9a6e8;
   --shadow: 0 3px 0 rgba(110, 69, 48, 0.25), 0 10px 24px rgba(110, 69, 48, 0.18);
   --radius: 14px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); /* 0.39.0: + Capacitor's Android insets */
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); /* 0.39.0: + Capacitor's Android insets */
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)); /* 0.39.0: + Capacitor's Android insets */
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)); /* 0.39.0: + Capacitor's Android insets */
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -596,3 +596,7 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .dist-choice button { align-self: flex-start; margin-top: auto; }
 @media (max-width: 900px) { .dist-choices { grid-template-columns: 1fr; } }
 .card.confirm .confirm-text { font-size: 16px; line-height: 1.45; margin: 8px 28px 14px 0; }
+/* 0.39.0 (D-122): a new web version is ready (discreet, never blocks the game). */
+.update-ready { position: absolute; top: calc(64px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 25; display: flex; align-items: center; gap: 8px; background: var(--paper, #fffaf0); border: 3px solid var(--mint, #7fd1b9); border-radius: 16px; padding: 6px 8px 6px 12px; box-shadow: 0 6px 0 rgba(0,0,0,0.08); font-weight: 800; font-size: 14px; max-width: calc(100vw - 32px); }
+.update-ready .close { position: static; width: 32px; height: 32px; }
+.update-ready .close { background: transparent; border: 0; box-shadow: none; font-size: 20px; cursor: pointer; color: var(--ink, #2e2420); }

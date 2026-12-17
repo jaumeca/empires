@@ -2299,6 +2299,20 @@ export class GameUI {
     });
   }
 
+  /** 0.39.0 (D-122): a new version of the web game is ready — a discreet chip, never a reload mid-game. */
+  showUpdateReady(apply: () => void): void {
+    if (this.root.querySelector('#update-ready')) return;
+    const chip = h('div.update-ready', { id: 'update-ready', role: 'status' },
+      icon('rocket', 16), h('span', null, t('update.ready')),
+      h('button.big-btn.mint.small', { id: 'update-apply', onclick: () => { chip.remove(); this.toast(t('update.applying'), 'check'); apply(); } }, t('update.apply')),
+      h('button.close', { 'aria-label': t('common.close'), onclick: () => chip.remove() }, '×'));
+    this.root.append(chip);
+  }
+
+  /** 0.39.0: the browser offers to install the game (shown in the menu while it does). */
+  private installPrompt: (() => void) | null = null;
+  setInstallPrompt(fn: (() => void) | null): void { this.installPrompt = fn; }
+
   /** «Saved 3 min ago» for the menu (0.39.0). */
   private savedLine(): string | null {
     const at = this.services.lastSaved?.();
@@ -2318,6 +2332,7 @@ export class GameUI {
         h('button.big-btn.ghost', { id: 'menu-help', onclick: () => this.showHelp() }, t('menu.help')),
         h('button.big-btn.ghost', { id: 'menu-story', onclick: () => this.showStory() }, t('menu.story')),
         h('button.big-btn.ghost', { id: 'menu-museum', onclick: () => this.showMuseum() }, t('menu.museum')),
+        this.installPrompt ? h('button.big-btn.ghost', { id: 'menu-install', onclick: () => { this.installPrompt?.(); this.closeModal(true); } }, t('menu.install')) : null,
         h('button.big-btn.ghost', { onclick: () => this.services.exportSave() }, t('menu.export')),
         h('button.big-btn.ghost', { onclick: () => void this.services.importSave() }, t('menu.import')),
         h('button.big-btn.ghost', { onclick: () => { this.services.setCamera(cam === 'iso' ? 'dim' : 'iso'); this.showMenu(); } }, t('menu.camera', { mode: t(`menu.camera.${cam}`) })),

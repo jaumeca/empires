@@ -1,5 +1,8 @@
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative } from 'node:path';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -33,7 +36,33 @@ function buildInfo(): { commit: string; date: string } {
 }
 const info = buildInfo();
 
+/**
+ * 0.39.0 (D-122): the service worker of the installable web game. Written after
+ * the build from src/pwa/sw.template.js with this build's exact file list and a
+ * cache name from the version and the files' content (deterministic: the same
+ * source gives the same sw.js, as the reproducible release requires).
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: 'empires-sw',
+    apply: 'build',
+    closeBundle() {
+      const out = 'dist';
+      const files: string[] = [];
+      const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else files.push(relative(out, p).split('\\').join('/')); } };
+      walk(out);
+      const list = files.filter((f) => f !== 'sw.js' && f !== '.htaccess' && !f.endsWith('.map')).sort();
+      const hash = createHash('sha256');
+      for (const f of list) hash.update(f).update(readFileSync(join(out, f)));
+      const cache = `empires-${pkg.version}-${hash.digest('hex').slice(0, 10)}`;
+      const tpl = readFileSync(new URL('./src/pwa/sw.template.js', import.meta.url), 'utf8');
+      writeFileSync(join(out, 'sw.js'), tpl.replace("const CACHE = '__CACHE__';", `const CACHE = '${cache}';`).replace('const FILES = __FILES__;', `const FILES = ${JSON.stringify(['./', ...list.filter((f) => f !== 'index.html'), 'index.html'])};`));
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [serviceWorker()],
   // Relative asset paths: the build works from a domain root or any sub-folder.
   base: './',
   define: {

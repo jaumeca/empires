@@ -2214,4 +2214,9 @@ export const en: Record<string, string> = {
   "menu.saved_now": "Saved a moment ago.",
   "menu.saved_ago": "Last saved {n} min ago.",
   "toast.recovered_durable": "We recovered your game from this device's backup copy.",
+  // 0.39.0: web updates and install.
+  "update.ready": "A new version of EMPIRES is ready.",
+  "update.apply": "Update",
+  "update.applying": "Saving and updating…",
+  "menu.install": "Install EMPIRES",
 };

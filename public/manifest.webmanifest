@@ -1,0 +1,21 @@
+{
+  "name": "EMPIRES — Little People. Big Ideas.",
+  "short_name": "EMPIRES",
+  "description": "Dirige tu propio estudio de videojuegos: crea juegos, contrata a tu equipo, investiga, compite con otros estudios y construye tu legado.",
+  "lang": "es",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#f6d9c4",
+  "theme_color": "#f6d9c4",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
