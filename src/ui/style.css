@@ -595,3 +595,4 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
 .dist-choice .t { font-weight: 800; }
 .dist-choice button { align-self: flex-start; margin-top: auto; }
 @media (max-width: 900px) { .dist-choices { grid-template-columns: 1fr; } }
+.card.confirm .confirm-text { font-size: 16px; line-height: 1.45; margin: 8px 28px 14px 0; }

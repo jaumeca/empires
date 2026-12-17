@@ -89,7 +89,7 @@ export function recipe(s: Sfx, v: number): { notes: Note[]; noise?: Noise[] } {
   }
 }
 
-type Ctx = Pick<AudioContext, 'currentTime' | 'destination' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBuffer' | 'createBufferSource' | 'sampleRate' | 'state' | 'resume'>;
+type Ctx = Pick<AudioContext, 'currentTime' | 'destination' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBuffer' | 'createBufferSource' | 'sampleRate' | 'state' | 'resume'> & { suspend?: () => Promise<void> };
 
 export class SoundEngine {
   prefs: AudioPrefs;
@@ -141,6 +141,15 @@ export class SoundEngine {
   }
 
   get ready(): boolean { return !!this.ctx; }
+
+  /** 0.39.0: the app went to the background — silence everything (music scheduled ahead included). */
+  suspend(): void {
+    try { if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend?.(); } catch { /* ignore */ }
+  }
+  /** Back in the foreground: sound comes back (only if it had been unlocked by a gesture). */
+  resume(): void {
+    try { if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume(); } catch { /* ignore */ }
+  }
 
   setPrefs(p: Partial<AudioPrefs>): void {
     this.prefs = { ...this.prefs, ...p };

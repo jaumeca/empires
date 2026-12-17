@@ -2226,4 +2226,11 @@ export const es: Record<string, string> = {
   "fin.inv.label": "Sello indie: {paid:money} invertidos, {back:money} recuperados.",
   "fin.inv.abroad": "Otros territorios: {cost:money} en adaptaciones por vuestra cuenta, {back:money} ingresados allí.",
   "commission.explain": "Una editorial pone el dinero de la producción y os paga por hacerle un juego. Sus ventas, secuelas y ediciones serán suyas.",
+  // 0.39.0: saves, confirmations, platform.
+  "common.yes": "Sí",
+  "common.no": "No",
+  "menu.import_confirm": "¿Cargar «{company}» (día {day})? La partida actual, «{current}» (día {currentDay}), se guardará como copia de seguridad.",
+  "menu.saved_now": "Guardado hace un momento.",
+  "menu.saved_ago": "Último guardado: hace {n} min.",
+  "toast.recovered_durable": "Hemos recuperado tu partida de la copia de seguridad del dispositivo.",
 };

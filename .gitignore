@@ -5,3 +5,11 @@ coverage/
 .DS_Store
 /tmp/
 .release/
+
+# 0.39.0: signing material and store uploads never go in Git
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.p8
+keystore.properties

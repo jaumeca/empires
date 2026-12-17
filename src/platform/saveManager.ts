@@ -31,6 +31,10 @@ export interface SaveMeta {
 }
 
 export class SaveManager {
+  /** 0.39.0: the text of the last verified save (for the durable mirror) and when it was written. */
+  lastText: string | null = null;
+  lastSavedAt: number | null = null;
+
   constructor(
     private storage: SaveStorage,
     private meta: SaveMeta,
@@ -59,6 +63,7 @@ export class SaveManager {
     }
     const ok = this.storage.write('auto', text) && this.storage.read('auto') === text;
     this.storage.remove('auto.tmp');
+    if (ok) { this.lastText = text; this.lastSavedAt = Date.now(); }
     return ok;
   }
 

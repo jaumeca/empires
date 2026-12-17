@@ -1,7 +1,7 @@
 {
   "name": "empires",
   "private": true,
-  "version": "0.38.0",
+  "version": "0.39.0",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
@@ -15,7 +15,12 @@
     "gallery": "node tools/e2e/gallery.cjs http://localhost:4173 docs/screenshots"
   },
   "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.5.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.5.3",
     "three": "0.170.0"
   },
   "devDependencies": {
@@ -23,7 +28,7 @@
     "@types/node": "22.20.5",
     "@types/three": "0.170.0",
     "typescript": "5.9.3",
-    "vite": "8.3.5",
+    "vite": "8.3.8",
     "vitest": "5.0.5"
   },
   "engines": {

@@ -1,12 +1,14 @@
 import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
 import { createNewGame } from '../sim/state';
-import { SaveError, serialize } from '../sim/save/save';
+import { deserialize, SaveError, serialize } from '../sim/save/save';
 import { SaveManager } from '../platform/saveManager';
 import type { SimEvent } from '../sim/core/events';
 import { OfficeScene, type CameraMode } from '../render/officeScene';
 import { GameUI } from '../ui/gameUI';
-import { DEBUG_SAVE_PREFIX, downloadText, LocalSaveStorage, onAppHidden, pickTextFile, SAVE_PREFIX } from '../platform/storage';
+import { DEBUG_SAVE_PREFIX, downloadText, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
+import { askPersistentStorage, chooseStart } from '../platform/durable';
+import { createPlatform } from '../platform/native';
 import { BUILD_INFO } from './buildInfo';
 import { WorldClock } from '../render/worldClock';
 import { CATALOGS, setLocale, t, type Locale } from '../i18n/i18n';
@@ -30,17 +32,32 @@ setLocale((wantedLocale in CATALOGS ? wantedLocale : 'es') as Locale);
 document.documentElement.lang = wantedLocale in CATALOGS ? wantedLocale : 'es';
 
 const saves = new SaveManager(storage, { gameVersion: GAME_VERSION, now: () => new Date().toISOString() });
+/** 0.39.0 (D-121): web or the iOS / Android app; native plugins only load inside the app. */
+const platform = createPlatform();
+/** 0.39.0 (D-120): the durable copy of the game (IndexedDB on the web, a private file in the app). */
+const mirror = platform.mirror(debug ? 'debug-auto' : 'auto');
+const mirrorText = await mirror.read();
 let startupNotice: string | null = null;
 /** Set before a deliberate reload (import / new game) so the hide-autosave can't overwrite the new save. */
 let reloading = false;
+/** 0.39.0: autosave bookkeeping (D-120). */
+let lastSavedTick = -1;
+let mirrorSavedAt: number | null = null;
+let persistAsked = false;
+let persisted: boolean | null = null;
+const AUTOSAVE_MS = 60_000;
+let lastAutosave = performance.now();
 
 function loadOrCreate(): Game {
   if (!(debug && params.has('fresh'))) {
     const res = saves.load();
     if (res.problems.length) console.warn('Save problems', res.problems, 'quarantined', res.quarantined);
-    if (res.state) {
-      if (res.recovered) startupNotice = 'toast.recovered_backup';
-      return new Game(res.state);
+    // The durable copy wins only for the same game further on, or when the slots lost everything (D-120).
+    const start = chooseStart(res.state, mirrorText);
+    if (start.state) {
+      if (start.fromMirror) { startupNotice = 'toast.recovered_durable'; saves.save(start.state); }
+      else if (res.recovered) startupNotice = 'toast.recovered_backup';
+      return new Game(start.state);
     }
   }
   const seed = debug && params.has('seed') ? Number(params.get('seed')) : (Date.now() % 2147483647);
@@ -54,8 +71,18 @@ const scene = new OfficeScene(document.getElementById('stage')!, camMode);
 
 const services: import('../ui/gameUI').UIServices = {
   save(): void {
-    if (!saves.save(game.state)) ui.toast(t('toast.save_failed'), 'alert');
+    const ok = saves.save(game.state);
+    lastSavedTick = game.state.tick;
+    // The durable copy is written after every save, asynchronously (never blocks a frame). If the quick
+    // slots failed (quota), the game is still safe as long as the durable copy succeeds.
+    const text = ok ? saves.lastText : (() => { try { return serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }); } catch { return null; } })();
+    if (text) void mirror.write(text).then((m) => { if (m) mirrorSavedAt = Date.now(); else if (!ok) ui.toast(t('toast.save_failed'), 'alert'); });
+    else if (!ok) ui.toast(t('toast.save_failed'), 'alert');
+    if (ok && !persistAsked) { persistAsked = true; void askPersistentStorage().then((p) => { persisted = p; }); }
   },
+  lastSaved(): number | null { return Math.max(saves.lastSavedAt ?? 0, mirrorSavedAt ?? 0) || null; },
+  storageInfo(): { mirror: string; persisted: boolean | null; platform: string } { return { mirror: mirror.kind, persisted, platform: platform.kind }; },
+  haptic(kind: 'light' | 'success'): void { platform.haptic(kind); },
   exportSave(): void {
     const name = game.state.company.name.replace(/[^\w-]+/g, '_') || 'partida';
     downloadText(`${name}-dia${game.state.day}.empires`, serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
@@ -64,7 +91,11 @@ const services: import('../ui/gameUI').UIServices = {
     const text = await pickTextFile();
     if (!text) return;
     try {
+      // 0.39.0: validated first, then the player confirms replacing the game in progress (which stays in a backup).
+      const incoming = deserialize(text);
+      if (game.state.setupComplete && !(await ui.askConfirm(t('menu.import_confirm', { company: incoming.company.name || '—', day: incoming.day, current: game.state.company.name, currentDay: game.state.day })))) return;
       saves.importText(text); // validated + previous game kept as backup
+      void mirror.write(saves.lastText ?? text);
       sessionStorage.setItem('empires.notice', 'toast.imported');
       reloading = true;
       location.reload();
@@ -74,7 +105,10 @@ const services: import('../ui/gameUI').UIServices = {
   },
   newGame(): void {
     saves.startOver(); // the previous game stays in a backup slot
-    saves.save(createNewGame(Date.now() % 2147483647));
+    const fresh = createNewGame(Date.now() % 2147483647);
+    saves.save(fresh);
+    // The durable copy must follow, or the next start would bring the old game back.
+    void mirror.write(saves.lastText ?? serialize(fresh, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
     reloading = true;
     location.reload();
   },
@@ -116,12 +150,35 @@ for (let i = 0; i < stress; i++) {
   scene.ensureEmpirian(`stress-${i}`, { skin: r(8), hairStyle: r(8), hairColor: r(12), top: r(5), topColor: r(10), pantsColor: r(6), accessory: r(6) });
 }
 
-// Pause + save when the app goes to background or closes (D-013).
-onAppHidden(() => {
-  if (reloading) return;
-  if (game.clock.speed !== 0) game.clock.setSpeed(0);
-  if (game.state.setupComplete) services.save();
-  ui.renderHud(true);
+// Pause + save when the app goes to background or closes (D-013); 0.39.0 (D-121): the same in the
+// iOS / Android app, the sound stops, and the Android back button closes windows before anything else.
+let hidden = false;
+platform.attach({
+  onPause() {
+    if (hidden) return;
+    hidden = true;
+    sound.suspend();
+    if (reloading) return;
+    if (game.clock.speed !== 0) game.clock.setSpeed(0);
+    if (game.state.setupComplete) services.save();
+    ui.renderHud(true);
+  },
+  onResume() {
+    if (!hidden) return;
+    hidden = false;
+    // Back safely: still paused (the player chooses when to go on), no huge frame step, sizes refreshed.
+    last = performance.now();
+    scene.resize();
+    sound.resume();
+    ui.renderHud(true);
+  },
+  onBack() {
+    if (ui.handleBack()) return true;
+    // Nothing open: save and send the app home (Android convention) — the game is never lost.
+    if (game.state.setupComplete) services.save();
+    platform.minimize();
+    return true;
+  },
 });
 
 let last = performance.now();
@@ -157,6 +214,11 @@ function loop(now: number): void {
     sound.world(world.dt, s.setupComplete && game.clock.speed > 0, typists, game.clock.speed, mood);
   }
   ui.frame(fps);
+  // 0.39.0 (D-120): autosave every minute of real play (only if the world moved since the last save).
+  if (now - lastAutosave > AUTOSAVE_MS) {
+    lastAutosave = now;
+    if (game.state.setupComplete && game.state.tick !== lastSavedTick && !reloading) services.save();
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

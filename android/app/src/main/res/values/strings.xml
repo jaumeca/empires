@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EMPIRES</string>
+    <string name="title_activity_main">EMPIRES</string>
+    <string name="package_name">top.expires.empires</string>
+    <string name="custom_url_scheme">top.expires.empires</string>
+</resources>

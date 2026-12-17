@@ -76,6 +76,11 @@ export interface UIServices {
   setLocale(l: Locale): void;
   /** Sound (0.18.0); optional: the game works the same without it. */
   sound?: SoundEngine;
+  /** 0.39.0: when the game was last saved (ms since epoch), the durable copy and the platform (diagnostics). */
+  lastSaved?(): number | null;
+  storageInfo?(): { mirror: string; persisted: boolean | null; platform: string };
+  /** 0.39.0: a discreet tap on the hand (iOS / Android only). */
+  haptic?(kind: 'light' | 'success'): void;
 }
 
 const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
@@ -463,7 +468,7 @@ export class GameUI {
           break;
         // 0.37.0: key moments with their own sound (each has a minimum gap; world sounds stop with the pause).
         case 'project_started': this.sfx('start'); break;
-        case 'award': this.sfx('award'); break;
+        case 'award': this.sfx('award'); this.services.haptic?.('success'); break;
         case 'research_done': this.sfx('tech'); break;
         case 'office_expanded': this.sfx('expand'); break;
         case 'label':
@@ -474,6 +479,7 @@ export class GameUI {
           this.services.save();
           this.logModal(`released ${e.projectId}`);
           this.sfx('release');
+          this.services.haptic?.('success');
           { const sc = getProject(this.state, e.projectId)?.result?.averageScore ?? 0; if (sc >= 6.5) setTimeout(() => this.sfx('celebrate'), 900); else if (sc < 5) setTimeout(() => this.sfx('flop'), 1400); }
           this.launchBanner(e.projectId);
           setTimeout(() => this.autoResults(e.projectId), 1800);
@@ -1736,10 +1742,11 @@ export class GameUI {
           h('button.big-btn.ghost.small', { id: 'cam-follow', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id, true); this.toast(t('cam.following', { name: e.name }), 'heart'); } }, t('cam.follow')),
           h('button.big-btn.ghost.small', { id: 'edit-empirian', onclick: () => this.showEditor(e.id) }, t('emp.edit')),
           e.salary !== undefined ? h('button.big-btn.coral.small', { id: 'fire-btn', onclick: () => {
-            if (!confirm(t('team.fire_confirm', { name: e.name, severance: e.salary! * SIM_CONFIG.team.severanceWeeks }))) return;
-            const r = this.game.dispatch({ type: 'fire', empirianId: e.id });
-            if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
-            this.closeModal(true);
+            void this.askConfirm(t('team.fire_confirm', { name: e.name, severance: e.salary! * SIM_CONFIG.team.severanceWeeks }), t('team.fire')).then((yes) => {
+              if (!yes) return;
+              const r = this.game.dispatch({ type: 'fire', empirianId: e.id });
+              if (!r.ok) this.toast(t(`error.${r.error}`), 'alert');
+            });
           } }, t('team.fire')) : null,
         ),
       ),
@@ -2262,11 +2269,50 @@ export class GameUI {
   }
 
   // ------------------------------------------------------------------- menu
+  /**
+   * 0.39.0 (D-121): the Android back button. Closes what is open, like Escape — never a decision
+   * (it must be answered). Returns false with nothing open: the app then saves and goes home.
+   */
+  handleBack(): boolean {
+    if (this.decor.active) { this.decor.handleKey('Escape'); return true; }
+    if (this.modal) {
+      if (this.modalKind === 'decision') return true;
+      const close = this.modal.querySelector<HTMLButtonElement>('button.close');
+      if (close) close.click(); else this.closeModal(true);
+      return true;
+    }
+    return false;
+  }
+
+  /** 0.39.0: the game's own confirmation (instead of the browser's): resolves true only on «yes». */
+  askConfirm(text: string, yes = t('common.yes'), no = t('common.no')): Promise<boolean> {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (v: boolean) => { if (done) return; done = true; this.closeModal(true); resolve(v); };
+      const card = h('div.card.narrow.confirm', { role: 'alertdialog', 'aria-modal': 'true' },
+        h('button.close', { 'aria-label': t('common.close'), onclick: () => finish(false) }, '×'),
+        h('p.confirm-text', null, text),
+        h('div.actions', null,
+          h('button.big-btn.ghost', { id: 'confirm-no', onclick: () => finish(false) }, no),
+          h('button.big-btn.coral', { id: 'confirm-yes', onclick: () => finish(true) }, yes)));
+      this.openModal('confirm', card);
+    });
+  }
+
+  /** «Saved 3 min ago» for the menu (0.39.0). */
+  private savedLine(): string | null {
+    const at = this.services.lastSaved?.();
+    if (!at) return null;
+    const min = Math.floor((Date.now() - at) / 60000);
+    return min < 1 ? t('menu.saved_now') : t('menu.saved_ago', { n: min });
+  }
+
   showMenu(): void {
     const cam = this.scene.getCameraMode();
     const card = h('div.card.narrow', null, this.closeBtn(),
       h('h2', null, t('menu.title')),
       h('p.sub', null, t('menu.sub')),
+      ((line) => (line ? h('p.hint', { id: 'menu-saved' }, icon('check', 14), ' ', line) : null))(this.savedLine()),
       h('div.actions', { style: { justifyContent: 'stretch', flexDirection: 'column' } },
         h('button.big-btn.mint', { onclick: () => { this.services.save(); this.toast(t('toast.saved'), 'check'); this.closeModal(true); } }, t('menu.save')),
         h('button.big-btn.ghost', { id: 'menu-help', onclick: () => this.showHelp() }, t('menu.help')),
@@ -2276,7 +2322,7 @@ export class GameUI {
         h('button.big-btn.ghost', { onclick: () => void this.services.importSave() }, t('menu.import')),
         h('button.big-btn.ghost', { onclick: () => { this.services.setCamera(cam === 'iso' ? 'dim' : 'iso'); this.showMenu(); } }, t('menu.camera', { mode: t(`menu.camera.${cam}`) })),
         h('button.big-btn.ghost', { id: 'menu-language', onclick: () => { const next: Locale = getLocale() === 'es' ? 'en' : 'es'; this.services.setLocale(next); setLocale(next); this.renderHud(true); this.showMenu(); } }, t('menu.language', { lang: LOCALE_NAMES[getLocale()] })),
-        h('button.big-btn.coral', { onclick: () => { if (confirm(t('menu.new_game_confirm'))) this.services.newGame(); } }, t('menu.new_game')),
+        h('button.big-btn.coral', { id: 'menu-new', onclick: () => { void this.askConfirm(t('menu.new_game_confirm'), t('menu.new_game')).then((yes) => { if (yes) this.services.newGame(); }); } }, t('menu.new_game')),
       ),
       this.soundSection(),
       h('p.hint.version', { id: 'menu-version' }, t('menu.version', { version: this.build.version, commit: this.build.commit, date: this.build.date })),

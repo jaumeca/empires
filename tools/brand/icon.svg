@@ -1,0 +1,32 @@
+<!-- EMPIRES app icon (0.39.0): an Empirian's face in the game's voxel / pixel style, original artwork.
+     16×16 pixel grid on a warm studio-peach background. Colours from src/render/palette.ts. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <rect width="16" height="16" fill="#f6d9c4"/>
+  <!-- soft floor glow -->
+  <rect x="0" y="12" width="16" height="4" fill="#efc3a6"/>
+  <!-- hair (dark brown) -->
+  <rect x="3" y="2" width="10" height="3" fill="#5a3a26"/>
+  <rect x="2" y="3" width="1" height="4" fill="#5a3a26"/>
+  <rect x="13" y="3" width="1" height="4" fill="#5a3a26"/>
+  <!-- face -->
+  <rect x="3" y="5" width="10" height="8" fill="#e8b48a"/>
+  <rect x="3" y="12" width="10" height="1" fill="#d69e74"/>
+  <!-- fringe -->
+  <rect x="4" y="5" width="3" height="1" fill="#5a3a26"/>
+  <rect x="9" y="5" width="2" height="1" fill="#5a3a26"/>
+  <!-- eyes -->
+  <rect x="5" y="7" width="2" height="2" fill="#2e2420"/>
+  <rect x="9" y="7" width="2" height="2" fill="#2e2420"/>
+  <rect x="5" y="7" width="1" height="1" fill="#ffffff"/>
+  <rect x="9" y="7" width="1" height="1" fill="#ffffff"/>
+  <!-- cheeks -->
+  <rect x="4" y="9" width="1" height="1" fill="#f08a7a"/>
+  <rect x="11" y="9" width="1" height="1" fill="#f08a7a"/>
+  <!-- smile -->
+  <rect x="6" y="10" width="4" height="1" fill="#2e2420"/>
+  <rect x="7" y="11" width="2" height="1" fill="#c9547d"/>
+  <!-- the idea: a small golden spark above -->
+  <rect x="12" y="0" width="1" height="1" fill="#f2c14e"/>
+  <rect x="11" y="1" width="3" height="1" fill="#f2c14e"/>
+  <rect x="12" y="2" width="1" height="1" fill="#d4a33a"/>
+</svg>

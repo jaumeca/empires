@@ -2207,4 +2207,11 @@ export const en: Record<string, string> = {
   "fin.inv.label": "Indie label: {paid:money} invested, {back:money} back.",
   "fin.inv.abroad": "Other territories: {cost:money} on adapting games on your own, {back:money} earned there.",
   "commission.explain": "A publisher pays for the production and pays you to make it a game. Its sales, sequels and editions will be the publisher’s.",
+  // 0.39.0: saves, confirmations, platform.
+  "common.yes": "Yes",
+  "common.no": "No",
+  "menu.import_confirm": "Load “{company}” (day {day})? The current game, “{current}” (day {currentDay}), will be kept as a backup.",
+  "menu.saved_now": "Saved a moment ago.",
+  "menu.saved_ago": "Last saved {n} min ago.",
+  "toast.recovered_durable": "We recovered your game from this device's backup copy.",
 };
