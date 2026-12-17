@@ -31,6 +31,8 @@ const DECOR = ['plant_tall', 'lamp_floor', 'sofa', 'whiteboard', 'coffee_machine
   const results = [];
   for (const sc of SCENES.filter((x) => !only.length || only.includes(x.id))) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    // 0.39.0: EMPIRES_QUALITY=high|medium|low fixes the graphics quality (D-123); unset = the game's automatic choice.
+    if (process.env.EMPIRES_QUALITY) await page.addInitScript((q) => { try { localStorage.setItem('empires.quality', q); } catch { /* ignore */ } }, process.env.EMPIRES_QUALITY);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${base}/?fresh&debug&seed=201`);
