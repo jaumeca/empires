@@ -10,6 +10,7 @@ import { DEBUG_SAVE_PREFIX, downloadText, LocalSaveStorage, pickTextFile, SAVE_P
 import { askPersistentStorage, chooseStart } from '../platform/durable';
 import { createPlatform } from '../platform/native';
 import { BUILD_INFO } from './buildInfo';
+import { AdaptiveQuality, initialLevel, QUALITY_PREFS, type QualityLevel, type QualityPref } from './quality';
 import { WorldClock } from '../render/worldClock';
 import { CATALOGS, setLocale, t, type Locale } from '../i18n/i18n';
 import { SoundEngine } from '../audio/sound';
@@ -30,6 +31,9 @@ const savedLocale = (() => { try { return localStorage.getItem('empires.locale')
 const wantedLocale = params.get('lang') ?? savedLocale ?? 'es';
 setLocale((wantedLocale in CATALOGS ? wantedLocale : 'es') as Locale);
 document.documentElement.lang = wantedLocale in CATALOGS ? wantedLocale : 'es';
+
+// 0.39.0: touch screens get finger-sized targets (style.css, `html.touch`).
+document.documentElement.classList.toggle('touch', (navigator.maxTouchPoints ?? 0) > 0 || (matchMedia?.('(pointer: coarse)').matches ?? false));
 
 const saves = new SaveManager(storage, { gameVersion: GAME_VERSION, now: () => new Date().toISOString() });
 /** 0.39.0 (D-121): web or the iOS / Android app; native plugins only load inside the app. */
@@ -69,6 +73,14 @@ const savedCam = (() => { try { return localStorage.getItem('empires.camera'); }
 const camMode: CameraMode = (params.get('cam') as CameraMode) ?? (savedCam === 'iso' ? 'iso' : 'dim');
 const scene = new OfficeScene(document.getElementById('stage')!, camMode);
 
+// 0.39.0 (D-123): graphics quality — the player's choice, or automatic (remembered on this device).
+const store = (k: string, v?: string): string | null => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* ignore */ } return null; };
+let qualityPref: QualityPref = (QUALITY_PREFS as readonly string[]).includes(store('empires.quality') ?? '') ? (store('empires.quality') as QualityPref) : 'auto';
+const hints = { coarse: matchMedia?.('(pointer: coarse)').matches ?? false, minSide: Math.min(screen.width, screen.height), memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory, cores: navigator.hardwareConcurrency };
+const autoLevel = (): QualityLevel => { const saved = store('empires.quality.auto'); return saved === 'high' || saved === 'medium' || saved === 'low' ? saved : initialLevel(hints); };
+const adaptive = new AdaptiveQuality(qualityPref === 'auto' ? autoLevel() : qualityPref);
+scene.setQuality(adaptive.level);
+
 const services: import('../ui/gameUI').UIServices = {
   save(): void {
     const ok = saves.save(game.state);
@@ -83,6 +95,25 @@ const services: import('../ui/gameUI').UIServices = {
   lastSaved(): number | null { return Math.max(saves.lastSavedAt ?? 0, mirrorSavedAt ?? 0) || null; },
   storageInfo(): { mirror: string; persisted: boolean | null; platform: string } { return { mirror: mirror.kind, persisted, platform: platform.kind }; },
   haptic(kind: 'light' | 'success'): void { platform.haptic(kind); },
+  quality(): { pref: QualityPref; level: QualityLevel } { return { pref: qualityPref, level: scene.quality }; },
+  setQuality(pref: QualityPref): void {
+    qualityPref = pref;
+    store('empires.quality', pref);
+    adaptive.level = pref === 'auto' ? autoLevel() : pref;
+    scene.setQuality(adaptive.level);
+  },
+  diagnostics(): Record<string, string | number | boolean | null> {
+    const gpu = scene.gpuInfo();
+    const st = scene.stats();
+    const slot = (k: string) => { try { return Math.round(((localStorage.getItem(SAVE_PREFIX + k) ?? '').length) / 1024); } catch { return 0; } };
+    return {
+      version: `${BUILD_INFO.version} (${BUILD_INFO.commit}, ${BUILD_INFO.date})`, platform: platform.kind, quality: `${qualityPref} → ${scene.quality}`, fps: Math.round(fps),
+      gpu: gpu.renderer, pixelRatio: gpu.pixelRatio, screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}`, calls: st.calls, triangles: st.triangles, geometries: st.geometries, textures: st.textures,
+      heapMB: (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory ? Math.round((performance as Performance & { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1048576) : null,
+      saveKB: slot('auto'), backupsKB: slot('auto.bak1') + slot('auto.bak2'), durable: mirror.kind, persisted, lastSaved: saves.lastSavedAt ? new Date(saves.lastSavedAt).toLocaleTimeString() : null,
+      day: game.state.day, language: document.documentElement.lang, online: navigator.onLine,
+    };
+  },
   exportSave(): void {
     const name = game.state.company.name.replace(/[^\w-]+/g, '_') || 'partida';
     downloadText(`${name}-dia${game.state.day}.empires`, serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
@@ -214,6 +245,11 @@ function loop(now: number): void {
     sound.world(world.dt, s.setupComplete && game.clock.speed > 0, typists, game.clock.speed, mood);
   }
   ui.frame(fps);
+  // 0.39.0 (D-123): automatic quality steps down if the game stays slow while it is being played.
+  if (qualityPref === 'auto') {
+    const next = adaptive.sample(fps, dtMs, !hidden && game.clock.speed > 0);
+    if (next) { scene.setQuality(next); store('empires.quality.auto', next); }
+  }
   // 0.39.0 (D-120): autosave every minute of real play (only if the world moved since the last save).
   if (now - lastAutosave > AUTOSAVE_MS) {
     lastAutosave = now;

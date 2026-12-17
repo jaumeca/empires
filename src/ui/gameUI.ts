@@ -81,6 +81,10 @@ export interface UIServices {
   storageInfo?(): { mirror: string; persisted: boolean | null; platform: string };
   /** 0.39.0: a discreet tap on the hand (iOS / Android only). */
   haptic?(kind: 'light' | 'success'): void;
+  /** 0.39.0 (D-123): graphics quality and the diagnostics screen. */
+  quality?(): { pref: 'auto' | 'high' | 'medium' | 'low'; level: 'high' | 'medium' | 'low' };
+  setQuality?(pref: 'auto' | 'high' | 'medium' | 'low'): void;
+  diagnostics?(): Record<string, string | number | boolean | null>;
 }
 
 const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
@@ -839,7 +843,7 @@ export class GameUI {
       const draw = () => {
         clear(row);
         list.forEach((idx, i) =>
-          row.append(h('button.swatch', { class: a[key] === i ? 'on' : '', style: { background: hexToCss(PALETTE_HEX[idx] ?? 0) }, 'aria-label': `${key} ${i + 1}`, onclick: () => { a[key] = i; update(); draw(); } })),
+          row.append(h('button.swatch', { class: a[key] === i ? 'on' : '', style: { background: hexToCss(PALETTE_HEX[idx] ?? 0) }, 'aria-label': t('creator.swatch', { what: t(`creator.key.${key}`), n: i + 1 }), 'aria-pressed': a[key] === i ? 'true' : 'false', onclick: () => { a[key] = i; update(); draw(); } })),
         );
       };
       draw();
@@ -2313,6 +2317,24 @@ export class GameUI {
   private installPrompt: (() => void) | null = null;
   setInstallPrompt(fn: (() => void) | null): void { this.installPrompt = fn; }
 
+  /**
+   * 0.39.0 (D-123): technical facts for support — version, platform, graphics, frame rate,
+   * memory, save sizes and storage. Local only: nothing is sent anywhere; «Copy» puts it on
+   * the clipboard for the player to share if they want.
+   */
+  showDiagnostics(): void {
+    const d = this.services.diagnostics?.() ?? {};
+    const text = Object.entries(d).map(([k, v]) => `${k}: ${v ?? '—'}`).join('\n');
+    const card = h('div.card.narrow.diagnostics', { id: 'diagnostics' }, this.closeBtn(),
+      h('h2', null, t('diag.title')),
+      h('p.sub', null, t('diag.sub')),
+      h('dl.diag-list', null, ...Object.entries(d).flatMap(([k, v]) => [h('dt', null, t(`diag.${k}`)), h('dd', null, v === null || v === undefined ? '—' : String(v))])),
+      h('div.actions', null,
+        h('button.big-btn.ghost', { id: 'diag-copy', onclick: () => { void navigator.clipboard?.writeText(text).then(() => this.toast(t('diag.copied'), 'check'), () => this.toast(t('diag.copy_failed'), 'alert')); } }, t('diag.copy')),
+        h('button.big-btn.mint', { onclick: () => this.showMenu() }, t('diag.back'))));
+    this.openModal('diagnostics', card);
+  }
+
   /** «Saved 3 min ago» for the menu (0.39.0). */
   private savedLine(): string | null {
     const at = this.services.lastSaved?.();
@@ -2332,6 +2354,12 @@ export class GameUI {
         h('button.big-btn.ghost', { id: 'menu-help', onclick: () => this.showHelp() }, t('menu.help')),
         h('button.big-btn.ghost', { id: 'menu-story', onclick: () => this.showStory() }, t('menu.story')),
         h('button.big-btn.ghost', { id: 'menu-museum', onclick: () => this.showMuseum() }, t('menu.museum')),
+        this.services.quality ? ((q) => h('button.big-btn.ghost', { id: 'menu-quality', onclick: () => {
+          const order = ['auto', 'high', 'medium', 'low'] as const;
+          this.services.setQuality?.(order[(order.indexOf(q.pref) + 1) % order.length]!);
+          this.showMenu();
+        } }, t('menu.quality', { pref: t(`quality.${q.pref}`), level: t(`quality.${q.level}`) })))(this.services.quality()) : null,
+        this.services.diagnostics ? h('button.big-btn.ghost', { id: 'menu-diagnostics', onclick: () => this.showDiagnostics() }, t('menu.diagnostics')) : null,
         this.installPrompt ? h('button.big-btn.ghost', { id: 'menu-install', onclick: () => { this.installPrompt?.(); this.closeModal(true); } }, t('menu.install')) : null,
         h('button.big-btn.ghost', { onclick: () => this.services.exportSave() }, t('menu.export')),
         h('button.big-btn.ghost', { onclick: () => void this.services.importSave() }, t('menu.import')),

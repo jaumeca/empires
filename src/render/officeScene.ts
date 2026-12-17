@@ -26,6 +26,8 @@ import { meshVoxels, VOXEL, type VoxelGrid } from './voxel';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type CameraMode = 'iso' | 'dim';
+export type GraphicsQuality = 'high' | 'medium' | 'low';
+
 export type TapTarget =
   | { kind: 'empirian'; id: string }
   | { kind: 'computer' | 'shelf' | 'poster' | 'plant' | 'window' | 'beanbag' | 'news' }
@@ -1106,7 +1108,7 @@ export class OfficeScene {
   private burstConfetti(actor: EmpirianActor): void {
     const origin = fw(actor.pos[0], 26, actor.pos[1]);
     this.confettiState = [];
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < this.confettiMax; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 0.8 + Math.random() * 1.6;
       this.confettiState.push({
@@ -1674,6 +1676,43 @@ export class OfficeScene {
     a.view.head.getWorldPosition(p);
     p.y += 0.95; // above the hair, not at the neck pivot
     return this.project(p);
+  }
+
+  // ------------------------------------------------------------ 0.39.0 (D-123): graphics quality
+  /** Pieces of confetti per celebration (by quality). */
+  private confettiMax = 80;
+  quality: GraphicsQuality = 'high';
+  /**
+   * High: sharp (up to 2× pixels), soft 1024 shadows, full celebrations. Medium: 1.5× pixels,
+   * 512 shadows, fewer confetti. Low: 1× pixels, no shadows, a few confetti. The look stays
+   * EMPIRES at every level (same models, colours and light).
+   */
+  setQuality(q: GraphicsQuality): void {
+    if (q === this.quality) return;
+    const shadowsBefore = this.renderer.shadowMap.enabled;
+    this.quality = q;
+    const dpr = window.devicePixelRatio || 1;
+    this.renderer.setPixelRatio(q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, 1.5) : 1);
+    this.renderer.shadowMap.enabled = q !== 'low';
+    const size = q === 'high' ? 1024 : 512;
+    const sun = this.sun;
+    if (sun && sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.map?.dispose();
+      (sun.shadow as { map: unknown }).map = null;
+    }
+    this.confettiMax = q === 'high' ? 80 : q === 'medium' ? 50 : 25;
+    // Turning shadows on or off needs the materials rebuilt once.
+    if (shadowsBefore !== this.renderer.shadowMap.enabled) this.scene.traverse((o) => { const m = (o as { material?: { needsUpdate: boolean } | { needsUpdate: boolean }[] }).material; if (Array.isArray(m)) m.forEach((x) => (x.needsUpdate = true)); else if (m) m.needsUpdate = true; });
+    this.resize();
+  }
+
+  /** WebGL facts for the diagnostics screen (local only). */
+  gpuInfo(): { renderer: string; maxTexture: number; pixelRatio: number } {
+    const gl = this.renderer.getContext();
+    let name = '';
+    try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { name = 'WebGL'; }
+    return { renderer: name, maxTexture: Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)), pixelRatio: this.renderer.getPixelRatio() };
   }
 
   stats(): { calls: number; triangles: number; geometries: number; textures: number } {
