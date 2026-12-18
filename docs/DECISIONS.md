@@ -938,7 +938,79 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
   - La estrategia X (fundador en solitario que reedita todo lo que puede) acumulaba 31,6 M a 20 años, el doble que cualquier otra. Era una cadena de ingresos casi gratis, justo lo que el encargo pide evitar.
   - Con 0,75 bajaba a 12,1 M (demasiado duro); con 0,85, a 14,4 M, entre las secuelas (14,3 M) y solo juegos (16,2 M).
 
-> **Pendientes de confirmar por el propietario tras jugar:** D-112 a D-119 (0.38.0: encargos y derechos, territorios, condiciones de editoriales, rivales, juegos grandes, museo, reconocimiento tardío, fatiga de reediciones). D-108 a D-111 (0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones). D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
+### D-120 — Partidas a prueba de pérdidas
+- **Fecha:** 2026-12-17 · **Estado:** Aplicada (provisional; `src/platform/durable.ts`, `saveManager.ts`, `main.ts`)
+- **Qué:**
+  - Además de `localStorage` (partida y dos copias, ya verificadas desde D-029), cada guardado se copia a un **almacenamiento duradero**: IndexedDB en la web y un archivo privado de la app en iOS y Android, escrito aparte y renombrado.
+  - Al arrancar, esa copia **solo gana si es la misma partida más avanzada**, o si `localStorage` lo perdió todo. Nunca sustituye otra partida, y se avisa al jugador.
+  - **Guardado automático cada minuto** de juego real, además de los guardados por eventos.
+  - La web pide **almacenamiento persistente**.
+  - El menú dice cuándo se guardó por última vez.
+  - Importar pide confirmación con un diálogo propio, no el del navegador.
+- **Por qué:**
+  - Una partida de 20 años ocupa hasta 0,8 MB, así que tres copias rozan el límite de `localStorage` en Safari (unos 5 MB).
+  - `localStorage` es lo primero que borra un navegador.
+  - Un cierre brusco podía perder mucho más de un minuto.
+- **Medido:** un guardado verificado de 826 KB tarda unos 27 ms en el servidor de desarrollo; en un móvil se estiman unos 100 ms por minuto.
+
+### D-121 — Arquitectura multiplataforma: un núcleo, Capacitor y adaptadores
+- **Fecha:** 2026-12-17 · **Estado:** Aplicada (provisional, a la espera de las pruebas en dispositivos)
+- **Qué:**
+  - El juego web (`dist/`) es el producto en las tres plataformas.
+  - **Capacitor 8.5.3:** proyectos `android/` e `ios/`, con estos complementos mínimos:
+    - `@capacitor/app`: botón atrás y ciclo de vida;
+    - `@capacitor/filesystem`: copia duradera;
+    - `@capacitor/haptics`: vibración discreta.
+  - Todo lo nativo está en `src/platform/native.ts` y se carga bajo demanda solo en la app: la web no depende de complementos nativos.
+  - Identificador `top.expires.empires` (ya en D-007).
+  - **Una sola versión:** la de `package.json`. versionCode y número de build = mayor·10000 + menor·100 + parche.
+  - Icono y pantallas de inicio originales.
+  - Botón atrás: cierra ventanas, nunca decisiones; sin nada abierto, guarda y va al inicio.
+  - En segundo plano: pausa, guardado y silencio.
+- **Por qué:**
+  - Capacitor permite un solo código para web, iOS y Android sin reescribir el render (WebGL) ni la interfaz, y ya estaba decidido (D-007).
+  - Una PWA sola no entra en la App Store, y TWA solo sirve para Android.
+- **Además:** Vite 8.3.5 → 8.3.8 por un aviso de seguridad (crítico) de su servidor de desarrollo.
+
+### D-122 — Web instalable (PWA) con actualizaciones seguras
+- **Fecha:** 2026-12-17 · **Estado:** Aplicada (provisional; `src/pwa/sw.template.js`, complemento `empires-sw` en `vite.config.ts`, `public/manifest.webmanifest`, `public/.htaccess`)
+- **Qué:**
+  - Service worker generado al compilar, con la lista exacta de archivos de la versión y un nombre de caché determinista: `empires-<versión>-<hash>`.
+  - Funciona sin conexión tras la primera visita.
+  - Navegación con red primero; los archivos con hash, de la caché.
+  - **Una versión nueva nunca se impone:** se anuncia con un aviso discreto, y «Actualizar» guarda primero.
+  - Manifiesto con iconos (también adaptable), metadatos, Open Graph, 404 propia, `.htaccess` con HTTPS, CSP estricta, cabeceras de seguridad y compresión.
+  - No se registra en la app nativa ni en las sesiones de prueba.
+- **Por qué:** se pidió una PWA que no pudiera servir archivos viejos incompatibles ni perder partidas. Las partidas no están en las cachés, y cada versión tiene la suya.
+
+### D-123 — Calidad gráfica adaptativa y diagnóstico
+- **Fecha:** 2026-12-17 · **Estado:** Aplicada (provisional; `src/app/quality.ts`, `OfficeScene.setQuality`)
+- **Qué:**
+  - **Niveles:**
+    - Alta: resolución ×2, sombras de 1024 y 80 de confeti.
+    - Media: ×1,5, sombras de 512 y 50 de confeti.
+    - Baja: ×1, sin sombras y 25 de confeti.
+  - **Automático:** empieza según el dispositivo (táctil o pantalla pequeña, núcleos, memoria) y baja un nivel si el juego va por debajo de 24 fps durante 6 segundos de juego real. Nunca sube solo.
+  - Pantalla de **diagnóstico técnico** local con «Copiar».
+- **Medido** (escenas de rendimiento, GPU por software):
+  - Alta, igual que 0.38.
+  - Baja, entre un 45 y un 63 % menos de tiempo por fotograma.
+
+### D-124 — Interfaz táctil a 44 px y HUD sin solapamientos
+- **Fecha:** 2026-12-17 · **Estado:** Aplicada (provisional; `html.touch` en `style.css`, `tools/e2e/audit.cjs`)
+- **Qué:**
+  - En pantallas táctiles, todos los objetivos miden al menos 44×44 px (antes 32), sin cambiar el escritorio.
+  - En móviles horizontales y tabletas, la barra de velocidad pasa a una segunda fila a la derecha.
+  - En vertical (móvil y tableta), los avisos van abajo, dos a la vez.
+  - La auditoría exige 44 px, comprueba que el HUD no se solape y suma dos tamaños: iPad vertical y Android 20:9. Limpia en los 10 tamaños.
+- **Por qué:** se pidieron 44–48 puntos y una experiencia móvil real. La auditoría encontró 137 objetivos pequeños y solapamientos del HUD que antes no detectaba.
+
+### D-125 — Privacidad: ningún dato sale del dispositivo
+- **Fecha:** 2026-12-18 · **Estado:** Propuesta para el titular
+- **Qué:** se mantiene EMPIRES sin analítica, telemetría, cookies, cuentas, anuncios, compras ni conexiones. Declaraciones de tienda: «no se recopilan datos». Borradores de política de privacidad y términos en `docs/PRIVACY_AND_COMPLIANCE.md`, con los datos del titular por completar.
+- **Por qué:** es como está construido el juego (comprobado en el código y con la CSP) y simplifica el RGPD y las declaraciones de las tiendas. No se introduce monetización en este ciclo.
+
+> **Pendientes de confirmar por el propietario tras jugar:** D-120 a D-125 (0.39.0: partidas duraderas, arquitectura multiplataforma, PWA, calidad gráfica, interfaz táctil, privacidad). D-112 a D-119 (0.38.0: encargos y derechos, territorios, condiciones de editoriales, rivales, juegos grandes, museo, reconocimiento tardío, fatiga de reediciones). D-108 a D-111 (0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones). D-102 a D-107 (0.36.0: árbol, especialidad, demasiadas manos, superproducciones, recuerdos, eras). D-101 (editoriales sin adelantos huecos, 0.35.0). D-053, D-054 y D-055 (provisionales). D-056 (relaciones), D-057 (deuda técnica), D-058 (alcance; corrige D-054), D-059 (reputación), D-060 (tipos de proyecto), D-061 (conexiones), D-062 (progresión), D-063 (objetivo, lanzamientos, pantallas), D-064 (productos), D-065 (Empirians y oficina vivos), D-066 (sonido), D-067 (recuerdos físicos), D-068 (ideas del equipo), D-069 (acontecimientos contextuales), D-070 (decisiones nuevas), D-071 (calidad de vida) D-072 (oficina funcional), D-073 (secuelas), D-074 (rivales), D-075 (premios), D-076 (carreras), D-077 (luz del día), D-078 (identidad y legado), D-079 (madurez de la industria), D-080 (grandes producciones), D-081 (sede), D-082 (instalaciones), D-083 (marketing y promesas), D-084 (Expo) D-085 a D-088 (auditoría, identidad creativa, ediciones, favoritos) D-089 (dos equipos), D-090 (dos juegos a la vez), D-091 (investigación), D-092 (cuentas, impuestos, revisión salarial) D-093 (catálogo, ayuda, rendimiento), D-094 (muebles en una malla, historia de la industria, línea del tiempo) D-095 (música procedural), D-096 (comunidad), D-097 (editoriales), D-098 (coste de las funcionalidades, R-017), D-099 (plataformas y adaptaciones) y D-100 (publicación reproducible) también son provisionales.
 
 ## Respuestas del propietario a preguntas abiertas (2026-11-14)
 

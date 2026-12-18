@@ -85,6 +85,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, 'team-card.png') });
   await page.click('#fire-btn');
+  // 0.39.0: the game's own confirmation (no browser dialog).
+  await page.waitForSelector('#confirm-yes', { timeout: 5000 });
+  await page.click('#confirm-yes');
   await page.waitForTimeout(600);
   s = await st();
   check('let go: gone from the studio and the office', s.empirians.length === 1 && !(await page.evaluate((id) => window.__empires.scene.actors.has(id), emp.id)));

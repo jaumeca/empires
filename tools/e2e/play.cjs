@@ -27,9 +27,9 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
   await page.fill('input[placeholder="Nombre de tu Empirian"]', 'Nora');
   await page.fill('input[placeholder="Nombre del estudio (opcional)"]', 'Nube Games');
   await page.click('button[aria-label="hairStyle 1"]').catch(() => {});
-  await page.click('button[aria-label="skin 4"]');
-  await page.click('button[aria-label="hairColor 9"]');
-  await page.click('button[aria-label="topColor 3"]');
+  await page.click('button[data-swatch="skin 4"]');
+  await page.click('button[data-swatch="hairColor 9"]');
+  await page.click('button[data-swatch="topColor 3"]');
   await page.click('.stepper button[aria-label="Siguiente"]'); // hair style
   await page.waitForTimeout(800);
   await shot('01-founder-creation.png');
@@ -143,7 +143,10 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
   await page.evaluate(() => { for (let i = 0; i < 80; i++) window.__empires.game.tick(); });
   await page.click('button[aria-label="Menú"]');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('text=Importar partida')]);
-  await Promise.all([page.waitForNavigation(), chooser.setFiles(exportPath)]);
+  await chooser.setFiles(exportPath);
+  // 0.39.0 (D-120): replacing the game in progress asks first, in the game's own window.
+  await page.waitForSelector('#confirm-yes', { timeout: 5000 });
+  await Promise.all([page.waitForNavigation(), page.click('#confirm-yes')]);
   await page.waitForTimeout(2500);
   const imported = await st();
   check('import restores the exported game', imported.tick === after.tick && JSON.stringify(imported) === JSON.stringify(after), `tick ${imported.tick}`);

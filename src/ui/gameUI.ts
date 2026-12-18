@@ -843,7 +843,7 @@ export class GameUI {
       const draw = () => {
         clear(row);
         list.forEach((idx, i) =>
-          row.append(h('button.swatch', { class: a[key] === i ? 'on' : '', style: { background: hexToCss(PALETTE_HEX[idx] ?? 0) }, 'aria-label': t('creator.swatch', { what: t(`creator.key.${key}`), n: i + 1 }), 'aria-pressed': a[key] === i ? 'true' : 'false', onclick: () => { a[key] = i; update(); draw(); } })),
+          row.append(h('button.swatch', { class: a[key] === i ? 'on' : '', style: { background: hexToCss(PALETTE_HEX[idx] ?? 0) }, dataset: { swatch: `${key} ${i + 1}` }, 'aria-label': t('creator.swatch', { what: t(`creator.key.${key}`), n: i + 1 }), 'aria-pressed': a[key] === i ? 'true' : 'false', onclick: () => { a[key] = i; update(); draw(); } })),
         );
       };
       draw();
@@ -1084,7 +1084,7 @@ export class GameUI {
       draw();
       return el;
     };
-    const nameInput = h('input', { type: 'text', value: plan.name, maxLength: 32, oninput: (e: Event) => (plan.name = (e.target as HTMLInputElement).value) });
+    const nameInput = h('input', { type: 'text', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => (plan.name = (e.target as HTMLInputElement).value) });
     // 0.26.0 (D-080): big productions get a bigger budget range, more time and their own plan.
     const B = SIM_CONFIG.big;
     const bigMaxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 120000) / 1000) * 1000);
@@ -2407,7 +2407,7 @@ export class GameUI {
     return h('div.section.sound', { id: 'menu-sound' }, h('label', null, t('sound.title')),
       slider('master'), slider('effects'), slider('ambience'), slider('music'),
       h('div.sound-row', null, h('span', null, t('sound.mute')),
-        h('input', { type: 'checkbox', id: 'sound-mute', checked: p.muted, onchange: (ev: Event) => { snd.setPrefs({ muted: (ev.target as HTMLInputElement).checked }); if (!snd.prefs.muted) this.sfx('confirm'); } })),
+        h('input', { type: 'checkbox', id: 'sound-mute', 'aria-label': t('sound.mute'), checked: p.muted, onchange: (ev: Event) => { snd.setPrefs({ muted: (ev.target as HTMLInputElement).checked }); if (!snd.prefs.muted) this.sfx('confirm'); } })),
       snd.ready || !('AudioContext' in window) ? null : h('p.hint', null, t('sound.tap_to_start')));
   }
 

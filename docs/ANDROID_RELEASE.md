@@ -15,7 +15,12 @@
   - `targetSdk` y `compileSdk` 36 (Android 16), lo que exige Google Play a las apps nuevas desde el 31-08-2026 ([requisito oficial](https://developer.android.com/google/play/requirements/target-sdk)).
 - **Iconos:** icono adaptativo (fondo melocotón y Empirian en primer plano), redondo y heredado en `mipmap-*`.
 - **Pantalla de inicio:** API SplashScreen de Android 12+ con el icono, e imagen propia para Android ≤ 11. Todo generado con `node tools/brand/generate.cjs`.
-- **Permisos:** solo `INTERNET`. Viene de la plantilla de Capacitor y el juego no lo usa: no hace ninguna conexión. Sin cámara, ubicación, contactos ni almacenamiento externo.
+- **Permisos** (comprobados con `aapt2 dump badging` en la compilación de 2026-12-18):
+  - `INTERNET`: viene de la plantilla de Capacitor y el juego no lo usa, porque no hace ninguna conexión.
+  - `VIBRATE`: la vibración breve en lanzamientos y premios.
+  - `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: permiso interno de AndroidX, que no ve el usuario.
+
+  Sin cámara, ubicación, contactos ni almacenamiento externo.
 - **Comportamiento nativo** (`src/platform/native.ts`):
   - El botón atrás cierra la ventana abierta. Nunca cierra una decisión, que hay que responder. Sin nada abierto, guarda y lleva la app al inicio.
   - Al pasar a segundo plano: pausa, guardado y silencio.
@@ -31,6 +36,13 @@
 - Una cuenta de Google Play Console (25 USD, pago único), a nombre del titular.
 
 ## Compilar
+**Comprobado** el 2026-12-18 en Linux (JDK 21, Android SDK Platform 36 y Build-Tools 36.0.0):
+- `bundleRelease` genera `app-release.aab` (3,4 MB, sin firmar);
+- `assembleDebug` genera `app-debug.apk` (4,8 MB);
+- `top.expires.empires`, 0.39.0 (3900), targetSdk 36.
+
+**No se ha instalado ni ejecutado** en ningún teléfono ni emulador: el entorno no tiene KVM ni dispositivos.
+
 ```bash
 npm ci
 ```
@@ -43,7 +55,13 @@ npx cap sync android
 ```bash
 cd android && ./gradlew bundleRelease
 ```
-Resultado: `android/app/build/outputs/bundle/release/app-release.aab`.
+Resultado: `android/app/build/outputs/bundle/release/app-release.aab`. Sin `android/keystore.properties` sale **sin firmar**, y Play no lo acepta así: sirve para comprobar.
+
+En una máquina sin Android Studio, el SDK mínimo se instala con las herramientas de línea de comandos de Google:
+```bash
+sdkmanager "platforms;android-36" "build-tools;36.0.0"
+```
+Después, `android/local.properties` debe indicar `sdk.dir=/ruta/al/sdk` (no se sube a Git).
 
 Para probar en un teléfono por USB, con la depuración activada:
 ```bash

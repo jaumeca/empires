@@ -45,9 +45,9 @@ const VARIANTS = [
   await page.fill('#founder-name', 'Nora');
   await page.fill('#company-name', 'Nube Games');
   for (const [k, n] of [['hairStyle', 1], ['top', 1]]) for (let i = 0; i < n; i++) await page.click(`[data-step="${k}"]`);
-  await page.click('button[aria-label="skin 4"]');
-  await page.click('button[aria-label="hairColor 9"]');
-  await page.click('button[aria-label="topColor 3"]');
+  await page.click('button[data-swatch="skin 4"]');
+  await page.click('button[data-swatch="hairColor 9"]');
+  await page.click('button[data-swatch="topColor 3"]');
   await shot('g02-founder-customized', 800);
   await page.click('#start-game');
   await page.evaluate(() => window.__empires.game.dispatch({ type: 'tutorial', action: 'skip' })); // general shots without the guide

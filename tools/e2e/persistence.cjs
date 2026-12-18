@@ -69,7 +69,9 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   // Wipe from a sandboxed debug page (a normal page saves itself again when it closes).
   await page.goto(base + '/?debug');
   await page.waitForTimeout(800);
-  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('empires.save.')) localStorage.removeItem(k); });
+  // 0.39.0 (D-120): «empty storage» means all of the site's storage — localStorage alone is no longer the
+  // only copy (the durable copy in IndexedDB brings the game back: that case is tools/e2e/saves.cjs).
+  await page.evaluate(async () => { for (const k of Object.keys(localStorage)) if (k.startsWith('empires.save.')) localStorage.removeItem(k); await new Promise((r) => { const d = indexedDB.deleteDatabase('empires'); d.onsuccess = d.onerror = d.onblocked = () => r(); }); });
   await page.goto(base + '/');
   await page.waitForTimeout(1500);
   check('empty storage starts a new game', await page.isVisible('#start-game'));
@@ -77,6 +79,8 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   await page.click('#hud-menu');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('text=Importar partida')]);
   await chooser.setFiles(file);
+  // 0.39.0 (D-120): replacing the game in progress asks first (the game's own window).
+  if (await page.waitForSelector('#confirm-yes', { timeout: 3000 }).then(() => true, () => false)) await page.click('#confirm-yes');
   // The import reloads the page: wait until the HUD is back (up to 10 s) instead of a fixed time.
   for (let i = 0; i < 40 && !(((await page.textContent('#ui').catch(() => '')) || '').includes(v1Name)); i++) await page.waitForTimeout(250);
   const got = await company(page); const ui = await page.textContent('#ui');
