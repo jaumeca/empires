@@ -55,6 +55,14 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   const toast = await page.textContent('.toasts').catch(() => '');
   check('…and the player is told', /recuperado|recovered/i.test(toast || ''), (toast || '').slice(0, 80));
   await page.screenshot({ path: path.join(out, 'recovered.png') });
+  // The opposite: the durable copy is gone (an update from 0.38 or earlier, or IndexedDB cleared) but the
+  // quick slots hold the game. Opening the game must make the copy at once, not at the first autosave.
+  await page.goto(`${base}/icons/icon-32.png`);
+  await page.evaluate(() => new Promise((res) => { const r = indexedDB.deleteDatabase('empires'); r.onsuccess = r.onerror = r.onblocked = () => res(); }));
+  await page.goto(base);
+  await page.waitForTimeout(2500);
+  const remade = await idb(page);
+  check('with no durable copy, opening the game makes it at once', !!remade && remade.seed === before.seed, remade ? `tick ${remade.tick}` : 'none');
   // Importing another game asks first.
   await page.click('#hud-menu, .hud-menu').catch(() => {});
   await page.waitForTimeout(400);

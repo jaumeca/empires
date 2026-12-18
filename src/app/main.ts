@@ -161,6 +161,9 @@ const sound = new SoundEngine(AC && !params.has('mute') ? () => new AC() : null,
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
 services.sound = sound;
 const ui = new GameUI(document.getElementById('ui')!, game, scene, services, debug, BUILD_INFO);
+// An existing game with no durable copy yet (an update from 0.38 or earlier, or IndexedDB cleared by the
+// browser): make the copy now instead of at the first autosave, so the protection starts on opening.
+if (!mirrorText && game.state.tick > 0) services.save();
 let pending: SimEvent[] = [];
 game.onUpdate((events) => pending.push(...events));
 
