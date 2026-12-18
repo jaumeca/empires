@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { IndexedDBMirror, NO_MIRROR, type DurableMirror } from './durable';
+import { downloadText } from './storage';
 
 /**
  * 0.39.0 (D-121): the only place that knows whether EMPIRES runs as a web page
@@ -29,6 +30,11 @@ export interface Platform {
   haptic(kind: 'light' | 'success'): void;
   /** Send the app to the background (Android, from the menu with the back button). */
   minimize(): void;
+  /**
+   * Give a file to the player: a download on the web; in the app, the system's share sheet
+   * (save to Files / Drive, mail…), because a web view does not download files by itself.
+   */
+  exportFile(name: string, text: string): Promise<boolean>;
 }
 
 function kind(): PlatformKind {
@@ -89,6 +95,18 @@ export function createPlatform(): Platform {
     haptic(kind) {
       if (!native) return;
       void import('@capacitor/haptics').then(({ Haptics, ImpactStyle, NotificationType }) => (kind === 'success' ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Light }))).catch(() => {});
+    },
+    async exportFile(name, text) {
+      if (!native) { downloadText(name, text); return true; }
+      try {
+        const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+        const { Share } = await import('@capacitor/share');
+        const w = await Filesystem.writeFile({ path: `exports/${name}`, data: text, directory: Directory.Cache, encoding: Encoding.UTF8, recursive: true });
+        await Share.share({ title: name, files: [w.uri] });
+        return true;
+      } catch {
+        return false; // cancelled by the player, or no app to share with
+      }
     },
     minimize() {
       if (k !== 'android') return;

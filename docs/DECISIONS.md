@@ -960,7 +960,8 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
   - **Capacitor 8.5.3:** proyectos `android/` e `ios/`, con estos complementos mínimos:
     - `@capacitor/app`: botón atrás y ciclo de vida;
     - `@capacitor/filesystem`: copia duradera;
-    - `@capacitor/haptics`: vibración discreta.
+    - `@capacitor/haptics`: vibración discreta;
+    - `@capacitor/share`: exportar partida con la hoja «Compartir» del sistema, porque un WebView no descarga archivos por sí solo.
   - Todo lo nativo está en `src/platform/native.ts` y se carga bajo demanda solo en la app: la web no depende de complementos nativos.
   - Identificador `top.expires.empires` (ya en D-007).
   - **Una sola versión:** la de `package.json`. versionCode y número de build = mayor·10000 + menor·100 + parche.

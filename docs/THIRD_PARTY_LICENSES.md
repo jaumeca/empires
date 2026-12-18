@@ -13,6 +13,7 @@
 | @capacitor/app | 8.1.2 | MIT | Botón atrás y ciclo de vida (solo en las apps) |
 | @capacitor/filesystem | 8.1.6 | MIT | Copia duradera de la partida (solo en las apps) |
 | @capacitor/haptics | 8.0.2 | MIT | Vibración discreta (solo en las apps) |
+| @capacitor/share | 8.0.3 | MIT | Exportar partida con la hoja «Compartir» del sistema (solo en las apps) |
 | @capacitor/synapse | 1.0.4 | ISC | Dependencia interna de Capacitor |
 | tslib | 2.9.1 | 0BSD | Ayudas de TypeScript para los complementos |
 | AndroidX (appcompat, core, coordinatorlayout, core-splashscreen, webkit, activity, fragment) | ver `android/variables.gradle` | Apache-2.0 | Solo en la app de Android |

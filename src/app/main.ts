@@ -6,7 +6,7 @@ import { SaveManager } from '../platform/saveManager';
 import type { SimEvent } from '../sim/core/events';
 import { OfficeScene, type CameraMode } from '../render/officeScene';
 import { GameUI } from '../ui/gameUI';
-import { DEBUG_SAVE_PREFIX, downloadText, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
+import { DEBUG_SAVE_PREFIX, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
 import { askPersistentStorage, chooseStart } from '../platform/durable';
 import { createPlatform } from '../platform/native';
 import { BUILD_INFO } from './buildInfo';
@@ -116,7 +116,8 @@ const services: import('../ui/gameUI').UIServices = {
   },
   exportSave(): void {
     const name = game.state.company.name.replace(/[^\w-]+/g, '_') || 'partida';
-    downloadText(`${name}-dia${game.state.day}.empires`, serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
+    // 0.39.0: a download on the web; the system's share sheet in the iOS / Android app.
+    void platform.exportFile(`${name}-dia${game.state.day}.empires`, serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
   },
   async importSave(): Promise<void> {
     const text = await pickTextFile();
