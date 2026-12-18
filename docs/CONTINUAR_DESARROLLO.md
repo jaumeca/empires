@@ -1,6 +1,6 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-13. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, 0.38.0 (sin publicar): encargos, territorios, rivales con estrategia, museo, reconocimiento tardío, finanzas por juego (D-112…D-119), sobre 0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
+Actualizado: 2026-12-18. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, **0.39.0 Release Candidate** (sin publicar): apps Android e iOS (Capacitor), PWA, partidas duraderas, calidad gráfica, táctil a 44 px, tiendas (D-120…D-125; `docs/RELEASE_READINESS.md`). Sobre 0.38.0: encargos, territorios, rivales con estrategia, museo, reconocimiento tardío, finanzas por juego (D-112…D-119), sobre 0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
@@ -47,6 +47,23 @@ Actualizado: 2026-12-13. **0.35.0 sigue siendo la estable en `production-web`.**
     - participación de editoriales en decisiones;
     - plantillas de rivales;
     - jubilación de veteranos.
+- 0.39.0 (sin publicar, Release Candidate):
+  - **Código:** `src/platform/native.ts` (único punto nativo), `src/platform/durable.ts` (copia duradera), `src/app/quality.ts`, `src/pwa/sw.template.js` y el complemento `empires-sw` de `vite.config.ts`.
+  - **Proyectos:** `android/`, `ios/` y `capacitor.config.ts`.
+  - **Herramientas:**
+    - `tools/brand/generate.cjs` (iconos y gráficos);
+    - `tools/store/screenshots.cjs` (capturas reales) y `check-listing.cjs` (límites de los textos);
+    - `tools/release/sync-version.cjs` (versión a iOS) y `licenses.cjs` (avisos de terceros);
+    - `tools/perf/leaks.cjs`;
+    - e2e `saves.cjs` y `webprod.cjs`.
+  - **Auditoría:** exige 44 px y que el HUD no se solape; incluye iPad vertical y Android 20:9.
+  - **Compilar Android aquí:** hace falta el SDK. `dl.google.com` ya está permitido en el entorno «Empires»; se instaló en `/root/android-sdk`, que no se conserva entre contenedores (`docs/ANDROID_RELEASE.md`).
+  - **Regla nueva:** las pruebas e2e localizan los elementos por atributos estables (`data-*`, `id`), nunca por su texto accesible.
+  - **Siguiente:**
+    - pruebas en dispositivos reales (`docs/DEVICE_TESTING.md`);
+    - firmar el AAB y compilar iOS en un Mac;
+    - datos legales y política de privacidad publicada;
+    - lo que encuentre el titular al probar.
 - **Compilar la candidata después de crear su commit:** (resuelto en 0.34.0 con `release.mjs candidate`, que se niega a compilar con cambios sin commit) el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
 - **Worktrees de publicación:** enlazar `node_modules` para compilar, pero añadir al commit solo rutas concretas (`git add docs/...`), nunca `git add -A`; para «antes/después» con código anterior, usar `/home/user/empires/node_modules/.bin/vitest` desde el worktree.
 - Si el entorno se reinicia, el servidor de vista previa muere: relanzarlo antes de repetir suites e2e.

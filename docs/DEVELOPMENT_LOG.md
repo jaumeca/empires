@@ -4,6 +4,85 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-18 — v0.39 «Release Candidate: web, App Store y Google Play» (0.39.0, no publicada)
+
+`production-web` sigue en 0.35.0, sin tocar. Todo lo nuevo es provisional (D-120…D-125). Estado por plataforma en `docs/RELEASE_READINESS.md` y detalle en `docs/PLATFORM_MATRIX.md`.
+
+### Estado inicial y final
+- **Inicial:** 0.38.0 (`38d91c6`), igual que el remoto; sin proyectos nativos; `public/` solo con `.htaccess`; 605 pruebas unitarias.
+- **Final:** 0.39.0, con proyectos `android/` e `ios/`, PWA, 616 pruebas unitarias y un AAB compilado.
+
+### Hecho (implementado y probado)
+- **Arquitectura** (D-121): un solo juego web empaquetado con Capacitor 8.5.3 para Android e iOS.
+  - Adaptador `src/platform/native.ts` (botón atrás, ciclo de vida, vibración, almacenamiento, exportar con «Compartir»). La web no carga ningún complemento nativo.
+  - Identificador `top.expires.empires`.
+  - Una sola versión desde `package.json`: 0.39.0, build 3900.
+- **Partidas a prueba de pérdidas** (D-120):
+  - copia duradera en IndexedDB (web) o en un archivo privado (apps), con recuperación si `localStorage` se pierde, probada en el navegador;
+  - guardado automático cada minuto;
+  - almacenamiento persistente;
+  - indicador de último guardado;
+  - confirmación propia al importar, empezar partida nueva o despedir.
+- **Web instalable** (D-122):
+  - service worker por versión, generado al compilar: sin conexión tras la primera visita;
+  - actualizaciones anunciadas y nunca forzadas, guardando antes;
+  - manifiesto, iconos, metadatos, Open Graph y 404;
+  - `.htaccess` con HTTPS, CSP estricta, cabeceras de seguridad y compresión.
+- **Calidad gráfica** automática, alta, media o baja, que baja sola si el juego va lento, y **diagnóstico técnico** local (D-123).
+- **Táctil:**
+  - 44 px en todos los objetivos;
+  - el HUD ya no se solapa en móviles horizontales ni en tabletas;
+  - avisos abajo en vertical (D-124).
+- **Accesibilidad:** etiquetas en las muestras de color, la casilla de silencio y el nombre del juego. Comillas inglesas en inglés (con prueba).
+- **Identidad de publicación** original:
+  - icono, pantallas de inicio de Android e iOS, gráfico destacado, imagen para compartir;
+  - **56 capturas reales** (iPhone 6,9″, iPad 13″, teléfono y tableta Android; es/en);
+  - textos de tienda en es/en, dentro de los límites (comprobador).
+- **Créditos y licencias** dentro del juego, con los avisos de terceros generados.
+- **Seguridad:**
+  - Vite 8.3.5 → 8.3.8 (aviso crítico del servidor de desarrollo);
+  - sin secretos en archivos ni en el historial;
+  - `npm audit --omit=dev` limpio.
+- **Documentos nuevos:** `RELEASE_READINESS`, `PLATFORM_MATRIX`, `IOS_RELEASE`, `ANDROID_RELEASE`, `WEB_RELEASE`, `PRIVACY_AND_COMPLIANCE`, `THIRD_PARTY_LICENSES`, `DEVICE_TESTING`, `STORE_LISTINGS`, `RELEASE_CHECKLIST`. También se ha actualizado `DEPLOY_WEB`.
+
+### Problemas encontrados y corregidos
+- La copia web de las partidas dependía solo de `localStorage`, con un límite cercano en Safari y el riesgo de borrado.
+- Exportar partida no habría funcionado en las apps, porque un WebView no descarga archivos: ahora usa «Compartir».
+- 137 objetivos táctiles por debajo de 44 px en un móvil vertical, y solapamientos del HUD en móvil horizontal y tabletas, que la auditoría no detectaba (ahora sí).
+- En móvil vertical, los avisos tapaban el día, el dinero y el objetivo.
+- En inglés se usaban comillas españolas.
+- Las muestras de color tenían etiquetas técnicas sin traducir.
+- Los iconos y pantallas de inicio de Capacitor por defecto se han sustituido.
+- En la descripción web ponía «Gratis», que es un modelo de negocio sin decidir: retirado.
+- Las piezas del museo y los iconos de 0.38 no estaban en el registro de recursos.
+
+### Pruebas
+- **Unitarias:** 616/616 (88 archivos). Nuevas: `durable.test.ts` (6), `quality.test.ts` (4) y tipografía por idioma (1).
+- **e2e nuevas:**
+  - `saves.cjs` 9/9;
+  - `webprod.cjs` 11/11;
+  - auditoría a 44 px + HUD en 10 tamaños: limpia;
+  - `tools/perf/leaks.cjs`: sin fugas.
+- **e2e adaptadas** (`play`, `persistence`, `team`, `gallery`), con su motivo: confirmación propia en lugar de la del navegador; «almacenamiento vacío» incluye ahora IndexedDB; las muestras de color se localizan por un atributo estable y no por su texto accesible.
+- Batería completa: ver «Verificación».
+
+### Rendimiento (`docs/perf/scenes-0.38.0.json` → `scenes-0.39.0-high.json` / `-low.json`)
+- **Alta:** igual que 0.38 (mismas llamadas, geometría y texturas; tiempos dentro del ruido).
+- **Baja:** de 54 a 130 ms por fotograma frente a 145–240 ms (−45…−63 %), con GPU por software.
+
+### Economía
+- Sin cambios: `git diff 38d91c6..HEAD -- src/sim src/content` vacío.
+- 10 años con 8 semillas en `docs/balance/r021-10y-0.39.txt`. Por ejemplo: A 7,63 M, K 8,03 M, Z 7,48 M, P 8,69 M, Q 8,49 M, DT 8,73 M, CO 4,62 M y X 5,66 M.
+- 20 años: igual que 0.38 (`r020-after-0.38.txt`).
+- R-018 sigue abierto.
+
+### Limitaciones
+- Ningún dispositivo real; iOS sin compilar (no hay Mac); AAB sin firmar y sin ejecutar (no hay KVM).
+- Safari y Firefox sin probar.
+- Accesibilidad sin lector de pantalla real.
+
+---
+
 ## 2026-12-13 — v0.38 «El negocio, la competencia y el legado» (0.38.0, no publicada)
 
 0.35.0 sigue siendo la estable en `production-web` (sin tocar). Todo lo nuevo es provisional (D-112…D-119).

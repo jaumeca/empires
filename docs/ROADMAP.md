@@ -4,6 +4,11 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-18):** 0.39.0 Release Candidate en la rama de desarrollo (no publicada):
+> - proyectos Android e iOS (Capacitor), web instalable sin conexión, partidas duraderas, calidad gráfica adaptativa, táctil a 44 px, recursos y textos de tienda, documentación de publicación;
+> - Web: candidata técnica; Android: AAB compilado sin firmar ni probar; iOS: sin compilar (hace falta un Mac);
+> - ver `docs/RELEASE_READINESS.md`.
+>
 > **Estado (2026-12-13):** 0.38.0 en la rama de desarrollo (no publicada): encargos y derechos (D-112), otros territorios (D-113), condiciones de editoriales (D-114), rivales con estrategia (D-115), juegos grandes con más público (D-116), museo (D-117), reconocimiento tardío (D-118), fatiga de reediciones (D-119), finanzas por juego. R-018 sigue parcial: las grandes empresas ganan más. Todo provisional.
 >
 > **Estado (2026-12-12):** 0.37.0 en la rama de desarrollo (no publicada): créditos por juego y explicaciones por causa (D-108), sello indie (D-109), reacciones de los Empirians (D-110), ritmo de interrupciones (D-111), noticias coherentes con la partida, sonidos de momentos clave y arreglos de la auditoría por la interfaz real (`GAMEPLAY_REVIEW.md` §14). R-018 sigue parcial. Todo provisional.
