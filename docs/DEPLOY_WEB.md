@@ -19,10 +19,17 @@
 
 ```
 dist/
-├── index.html          ← página del juego
-├── .htaccess           ← opcional, para Apache/LiteSpeed (caché)
+├── index.html               ← página del juego
+├── .htaccess                ← Apache/LiteSpeed: HTTPS, caché, seguridad (CSP), compresión, 404
+├── sw.js                    ← 0.39.0: modo sin conexión y actualizaciones (se genera al compilar)
+├── manifest.webmanifest     ← 0.39.0: instalar como aplicación (PWA)
+├── 404.html                 ← página «no encontrada»
+├── favicon.svg, icons/      ← iconos (pestaña, inicio del móvil, PWA)
+├── og-image.png             ← vista previa al compartir el enlace
+├── third-party-licenses.txt ← avisos de licencia de terceros (los muestra el juego)
 └── assets/
-    ├── index-<hash>.js  ← juego completo (Three.js incluido)
+    ├── index-<hash>.js       ← juego completo (Three.js incluido)
+    ├── <otros>-<hash>.js     ← piezas pequeñas (adaptadores nativos que la web no usa)
     └── index-<hash>.css
 ```
 
@@ -84,9 +91,27 @@ En Hostinger (opción A) se definen como variables de entorno de la aplicación:
 
 Para volver a una versión anterior: en `production-web` cada versión estable tiene su commit en `docs/WEB_RELEASES.md`; compila ese commit (`git checkout <commit>`, `npm ci`, `npm run build`) y súbelo. **Cuidado:** una versión antigua no sabe abrir partidas guardadas por una más nueva; no las borra (las aparta en una ranura de cuarentena del navegador), pero empezará una partida nueva. Antes de volver atrás, exporta tu partida; al volver a la versión nueva, impórtala.
 
-## Caché (`.htaccess`)
+## Caché, seguridad y modo sin conexión (`.htaccess`, `sw.js`)
 
-Incluido en `dist/` (se origina en `public/.htaccess`). Solo lo leen servidores Apache/LiteSpeed (lo habitual en Hostinger). Hace que el navegador pida siempre el `index.html` nuevo y guarde en caché los archivos de `assets/` (sus nombres llevan un código que cambia en cada versión). Si tu servidor no lo usa, no pasa nada.
+`.htaccess` está incluido en `dist/` (sale de `public/.htaccess`). Solo lo leen servidores Apache/LiteSpeed, lo habitual en Hostinger. Desde 0.39.0 hace esto:
+- Redirige a **HTTPS**. Activa antes el certificado SSL gratuito del dominio en hPanel.
+- `index.html`, `sw.js` y el manifiesto se comprueban siempre: así se descubre enseguida que hay una versión nueva. Los archivos con código en el nombre (`assets/`) se guardan un año en caché.
+- **Cabeceras de seguridad:**
+  - una política de contenido estricta (CSP): el juego solo carga sus propios archivos y no se conecta a nada;
+  - `nosniff`, sin referer;
+  - permisos de cámara, micrófono y ubicación desactivados;
+  - HSTS.
+- **Compresión** (deflate) y la página **404** propia.
+
+Comprobado con `tools/e2e/webprod.cjs`, que sirve `dist/` con esas mismas cabeceras: 11/11 (el juego funciona con la CSP, sin conexión, se actualiza y muestra la 404).
+
+**Modo sin conexión (PWA, 0.39.0, D-122):**
+- Tras la primera visita, el juego se guarda en el navegador y funciona sin conexión.
+- **Una versión nueva nunca recarga en mitad de una partida:** aparece el aviso «Hay una versión nueva de EMPIRES · Actualizar». Al pulsarlo se guarda primero y luego se recarga.
+- Si se ignora el aviso, la versión nueva se aplica al cerrar todas las pestañas del juego.
+- Cada versión tiene su propia caché, con la lista exacta de sus archivos, así que nunca se mezclan archivos de dos versiones.
+
+Subcarpeta: el juego y su `sw.js` funcionan en una subcarpeta. Solo la línea `ErrorDocument 404 /404.html` y los enlaces de `404.html` apuntan a la raíz: en una subcarpeta, añade la subcarpeta a esa ruta.
 
 ## Variables de entorno
 
@@ -95,11 +120,15 @@ Incluido en `dist/` (se origina en `public/.htaccess`). Solo lo leen servidores 
 
 ## Partidas guardadas (importante)
 
-- Se guardan **en el navegador** (`localStorage`) del dispositivo, sin cuentas ni servidores. El juego funciona sin conexión.
+- Se guardan **en el navegador** del dispositivo, sin cuentas ni servidores, en dos sitios:
+  - en `localStorage`: la partida y dos copias de seguridad;
+  - en **IndexedDB**: una copia duradera (0.39.0, D-120).
+
+  Si `localStorage` se pierde, la partida vuelve de IndexedDB al abrir el juego, con aviso (comprobado en `tools/e2e/saves.cjs`). El juego pide además al navegador **almacenamiento persistente**, para que no lo borre al hacer sitio. El juego funciona sin conexión.
 - Están ligadas al **origen web**: protocolo + dominio + puerto. `https://expires.top`, `http://expires.top`, `https://www.expires.top` y un subdominio son orígenes distintos y **no comparten partidas**. Elige una dirección y úsala siempre (lo ideal: HTTPS y una sola forma del dominio).
 - **No se sincronizan** entre dispositivos ni entre navegadores. Para llevar una partida a otro sitio: Menú → *Exportar partida* (archivo `.empires`) y en el otro dispositivo Menú → *Importar partida*.
 - Borrar los datos del sitio en el navegador o usar navegación privada elimina las partidas: exporta de vez en cuando.
-- **Actualizar el juego no borra nada**: el formato tiene versión y migraciones (las partidas de la primera v0.1 siguen cargando, comprobado en `tools/e2e/persistence.cjs`). El juego guarda solo al pausar, al decidir, cada semana del juego y **al cerrar la pestaña o cambiar de aplicación**. Mantiene dos copias de seguridad y aparta (no borra) los archivos dañados.
+- **Actualizar el juego no borra nada**: el formato tiene versión y migraciones (las partidas de la primera v0.1 siguen cargando, comprobado en `tools/e2e/persistence.cjs`). El juego guarda solo al pausar, al decidir, **cada minuto de juego** (0.39.0) y **al cerrar la pestaña o cambiar de aplicación**. Mantiene dos copias de seguridad y aparta (no borra) los archivos dañados.
 - Las direcciones de prueba (`?debug`, `?fresh`, `?seed=`) solo sirven para desarrollo: `?fresh` y `?seed` se **ignoran** si no va `?debug`, y con `?debug` el juego usa un espacio de guardado separado, así que **nunca** tocan tu partida normal. No las uses para jugar.
 
 ## Comprobaciones hechas antes de cada versión estable
@@ -107,7 +136,8 @@ Incluido en `dist/` (se origina en `public/.htaccess`). Solo lo leen servidores 
 - `npm ci` limpio desde el lockfile (npm 10 y 11) y `npm run build` sin errores.
 - Pruebas automáticas (`npm test`) y e2e en Chromium: partida completa, decoración táctil, encargos, persistencia/migraciones, escritorio (teclado y ratón).
 - `dist/` servido por un servidor estático simple desde la raíz y desde una subcarpeta, sin errores en la consola.
-- No incluye: validación en móviles reales (pendiente, F1.11).
+- 0.39.0: `tools/e2e/webprod.cjs` (cabeceras de `.htaccess`, CSP, sin conexión, actualización, 404) y `tools/e2e/saves.cjs` (copia duradera).
+- No incluye: validación en móviles reales (pendiente; lista en `docs/DEVICE_TESTING.md`).
 
 ## Qué no hace falta configurar
 

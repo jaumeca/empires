@@ -2276,4 +2276,14 @@ export const es: Record<string, string> = {
   "creator.key.hairColor": "Color de pelo",
   "creator.key.topColor": "Color de la camiseta",
   "creator.key.pantsColor": "Color del pantalón",
+  // 0.39.0: credits and licences.
+  "menu.credits": "Créditos y licencias",
+  "credits.title": "Créditos y licencias",
+  "credits.sub": "EMPIRES — Little People. Big Ideas.",
+  "credits.original": "Todo lo que ves y oyes en EMPIRES es original: el código, los personajes y los muebles voxel, los iconos, la música y los sonidos (generados por el propio juego) y los textos.",
+  "credits.privacy": "EMPIRES no recoge datos, no tiene cuentas ni anuncios y no se conecta a ningún servidor: tu partida se guarda solo en este dispositivo.",
+  "credits.third": "Software de terceros",
+  "credits.loading": "Cargando…",
+  "credits.unavailable": "No se pudo mostrar el texto de las licencias.",
+  "common.quoted": "«{text}»",
 };

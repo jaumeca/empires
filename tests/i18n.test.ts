@@ -106,3 +106,10 @@ describe('i18n catalogs', () => {
     setLocale('es');
   });
 });
+
+describe('typography per language (0.39.0)', () => {
+  it('English texts use English quotation marks, never Spanish guillemets', () => {
+    const bad = Object.entries(en).filter(([, v]) => /[«»]/.test(v)).map(([k]) => k);
+    expect(bad).toEqual([]);
+  });
+});

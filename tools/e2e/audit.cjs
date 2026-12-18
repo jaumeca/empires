@@ -78,6 +78,16 @@ function measure(arg) {
     const mr = modal.getBoundingClientRect();
     if (mr.width > W + 1) issues.push({ kind: 'window_wider_than_screen', detail: `${Math.round(mr.width)} > ${W}` });
   }
+  // 0.39.0: HUD pieces must never cover each other (top bars, bottom bar).
+  {
+    const hud = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-bottom > *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; });
+    for (let a = 0; a < hud.length; a++) for (let b = a + 1; b < hud.length; b++) {
+      if (hud[a].contains(hud[b]) || hud[b].contains(hud[a])) continue;
+      const ra = hud[a].getBoundingClientRect(), rb = hud[b].getBoundingClientRect();
+      const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (ox > 4 && oy > 4) issues.push({ kind: 'hud_overlap', detail: `${label(hud[a])} × ${label(hud[b])}` });
+    }
+  }
   return { issues, controls: controls.length };
 }
 

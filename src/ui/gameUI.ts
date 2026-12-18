@@ -1488,7 +1488,7 @@ export class GameUI {
       ),
       // 0.37.0 (D-108): the people who made it.
       ((cr) => cr.length ? h('div.hint.credits', { id: 'res-credits' }, h('b', null, `${t('res.credits')}: `), cr.slice(0, 6).map((c) => t('res.credits.hours', { name: this.state.empirians.find((e) => e.id === c.id)?.name ?? '—', hours: c.hours })).join(' · ')) : null)(creditsOf(p)),
-      h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, `«${tr(rv.quote)}»`)))),
+      h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, t('common.quoted', { text: tr(rv.quote) }))))),
       r.weeklySales.length ? h('div.sales', { title: t('res.sales_chart') }, ...r.weeklySales.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null,
       h('div.section', null, h('label', null, t('res.why')),
         h('ul.why', null, ...why.map((e) => {
@@ -1717,7 +1717,7 @@ export class GameUI {
     const card = h('div.card.narrow.sheet', null, this.closeBtn(),
       h('div.row.sheet-head', { style: { flexWrap: 'nowrap' } }, big,
         h('div', null,
-          h('h2', null, e.name, e.nickname ? h('span.nick', null, ` «${e.nickname}»`) : null),
+          h('h2', null, e.name, e.nickname ? h('span.nick', null, ` ${t('common.quoted', { text: e.nickname })}`) : null),
           h('div.row', null,
             e.trait ? h('span.chip.trait', { title: t(`trait.${e.trait}.desc`) }, t(`trait.${e.trait}`)) : h('span.chip.trait', null, t('team.founder')),
             h(`span.chip.${e.energy < 30 ? 'bad' : 'good'}`, null, icon('sweat', 16), t('emp.energy', { n: e.energy })),
@@ -2335,6 +2335,24 @@ export class GameUI {
     this.openModal('diagnostics', card);
   }
 
+  /**
+   * 0.39.0: credits and licences — what EMPIRES is made of. Everything is original except a few
+   * open-source libraries, whose licence texts are shown here (inside the game: no browser, no network).
+   */
+  showCredits(): void {
+    const pre = h('pre.licenses', { id: 'licenses-text' }, t('credits.loading'));
+    const card = h('div.card.credits', { id: 'credits' }, this.closeBtn(),
+      h('h2', null, t('credits.title')),
+      h('p.sub', null, t('credits.sub')),
+      h('p', null, t('credits.original')),
+      h('p', null, t('credits.privacy')),
+      h('h3', null, t('credits.third')),
+      pre,
+      h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.showMenu() }, t('diag.back'))));
+    this.openModal('credits', card);
+    void fetch('./third-party-licenses.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((txt) => { pre.textContent = txt; }, () => { pre.textContent = t('credits.unavailable'); });
+  }
+
   /** «Saved 3 min ago» for the menu (0.39.0). */
   private savedLine(): string | null {
     const at = this.services.lastSaved?.();
@@ -2359,6 +2377,7 @@ export class GameUI {
           this.services.setQuality?.(order[(order.indexOf(q.pref) + 1) % order.length]!);
           this.showMenu();
         } }, t('menu.quality', { pref: t(`quality.${q.pref}`), level: t(`quality.${q.level}`) })))(this.services.quality()) : null,
+        h('button.big-btn.ghost', { id: 'menu-credits', onclick: () => this.showCredits() }, t('menu.credits')),
         this.services.diagnostics ? h('button.big-btn.ghost', { id: 'menu-diagnostics', onclick: () => this.showDiagnostics() }, t('menu.diagnostics')) : null,
         this.installPrompt ? h('button.big-btn.ghost', { id: 'menu-install', onclick: () => { this.installPrompt?.(); this.closeModal(true); } }, t('menu.install')) : null,
         h('button.big-btn.ghost', { onclick: () => this.services.exportSave() }, t('menu.export')),
