@@ -55,14 +55,17 @@ Actualizado: 2026-12-18. **0.35.0 sigue siendo la estable en `production-web`.**
     - `tools/store/screenshots.cjs` (capturas reales) y `check-listing.cjs` (límites de los textos);
     - `tools/release/sync-version.cjs` (versión a iOS) y `licenses.cjs` (avisos de terceros);
     - `tools/perf/leaks.cjs`;
-    - e2e `saves.cjs` y `webprod.cjs`.
+    - e2e `saves.cjs` y `webprod.cjs`;
+    - `tools/release/web-preflight.cjs`: comprobación previa de `dist/` y ZIP para Hostinger (bloquea si quedan datos del titular), D-126;
+    - e2e `upgrade-web.cjs`: actualización real de la web (versión publicada → candidata) en la misma dirección. La versión antigua se compila en un worktree de `production-web` con enlace a `node_modules`, sin tocar la rama.
   - **Auditoría:** exige 44 px y que el HUD no se solape; incluye iPad vertical y Android 20:9.
   - **Compilar Android aquí:** hace falta el SDK. `dl.google.com` ya está permitido en el entorno «Empires»; se instaló en `/root/android-sdk`, que no se conserva entre contenedores (`docs/ANDROID_RELEASE.md`).
   - **Regla nueva:** las pruebas e2e localizan los elementos por atributos estables (`data-*`, `id`), nunca por su texto accesible.
+  - **Despliegue web preparado** (D-126): páginas `/privacidad/` y `/privacy/`, comprobación previa, ZIP, actualización 0.35 → 0.39 probada. Pasos del titular en `docs/WEB_RELEASE.md`.
   - **Siguiente:**
+    - el titular rellena los 6 datos de las páginas de privacidad y decide la redirección de `www`; después, candidata nueva, `web-preflight.cjs dist --package` y, si el titular lo aprueba, llevarla a `production-web`;
     - pruebas en dispositivos reales (`docs/DEVICE_TESTING.md`);
     - firmar el AAB y compilar iOS en un Mac;
-    - datos legales y política de privacidad publicada;
     - lo que encuentre el titular al probar.
 - **Compilar la candidata después de crear su commit:** (resuelto en 0.34.0 con `release.mjs candidate`, que se niega a compilar con cambios sin commit) el bundle lleva el commit en el menú; si se compila antes, la etiqueta es la del commit anterior (pasó en 0.33.0: mismo código, solo cambia ese texto).
 - **Worktrees de publicación:** enlazar `node_modules` para compilar, pero añadir al commit solo rutas concretas (`git add docs/...`), nunca `git add -A`; para «antes/después» con código anterior, usar `/home/user/empires/node_modules/.bin/vitest` desde el worktree.

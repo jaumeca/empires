@@ -44,8 +44,14 @@ El paquete queda en `.release/empires-web-<versión>-<commit>.zip`, con su `.sha
 
 Con `--allow-placeholders` genera igualmente un `…-BORRADOR.zip` para revisarlo en privado. **Un borrador no se publica.**
 
-### Estado preparado para 0.39.0
-El resultado de la candidata está en `docs/DEVELOPMENT_LOG.md`, en la entrada «Preparación del despliegue web». Todo pasa salvo los 6 datos del titular (3 por idioma).
+### Estado preparado para 0.39.0 (candidata `62bfd7c`)
+- **Comprobación previa:** todo correcto salvo los 6 datos del titular (3 por idioma).
+- **Borrador generado:** `empires-web-0.39.0-62bfd7c-BORRADOR.zip` (no se publica).
+- **Pruebas:** `webprod` 13/13, también sobre el ZIP extraído.
+- **Actualización real 0.35.0 → 0.39.0:** 6/6 (`tools/e2e/upgrade-web.cjs`).
+- **Detalle:** `docs/DEVELOPMENT_LOG.md`.
+
+Al rellenar los datos cambia el commit, así que hay que repetir la candidata y estas comprobaciones.
 
 ## Publicar (lo hace el titular)
 0. **Rellenar los datos del titular** en `public/privacidad/index.html` y `public/privacy/index.html`, y decidir si se activa la redirección de `www` (al principio de `public/.htaccess`, D-126). Después, desde ese commit: `release.mjs candidate` y `web-preflight.cjs dist --package` deben terminar con «RESULTADO: correcto».
@@ -58,6 +64,7 @@ El resultado de la candidata está en `docs/DEVELOPMENT_LOG.md`, en la entrada �
    ```bash
    npm run build
    ```
+   Antes de subir, comprobar con `node tools/release/web-preflight.cjs dist`, que debe dar «RESULTADO: correcto».
 4. Subir el **contenido** de `dist/` (incluidos `.htaccess`, `sw.js` y `manifest.webmanifest`) a `public_html/` en Hostinger (`docs/DEPLOY_WEB.md`, opción B), o desplegar desde Git (opción A).
    - Con el ZIP de la comprobación previa: Administrador de archivos de hPanel ▸ `public_html/` ▸ Subir ▸ Extraer. Comprobar antes su SHA-256 con el `.sha256`.
    - Al sustituir una versión anterior, borrar la carpeta `assets/` antigua antes de extraer.

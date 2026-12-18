@@ -6,7 +6,7 @@
 
 > **Estado (2026-12-18):** 0.39.0 Release Candidate en la rama de desarrollo (no publicada):
 > - proyectos Android e iOS (Capacitor), web instalable sin conexión, partidas duraderas, calidad gráfica adaptativa, táctil a 44 px, recursos y textos de tienda, documentación de publicación;
-> - Web: candidata técnica; Android: AAB compilado sin firmar ni probar; iOS: sin compilar (hace falta un Mac);
+> - Web: candidata técnica con el despliegue preparado (páginas de privacidad, comprobación previa y ZIP; D-126). Solo faltan los datos del titular, las pruebas en Safari y Firefox y su aprobación. Android: AAB compilado sin firmar ni probar. iOS: sin compilar (hace falta un Mac);
 > - ver `docs/RELEASE_READINESS.md`.
 >
 > **Estado (2026-12-13):** 0.38.0 en la rama de desarrollo (no publicada): encargos y derechos (D-112), otros territorios (D-113), condiciones de editoriales (D-114), rivales con estrategia (D-115), juegos grandes con más público (D-116), museo (D-117), reconocimiento tardío (D-118), fatiga de reediciones (D-119), finanzas por juego. R-018 sigue parcial: las grandes empresas ganan más. Todo provisional.

@@ -75,9 +75,13 @@ const visible = (page, sel) => page.waitForFunction((s) => { const el = document
     // 3. The rivals: their evolution and why they stand out.
     await page.evaluate(() => { const E = window.__empires, s = E.game.state; for (let i = 0; i < 8 * 120; i++) { s.pendingDecision = null; E.advance(1); } });
     await page.waitForTimeout(600);
+    // The world runs in real time: a decision can arrive now, and a decision always comes before any
+    // other window (by design). Pause and answer it, then open the Daily (as industry.cjs does).
+    await page.evaluate(() => { const E = window.__empires, g = E.game; E.ui.setSpeed(0); const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[0].id }); });
     await closeAll();
     await page.evaluate(() => window.__empires.ui.showDaily());
-    check(`${label}: the Daily links to the rivals`, await visible(page, '#open-rivals'));
+    const dailyOk = await visible(page, '#open-rivals');
+    check(`${label}: the Daily links to the rivals`, dailyOk, dailyOk ? '' : await page.evaluate(() => `open: ${window.__empires.ui.modalKind} «${document.querySelector('.backdrop .card h2')?.textContent ?? ''}» · daily present: ${!!document.getElementById('daily-industry')}`));
     await page.click('#open-rivals');
     check(`${label}: four rivals, each with its moment and its games`, await visible(page, '.rival-sheet') && (await page.locator('.rival-sheet').count()) === 4 && (await page.locator('.rival-sheet [data-mood]').count()) === 4);
     await shot('rivals');

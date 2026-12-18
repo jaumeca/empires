@@ -4,6 +4,64 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-18 — 0.39.0: preparación del despliegue web (no desplegada)
+
+Encargo del titular: «Preparar despliegue web». **No se ha desplegado nada**: `production-web` sigue en `c3cf2ef` (0.35.0), sin tocar, y no se ha abierto ningún PR.
+
+### Hecho
+- **Páginas de privacidad** (D-126, propuesta), con el texto del borrador de `docs/PRIVACY_AND_COMPLIANCE.md`:
+  - `public/privacidad/index.html` → `https://expires.top/privacidad/`;
+  - `public/privacy/index.html` → `https://expires.top/privacy/`;
+  - en la web, Créditos enlaza la política en otra pestaña (objetivo de 44 px); en las apps no hay enlace;
+  - **3 datos del titular por idioma sin rellenar** (fecha, nombre o razón social, correo de soporte). No se han inventado.
+- **Comprobación previa** `tools/release/web-preflight.cjs`:
+  - comprueba archivos, el service worker (lista exacta y caché de la versión), la etiqueta de versión y de commit, mapas de código, secretos, archivos de firma, tamaño, sitios externos y datos del titular;
+  - los datos del titular sin rellenar **bloquean** el paquete;
+  - `--package` genera el ZIP para `public_html/` y su SHA-256.
+- **Redirección `www` → `expires.top`** escrita en `.htaccess`, pero **comentada**: la decide el titular (D-126).
+- **Fallo corregido en el complemento del service worker** (`vite.config.ts`):
+  - escribía siempre en `dist/`, aunque se compilara en otra carpeta;
+  - por eso `release.mjs verify` fallaba con 0.39 y además sobrescribía `dist/sw.js`;
+  - ahora usa la carpeta de salida real, y `verify` da «idéntico».
+- **Fallo corregido en las partidas duraderas** (`src/app/main.ts`):
+  - una partida existente sin copia en IndexedDB solo la obtenía en el primer guardado (hasta 60 s o al salir); es el caso de todos los jugadores que actualizan desde 0.35;
+  - ahora se crea al abrir el juego;
+  - nueva comprobación en `saves.cjs`.
+- **Actualización real 0.35.0 → 0.39.0**, nueva prueba `tools/e2e/upgrade-web.cjs`:
+  - la 0.35.0 se compiló desde `production-web` en un worktree aparte, sin modificar la rama;
+  - partida de 0.35 con 6 juegos y 602 días;
+  - con 0.39 se abre la misma partida (nombre, semilla, juegos y dinero al céntimo);
+  - el service worker se instala, la copia duradera se crea y la partida sigue ahí tras recargar, sin errores: **6/6**;
+  - límite: la 0.35 se compiló con las dependencias actuales (Vite 8.3.8 en lugar de 8.3.5), no con su `package-lock`.
+- **`business.cjs`, carrera de la prueba:**
+  - fallaba 1 de cada 3 veces: el mundo corre en tiempo real y llegaba una decisión justo al abrir el Daily (las decisiones van antes que cualquier ventana, por diseño);
+  - ahora la prueba pausa el juego y contesta la decisión antes de abrir el Daily, como `industry.cjs`; la expectativa no cambia;
+  - 8/8 seguidas.
+
+### Verificación (candidata `62bfd7c`, compilada con `release.mjs candidate` desde un commit limpio)
+- **Pruebas unitarias:** 616/616. Tipos correctos. `npm audit --omit=dev`: 0 vulnerabilidades.
+- **E2E completa:** 47 de 48 bloques OK a la primera:
+  - auditoría limpia;
+  - `webprod` 13/13, con las dos páginas de privacidad;
+  - `saves` 10/10;
+  - primeros minutos, 0 errores;
+  - `business`: 1 fallo por la carrera descrita arriba, corregida en la prueba y 8/8 después.
+- **Auditoría en los 10 tamaños:** limpia.
+- **ZIP extraído en una carpeta vacía y servido:** `webprod` 13/13. El paquete está completo, con `.htaccess`.
+- **Reproducible:** recompilar con la etiqueta de la candidata da `dist/` **idéntica byte a byte**.
+- **`web-preflight.cjs`:** todo OK salvo los 6 datos del titular (bloqueante a propósito). Se generó solo el **borrador** `.release/empires-web-0.39.0-62bfd7c-BORRADOR.zip`:
+  - 0,39 MB, 29 archivos, 1,32 MB descomprimido;
+  - SHA-256 `577c4f67b89d98ffd70f1ec9f3ec56425a7de6c40be6bedcf25f5c658453d09a`;
+  - no se publica y no está en Git.
+
+### Falta (titular)
+1. Rellenar los datos en `public/privacidad/index.html` y `public/privacy/index.html`, y decidir la redirección de `www`.
+2. Con esos cambios: candidata nueva, `web-preflight.cjs dist --package` (debe decir «correcto»), `webprod` y `upgrade-web`.
+3. Pruebas manuales en Safari (iPhone y Mac) y Firefox.
+4. Aprobar el paso a `production-web` y desplegar (`docs/WEB_RELEASE.md`).
+
+---
+
 ## 2026-12-18 — v0.39 «Release Candidate: web, App Store y Google Play» (0.39.0, no publicada)
 
 `production-web` sigue en 0.35.0, sin tocar. Todo lo nuevo es provisional (D-120…D-125). Estado por plataforma en `docs/RELEASE_READINESS.md` y detalle en `docs/PLATFORM_MATRIX.md`.
