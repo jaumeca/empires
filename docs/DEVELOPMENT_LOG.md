@@ -64,7 +64,13 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
   - auditoría a 44 px + HUD en 10 tamaños: limpia;
   - `tools/perf/leaks.cjs`: sin fugas.
 - **e2e adaptadas** (`play`, `persistence`, `team`, `gallery`), con su motivo: confirmación propia en lugar de la del navegador; «almacenamiento vacío» incluye ahora IndexedDB; las muestras de color se localizan por un atributo estable y no por su texto accesible.
-- Batería completa: ver «Verificación».
+- **Batería e2e completa** (`run-all.sh`, 48 bloques), con la versión final:
+  - 43 OK a la primera; auditoría de interfaz limpia; `webprod` 11/11; primeros minutos sin errores.
+  - Fallaron 4 por tiempos: `desktop`, `expansion`, `roles` y `story`. El mundo corre en tiempo real durante la prueba y, con la máquina cargada (yo depuraba en paralelo), llega una decisión justo antes de un clic.
+    - La tecla «1» sí respondía; la prueba exigía que no quedara ninguna otra decisión.
+    - En `story`, `play(8)` podía no cruzar el cambio de día, que es cuando se evalúan los logros.
+  - Corregidas para responder las decisiones antes de comprobar y avanzar un día completo, sin cambiar lo que comprueban. Repetidas solas: `desktop` 15/15, `expansion` 8/8, `roles` 10/10, `story` 10/10 (dos veces).
+- **Android:** AAB recompilado con `@capacitor/share` (3,4 MB). APK de depuración de 5,2 MB.
 
 ### Rendimiento (`docs/perf/scenes-0.38.0.json` → `scenes-0.39.0-high.json` / `-low.json`)
 - **Alta:** igual que 0.38 (mismas llamadas, geometría y texturas; tiempos dentro del ruido).

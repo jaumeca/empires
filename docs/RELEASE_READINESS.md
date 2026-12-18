@@ -14,7 +14,7 @@ Ninguna tienda puede marcarse «lista» hasta que su paquete firmado se haya gen
 
 ## Evidencias de 0.39.0
 - **Pruebas unitarias:** 616/616 (88 archivos), con nuevas pruebas de copia duradera, calidad gráfica y tipografía por idioma.
-- **e2e:** batería completa (`tools/e2e/run-all.sh`); resultados en `docs/DEVELOPMENT_LOG.md`. Nuevas:
+- **e2e:** batería completa (`tools/e2e/run-all.sh`, 48 bloques). 43 pasaron a la primera, y 4 fallos de tiempos se corrigieron en las pruebas y se repitieron en verde (`docs/DEVELOPMENT_LOG.md`). Nuevas:
   - `saves.cjs` 9/9: recuperación real desde IndexedDB.
   - `webprod.cjs` 11/11: CSP, sin conexión, actualización segura, 404, manifiesto.
 - **Auditoría de interfaz:** 10 tamaños con objetivos de 44 px y sin solapamientos del HUD (limpia).
