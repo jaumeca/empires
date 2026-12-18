@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -43,11 +43,14 @@ const info = buildInfo();
  * source gives the same sw.js, as the reproducible release requires).
  */
 function serviceWorker(): Plugin {
+  // The real output folder (`--outDir` included): `release.mjs verify` builds into a temporary
+  // folder, and the service worker must be written there, not into dist/.
+  let out = 'dist';
   return {
     name: 'empires-sw',
     apply: 'build',
+    configResolved(config) { out = resolve(config.root, config.build.outDir); },
     closeBundle() {
-      const out = 'dist';
       const files: string[] = [];
       const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else files.push(relative(out, p).split('\\').join('/')); } };
       walk(out);
