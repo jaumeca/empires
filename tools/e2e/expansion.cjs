@@ -51,7 +51,13 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     return { desks, hired, people: s.empirians.length };
   });
   check('four more desks fit and four people are hired (5 in the studio)', team.desks === 4 && team.hired === 4 && team.people === 5, JSON.stringify(team));
-  for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); }
+  // The world runs in real time during the test: a decision may pop up at any moment (more often on a busy
+  // machine). Answer it like a player would, then close what is open, before touching the speed.
+  for (let k = 0; k < 3; k++) {
+    await page.evaluate(() => { const g = window.__empires.game; const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[0].id }); window.__empires.ui.setSpeed(0); });
+    for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); }
+    await page.waitForTimeout(300);
+  }
   await page.click('[data-speed="1"]');
   const hits = [];
   for (let i = 0; i < 60; i++) {

@@ -69,7 +69,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.keyboard.press('1');
   await page.waitForTimeout(300);
   s = await st();
-  check('number key answers the decision', d && !s.pendingDecision && s.projects[0].decisionsTaken.some((x) => x.endsWith(':' + d.options[0].id)), d ? `${d.kind} → ${d.options[0].id}` : 'no decision');
+  // (Once answered the game resumes: a different decision may already follow — only this one must be gone.)
+  check('number key answers the decision', d && s.pendingDecision?.id !== d.id && s.projects[0].decisionsTaken.some((x) => x.endsWith(':' + d.options[0].id)), d ? `${d.kind} → ${d.options[0].id}` : 'no decision');
 
   for (const [w, h] of [[1366, 768], [1280, 720], [2560, 1440]]) {
     await page.setViewportSize({ width: w, height: h });
