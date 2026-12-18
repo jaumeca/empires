@@ -1,0 +1,91 @@
+# 0.39.0 — 10 años, 8 semillas (1300–1307). La simulación no cambia en 0.39 (git diff 38d91c6..HEAD -- src/sim src/content: vacío).
+# Comando: EMPIRES_REPORT=1 INV_ONLY=<estrategias> INV_YEARS=10 INV_SEEDS=8 npx vitest run tools/sim-runner/invest.report.ts --silent=false
+# 20 años: docs/balance/r020-after-0.38.txt (idéntico en 0.39).
+
+A games only (small)
+  money 7.63M (min 5k) team 1.0 games 77.0 score 8.19 rep 100 awards 12.0
+  income/yr y3 1018k y10 1014k y10 1014k | spent: research 0k budgets 117k marketing 22k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+K realistic + hire 2
+  money 8.03M (min 1k) team 3.0 games 36.4 score 8.42 rep 100 awards 5.1
+  income/yr y3 1206k y10 1246k y10 1246k | spent: research 0k budgets 106k marketing 23k salaries 1408k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+Z same team, one activity at a time
+  money 7.48M (min -6k) team 4.0 games 36.3 score 8.39 rep 100 awards 5.1
+  income/yr y3 1251k y10 1281k y10 1281k | spent: research 0k budgets 107k marketing 22k salaries 2150k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  08:58:47
+   Duration  115.85s (tests 100%)
+
+CO Z + games made to order whenever a client asks (rights bought back when offered)
+  money 4.62M (min -6k) team 4.0 games 37.9 score 8.41 rep 100 awards 4.8
+  income/yr y3 979k y10 1170k y10 1170k | spent: research 0k budgets 246k marketing 23k salaries 2258k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+  made to order: 21.0/career, in 3904k (incl. client budgets), score 8.56, late 0, bonus 136/163, rights bought 10.3, client sequels 26
+
+DT Z + every game abroad with the distributor
+  money 8.73M (min -6k) team 4.0 games 35.3 score 8.40 rep 100 awards 4.6
+  income/yr y3 1348k y10 1442k y10 1442k | spent: research 0k budgets 105k marketing 23k salaries 2159k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+  abroad: 31.5/career, in 1458k, out 0k, dropped 0/252, unrecouped advances 12
+
+DL Z, every game with Lumen (advance, 30 %)
+  money 6.43M (min 2k) team 4.0 games 36.1 score 8.39 rep 100 awards 4.8
+  income/yr y3 1055k y10 1184k y10 1184k | spent: research 0k budgets 107k marketing 23k salaries 2147k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  08:58:47
+   Duration  122.90s (tests 100%)
+
+Q empire (team, facilities, big productions)
+  money 8.49M (min 0k) team 5.0 games 24.6 score 8.26 rep 100 awards 4.6
+  income/yr y3 1615k y10 1635k y10 1635k | spent: research 0k budgets 893k marketing 222k salaries 3006k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+SP superproductions (300 000 €, polish at the crossroads)
+  money 5.39M (min -117k) team 10.0 games 17.3 score 8.31 rep 100 awards 5.6
+  income/yr y3 1485k y10 2278k y10 2278k | spent: research 125k budgets 2075k marketing 126k salaries 6617k
+  specialty production,production,production,production,production,production,production,production | tree production3 production3 production3 production3 production3 production3 production3 production3
+  superproductions 5.4/career score 9.41 [LLLxLLLx==x=xxLL=x=LL==LLL=L==L=xxLxL=LL=L=] net (revenue − budget) avg 2027k, worst 402k, best 4943k
+
+Y2 two teams, two games at once
+  money 7.98M (min 3k) team 4.0 games 119.8 score 8.25 rep 100 awards 4.3
+  income/yr y3 1302k y10 1309k y10 1309k | spent: research 0k budgets 233k marketing 23k salaries 2221k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  08:58:47
+   Duration  226.55s (tests 100%)
+
+S sequels of the games people liked
+  money 6.76M (min 5k) team 1.0 games 77.0 score 8.23 rep 100 awards 14.4
+  income/yr y3 887k y10 906k y10 906k | spent: research 0k budgets 117k marketing 22k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+X classics and special editions
+  money 5.66M (min 5k) team 1.0 games 51.4 score 8.09 rep 100 awards 13.5
+  income/yr y3 804k y10 802k y10 802k | spent: research 0k budgets 78k marketing 16k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+P big productions
+  money 8.69M (min 5k) team 3.0 games 22.6 score 8.22 rep 100 awards 3.5
+  income/yr y3 1273k y10 1629k y10 1629k | spent: research 0k budgets 616k marketing 224k salaries 1503k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  08:58:47
+   Duration  118.04s (tests 99%)
+
