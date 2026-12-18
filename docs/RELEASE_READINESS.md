@@ -6,7 +6,7 @@
 
 | Plataforma | Estado | Qué falta |
 |---|---|---|
-| **Web** (https://expires.top) | 🟨 **Candidata técnica lista; pendiente del titular** | 1. Datos legales y URL de la política de privacidad. 2. Pruebas manuales en Safari (iPhone y Mac) y Firefox. 3. Desplegar (SSL en hPanel, subir `dist/`). |
+| **Web** (https://expires.top) | 🟨 **Candidata técnica lista; paquete preparado salvo los datos del titular** | 1. Rellenar 3 datos por idioma en las páginas de privacidad, que ya existen (`/privacidad/` y `/privacy/`, D-126). La comprobación previa bloquea el paquete hasta entonces. 2. Pruebas manuales en Safari (iPhone y Mac) y Firefox. 3. Decidir la redirección de `www`. 4. Desplegar: SSL en hPanel y extraer el ZIP en `public_html/` (`docs/WEB_RELEASE.md`). |
 | **Android** (Google Play) | 🟧 **No lista** | 1. Cuenta de Play Console. 2. Clave de subida y AAB **firmado**. 3. **Instalarla y probarla en dispositivos reales**: el AAB se ha compilado y verificado por dentro, pero no se ha ejecutado nunca. 4. Política de privacidad publicada. 5. Cuestionarios de la consola. |
 | **iOS / iPadOS** (App Store) | 🟧 **No lista** | 1. Un Mac con Xcode 26. 2. Cuenta de Apple Developer. 3. **Compilar, firmar y probar** en iPhone e iPad reales: no se ha compilado nunca, porque este entorno es Linux. 4. Política de privacidad publicada. 5. Cuestionarios de App Store Connect. |
 
@@ -16,7 +16,8 @@ Ninguna tienda puede marcarse «lista» hasta que su paquete firmado se haya gen
 - **Pruebas unitarias:** 616/616 (88 archivos), con nuevas pruebas de copia duradera, calidad gráfica y tipografía por idioma.
 - **e2e:** batería completa (`tools/e2e/run-all.sh`, 48 bloques). 43 pasaron a la primera, y 4 fallos de tiempos se corrigieron en las pruebas y se repitieron en verde (`docs/DEVELOPMENT_LOG.md`). Nuevas:
   - `saves.cjs` 9/9: recuperación real desde IndexedDB.
-  - `webprod.cjs` 11/11: CSP, sin conexión, actualización segura, 404, manifiesto.
+  - `webprod.cjs` 13/13: CSP, sin conexión, actualización segura, páginas de privacidad, 404, manifiesto.
+  - `web-preflight.cjs` sobre la candidata: todo correcto salvo los datos del titular (bloqueante a propósito).
 - **Auditoría de interfaz:** 10 tamaños con objetivos de 44 px y sin solapamientos del HUD (limpia).
 - **Fugas:** ninguna en 20 ciclos (`tools/perf/leaks.cjs`).
 - **Rendimiento:** la calidad alta rinde igual que 0.38; la baja necesita entre un 45 y un 63 % menos de tiempo por fotograma (`docs/perf/scenes-0.39.0-*.json`).

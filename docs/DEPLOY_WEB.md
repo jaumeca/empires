@@ -27,6 +27,7 @@ dist/
 ├── favicon.svg, icons/      ← iconos (pestaña, inicio del móvil, PWA)
 ├── og-image.png             ← vista previa al compartir el enlace
 ├── third-party-licenses.txt ← avisos de licencia de terceros (los muestra el juego)
+├── privacidad/, privacy/   ← 0.39.0: política de privacidad (es / en), D-126
 └── assets/
     ├── index-<hash>.js       ← juego completo (Three.js incluido)
     ├── <otros>-<hash>.js     ← piezas pequeñas (adaptadores nativos que la web no usa)
@@ -132,6 +133,8 @@ Subcarpeta: el juego y su `sw.js` funcionan en una subcarpeta. Solo la línea `E
 - Las direcciones de prueba (`?debug`, `?fresh`, `?seed=`) solo sirven para desarrollo: `?fresh` y `?seed` se **ignoran** si no va `?debug`, y con `?debug` el juego usa un espacio de guardado separado, así que **nunca** tocan tu partida normal. No las uses para jugar.
 
 ## Comprobaciones hechas antes de cada versión estable
+
+- 0.39.0: `node tools/release/web-preflight.cjs dist --package` sobre la candidata: archivos, service worker, versión, secretos, sitios externos y datos del titular. Genera el ZIP para subir (`docs/WEB_RELEASE.md`).
 
 - `npm ci` limpio desde el lockfile (npm 10 y 11) y `npm run build` sin errores.
 - Pruebas automáticas (`npm test`) y e2e en Chromium: partida completa, decoración táctil, encargos, persistencia/migraciones, escritorio (teclado y ratón).

@@ -43,7 +43,7 @@ En Android, si el usuario tiene activada la **copia de seguridad de Android**, e
 - **Responsable y contacto:** `[TITULAR: nombre o razón social, domicilio o dirección de contacto y correo de soporte]`. No se han inventado.
 
 ## 4. Borrador: política de privacidad (es)
-> Para publicar en `https://expires.top/privacidad` (o en otra URL pública) y enlazar desde las tiendas.
+> Ya está como página en `public/privacidad/index.html` (es) y `public/privacy/index.html` (en). Se publica con el juego en `https://expires.top/privacidad/` y `https://expires.top/privacy/` (D-126); esas son las URL para las tiendas. Si se cambia este texto, hay que cambiar también las páginas. La comprobación previa (`tools/release/web-preflight.cjs`) no deja generar el paquete mientras queden datos `[TITULAR…]` u `[OWNER…]`.
 
 **Política de privacidad de EMPIRES**
 Última actualización: `[TITULAR: fecha]`

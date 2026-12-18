@@ -2346,6 +2346,10 @@ export class GameUI {
       h('p.sub', null, t('credits.sub')),
       h('p', null, t('credits.original')),
       h('p', null, t('credits.privacy')),
+      // The full policy (web only: in the app the stores link it, and a local page would leave the game).
+      (this.services.storageInfo?.().platform ?? 'web') === 'web'
+        ? h('p', null, h('a', { id: 'credits-privacy', href: getLocale() === 'es' ? './privacidad/' : './privacy/', target: '_blank', rel: 'noopener' }, t('credits.privacy_link')))
+        : null,
       h('h3', null, t('credits.third')),
       pre,
       h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.showMenu() }, t('diag.back'))));

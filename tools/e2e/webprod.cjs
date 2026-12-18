@@ -2,7 +2,7 @@
  * The public web build as a player meets it (0.39.0, D-122), served by its own
  * small server with the same headers as public/.htaccess (CSP included):
  * - the game runs under the strict security policy (no violation, no error);
- * - the manifest, icons, metadata and the 404 page are there;
+ * - the manifest, icons, metadata, the privacy pages and the 404 page are there;
  * - after the first visit it plays offline (service worker);
  * - a new version is announced, never forced: «Update» saves, updates and the
  *   same game is there afterwards.
@@ -25,6 +25,8 @@ let swExtra = ''; // a new "version" of the service worker (the update test)
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   let file = path.join(dist, url === '/' ? 'index.html' : url);
+  // Like Apache's DirectoryIndex: a folder serves its index.html (the privacy pages).
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory() && fs.existsSync(path.join(file, 'index.html'))) file = path.join(file, 'index.html');
   if (!file.startsWith(dist) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/html', 'Content-Security-Policy': csp });
     return res.end(fs.readFileSync(path.join(dist, '404.html')));
@@ -90,6 +92,11 @@ const server = http.createServer((req, res) => {
     await page.waitForTimeout(2500);
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state.day);
     check('«Update» saves, reloads, and the same game is there', after >= dayBefore, `day ${dayBefore} → ${after}`);
+  }
+  // The privacy policy pages (es / en), under the same CSP, linked from Credits.
+  for (const [p, re] of [['/privacidad/', /Política de privacidad/], ['/privacy/', /Privacy policy/]]) {
+    const r = await page.goto(`${base}${p}`);
+    check(`the privacy page ${p} is served`, r.status() === 200 && re.test(await page.textContent('body')));
   }
   // 404.
   const r404 = await page.goto(`${base}/no-such-page`);

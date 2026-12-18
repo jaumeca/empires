@@ -2286,4 +2286,5 @@ export const es: Record<string, string> = {
   "credits.loading": "Cargando…",
   "credits.unavailable": "No se pudo mostrar el texto de las licencias.",
   "common.quoted": "«{text}»",
+  "credits.privacy_link": "Leer la política de privacidad completa",
 };

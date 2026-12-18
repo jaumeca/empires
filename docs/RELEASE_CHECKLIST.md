@@ -52,10 +52,12 @@
 - [ ] [C] Actualizar `docs/DEVELOPMENT_LOG.md`, `docs/ROADMAP.md`, `docs/CONTINUAR_DESARROLLO.md` y `docs/DECISIONS.md`.
 
 ## 4. Web (`docs/WEB_RELEASE.md`, `docs/DEPLOY_WEB.md`)
+- [ ] [T] Rellenar los datos del titular en `public/privacidad/index.html` y `public/privacy/index.html`, y decidir la redirección de `www` en `public/.htaccess` (D-126).
+- [ ] [C] Candidata y comprobación previa: `node tools/release/release.mjs candidate`, luego `node tools/release/web-preflight.cjs dist --package`, que debe dar «RESULTADO: correcto». Después, `node tools/e2e/webprod.cjs dist /tmp/webprod` sobre esa misma `dist/`.
 - [ ] [T] Aprobar la versión y llevarla a `production-web`.
 - [ ] [T] Activar SSL en hPanel, compilar ese commit y subir el contenido de `dist/` (con `.htaccess`, `sw.js` y el manifiesto).
 - [ ] [T] Comprobar: el juego carga, el menú muestra la versión, la 404 propia, el manifiesto y el service worker, y el modo avión.
-- [ ] [T] Publicar la política de privacidad en una URL y poner un contacto de soporte.
+- [ ] [T] Comprobar que `/privacidad/` y `/privacy/` muestran la política con los datos del titular (van incluidas en el paquete).
 - [ ] [T] Registrar la versión en `docs/WEB_RELEASES.md`.
 
 ## 5. Android (`docs/ANDROID_RELEASE.md`)
