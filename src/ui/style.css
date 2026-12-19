@@ -780,3 +780,20 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .move-choice.on { border-color: var(--mint-dark); background: #e4f6ef; box-shadow: inset 0 0 0 1px var(--mint-dark); }
 .move-chip { background: #fff1c9; }
 @media (max-width: 560px) { .move-choices { grid-template-columns: 1fr; } }
+
+/* Prerelease 1 (D-135): «Lo que hemos aprendido» and the team's comments while planning. */
+.story-tabs { margin: 4px 0 10px; }
+.story-tabs .chip { cursor: pointer; border: 2px solid var(--edge); background: var(--paper); font-weight: 800; }
+.story-tabs .chip.on { background: var(--mint); border-color: var(--mint-dark); }
+.learned-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.learned { background: var(--paper-2); border-radius: 12px; padding: 10px 12px; border-left: 5px solid var(--mint-dark); }
+.learned.bad { border-left-color: var(--coral-dark); }
+.learned .row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.learned .quote, .team-says .quote { font-style: italic; color: var(--ink-soft); margin-top: 4px; }
+.learned .evidence { margin-top: 4px; font-size: 12px; }
+.chip.level { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; }
+.chip.level.l1 { background: #ece6f9; } .chip.level.l2 { background: #fdf0cc; } .chip.level.l3 { background: #dff5ec; }
+.team-says { margin-top: 8px; display: grid; gap: 4px; }
+.team-says > label { font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.team-says .quote { font-style: normal; background: var(--paper-2); border-radius: 10px; padding: 6px 8px; }
+.team-says .quote.bad { background: #fff0ec; }

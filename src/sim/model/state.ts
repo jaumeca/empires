@@ -207,6 +207,9 @@ export interface Story {
   scannedTick: number;
   /** Released projects already evaluated as (possibly) memorable. */
   seenReleases: string[];
+  /** Prerelease 1 (D-135): lessons already mentioned by the team (id → confidence 1-3), and the release count last evaluated. */
+  lessons?: Record<string, number>;
+  lessonsAt?: number;
 }
 
 /** In-game tutorial progress (AW.A). Steps complete from real facts; `marks` record UI-only facts. */

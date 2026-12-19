@@ -1,3 +1,4 @@
+import { lessonsDay } from './systems/lessons';
 import { book, closeYear } from './systems/finance';
 import { record } from './core/ledger';
 import { researchTick, techUpkeep } from './systems/research';
@@ -172,6 +173,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   // Relationships (E.3): a working day together, mentoring, tension fading.
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
   storyDay(state, emit);
+  lessonsDay(state, emit); // Prerelease 1 (D-135)
   careerDay(state, emit);
   promotionsDay(state, emit); // 0.37.0 (D-110)
   favouriteDay(state, emit);

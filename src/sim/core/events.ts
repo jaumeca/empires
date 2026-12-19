@@ -56,6 +56,7 @@ export type SimEvent =
   | { type: 'unlock'; unlockId: import('../model/state').UnlockId; severity: 'important' }
   | { type: 'fame'; aspect: import('../model/state').FameAspect; level: 'great' | 'poor' | 'recovered'; severity: 'important' }
   | { type: 'relation'; a: string; b: string; kind: import('../model/state').RelationKind; severity: 'info' }
-  | { type: 'achievement'; achievementId: string; itemId: string; severity: 'important' };
+  | { type: 'achievement'; achievementId: string; itemId: string; severity: 'important' }
+  | { type: 'lesson'; lessonId: string; level: number; speakerId: string; severity: 'info' };
 
 export type EventSink = (e: SimEvent) => void;

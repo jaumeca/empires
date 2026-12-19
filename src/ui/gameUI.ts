@@ -1,3 +1,4 @@
+import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lessons';
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
@@ -619,6 +620,12 @@ export class GameUI {
           // 0.27.0 (D-083): a great game nobody saw coming.
           const p = this.state.projects.find((x) => x.id === e.projectId);
           if (p) this.toast(t('ledger.surprise', { project: p.name }), 'star');
+          break;
+        }
+        case 'lesson': {
+          // Prerelease 1 (D-135): a colleague says what the studio has just learned (a note, never a window).
+          const l = studioLessons(this.state).find((x) => x.id === e.lessonId);
+          if (l) { const w = this.lessonWords(l); this.toast(t('lesson.toast', { name: w.name, say: w.say }), 'idea'); }
           break;
         }
         case 'achievement':
@@ -1269,11 +1276,22 @@ export class GameUI {
     const drawTopics = () => {
       clear(topicTiles);
       for (const topic of openTopics(s)) { // 0.36.0 (D-102): researched genres join the list
-        topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); } },
+        topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); drawLessons(); } },
           h('div.t', null, t(`topic.${topic.id}.name`)),
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
           h('div.d', null, t(`topic.${topic.id}.blurb`))));
       }
+    };
+    // Prerelease 1 (D-135): what the team remembers about this kind of game (only from real games; words, not numbers).
+    const lessonBox = h('div.team-says', { id: 'np-lessons' });
+    const drawLessons = () => {
+      clear(lessonBox);
+      const ls = lessonsForPlan(s, plan.topicId, plan.features);
+      if (!ls.length) return;
+      lessonBox.append(h('label', null, t('np.team_says')), ...ls.map((l) => {
+        const w = this.lessonWords(l);
+        return h(`div.quote.${l.tone > 0 ? 'good' : 'bad'}`, { dataset: { lesson: l.id } }, h(`span.chip.level.l${l.level}`, null, t(`lesson.level.${l.level}`)), ' ', t('lesson.says', { name: w.name, say: w.say }));
+      }));
     };
     drawTopics();
     // Features (AW.D.1): toggles with words, not numbers.
@@ -1302,6 +1320,7 @@ export class GameUI {
           drawFeatures();
           refresh();
           drawIdeas();
+          drawLessons();
         } },
           h('div.t', null, t(`feature.${f.id}`)),
           lock ? h('div.d', null, t(`flock.${lock}`)) : h('div.chips', null, ...chips.map((c) => h(`span.chip${c === t('fchip.fit_bad') || c === t('fchip.risk_high') ? '.bad' : c === t('fchip.fit_good') || c === t('fchip.reach') ? '.good' : ''}`, null, c))),
@@ -1505,7 +1524,7 @@ export class GameUI {
       h('div.cols', null,
         h('div.col', null,
           h('div.section', null, h('label', null, t('np.name')), nameInput),
-          h('div.section', null, h('label', null, t('np.topic')), topicTiles),
+          h('div.section', null, h('label', null, t('np.topic')), topicTiles, lessonBox),
           // Progression (D-062): size with the "studio" unlock, price with "planning".
           planning || studio ? h('div.grid2', null,
             studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
@@ -1545,6 +1564,7 @@ export class GameUI {
       ),
     );
     drawSequels();
+    drawLessons();
     drawBig();
     drawTechBox();
     drawIdentity();
@@ -1970,21 +1990,56 @@ export class GameUI {
     this.openModal('achievements', card, { cls: from });
   }
 
-  showStory(): void {
+  showStory(tab: 'diary' | 'lessons' = 'diary'): void {
     const s = this.state;
     this.tutorial.mark('story');
     const mems = [...s.story.memories].reverse();
+    // Prerelease 1 (D-135): the journal and «what we've learned», in two tabs (one screen each).
+    const tabs = h('div.chips.story-tabs', { role: 'tablist' }, ...(['diary', 'lessons'] as const).map((k) =>
+      h(`button.chip${k === tab ? '.on' : ''}`, { id: `story-tab-${k}`, role: 'tab', 'aria-selected': String(k === tab), onclick: () => this.showStory(k) }, t(`story.tab.${k}`))));
+    const body = tab === 'lessons'
+      ? [this.lessonsSection()]
+      : [
+          unlocked(s, 'studio') ? this.fameSection() : null,
+          this.communitySection(),
+          this.legacySection(),
+          this.achievementsSummary(),
+          h('div.section', null, h('label', null, t('story.memories')),
+            mems.length ? this.timeline(mems) : h('p.hint', null, t('story.empty'))),
+        ];
     const card = h('div.card.wide.story', null, this.closeBtn(),
       h('h2', null, t('story.title', { company: s.company.name })),
       h('p.sub', null, t('story.sub', { count: s.story.memories.length })),
-      unlocked(s, 'studio') ? this.fameSection() : null,
-      this.communitySection(),
-      this.legacySection(),
-      this.achievementsSummary(),
-      h('div.section', null, h('label', null, t('story.memories')),
-        mems.length ? this.timeline(mems) : h('p.hint', null, t('story.empty'))),
+      tabs,
+      ...body,
     );
     this.openModal('story', card);
+  }
+
+  /** Prerelease 1 (D-135): a lesson in words — what it says, and how a colleague puts it. */
+  private lessonWords(l: Lesson): { text: string; say: string; name: string } {
+    const key = `lesson.${l.kind}.${l.tone > 0 ? 'pos' : 'neg'}`;
+    const who = this.state.empirians.find((e) => e.id === l.speakerId) ?? getFounder(this.state);
+    return { text: t(key, l.params), say: t(`${key}.say`, l.params), name: who.name };
+  }
+
+  /** «Lo que hemos aprendido»: real conclusions from the studio's own games, with how sure the team is. */
+  private lessonsSection(): HTMLElement {
+    const s = this.state;
+    const lessons = studioLessons(s);
+    const names = (ids: string[]) => ids.map((id) => s.projects.find((p) => p.id === id)?.name ?? '').filter(Boolean).join(', ');
+    return h('div.section', { id: 'story-lessons' },
+      h('p.hint', null, t('lesson.sub')),
+      lessons.length
+        ? h('ul.learned-list', null, ...lessons.map((l) => {
+            const w = this.lessonWords(l);
+            return h(`li.learned.${l.tone > 0 ? 'good' : 'bad'}`, { dataset: { lesson: l.id, level: String(l.level) } },
+              h('div.row', null, h(`span.chip.level.l${l.level}`, null, t(`lesson.level.${l.level}`)), h('b', null, w.text)),
+              l.mixed ? h('div.hint', null, t('lesson.mixed')) : null,
+              h('div.quote', null, t('lesson.says', { name: w.name, say: w.say })),
+              h('div.hint.evidence', null, t('lesson.evidence', { games: names(l.evidence) })));
+          }))
+        : h('p.hint', { id: 'lessons-empty' }, t('lesson.empty')));
   }
 
   /** 0.32.0 (blocks 13 and 15): the studio's story year by year — its games, its money, the industry's awards, its memories. */

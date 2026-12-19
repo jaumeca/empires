@@ -579,6 +579,11 @@ El fundador deja de estar solo. Es la siguiente gran etapa y también la forma d
 - Algunas mejoran comodidad, productividad, descanso, creatividad, ambiente o **relaciones** (canal «social»: las charlas acercan más). Efectos pequeños, la mejor pieza de cada tipo es la que cuenta, y lo que funciona sin parar cuesta mantenimiento.
 - El equipo grande llega con oficinas grandes (estudio, sede). `[FUTURO]` variantes de color de cada pieza, muebles de temporada, piezas ligadas a las marcas ficticias de hardware.
 
+### 24.4.3 «Lo que hemos aprendido» `[IMPLEMENTADO]` (Prerelease 1, D-135)
+- El equipo aprende de la experiencia: géneros, funcionalidades y combinaciones que funcionan, compañeros con los que todo sale mejor, lo que la crítica repitió (pruebas, prisas, código) y si la promoción vendió.
+- Siempre con los juegos que lo respaldan y con un nivel de confianza (intuición, parece, comprobado); algunas conclusiones son provisionales. Nunca porcentajes ni fórmulas; la información de contratos sigue siendo clara.
+- Los Empirians lo comentan tras un lanzamiento y lo recuerdan al planificar el siguiente juego. `[FUTURO]` aprendizajes sobre precio, plataformas y editoras; comentarios en bocadillo dentro de la oficina; ocultar poco a poco las pistas explícitas del plan (encaje de funcionalidades) a medida que el estudio aprende.
+
 ### 24.5 Otros tipos de software `[CONFIRMADO]`
 - Primero **aplicaciones** y **herramientas**, con factores de éxito propios (utilidad, estabilidad, soporte) distintos de los juegos (diversión, novedad, encaje del tema). Se amplía después con F7.
 
