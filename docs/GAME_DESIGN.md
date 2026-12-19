@@ -132,6 +132,8 @@ Los empleados también tienen apariencia única y personalidad reconocible. Obje
 
 `[PROPUESTA]` MVP (primera versión jugable): nombre, tono de piel, peinado, color de pelo, color de ropa y un accesorio. Origen y personalidad llegan en fases posteriores.
 
+`[IMPLEMENTADO]` (Prerelease 1, D-131) Menú principal sobre la oficina viva y flujo de partida nueva: intro → fundador → nombre del estudio → «Día 1» → oficina. Tres ranuras de guardado manuales además de la automática.
+
 `[IMPLEMENTADO]` (Prerelease 1, D-130) Aspecto ampliado: 14 peinados (incluido calvo y entradas), barbas cortas, medias, largas y completas, perilla y bigote con color propio, cejas, gafas, accesorios y 8 prendas, en un editor con pestañas Pelo / Cara / Ropa. Se conserva al guardar y cargar; las partidas antiguas se ven igual. Origen e historia de origen siguen `[FUTURO]`.
 
 ---

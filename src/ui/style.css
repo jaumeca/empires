@@ -672,3 +672,44 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .brand-sheet { background: #fff; border-radius: 14px; padding: 10px 12px; border: 2px solid var(--edge); }
 .brand-sheet .row { display: flex; gap: 10px; align-items: center; }
 .brand-sheet h3 { margin: 0; font-size: 15px; }
+
+/* ---- Prerelease 1 (D-131): main menu, load window, new-game flow, tabbed in-game menu ---- */
+.backdrop.title { justify-content: flex-start; padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)) clamp(16px, 5vw, 64px);
+  background: radial-gradient(ellipse at 75% 40%, rgba(255, 196, 120, 0.10), rgba(255, 170, 90, 0.18) 55%, rgba(110, 69, 48, 0.32)); }
+#ui:has(.backdrop.title) .title-screen { display: none; }
+.title-card, .intro-card { width: min(380px, 100%); max-height: 100%; overflow-y: auto; animation: rise 0.35s ease-out; }
+.title-logo { text-align: center; margin: 2px 0 10px; }
+.title-logo h1 { margin: 0; font-size: 46px; font-weight: 900; letter-spacing: 0.08em; color: var(--ink); text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(242, 193, 78, 0.45); }
+.title-logo .slogan { margin: 0; font-weight: 800; color: var(--ink-soft); }
+.title-save { display: flex; flex-direction: column; gap: 2px; background: var(--paper-2); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+.title-save b { font-size: 16px; }
+.title-save span { font-size: 13px; }
+.title-buttons { display: flex; flex-direction: column; gap: 10px; }
+.title-buttons .big-btn, .actions.stack .big-btn { width: 100%; min-height: 48px; }
+.actions.stack { flex-direction: column; align-items: stretch; margin-top: 8px; }
+.intro-text { font-size: 15px; line-height: 1.45; }
+.big-btn.back { margin-right: auto; }
+.steps { font-size: 12px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.studio-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.studio-suggest .chip { border: 0; cursor: pointer; min-height: 40px; font: inherit; font-weight: 800; font-size: 13px; }
+.day-one { animation: rise 0.4s ease-out; }
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.load-card { width: min(560px, 100%); }
+.slots { display: flex; flex-direction: column; gap: 10px; }
+.slot { background: var(--paper-2); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.slot.empty { opacity: 0.85; }
+.slot-title { grid-column: 1 / -1; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+.slot-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.slot-info span { font-size: 13px; overflow-wrap: anywhere; }
+.slot-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.slot-actions .big-btn.small { min-height: 44px; }
+.big-btn.danger { color: var(--coral-dark); }
+.menu-tabs { margin: 4px 0 2px; }
+.menu-panel { min-height: 200px; }
+@media (max-width: 640px) {
+  .backdrop.title { justify-content: center; align-items: flex-end; padding-left: 16px; }
+  .title-card, .intro-card { width: 100%; max-height: 72%; }
+  .title-logo h1 { font-size: 36px; }
+  .slot { grid-template-columns: 1fr; }
+  .slot-actions { justify-content: flex-start; }
+}

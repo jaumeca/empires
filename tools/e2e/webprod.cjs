@@ -9,6 +9,7 @@
  * Usage: node tools/e2e/webprod.cjs <distDir> <outDir>   (build first: npm run build)
  */
 const { chromium } = require('playwright');
+const { pastTitle } = require('./lib/title.cjs');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -59,7 +60,7 @@ const server = http.createServer((req, res) => {
   check('the manifest is valid for installing (name, icons 192/512, maskable, start URL)', man.short_name === 'EMPIRES' && man.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable') && man.icons.some((i) => i.sizes === '192x192') && !!man.start_url);
   const iconsOk = await page.evaluate(async (m) => (await Promise.all(m.icons.map((i) => fetch(i.src).then((r) => r.ok && r.headers.get('content-type') === 'image/png')))).every(Boolean), man);
   check('…and its icons are there', iconsOk);
-  await page.click('#start-game');
+  await pastTitle(page);
   await page.waitForTimeout(1000);
   for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
   await page.keyboard.press('4');
@@ -77,7 +78,9 @@ const server = http.createServer((req, res) => {
   await ctx.setOffline(true);
   await page.reload();
   await page.waitForTimeout(2500);
-  const offlineOk = await page.evaluate(() => !!document.querySelector('#hud-menu'));
+  // Prerelease 1 (D-131): it opens on the main menu, which offers to continue the player's studio.
+  const offlineOk = await page.evaluate(() => !!document.querySelector('#hud-menu') || (!!document.querySelector('#title-continue') && (document.querySelector('#title-save')?.textContent ?? '').length > 3));
+  await pastTitle(page);
   check('offline after the first visit: the game opens with the player\'s studio', offlineOk);
   await page.screenshot({ path: path.join(out, 'offline.png') });
   await ctx.setOffline(false);

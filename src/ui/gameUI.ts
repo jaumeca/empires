@@ -60,6 +60,7 @@ import { iconUrl, type IconName } from '../render/icons';
 import type { OfficeScene, TapTarget } from '../render/officeScene';
 import { browLook, partColors } from '../render/models/empirian';
 import { ACCESSORY_CHOICES, sanitizeAppearance } from '../content/appearance';
+import { MANUAL_SLOTS, type ManualSlot, type SlotInfo } from '../platform/saveManager';
 import {
   BEARD_COUNT, BROWS_COUNT, CLOTH_COLORS, GLASSES_COUNT, HAIR_COLORS, HAIR_STYLE_COUNT, hexToCss, PALETTE_HEX, PANTS_COLORS, SKIN_TONES, TOP_COUNT,
 } from '../render/palette';
@@ -70,8 +71,17 @@ import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { busy as busyFor } from '../sim/systems/products';
 import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, setLocale, t, tr, type Locale } from '../i18n/i18n';
 
+/** Prerelease 1 (D-131): how the game opens (see main.ts). */
+export type StartMode = 'title' | 'new' | 'play' | 'quick';
+
 export interface UIServices {
   save(): void;
+  /** Prerelease 1 (D-131): main menu, manual save slots. Optional so tests can build the UI without them. */
+  startMode?: StartMode;
+  slots?(): SlotInfo[];
+  saveToSlot?(slot: ManualSlot): boolean;
+  loadSlot?(slot: ManualSlot): void;
+  deleteSlot?(slot: ManualSlot): boolean;
   exportSave(): void;
   importSave(): Promise<void>;
   newGame(): void;
@@ -107,6 +117,8 @@ const CATALOG_TOOLS_AT = 6;
  */
 const LOOKS_TABS = ['hair', 'face', 'clothes'] as const;
 type LooksTab = (typeof LOOKS_TABS)[number];
+const MENU_TABS = ['game', 'settings', 'studio', 'about'] as const;
+type MenuTab = (typeof MENU_TABS)[number];
 
 export class GameUI {
   /** 0.28.0 (audit): the candidates notice is shown once, then only when hiring is possible. */
@@ -116,6 +128,12 @@ export class GameUI {
   private modal: HTMLElement | null = null;
   /** The tab of the looks editor last used (founder creator and Empirian editor). */
   private looksTab: LooksTab = 'hair';
+  /** Prerelease 1 (D-131): the main menu is open (HUD hidden, camera swaying), and test sessions' one-page creator. */
+  private titleMode = false;
+  private quickSetup = false;
+  private titleSway = 0;
+  /** The in-game menu's tab last used. */
+  private menuTab: MenuTab = 'game';
   private modalKind = '';
   private speechEl: HTMLElement | null = null;
   private resumeSpeed: Speed = 1;
@@ -185,7 +203,11 @@ export class GameUI {
   }
 
   start(): void {
-    if (!this.state.setupComplete) this.showFounderCreation();
+    const mode = this.services.startMode ?? 'play';
+    // Test sessions (?debug) keep the one-page creator that the e2e suites drive.
+    this.quickSetup = mode === 'quick' || (mode === 'play' && this.debug);
+    if (mode === 'title') this.showTitle();
+    else if (!this.state.setupComplete) { if (this.quickSetup) this.showFounderCreation(); else this.showIntro(); }
     else if (this.state.pendingDecision) this.showDecision(this.state.pendingDecision);
     this.renderHud(true);
   }
@@ -200,7 +222,7 @@ export class GameUI {
     const el = ev.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
     const s = this.state;
-    if (!s.setupComplete) return;
+    if (!s.setupComplete || this.titleMode) return;
     const k = ev.key;
     const used = (): void => ev.preventDefault();
     if (this.decor.active) {
@@ -311,7 +333,7 @@ export class GameUI {
     const p = getActiveProject(s);
     this.hudRefs = {};
     clear(this.hud);
-    if (!s.setupComplete) {
+    if (!s.setupComplete || this.titleMode) {
       this.hud.append(h('div.title-screen', null, h('h1', null, 'EMPIRES'), h('p', null, t('app.tagline'))));
       return;
     }
@@ -767,10 +789,10 @@ export class GameUI {
     }
     this.modalKind = kind;
     if (kind === 'decision') this.sfx('decision');
-    else if (!kind.startsWith('results:') && kind !== 'creator') this.sfx('open');
+    else if (!kind.startsWith('results:') && kind !== 'creator' && kind !== 'newgame') this.sfx('open');
     this.modal = h(`div.backdrop${opts.cls ? '.' + opts.cls : ''}`, {
       onpointerdown: (ev: Event) => {
-        if (ev.target === this.modal && kind !== 'decision' && kind !== 'creator') this.closeModal(true);
+        if (ev.target === this.modal && kind !== 'decision' && kind !== 'creator' && kind !== 'newgame' && kind !== 'dayone' && !this.titleMode) this.closeModal(true);
       },
     }, card);
     this.root.append(this.modal);
@@ -813,8 +835,166 @@ export class GameUI {
     return h('button.close', { 'aria-label': t('common.close'), onclick: () => this.closeModal(true) }, '×');
   }
 
+  // ------------------------------------------------------------ main menu
+  /**
+   * Prerelease 1 (D-131): the main menu, over the living office (the game in
+   * progress, or the empty room of a new one), paused, with the camera swaying
+   * slowly and the music of the studio. Continue · New game · Load · Options ·
+   * Achievements · Credits.
+   */
+  showTitle(): void {
+    const s = this.state;
+    this.titleMode = true;
+    this.scene.setFocus(false);
+    const auto = this.services.slots?.().find((x) => x.slot === 'auto');
+    const canContinue = s.setupComplete;
+    const btn = (id: string, label: string, onclick: () => void, cls = 'ghost') => h(`button.big-btn.${cls}`, { id, onclick }, label);
+    const card = h('div.card.title-card', { id: 'title' },
+      h('div.title-logo', null, h('h1', null, 'EMPIRES'), h('p.slogan', null, t('app.tagline'))),
+      canContinue ? h('div.title-save', { id: 'title-save' },
+        h('b', null, s.company.name),
+        h('span', null, t('title.save_line', { founder: getFounder(s).name, day: s.day, year: yearOf(s.day), games: s.projects.filter((p) => p.result).length })),
+        auto?.savedAt ? h('span.hint', null, t('title.saved_at', { when: new Date(auto.savedAt).toLocaleString() })) : null) : null,
+      h('div.title-buttons', null,
+        canContinue ? btn('title-continue', t('title.continue'), () => this.leaveTitle(), 'mint') : null,
+        btn('title-new', t('title.new'), () => this.titleNewGame(), canContinue ? 'ghost' : 'mint'),
+        this.services.slots ? btn('title-load', t('title.load'), () => this.showLoad('title')) : null,
+        btn('title-options', t('title.options'), () => this.showOptions('title')),
+        btn('title-achievements', t('title.achievements'), () => this.showAchievements(undefined, 'title')),
+        btn('title-credits', t('title.credits'), () => this.showCredits('title'))),
+      h('p.hint.version', { id: 'title-version' }, t('menu.version', { version: this.build.version, commit: this.build.commit, date: this.build.date })),
+    );
+    this.openModal('title', card, { cls: 'title' });
+    this.swayCamera();
+  }
+
+  /** A gentle orbit of the camera while the main menu is open (stops as soon as it closes). */
+  private swayCamera(): void {
+    const id = ++this.titleSway;
+    const start = performance.now();
+    const step = () => {
+      if (id !== this.titleSway || !this.titleMode) { this.scene.rig.setYaw(0); return; }
+      this.scene.rig.setYaw(Math.sin((performance.now() - start) / 6000) * 0.3);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  private leaveTitle(): void {
+    this.titleMode = false;
+    this.titleSway++;
+    this.scene.rig.setYaw(0);
+    this.closeModal();
+    this.renderHud(true);
+    if (!this.state.setupComplete) { if (this.quickSetup) this.showFounderCreation(); else this.showIntro(); }
+    else if (this.state.pendingDecision) this.showDecision(this.state.pendingDecision);
+  }
+
+  /** «New game» from the main menu: a game in progress stays in a backup, after asking. */
+  private titleNewGame(): void {
+    if (!this.state.setupComplete) { this.leaveTitle(); return; }
+    void this.askConfirm(t('title.new_confirm', { company: this.state.company.name, day: this.state.day }), t('title.new')).then((yes) => {
+      if (yes) this.services.newGame();
+      else this.showTitle();
+    });
+  }
+
+  /** Back to the main menu from a window opened there. */
+  private backBtn(from: 'title' | 'menu' | undefined): HTMLElement | null {
+    if (!from) return null;
+    return h('button.big-btn.ghost.back', { id: 'back-to', onclick: () => (from === 'title' ? this.showTitle() : this.showMenu()) }, t(from === 'title' ? 'title.back' : 'menu.back'));
+  }
+
+  /**
+   * Load (D-131): the automatic save and three manual slots, each with what it
+   * holds; load, save here, delete — overwriting and deleting ask first.
+   */
+  showLoad(from: 'title' | 'menu' = 'menu'): void {
+    const list = this.services.slots?.() ?? [];
+    const s = this.state;
+    const reopen = () => this.showLoad(from);
+    const row = (info: SlotInfo) => {
+      const manual = info.slot !== 'auto' ? (info.slot as ManualSlot) : null;
+      const title = manual ? t('load.slot', { n: MANUAL_SLOTS.indexOf(manual) + 1 }) : t('load.auto');
+      const body = info.empty ? h('p.hint', null, t('load.empty'))
+        : !info.ok ? h('p.hint.warn', null, t(`save.error.${info.problem ?? 'corrupted'}`))
+        : h('div.slot-info', null,
+            h('b', null, info.company ?? '—'),
+            h('span', null, t('load.line', { founder: info.founder ?? '—', day: info.day ?? 0, year: yearOf(info.day ?? 1), games: info.games ?? 0, money: fmtMoney(info.money ?? 0) })),
+            info.savedAt ? h('span.hint', null, t('load.saved', { when: new Date(info.savedAt).toLocaleString(), version: info.gameVersion ?? '?' })) : null);
+      const actions = h('div.slot-actions', null,
+        manual && info.ok ? h('button.big-btn.mint.small', { dataset: { slotLoad: info.slot }, onclick: () => {
+          const go = () => this.services.loadSlot?.(manual);
+          if (!s.setupComplete) return go();
+          void this.askConfirm(t('load.load_confirm', { company: info.company ?? '—', day: info.day ?? 0, current: s.company.name, currentDay: s.day }), t('load.load')).then((yes) => (yes ? go() : reopen()));
+        } }, t('load.load')) : null,
+        manual && s.setupComplete ? h('button.big-btn.ghost.small', { dataset: { slotSave: info.slot }, onclick: () => {
+          const save = () => { const ok = this.services.saveToSlot?.(manual); this.toast(t(ok ? 'load.saved_toast' : 'toast.save_failed'), ok ? 'check' : 'alert'); reopen(); };
+          if (info.empty) return save();
+          void this.askConfirm(t('load.overwrite_confirm', { n: MANUAL_SLOTS.indexOf(manual) + 1, company: info.company ?? '—', day: info.day ?? 0 }), t('load.overwrite')).then((yes) => (yes ? save() : reopen()));
+        } }, t('load.save_here')) : null,
+        manual && !info.empty ? h('button.big-btn.ghost.small.danger', { dataset: { slotDelete: info.slot }, onclick: () => {
+          void this.askConfirm(t('load.delete_confirm', { n: MANUAL_SLOTS.indexOf(manual) + 1, company: info.company ?? '—' }), t('load.delete')).then((yes) => { if (yes) { this.services.deleteSlot?.(manual); this.toast(t('load.deleted_toast'), 'check'); } reopen(); });
+        } }, t('load.delete')) : null,
+        !manual && info.ok && from === 'title' && s.setupComplete ? h('button.big-btn.mint.small', { id: 'slot-continue', onclick: () => this.leaveTitle() }, t('title.continue')) : null);
+      return h(`div.slot${info.empty ? '.empty' : ''}`, { dataset: { slot: info.slot } }, h('div.slot-title', null, title), body, actions);
+    };
+    const card = h('div.card.load-card', { id: 'load' }, from === 'menu' ? this.closeBtn() : null,
+      h('h2', null, t('load.title')),
+      h('p.sub', null, t('load.sub')),
+      h('div.slots', null, ...list.map(row)),
+      h('div.actions', null,
+        h('button.big-btn.ghost.small', { id: 'load-export', onclick: () => this.services.exportSave() }, t('menu.export')),
+        h('button.big-btn.ghost.small', { id: 'load-import', onclick: () => void this.services.importSave() }, t('menu.import'))),
+      h('div.actions', null, this.backBtn(from)));
+    this.openModal('load', card, { cls: from === 'title' ? 'title' : undefined });
+  }
+
+  /** Options (D-131): quality, camera, language and sound — from the main menu or the in-game menu. */
+  showOptions(from: 'title' | 'menu' = 'menu'): void {
+    const card = h('div.card.narrow', { id: 'options' }, from === 'menu' ? this.closeBtn() : null,
+      h('h2', null, t('options.title')),
+      ...this.settingsSection(() => this.showOptions(from)),
+      h('div.actions', null, this.backBtn(from)));
+    this.openModal('options', card, { cls: from === 'title' ? 'title' : undefined });
+  }
+
+  /** Quality, camera, language and sound controls (shared by Options and the in-game menu). */
+  private settingsSection(redraw: () => void): (HTMLElement | null)[] {
+    const cam = this.scene.getCameraMode();
+    return [
+      h('div.actions.stack', null,
+        this.services.quality ? ((q) => h('button.big-btn.ghost', { id: 'menu-quality', onclick: () => {
+          const order = ['auto', 'high', 'medium', 'low'] as const;
+          this.services.setQuality?.(order[(order.indexOf(q.pref) + 1) % order.length]!);
+          redraw();
+        } }, t('menu.quality', { pref: t(`quality.${q.pref}`), level: t(`quality.${q.level}`) })))(this.services.quality()) : null,
+        h('button.big-btn.ghost', { id: 'menu-camera', onclick: () => { this.services.setCamera(cam === 'iso' ? 'dim' : 'iso'); redraw(); } }, t('menu.camera', { mode: t(`menu.camera.${cam}`) })),
+        h('button.big-btn.ghost', { id: 'menu-language', onclick: () => { const next: Locale = getLocale() === 'es' ? 'en' : 'es'; this.services.setLocale(next); setLocale(next); this.renderHud(true); redraw(); } }, t('menu.language', { lang: LOCALE_NAMES[getLocale()] }))),
+      this.soundSection(),
+    ];
+  }
+
+  // ------------------------------------------------------- new game flow
+  /** New game, step 1 (D-131): a short intro before creating the founder. */
+  showIntro(): void {
+    this.scene.setFocus(false);
+    const card = h('div.card.intro-card', { id: 'intro' },
+      h('div.title-logo', null, h('h1', null, 'EMPIRES'), h('p.slogan', null, t('app.tagline'))),
+      h('p.intro-text', null, t('intro.text1')),
+      h('p.intro-text', null, t('intro.text2')),
+      h('div.actions', null,
+        h('button.big-btn.ghost', { id: 'intro-back', onclick: () => this.showTitle() }, t('title.back')),
+        h('button.big-btn.mint', { id: 'intro-next', onclick: () => this.showFounderCreation() }, t('intro.next'))));
+    this.openModal('newgame', card, { cls: 'title' });
+  }
+
   // ------------------------------------------------------- founder creation
-  showFounderCreation(draft?: { a: Appearance; name: string; company: string }): void {
+  /**
+   * Founder creation. In the new-game flow it has two steps (the founder, then
+   * the studio's name, D-131); test sessions keep the one-page form.
+   */
+  showFounderCreation(draft?: { a: Appearance; name: string; company: string }, step: 'founder' | 'studio' = 'founder'): void {
     const founder = getFounder(this.state);
     // The draft lives in the UI; the state only changes on setup_founder.
     const a: Appearance = sanitizeAppearance(draft?.a ?? founder.appearance);
@@ -822,30 +1002,68 @@ export class GameUI {
     let company = draft?.company ?? '';
     this.scene.setFocus(true);
     const update = () => this.scene.setAppearance(founder.id, a);
+    update();
+    const quick = this.quickSetup;
 
     const nameInput = h('input', { type: 'text', placeholder: t('creator.name'), id: 'founder-name', maxLength: 24, value: name, oninput: (e: Event) => (name = (e.target as HTMLInputElement).value) });
-    const companyInput = h('input', { type: 'text', placeholder: t('creator.company'), id: 'company-name', maxLength: 32, value: company, oninput: (e: Event) => (company = (e.target as HTMLInputElement).value) });
+    const companyInput = h('input', { type: 'text', placeholder: t('creator.company'), id: 'company-name', maxLength: 32, value: company, oninput: (e: Event) => (company = (e.target as HTMLInputElement).value) }) as HTMLInputElement;
+    const start = () => {
+      const finalName = name.trim() || 'Alex';
+      const res = this.game.dispatch({ type: 'setup_founder', name: finalName, companyName: company.trim() || `${finalName} Games`, appearance: a });
+      if (!res.ok) return this.toast(t(`error.${res.error}`));
+      this.scene.setFocus(false);
+      this.closeModal();
+      this.services.save();
+      this.renderHud(true);
+      if (!quick) this.showDayOne();
+    };
+    const startBtn = h('button.big-btn.mint', { id: 'start-game', onclick: start }, t('creator.start'));
+    const randomBtn = h('button.big-btn.ghost', { id: 'creator-random', onclick: () => { Object.assign(a, this.randomLooks()); update(); this.showFounderCreation({ a, name, company }); } }, t('creator.random'));
 
-    const card = h('div.card', null,
-      h('h2', null, t('creator.title')),
-      h('p.sub', null, t('creator.sub')),
-      h('div.section', null, nameInput),
-      h('div.section', null, companyInput),
-      ...this.appearanceControls(a, update),
-      h('div.actions', null,
-        h('button.big-btn.ghost', { id: 'creator-random', onclick: () => { Object.assign(a, this.randomLooks()); update(); this.showFounderCreation({ a, name, company }); } }, t('creator.random')),
-        h('button.big-btn.mint', { id: 'start-game', onclick: () => {
-          const finalName = name.trim() || 'Alex';
-          const res = this.game.dispatch({ type: 'setup_founder', name: finalName, companyName: company.trim() || `${finalName} Games`, appearance: a });
-          if (!res.ok) return this.toast(t(`error.${res.error}`));
-          this.scene.setFocus(false);
-          this.closeModal();
-          this.services.save();
-          this.renderHud(true);
-        } }, t('creator.start')),
-      ),
-    );
-    this.openModal('creator', card, { cls: 'creator' });
+    let card: HTMLElement;
+    if (quick) {
+      card = h('div.card', null,
+        h('h2', null, t('creator.title')),
+        h('p.sub', null, t('creator.sub')),
+        h('div.section', null, nameInput),
+        h('div.section', null, companyInput),
+        ...this.appearanceControls(a, update),
+        h('div.actions', null, randomBtn, startBtn));
+    } else if (step === 'founder') {
+      card = h('div.card', { id: 'creator-founder' },
+        h('div.steps', null, t('creator.step', { n: 1, of: 2 })),
+        h('h2', null, t('creator.title')),
+        h('p.sub', null, t('creator.sub')),
+        h('div.section', null, nameInput),
+        ...this.appearanceControls(a, update),
+        h('div.actions', null, randomBtn,
+          h('button.big-btn.mint', { id: 'creator-next', onclick: () => this.showFounderCreation({ a, name, company }, 'studio') }, t('creator.next'))));
+    } else {
+      const shown = name.trim() || 'Alex';
+      card = h('div.card', { id: 'creator-studio' },
+        h('div.steps', null, t('creator.step', { n: 2, of: 2 })),
+        h('h2', null, t('creator.studio_title')),
+        h('p.sub', null, t('creator.studio_sub', { name: shown })),
+        h('div.section', null, companyInput),
+        h('div.chips.studio-suggest', null, ...[0, 1, 2, 3].map((i) => h('button.chip', { dataset: { studioSuggest: String(i) }, onclick: () => { company = t(`creator.suggest.${i}`, { name: shown }); companyInput.value = company; } }, t(`creator.suggest.${i}`, { name: shown })))),
+        h('div.actions', null,
+          h('button.big-btn.ghost', { id: 'creator-back', onclick: () => this.showFounderCreation({ a, name, company }, 'founder') }, t('creator.back')),
+          startBtn));
+    }
+    // The stepped flow guides by itself; the tutorial's coach only joins the one-page (test) creator.
+    this.openModal(quick ? 'creator' : 'newgame', card, { cls: 'creator' });
+  }
+
+  /** New game, last step (D-131): day one, in the founder's own room — then the office and the tutorial. */
+  private showDayOne(): void {
+    const s = this.state;
+    const card = h('div.card.narrow.day-one', { id: 'day-one' },
+      h('div.steps', null, t('dayone.kicker')),
+      h('h2', null, t('dayone.title', { company: s.company.name })),
+      h('p', null, t('dayone.text1', { name: getFounder(s).name })),
+      h('p', null, t('dayone.text2')),
+      h('div.actions', null, h('button.big-btn.mint', { id: 'day-one-go', onclick: () => this.closeModal(true) }, t('dayone.go'))));
+    this.openModal('dayone', card);
   }
 
 
@@ -1717,22 +1935,23 @@ export class GameUI {
   }
 
   /** Prerelease 1: every achievement, by group (one group at a time: no endless grid). */
-  showAchievements(cat?: AchievementCat): void {
+  showAchievements(cat?: AchievementCat, from?: 'title'): void {
     const s = this.state;
     const has = (a: (typeof ACHIEVEMENTS)[number]) => s.story.achievements[a.id] !== undefined;
     const first = cat ?? ACHIEVEMENT_CATS.find((c) => ACHIEVEMENTS.some((a) => a.cat === c && !has(a))) ?? 'start';
     const inCat = ACHIEVEMENTS.filter((a) => a.cat === first);
-    const card = h('div.card.wide.achievements-card', { id: 'achievements' }, this.closeBtn(),
+    const card = h('div.card.wide.achievements-card', { id: 'achievements' }, from ? null : this.closeBtn(),
       h('h2', null, t('ach.title')),
       h('p.sub', null, t('ach.count', { n: ACHIEVEMENTS.filter(has).length, total: ACHIEVEMENTS.length })),
       h('div.chips.ach-tabs', { role: 'tablist' }, ...ACHIEVEMENT_CATS.map((c) => {
         const all = ACHIEVEMENTS.filter((a) => a.cat === c);
-        return h(`button.chip${c === first ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(c === first), dataset: { achCat: c }, onclick: () => this.showAchievements(c) }, `${t(`ach.cat.${c}`)} ${all.filter(has).length}/${all.length}`);
+        return h(`button.chip${c === first ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(c === first), dataset: { achCat: c }, onclick: () => this.showAchievements(c, from) }, `${t(`ach.cat.${c}`)} ${all.filter(has).length}/${all.length}`);
       })),
       h('p.hint', null, t(`ach.cat.${first}.desc`)),
       h('div.achievements', null, ...inCat.map((a) => this.achievementTile(a.id))),
+      from ? h('div.actions', null, this.backBtn(from)) : null,
     );
-    this.openModal('achievements', card);
+    this.openModal('achievements', card, { cls: from });
   }
 
   showStory(): void {
@@ -2442,9 +2661,9 @@ export class GameUI {
    * 0.39.0: credits and licences — what EMPIRES is made of. Everything is original except a few
    * open-source libraries, whose licence texts are shown here (inside the game: no browser, no network).
    */
-  showCredits(): void {
+  showCredits(from: 'title' | 'menu' = 'menu'): void {
     const pre = h('pre.licenses', { id: 'licenses-text' }, t('credits.loading'));
-    const card = h('div.card.credits', { id: 'credits' }, this.closeBtn(),
+    const card = h('div.card.credits', { id: 'credits' }, from === 'menu' ? this.closeBtn() : null,
       h('h2', null, t('credits.title')),
       h('p.sub', null, t('credits.sub')),
       h('p', null, t('credits.original')),
@@ -2455,8 +2674,8 @@ export class GameUI {
         : null,
       h('h3', null, t('credits.third')),
       pre,
-      h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.showMenu() }, t('diag.back'))));
-    this.openModal('credits', card);
+      h('div.actions', null, this.backBtn(from)));
+    this.openModal('credits', card, { cls: from === 'title' ? 'title' : undefined });
     void fetch('./third-party-licenses.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((txt) => { pre.textContent = txt; }, () => { pre.textContent = t('credits.unavailable'); });
   }
 
@@ -2468,34 +2687,41 @@ export class GameUI {
     return min < 1 ? t('menu.saved_now') : t('menu.saved_ago', { n: min });
   }
 
-  showMenu(): void {
-    const cam = this.scene.getCameraMode();
-    const card = h('div.card.narrow', null, this.closeBtn(),
+  /**
+   * The in-game menu, in four tabs so it never becomes a wall of buttons
+   * (Prerelease 1, D-131): the game (save, load, files, new game, main menu),
+   * settings, the studio's story, and about. Version and «saved» always visible.
+   */
+  showMenu(tab: MenuTab = this.menuTab): void {
+    this.menuTab = tab;
+    const btn = (id: string | null, label: string, onclick: () => void, cls = 'ghost') => h(`button.big-btn.${cls}`, { id: id ?? undefined, onclick }, label);
+    const panels: Record<MenuTab, () => (HTMLElement | null)[]> = {
+      game: () => [h('div.actions.stack', null,
+        btn('menu-save', t('menu.save'), () => { this.services.save(); this.toast(t('toast.saved'), 'check'); this.closeModal(true); }, 'mint'),
+        this.services.slots ? btn('menu-load', t('menu.load'), () => this.showLoad('menu')) : null,
+        btn('menu-export', t('menu.export'), () => this.services.exportSave()),
+        btn('menu-import', t('menu.import'), () => void this.services.importSave()),
+        btn('menu-title', t('menu.main_menu'), () => { this.services.save(); this.showTitle(); }),
+        btn('menu-new', t('menu.new_game'), () => { void this.askConfirm(t('menu.new_game_confirm'), t('menu.new_game')).then((yes) => { if (yes) this.services.newGame(); }); }, 'coral'))],
+      settings: () => this.settingsSection(() => this.showMenu('settings')),
+      studio: () => [h('div.actions.stack', null,
+        btn('menu-help', t('menu.help'), () => this.showHelp()),
+        btn('menu-story', t('menu.story'), () => this.showStory()),
+        btn('menu-achievements', t('title.achievements'), () => this.showAchievements()),
+        btn('menu-museum', t('menu.museum'), () => this.showMuseum()))],
+      about: () => [h('div.actions.stack', null,
+        btn('menu-credits', t('menu.credits'), () => this.showCredits()),
+        this.services.diagnostics ? btn('menu-diagnostics', t('menu.diagnostics'), () => this.showDiagnostics()) : null,
+        this.installPrompt ? btn('menu-install', t('menu.install'), () => { this.installPrompt?.(); this.closeModal(true); }) : null),
+        h('p.hint.shortcuts', null, t('menu.shortcuts'))],
+    };
+    const card = h('div.card.narrow.menu-card', { id: 'menu' }, this.closeBtn(),
       h('h2', null, t('menu.title')),
-      h('p.sub', null, t('menu.sub')),
       ((line) => (line ? h('p.hint', { id: 'menu-saved' }, icon('check', 14), ' ', line) : null))(this.savedLine()),
-      h('div.actions', { style: { justifyContent: 'stretch', flexDirection: 'column' } },
-        h('button.big-btn.mint', { onclick: () => { this.services.save(); this.toast(t('toast.saved'), 'check'); this.closeModal(true); } }, t('menu.save')),
-        h('button.big-btn.ghost', { id: 'menu-help', onclick: () => this.showHelp() }, t('menu.help')),
-        h('button.big-btn.ghost', { id: 'menu-story', onclick: () => this.showStory() }, t('menu.story')),
-        h('button.big-btn.ghost', { id: 'menu-museum', onclick: () => this.showMuseum() }, t('menu.museum')),
-        this.services.quality ? ((q) => h('button.big-btn.ghost', { id: 'menu-quality', onclick: () => {
-          const order = ['auto', 'high', 'medium', 'low'] as const;
-          this.services.setQuality?.(order[(order.indexOf(q.pref) + 1) % order.length]!);
-          this.showMenu();
-        } }, t('menu.quality', { pref: t(`quality.${q.pref}`), level: t(`quality.${q.level}`) })))(this.services.quality()) : null,
-        h('button.big-btn.ghost', { id: 'menu-credits', onclick: () => this.showCredits() }, t('menu.credits')),
-        this.services.diagnostics ? h('button.big-btn.ghost', { id: 'menu-diagnostics', onclick: () => this.showDiagnostics() }, t('menu.diagnostics')) : null,
-        this.installPrompt ? h('button.big-btn.ghost', { id: 'menu-install', onclick: () => { this.installPrompt?.(); this.closeModal(true); } }, t('menu.install')) : null,
-        h('button.big-btn.ghost', { onclick: () => this.services.exportSave() }, t('menu.export')),
-        h('button.big-btn.ghost', { onclick: () => void this.services.importSave() }, t('menu.import')),
-        h('button.big-btn.ghost', { onclick: () => { this.services.setCamera(cam === 'iso' ? 'dim' : 'iso'); this.showMenu(); } }, t('menu.camera', { mode: t(`menu.camera.${cam}`) })),
-        h('button.big-btn.ghost', { id: 'menu-language', onclick: () => { const next: Locale = getLocale() === 'es' ? 'en' : 'es'; this.services.setLocale(next); setLocale(next); this.renderHud(true); this.showMenu(); } }, t('menu.language', { lang: LOCALE_NAMES[getLocale()] })),
-        h('button.big-btn.coral', { id: 'menu-new', onclick: () => { void this.askConfirm(t('menu.new_game_confirm'), t('menu.new_game')).then((yes) => { if (yes) this.services.newGame(); }); } }, t('menu.new_game')),
-      ),
-      this.soundSection(),
+      h('div.chips.ach-tabs.menu-tabs', { role: 'tablist' }, ...MENU_TABS.map((k) =>
+        h(`button.chip${k === tab ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(k === tab), dataset: { menuTab: k }, onclick: () => this.showMenu(k) }, t(`menu.tab.${k}`)))),
+      h('div.menu-panel', { role: 'tabpanel' }, ...panels[tab]()),
       h('p.hint.version', { id: 'menu-version' }, t('menu.version', { version: this.build.version, commit: this.build.commit, date: this.build.date })),
-      h('p.hint.shortcuts', null, t('menu.shortcuts')),
       this.debug ? h('p.hint.version', null, t('menu.debug_sandbox')) : null,
     );
     this.openModal('menu', card);

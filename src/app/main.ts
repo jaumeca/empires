@@ -2,10 +2,10 @@ import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
 import { createNewGame } from '../sim/state';
 import { deserialize, SaveError, serialize } from '../sim/save/save';
-import { SaveManager } from '../platform/saveManager';
+import { SaveManager, type ManualSlot } from '../platform/saveManager';
 import type { SimEvent } from '../sim/core/events';
 import { OfficeScene, type CameraMode } from '../render/officeScene';
-import { GameUI } from '../ui/gameUI';
+import { GameUI, type StartMode } from '../ui/gameUI';
 import { DEBUG_SAVE_PREFIX, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
 import { askPersistentStorage, chooseStart } from '../platform/durable';
 import { createPlatform } from '../platform/native';
@@ -81,7 +81,48 @@ const autoLevel = (): QualityLevel => { const saved = store('empires.quality.aut
 const adaptive = new AdaptiveQuality(qualityPref === 'auto' ? autoLevel() : qualityPref);
 scene.setQuality(adaptive.level);
 
+/**
+ * Prerelease 1 (D-131): how the game opens. The main menu by default; straight into
+ * the game after loading or importing; the new-game flow after «New game»; and the
+ * quick creator in test sessions (?debug&fresh). Other ?debug sessions open in the
+ * office (as before) unless ?menu asks for the main menu.
+ */
+const flow = (() => { try { const f = sessionStorage.getItem('empires.flow'); sessionStorage.removeItem('empires.flow'); return f; } catch { return null; } })();
+const setFlow = (f: 'new' | 'play') => { try { sessionStorage.setItem('empires.flow', f); } catch { /* ignore */ } };
+const startMode: StartMode = debug && params.has('fresh') ? 'quick'
+  : flow === 'new' ? 'new'
+  : flow === 'play' ? 'play'
+  : debug && !params.has('menu') ? 'play'
+  : 'title';
+
+/**
+ * Reload into a game that has just replaced the current one (load, import, new game).
+ * The durable copy is written FIRST: on start it wins for «the same game further on»,
+ * so reloading before it is replaced would bring the old game back (D-120, D-131).
+ */
+function reloadAfterMirror(text: string): void {
+  reloading = true;
+  const go = () => location.reload();
+  void mirror.write(text).then(go, go);
+  setTimeout(go, 4000); // never stuck if the durable store hangs
+}
+
 const services: import('../ui/gameUI').UIServices = {
+  startMode,
+  slots: () => saves.list(),
+  saveToSlot(slot: ManualSlot): boolean { return saves.saveTo(slot, game.state); },
+  deleteSlot(slot: ManualSlot): boolean { return saves.deleteSlot(slot); },
+  loadSlot(slot: ManualSlot): void {
+    try {
+      const text = saves.readSlot(slot);
+      saves.importText(text); // validated; the game in progress rotates to a backup
+      sessionStorage.setItem('empires.notice', 'toast.loaded');
+      setFlow('play');
+      reloadAfterMirror(saves.lastText ?? text);
+    } catch (e) {
+      ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert');
+    }
+  },
   save(): void {
     const ok = saves.save(game.state);
     lastSavedTick = game.state.tick;
@@ -127,10 +168,9 @@ const services: import('../ui/gameUI').UIServices = {
       const incoming = deserialize(text);
       if (game.state.setupComplete && !(await ui.askConfirm(t('menu.import_confirm', { company: incoming.company.name || '—', day: incoming.day, current: game.state.company.name, currentDay: game.state.day })))) return;
       saves.importText(text); // validated + previous game kept as backup
-      void mirror.write(saves.lastText ?? text);
       sessionStorage.setItem('empires.notice', 'toast.imported');
-      reloading = true;
-      location.reload();
+      setFlow('play');
+      reloadAfterMirror(saves.lastText ?? text);
     } catch (e) {
       ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert');
     }
@@ -140,9 +180,8 @@ const services: import('../ui/gameUI').UIServices = {
     const fresh = createNewGame(Date.now() % 2147483647);
     saves.save(fresh);
     // The durable copy must follow, or the next start would bring the old game back.
-    void mirror.write(saves.lastText ?? serialize(fresh, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
-    reloading = true;
-    location.reload();
+    setFlow('new');
+    reloadAfterMirror(saves.lastText ?? serialize(fresh, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
   },
   setLocale(l: Locale): void {
     try { localStorage.setItem('empires.locale', l); } catch { /* ignore */ }
@@ -175,7 +214,7 @@ ui.start();
 try {
   const notice = startupNotice ?? sessionStorage.getItem('empires.notice');
   sessionStorage.removeItem('empires.notice');
-  if (notice) setTimeout(() => ui.toast(t(notice), notice === 'toast.imported' ? 'check' : 'alert'), 600);
+  if (notice) setTimeout(() => ui.toast(t(notice), notice === 'toast.imported' || notice === 'toast.loaded' ? 'check' : 'alert'), 600);
 } catch { /* ignore */ }
 
 // F1.10 stress scene: extra cosmetic Empirians (render only, not in the simulation).

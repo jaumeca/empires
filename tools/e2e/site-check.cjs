@@ -10,6 +10,7 @@
  * Exit 0 only if every check passes. Screenshots go to <outDir>.
  */
 const { chromium, devices } = require('playwright');
+const { hasTitle, newGameFlow, pastTitle } = require('./lib/title.cjs');
 const fs = require('fs');
 const path = require('path');
 const [url, out = '/tmp/empires-site', version = '', commit = ''] = process.argv.slice(2);
@@ -28,14 +29,16 @@ async function run(browser, label, ctxOpts) {
   page.on('requestfailed', (r) => bad.push(`failed ${r.url()} ${r.failure()?.errorText ?? ''}`));
   const res = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
   check(`${label}: the page answers`, !!res && res.ok(), res ? `${res.status()} ${res.url()}` : 'no response');
-  const creator = await page.waitForSelector('#start-game', { timeout: 30000 }).then(() => true, () => false);
-  check(`${label}: the game starts (founder screen)`, creator);
+  // Versions with a main menu (Prerelease 1, D-131) open on it; older ones on the founder screen.
+  const titled = await page.waitForSelector('#title, #start-game', { timeout: 30000 }).then(() => page.isVisible('#title'), () => false);
+  if (titled) { await page.screenshot({ path: path.join(out, `${label}-0-title.png`) }); await page.click('#title-new'); if (await page.waitForSelector('#intro', { timeout: 5000 }).then(() => true, () => false)) await page.click('#intro-next'); }
+  const creator = await page.waitForSelector('#founder-name', { timeout: 30000 }).then(() => true, () => false);
+  check(`${label}: the game starts (${titled ? 'main menu → ' : ''}founder screen)`, creator);
   const gl = await page.evaluate(() => { const c = document.querySelector('#stage canvas'); if (!c) return null; const g = c.getContext('webgl2') || c.getContext('webgl'); return { w: c.width, h: c.height, gl: !!g }; });
   check(`${label}: the 3D scene (Three.js / WebGL) is running`, !!gl && gl.w > 0 && gl.h > 0, JSON.stringify(gl));
   await page.screenshot({ path: path.join(out, `${label}-1-founder.png`) });
   if (creator) {
-    await page.fill('#founder-name', 'Prueba');
-    await page.click('#start-game');
+    await newGameFlow(page, { name: 'Prueba' });
     await page.waitForTimeout(3000);
     // Tutorial or first windows: close what can be closed so the office is visible.
     for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close').catch(() => {}); await page.waitForTimeout(300); }
@@ -43,6 +46,7 @@ async function run(browser, label, ctxOpts) {
     const saved = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('empires.save.auto') || 'null')?.state?.company?.name ?? null; } catch { return null; } });
     await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(4000);
+    if (await hasTitle(page, 3000)) await pastTitle(page);
     const back = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('empires.save.auto') || 'null')?.state ?? null; } catch { return null; } });
     const stillCreator = await page.isVisible('#start-game');
     check(`${label}: a new game is saved and comes back after reloading`, !!back && back.setupComplete === true && back.company?.name === 'Prueba Games' && !stillCreator, `saved before reload: ${saved}; after: ${back?.company?.name} (setup ${back?.setupComplete})`);

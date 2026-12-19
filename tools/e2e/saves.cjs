@@ -8,6 +8,7 @@
  * Usage: node tools/e2e/saves.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { pastTitle } = require('./lib/title.cjs');
 const path = require('path');
 const fs = require('fs');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -24,8 +25,8 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
   await page.waitForTimeout(1500);
-  // Create the studio through the real first screen.
-  await page.click('#start-game');
+  // Create the studio through the real first screens (main menu → new game, D-131).
+  await pastTitle(page);
   await page.waitForTimeout(800);
   for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
   // Play a little at top speed, then save from the menu.
@@ -50,6 +51,7 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   check('(the quick slots are really empty now)', await page.evaluate(() => !localStorage.getItem('empires.save.auto')));
   await page.goto(base);
   await page.waitForSelector('.toasts .toast, .toasts > *', { timeout: 8000 }).catch(() => {});
+  await pastTitle(page);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto') || 'null')?.state ?? null);
   check('with localStorage wiped, the same game comes back from the durable copy', !!after && after.seed === before.seed && after.tick >= before.tick, after ? `tick ${after.tick}` : 'nothing');
   const toast = await page.textContent('.toasts').catch(() => '');
@@ -61,6 +63,7 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   await page.evaluate(() => new Promise((res) => { const r = indexedDB.deleteDatabase('empires'); r.onsuccess = r.onerror = r.onblocked = () => res(); }));
   await page.goto(base);
   await page.waitForTimeout(2500);
+  await pastTitle(page);
   const remade = await idb(page);
   check('with no durable copy, opening the game makes it at once', !!remade && remade.seed === before.seed, remade ? `tick ${remade.tick}` : 'none');
   // Importing another game asks first.

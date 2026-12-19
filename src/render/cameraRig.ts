@@ -46,6 +46,8 @@ export class CameraRig {
   /** Pan in world units (already converted from screen pixels by the scene). Stops following. */
   panBy(dx: number, dz: number): void { this.followId = null; this.want.panX += dx; this.want.panZ += dz; this.clamp(this.want); }
   rotateBy(d: number): void { this.want.yaw += d; this.clamp(this.want); }
+  /** Prerelease 1 (D-131): the main menu sways the camera to an absolute angle (within the limits). */
+  setYaw(y: number): void { this.want.yaw = y; this.clamp(this.want); }
 
   /** Centre on a point of the room (offset from its centre), zooming in a little. */
   lookAt(x: number, z: number, zoom = Math.max(this.want.zoom, 1.7)): void {

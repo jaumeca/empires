@@ -15,6 +15,29 @@ import type { SaveStorage } from './storage';
  * - Importing goes through the same path, so the replaced game ends up in a backup.
  */
 export const SLOTS = ['auto', 'auto.bak1', 'auto.bak2'] as const;
+/**
+ * Prerelease 1 (D-131): three slots the player saves to by hand, besides the
+ * automatic one. Same verified write; a deleted slot is kept once in
+ * `deleted.<slot>` (until another delete), so a mistaken tap can be undone by support.
+ */
+export const MANUAL_SLOTS = ['slot.1', 'slot.2', 'slot.3'] as const;
+export type ManualSlot = (typeof MANUAL_SLOTS)[number];
+
+/** What the load window shows for a slot (read without changing anything). */
+export interface SlotInfo {
+  slot: string;
+  empty: boolean;
+  ok: boolean;
+  /** SaveError code when the slot is damaged or from a newer version. */
+  problem?: string;
+  company?: string;
+  founder?: string;
+  day?: number;
+  money?: number;
+  games?: number;
+  savedAt?: string;
+  gameVersion?: string;
+}
 
 export interface LoadResult {
   state: GameState | null;
@@ -104,6 +127,61 @@ export class SaveManager {
       this.storage.write('auto.bak1', current);
     }
     this.storage.remove('auto');
+  }
+
+  /** Summary of a slot (the automatic one or a manual one). */
+  info(slot: string): SlotInfo {
+    const text = this.storage.read(slot);
+    if (!text) return { slot, empty: true, ok: false };
+    try {
+      const st = deserialize(text);
+      const env = JSON.parse(text) as { savedAt?: string; gameVersion?: string };
+      const founder = st.empirians.find((e) => e.id === st.founderId);
+      return {
+        slot, empty: false, ok: true, company: st.company.name, founder: founder?.name, day: st.day, money: Math.round(st.company.money),
+        games: st.projects.filter((p) => p.result).length, savedAt: env.savedAt, gameVersion: env.gameVersion,
+      };
+    } catch (e) {
+      return { slot, empty: false, ok: false, problem: e instanceof SaveError ? e.code : 'unknown' };
+    }
+  }
+
+  /** The automatic slot and the manual ones, in order. */
+  list(): SlotInfo[] {
+    return ['auto', ...MANUAL_SLOTS].map((s) => this.info(s));
+  }
+
+  /** Saves the game to a manual slot (verified like the automatic save). Overwriting is the UI's to confirm. */
+  saveTo(slot: ManualSlot, state: GameState): boolean {
+    let text: string;
+    try {
+      text = serialize(state, { gameVersion: this.meta.gameVersion, savedAt: this.meta.now() });
+      if (JSON.stringify(deserialize(text)) !== JSON.stringify(state)) return false;
+    } catch {
+      return false;
+    }
+    const tmp = `${slot}.tmp`;
+    if (!this.storage.write(tmp, text) || this.storage.read(tmp) !== text) { this.storage.remove(tmp); return false; }
+    const ok = this.storage.write(slot, text) && this.storage.read(slot) === text;
+    this.storage.remove(tmp);
+    return ok;
+  }
+
+  /** The text of a manual slot, validated (throws SaveError), to load it through importText. */
+  readSlot(slot: ManualSlot): string {
+    const text = this.storage.read(slot);
+    if (!text) throw new SaveError('empty');
+    deserialize(text);
+    return text;
+  }
+
+  /** Empties a manual slot; its last content stays in `deleted.<slot>`. */
+  deleteSlot(slot: ManualSlot): boolean {
+    const text = this.storage.read(slot);
+    if (!text) return false;
+    this.storage.write(`deleted.${slot}`, text);
+    this.storage.remove(slot);
+    return true;
   }
 
   private isValid(text: string): boolean {

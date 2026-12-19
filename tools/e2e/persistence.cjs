@@ -5,6 +5,7 @@
  * Usage: node tools/e2e/persistence.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { hasTitle, newGameFlow, pastTitle } = require('./lib/title.cjs');
 const fs = require('fs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -26,8 +27,11 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   await page.evaluate((t) => { localStorage.clear(); localStorage.setItem('empires.save.auto', t); }, v1);
   await page.goto(base + '/');
   await page.waitForTimeout(2000);
-  const hud = await page.textContent('#ui');
   const v1Name = JSON.parse(v1).state.company.name;
+  // Prerelease 1 (D-131): the game opens on the main menu, which offers to continue it.
+  check('the main menu offers to continue the old game', (await hasTitle(page)) && (await page.isVisible('#title-continue')) && (await page.textContent('#title-save')).includes(v1Name));
+  await pastTitle(page);
+  const hud = await page.textContent('#ui');
   check('old v1 save loads after an update', hud.includes(v1Name), v1Name);
   check('no founder-creation screen for an existing game', !(await page.isVisible('#start-game')));
 
@@ -41,6 +45,7 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   // 3. ?fresh, ?seed in a normal URL do nothing.
   await page.goto(base + '/?fresh&seed=3');
   await page.waitForTimeout(1500);
+  await pastTitle(page);
   check('?fresh without debug keeps the game', (await page.textContent('#ui')).includes(v1Name) && (await company(page)) === v1Name);
 
   // 4. Debug sessions are sandboxed.
@@ -56,6 +61,7 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   // 5. Version visible in the menu.
   await page.goto(base + '/');
   await page.waitForTimeout(1500);
+  await pastTitle(page);
   await page.click('#hud-menu');
   const ver = await page.textContent('#menu-version');
   check('version and commit shown in the menu', /v\d+\.\d+\.\d+ · \w+/.test(ver), ver);
@@ -74,8 +80,9 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   await page.evaluate(async () => { for (const k of Object.keys(localStorage)) if (k.startsWith('empires.save.')) localStorage.removeItem(k); await new Promise((r) => { const d = indexedDB.deleteDatabase('empires'); d.onsuccess = d.onerror = d.onblocked = () => r(); }); });
   await page.goto(base + '/');
   await page.waitForTimeout(1500);
-  check('empty storage starts a new game', await page.isVisible('#start-game'));
-  await page.click('#start-game');
+  check('empty storage: the main menu offers a new game (nothing to continue)', (await hasTitle(page)) && !(await page.isVisible('#title-continue')) && (await page.isVisible('#title-new')));
+  await page.click('#title-new');
+  await newGameFlow(page);
   await page.click('#hud-menu');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('text=Importar partida')]);
   await chooser.setFiles(file);
