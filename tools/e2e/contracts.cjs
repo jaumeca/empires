@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/contracts.cjs http://localhost:4173 <screenshotDir>
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-e2e';
@@ -13,7 +14,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: true });
-  const page = await ctx.newPage();
+  const page = npAware(await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const st = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__empires.game.state)));

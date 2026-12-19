@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/lessons.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-lessons';
@@ -14,7 +15,7 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 
 async function run(browser, label, ctxOpts) {
-  const page = await (await browser.newContext(ctxOpts)).newPage();
+  const page = npAware(await (await browser.newContext(ctxOpts)).newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/?fresh&debug&seed=41`);

@@ -8,6 +8,7 @@
  * Usage: node tools/e2e/career.cjs http://localhost:4173 <outDir> [days=720] [seed=401]
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const fs = require('fs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -18,7 +19,7 @@ fs.mkdirSync(out, { recursive: true });
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = npAware(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });

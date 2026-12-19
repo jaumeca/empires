@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/team.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-team';
@@ -12,7 +13,7 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  const page = npAware(await browser.newPage({ viewport: { width: 1600, height: 900 } }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());

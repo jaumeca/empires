@@ -4,6 +4,41 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-19 — 0.40.0 «Prerelease 1» (fases A–I, rama de desarrollo, sin publicar)
+
+Encargo del titular: «EMPIRES — PRERELEASE 1», en fases y en orden, sin publicar ni desplegar, sin tocar `production-web` ni fusionar.
+
+### Hecho (un commit por fase)
+- **A** `be9dfdb` — 39 logros en 8 grupos, 6 secretos como «?» (D-129).
+- **B** `dd1304c` — marcas ficticias de la industria (D-128).
+- **C** `d8e07bf` — aspecto del fundador ampliado (D-130).
+- **D** `7bc52cb` — menú principal, partida nueva por pasos y ranuras (D-131).
+- **E** `9785757` — primera oficina más grande y mudanzas por etapas (D-132).
+- **F** `a616040` — editor de mobiliario integrado: deshacer/rehacer de 50 pasos, duplicar, puestos personales personalizables; 15 personas sin solapes (D-133).
+- **G** `6f11afe` — 30 muebles nuevos (79 en total), canal «social», equipo grande solo en oficinas grandes, prueba de no-dominancia del catálogo; corrige que una mesa nueva pudiera dejar la caja en negativo (D-134).
+- **H** `a901d71` — «Lo que hemos aprendido»: conclusiones solo de los juegos publicados, con evidencia y nivel de confianza, sin cifras; notas del equipo tras cada lanzamiento y «El equipo recuerda» al planificar (D-135).
+- **I** — plan de juego nuevo en cuatro pestañas con la estimación siempre a la vista; diario en dos pestañas; barra del editor que cabe en 360 px; versión 0.40.0 con «Prerelease 1» en el menú (D-136).
+
+### Verificación
+- `tsc` limpio; **pruebas unitarias 748/748** (96 archivos), incluidas `catalog.test.ts` (8) y `lessons.test.ts` (10).
+- **e2e completa** (`tools/e2e/run-all.sh`, compilación final): **51 scripts, 692/692 comprobaciones**, más auditoría limpia (3 tamaños), web de producción local 13/13 y primeros minutos sin errores.
+- **Auditoría de interfaz en los 10 tamaños** (`audit.cjs`: escritorio, portátil, tableta horizontal y vertical, iPad vertical, móviles horizontales y verticales, 360 × 640 y 412 × 915): **0 problemas, 0 errores**. Antes del arreglo marcaba «Listo» cortado en el editor a 360 px.
+- **Simulaciones:** `balance.report.ts` (40 semillas): óptimos interiores, sin opción dominante (ritmo normal 30,6 k frente a crunch 29,9 k y tranquilo 25,9 k; pruebas al 60 % mejor que al 5 % o al 90 %; gran idea aprobada 36,7 k frente a sencilla 36,9 k); `longgame` y `economy20` sin errores; `invest.report.ts` a 10 años (`docs/balance/r022-10y-0.40.txt`) y 20 años (`r022-20y-0.40.txt`), 8 semillas. Ninguna estrategia domina; los estudios con equipo ganan un 10–14 % menos que en 0.39, con mejor nota (R-019, decisión del titular).
+- Modelos nuevos revisados en capturas (oficina con las 27 piezas, primer plano); plan por pestañas y «Lo que hemos aprendido» revisados en portátil y móvil.
+
+### Cambios en pruebas existentes (con motivo)
+- `office.test.ts`: el tope del catálogo sube de 50 a 90 piezas, porque el encargo pedía ampliarlo considerablemente.
+- `twogames.cjs`: pausa antes de comprobar el panel del segundo juego (una decisión aleatoria tapaba el botón; carrera de la prueba).
+- 25 scripts e2e usan `np.cjs` para abrir la pestaña de un control antes de usarlo. No se ha cambiado ninguna expectativa.
+
+### No hecho / límites
+- Nada publicado ni desplegado; `production-web` intacta; sin fusiones.
+- Emulación solamente: sin pruebas en móviles reales ni en Safari o Firefox.
+- Sin rebalancear la economía (R-019): queda para el titular.
+- Ventanas largas que podrían dividirse más adelante: ficha del Empirian, finanzas y panel del proyecto en estudios grandes (`[FUTURO]` en D-136).
+
+---
+
 ## 2026-12-19 — Lanzamiento web: empires.top restaurada con 0.35.0; 0.39.0 a la espera de los datos de privacidad
 
 Encargo del titular: «despliegue completo de la versión web en producción», con autorización para actualizar `production-web` y desplegar en Hostinger.

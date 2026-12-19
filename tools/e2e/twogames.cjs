@@ -5,6 +5,7 @@
  * Usage: node tools/e2e/twogames.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-twogames';
@@ -13,7 +14,7 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = npAware(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const closeAll = async () => { for (let r = 0; r < 3; r++) { for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); } await page.waitForTimeout(450); if (!(await page.isVisible('.backdrop'))) break; } };
@@ -45,7 +46,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await closeAll();
   check('both show in the HUD', (await page.isVisible('.project-pill:not(.second-pill)')) && (await page.isVisible('#hud-second')));
   await page.screenshot({ path: path.join(out, 'two-games.png') });
-  // The second game's panel adjusts only that game.
+  // The second game's panel adjusts only that game. (Paused first: a decision popping up mid-check is a different test.)
+  await page.evaluate(() => window.__empires.ui.setSpeed(0));
+  await closeAll();
   await page.click('#hud-second');
   await page.waitForTimeout(400);
   await page.evaluate(() => [...document.querySelectorAll('.card .seg button')].find((b) => /Tranquilo|Relaxed/i.test(b.textContent))?.click());

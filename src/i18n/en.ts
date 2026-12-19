@@ -166,7 +166,7 @@ export const en: Record<string, string> = {
   'emp.morale': 'Morale {n:int}',
 
   'menu.title': 'Menu',
-  'menu.version': 'EMPIRES v{version} · {commit} · {date}',
+  'menu.version': 'EMPIRES v{version} · Prerelease 1 · {commit} · {date}',
   'menu.debug_sandbox': 'Test mode: this game is saved separately and does not affect your normal game.',
   'kbd.tip': '{label} ({key})',
   'kbd.space': 'Space',
@@ -2664,4 +2664,8 @@ export const en: Record<string, string> = {
   "story.tab.diary": "Journal",
   "story.tab.lessons": "What we've learned",
   "np.team_says": "The team remembers",
+  "np.tab.game": "The game",
+  "np.tab.production": "Production",
+  "np.tab.content": "Content",
+  "np.tab.market": "Launch",
 };

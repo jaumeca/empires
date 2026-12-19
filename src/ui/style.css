@@ -782,9 +782,11 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 @media (max-width: 560px) { .move-choices { grid-template-columns: 1fr; } }
 
 /* Prerelease 1 (D-135): «Lo que hemos aprendido» and the team's comments while planning. */
-.story-tabs { margin: 4px 0 10px; }
-.story-tabs .chip { cursor: pointer; border: 2px solid var(--edge); background: var(--paper); font-weight: 800; }
-.story-tabs .chip.on { background: var(--mint); border-color: var(--mint-dark); }
+.story-tabs, .np-tabs { margin: 4px 0 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.story-tabs .chip, .np-tabs .chip { cursor: pointer; border: 2px solid var(--edge); background: var(--paper); font-weight: 800; min-height: 36px; }
+.story-tabs .chip.on, .np-tabs .chip.on { background: var(--mint); border-color: var(--mint-dark); }
+.np-panel[hidden] { display: none !important; }
+.np-tabs + #np-estimate { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .learned-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .learned { background: var(--paper-2); border-radius: 12px; padding: 10px 12px; border-left: 5px solid var(--mint-dark); }
 .learned.bad { border-left-color: var(--coral-dark); }
@@ -797,3 +799,12 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .team-says > label { font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
 .team-says .quote { font-style: normal; background: var(--paper-2); border-radius: 10px; padding: 6px 8px; }
 .team-says .quote.bad { background: #fff0ec; }
+/* 0.40.0 (audit, 360 px phones): the editor's top bar fits — smaller buttons and gaps, «Listo» always whole. */
+@media (max-width: 400px) {
+  .decor-top { gap: 3px; padding: 3px; }
+  .decor-top .icon-btn { width: 34px; height: 34px; min-height: 34px; font-size: 16px; }
+  .decor-top .icon-btn svg { width: 18px; height: 18px; }
+  .decor-top .pill { padding: 3px 7px; font-size: 12px; gap: 4px; }
+  .decor-top .pill svg, .decor-top .pill img { width: 18px; height: 18px; }
+  .decor-top #decor-done { padding: 6px 10px; font-size: 13px; min-height: 44px; }
+}

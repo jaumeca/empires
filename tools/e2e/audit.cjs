@@ -14,6 +14,7 @@
  *   sizes (optional, comma-separated ids): desktop,laptop,tabletL,tabletP,phoneL,phoneP,smallL,smallP
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const fs = require('fs');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -96,7 +97,7 @@ function measure(arg) {
   const report = {};
   for (const size of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, hasTouch: size.touch, isMobile: size.touch && size.w < 900, deviceScaleFactor: 1 });
-    const page = await ctx.newPage();
+    const page = npAware(await ctx.newPage());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const rows = (report[size.id] = { size: `${size.w}×${size.h}${size.touch ? ' touch' : ''}`, screens: {}, errors });

@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/tutorial.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-tutorial';
@@ -12,7 +13,7 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = npAware(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const step = async () => (await page.isVisible('#tutorial-coach')) ? page.getAttribute('#tutorial-coach', 'data-step') : null;
@@ -133,7 +134,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('skip from the start: no coach afterwards', !(await page.isVisible('#tutorial-coach')) && !(await page.evaluate(() => window.__empires.game.state.tutorial.active)));
 
   // Phone landscape: visible, small, not covering the speed controls.
-  const phone = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const phone = npAware(await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }));
   await phone.goto(`${base}/?fresh&debug&seed=42`);
   await phone.waitForTimeout(1500);
   await phone.tap('#start-game');

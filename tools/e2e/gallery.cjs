@@ -5,6 +5,7 @@
  *   node tools/e2e/gallery.cjs http://localhost:4173 docs/screenshots
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const fs = require('fs');
 
@@ -27,7 +28,7 @@ const VARIANTS = [
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const page = npAware(await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }));
   const shot = async (name, wait = 0) => {
     if (wait) await page.waitForTimeout(wait);
     await page.addStyleTag({ content: '.diag{display:none!important}' + (name.includes('lineup') ? '.speech{display:none!important}' : '') });

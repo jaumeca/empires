@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/progression.cjs http://localhost:4173 <outDir>
  */
 const { chromium, devices } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-progression';
@@ -14,7 +15,7 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = npAware(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const st = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__empires.game.state)));
@@ -85,7 +86,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('an old save opens with what it had already reached (no notes for old progress)', s.progress.seen.includes('planning') && (await page.isVisible('#hud-news')) && !(await page.isVisible('.toast.unlock')), JSON.stringify(s.progress.seen));
 
   // 7. Phone: the simplified start fits.
-  const phone = await browser.newPage({ ...devices['iPhone 13 landscape'] });
+  const phone = npAware(await browser.newPage({ ...devices['iPhone 13 landscape'] }));
   phone.on('pageerror', (e) => errors.push('phone: ' + e.message));
   await phone.goto(`${base}/?fresh&debug&seed=103`);
   await phone.waitForTimeout(1500);

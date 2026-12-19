@@ -27,6 +27,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   // Medium with two features → ambitious.
   await page.locator('.seg button', { hasText: /^(Mediano|Medium)/ }).first().click();
   await page.waitForTimeout(200);
+  await page.click('#np-tab-content'); // Prerelease 1: features live in their own tab
   const feats = page.locator('[data-feature]:not([disabled])');
   const n = await feats.count();
   for (let i = 0, picked = 0; i < n && picked < 2; i++) { await feats.nth(i).click(); picked = await page.evaluate(() => document.querySelectorAll('button.feature.on').length); }

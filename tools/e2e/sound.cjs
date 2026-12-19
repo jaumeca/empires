@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/sound.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-sound';
@@ -14,7 +15,7 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = npAware(await browser.newPage({ viewport: { width: 1440, height: 900 } }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const log = () => page.evaluate(() => [...window.__empires.sound.log]);
@@ -65,7 +66,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const prefs = await page.evaluate(() => window.__empires.sound.prefs);
   check('volume and mute survive a reload', prefs.muted === true && Math.abs(prefs.ambience - 0.1) < 1e-9 && Math.abs(prefs.music - 0.25) < 1e-9, JSON.stringify(prefs));
   // No audio at all: the game works the same.
-  const p2 = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const p2 = npAware(await browser.newPage({ viewport: { width: 1280, height: 800 } }));
   const err2 = [];
   p2.on('pageerror', (e) => err2.push(e.message));
   await p2.goto(`${base}/?fresh&debug&mute&seed=12`);

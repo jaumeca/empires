@@ -1,0 +1,27 @@
+# 0.40.0 (Prerelease 1) — 20 años, 8 semillas (1300–1307). Comparar con docs/balance/r020-after-0.38.txt (idéntico en 0.39).
+# Comando: EMPIRES_REPORT=1 INV_ONLY=A,K,Z,P,Q,X INV_YEARS=20 INV_SEEDS=8 npx vitest run tools/sim-runner/invest.report.ts --silent=false
+
+A games only (small)
+  money 16.37M (min 5k) team 1.0 games 155.0 score 8.30 rep 100 awards 22.6
+  income/yr y3 1021k y10 1077k y20 1096k | spent: research 0k budgets 233k marketing 44k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+K realistic + hire 2
+  money 15.75M (min -3k) team 3.0 games 71.4 score 8.59 rep 100 awards 8.0
+  income/yr y3 1237k y10 1355k y20 1413k | spent: research 0k budgets 213k marketing 47k salaries 3131k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+Z same team, one activity at a time
+  money 14.54M (min 1k) team 4.0 games 72.0 score 8.58 rep 100 awards 7.0
+  income/yr y3 1218k y10 1395k y20 1351k | spent: research 0k budgets 213k marketing 46k salaries 4787k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+P big productions
+  money 18.85M (min 5k) team 3.0 games 44.0 score 8.45 rep 100 awards 4.3
+  income/yr y3 1279k y10 1672k y20 1964k | spent: research 0k budgets 1271k marketing 461k salaries 3295k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+Q empire (team, facilities, big productions)
+  money 17.02M (min -8k) team 5.0 games 46.0 score 8.56 rep 100 awards 6.5
+  income/yr y3 1616k y10 1599k y20 1846k | spent: research 0k budgets 1854k marketing 452k salaries 6559k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -
+X classics and special editions
+  money 14.26M (min 5k) team 1.0 games 96.1 score 8.25 rep 100 awards 24.0
+  income/yr y3 813k y10 786k y20 1136k | spent: research 0k budgets 145k marketing 25k salaries 0k
+  specialty -,-,-,-,-,-,-,- | tree - - - - - - - -

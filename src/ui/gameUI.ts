@@ -1518,41 +1518,49 @@ export class GameUI {
       if (sound) techBox.append(h('label.check', null, h('input', { type: 'checkbox', id: 'np-soundtrack', checked: plan.soundtrack, onchange: (e: Event) => { plan.soundtrack = (e.target as HTMLInputElement).checked; } }), ` ${t('np.soundtrack', { cost: soundtrackCost(plan.size) })}`), h('div.hint', null, t('np.soundtrack.hint')));
     };
 
+    const sizePrice = planning || studio ? h('div.grid2', null,
+      studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
+      planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
+    ) : null;
+    const focusSec = h('div.section', null, h('label', null, t('np.focus')),
+      h('input', { type: 'range', min: 0, max: 100, value: plan.focus * 100, 'aria-label': t('np.focus'), oninput: (e: Event) => { plan.focus = Number((e.target as HTMLInputElement).value) / 100; refresh(); } }),
+      h('div.hint', null, focusLbl, ` · ${t('np.focus_hint')}`));
+    const budgetSec = planning ? h('div.section', null, h('label', null, t('np.budget')), budgetRange, h('div.hint', null, budgetLbl, ` · ${t('np.budget_hint')}`)) : null;
+    const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysRange, h('div.hint', null, daysLbl));
+    const nameSec = h('div.section', null, h('label', null, t('np.name')), nameInput);
+    const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicTiles, lessonBox);
+    // Prerelease 1 (block 9): once there is something to plan, the plan goes in four tabs (one idea per screen);
+    // the estimate stays in sight above them. The very first games keep the short single page.
+    type NpTab = 'game' | 'production' | 'content' | 'market';
+    const market = studio || platformsOpen(s) || dealsOpen(s);
+    const tabsOn: NpTab[] = planning ? ['game', 'production', 'content', ...(market ? ['market' as const] : [])] : [];
+    let curTab: NpTab = 'game';
+    const panels: Partial<Record<NpTab, HTMLElement>> = {};
+    const tabBar = h('div.chips.np-tabs', { role: 'tablist' });
+    const showTab = (k: NpTab) => {
+      curTab = k;
+      for (const [id, el] of Object.entries(panels)) el.hidden = id !== k;
+      for (const b of tabBar.querySelectorAll('button')) { const on = (b as HTMLElement).dataset.tab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+    };
+    for (const k of tabsOn) tabBar.append(h('button.chip', { id: `np-tab-${k}`, role: 'tab', dataset: { tab: k }, onclick: () => showTab(k) }, t(`np.tab.${k}`)));
+    const panel = (k: NpTab, a: (HTMLElement | null)[], b: (HTMLElement | null)[]) => (panels[k] = h('div.np-panel.cols', { dataset: { panel: k } }, h('div.col', null, ...a), h('div.col', null, ...b)));
+    const ideasSec = planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null;
+    const sequelSec = planning && sequelable.length ? h('div.section', null, sequelBox) : null;
+    const body = tabsOn.length
+      ? [tabBar, est,
+          panel('game', [nameSec, topicSec], [sizePrice, focusSec]),
+          panel('production', [budgetSec, daysSec], [bigBox, techBox]),
+          panel('content', [h('div.section', null, featureBox)], [ideasSec, sequelSec]),
+          ...(market ? [panel('market', [identityBox], [platBox, dealBox])] : [])]
+      : [h('div.cols', null,
+          h('div.col', null, nameSec, topicSec, sizePrice, identityBox, platBox, dealBox),
+          h('div.col', null, focusSec, budgetSec, daysSec, est, bigBox, techBox, ideasSec, sequelSec,
+            planning ? h('div.section', null, featureBox) : h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)))];
+    if (tabsOn.length) showTab(curTab);
     const card = h('div.card.wide', null, this.closeBtn(),
       h('h2', null, second ? t('np.second_team') : t('np.title')),
       h('p.sub', null, second ? t('np.second_team_hint', { project: projectName(getActiveProject(s)!) }) : t('np.sub', { money: s.company.money, living: SIM_CONFIG.economy.dailyLivingCost })),
-      h('div.cols', null,
-        h('div.col', null,
-          h('div.section', null, h('label', null, t('np.name')), nameInput),
-          h('div.section', null, h('label', null, t('np.topic')), topicTiles, lessonBox),
-          // Progression (D-062): size with the "studio" unlock, price with "planning".
-          planning || studio ? h('div.grid2', null,
-            studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
-            planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
-          ) : null,
-          // 0.28.0 (block 12): the creative identity under size and price (the right column was getting long).
-          identityBox,
-          platBox,
-          dealBox,
-        ),
-        h('div.col', null,
-          h('div.section', null, h('label', null, t('np.focus')),
-            h('input', { type: 'range', min: 0, max: 100, value: plan.focus * 100, 'aria-label': t('np.focus'), oninput: (e: Event) => { plan.focus = Number((e.target as HTMLInputElement).value) / 100; refresh(); } }),
-            h('div.hint', null, focusLbl, ` · ${t('np.focus_hint')}`)),
-          planning ? h('div.section', null, h('label', null, t('np.budget')),
-            budgetRange,
-            h('div.hint', null, budgetLbl, ` · ${t('np.budget_hint')}`)) : null,
-          h('div.section', null, h('label', null, t('np.deadline')),
-            daysRange,
-            h('div.hint', null, daysLbl)),
-          est,
-          bigBox,
-          techBox,
-          planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null,
-          planning && sequelable.length ? h('div.section', null, sequelBox) : null,
-          planning ? h('div.section', null, featureBox) : h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`),
-        ),
-      ),
+      ...body,
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
           const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
