@@ -565,6 +565,7 @@ El fundador deja de estar solo. Es la siguiente gran etapa y también la forma d
 
 ### 24.4 Oficinas más grandes y nuevas ubicaciones `[CONFIRMADO]`
 - Habitación → garaje → estudio: más espacio, más puestos, más ambiente y más coste mensual. Mudanza visible (cajas, oficina nueva vacía que se amuebla).
+- `[IMPLEMENTADO]` (Prerelease 1, D-132) Cuatro etapas — habitación (12×9), estudio, sede y edificio propio — cada una con sus ventanas, acabados y luz. El estudio **propone** mudarse cuando lo necesita y puede pagarlo con holgura; se puede aceptar, aplazar o rechazar sin que insista. Los muebles sueltos se llevan, se guardan (y se colocan gratis después) o se venden; escritorios, premios, museo, equipo y relaciones vienen siempre. `[FUTURO]` el garaje como etapa intermedia y la mudanza con cajas visibles.
 
 ### 24.5 Otros tipos de software `[CONFIRMADO]`
 - Primero **aplicaciones** y **herramientas**, con factores de éxito propios (utilidad, estabilidad, soporte) distintos de los juegos (diversión, novedad, encaje del tema). Se amplía después con F7.

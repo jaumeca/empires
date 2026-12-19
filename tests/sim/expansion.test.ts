@@ -48,12 +48,16 @@ describe('bigger studio (AW.E.1)', () => {
     g.state.company.money = 40000;
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.company.money).toBe(40000 - OFFICE_SIZES.studio.price);
-    // 0.26.0 (D-081): then the headquarters, much more expensive; after it, nothing more.
+    // 0.26.0 (D-081): then the headquarters, much more expensive; Prerelease 1 (D-132): then the
+    // studio's own building; after it, nothing more.
     expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'not_enough_money' });
     g.state.company.money = OFFICE_SIZES.hq.price + 100;
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.office.size).toBe('hq');
     expect([g.state.office.w, g.state.office.d]).toEqual([OFFICE_SIZES.hq.w, OFFICE_SIZES.hq.d]);
+    g.state.company.money = OFFICE_SIZES.campus.price + 100;
+    expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
+    expect(g.state.office.size).toBe('campus');
     expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'office_max' });
   });
 
@@ -100,7 +104,7 @@ describe('bigger studio (AW.E.1)', () => {
     g.dispatch({ type: 'expand_office' });
     const back = deserialize(serialize(g.state, { gameVersion: 't', savedAt: 'x' }));
     expect(back.office.size).toBe('studio');
-    expect(back.office.w).toBe(14);
+    expect(back.office.w).toBe(OFFICE_SIZES.studio.w);
     const fresh = game();
     expect(fresh.state.office.size).toBeUndefined();
     expect(maxEmployees(fresh.state)).toBe(3);

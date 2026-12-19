@@ -33,6 +33,8 @@ type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: n
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
+  /** Prerelease 1 (D-132): turns down every proposed move (default: accepts them). */
+  declineMoves?: boolean;
   /** Purchases once money allows (office investment strategies). */
   shopping?: { defId: string; mount?: boolean }[];
   /** 0.29.0 (D-089): put this many employees on the second team and keep it busy with contracts next to the games. */
@@ -250,6 +252,13 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       if (r) { scores.push(r.averageScore); ctx.lastScore = r.averageScore; ctx.games++; }
       pid = null;
       idleUntil = s.day + 5;
+    }
+    // Prerelease 1 (D-132): the studio proposes a move when it needs one and can afford it comfortably; a
+    // typical player accepts and carries the furniture (with the bigger first room, a 3-person team no
+    // longer forces a move by lack of space, and research opens only outside the first room).
+    if (s.office.moveOffer && !s.pendingDecision) {
+      if (st.declineMoves || !g.dispatch({ type: 'move_office', furniture: 'keep' }).ok) g.dispatch({ type: 'answer_move', answer: st.declineMoves ? 'decline' : 'postpone' });
+      continue;
     }
     // Hiring between jobs (GT.1): buy a desk if needed, then the best skill per euro.
     // A player can hire at any time (also mid-project); since D-062 the team unlocks with the 2nd launch.

@@ -45,6 +45,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.click('#hud-menu');
   await page.waitForTimeout(300);
   check('…but the interface still sounds while paused', (await log()).slice(-3).includes('open'), (await log()).slice(-4).join(','));
+  // Prerelease 1 (D-131): the menu has tabs; sound is under «Ajustes».
+  await page.click('[data-menu-tab="settings"]');
+  await page.waitForTimeout(200);
   check('the menu has volume, effects, ambience, music and mute', await page.isVisible('#sound-master') && await page.isVisible('#sound-effects') && await page.isVisible('#sound-ambience') && await page.isVisible('#sound-music') && await page.isVisible('#sound-mute'));
   await page.screenshot({ path: path.join(out, 'menu-sound.png') });
   await page.$eval('#sound-ambience', (el) => { el.value = '10'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });

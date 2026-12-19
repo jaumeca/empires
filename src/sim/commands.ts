@@ -19,7 +19,7 @@ import { setupFeatures } from './systems/features';
 import { cleanName, sanitizeAppearance } from '../content/appearance';
 import { DEFAULT_STYLE, FLOOR_STYLES, STYLE_PRICE, WALL_STYLES } from '../content/officeStyles';
 import { isUnlocked, remember, rememberFounding } from './systems/story';
-import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
+import { answerMove, moveOffice, storedIndex } from './systems/moves';
 import { acceptContract, cancelContract } from './systems/contracts';
 import { busy, cancelSupport, startSupport } from './systems/products';
 import { unlocked } from './systems/progress';
@@ -102,6 +102,9 @@ export type Command =
   | { type: 'edit_empirian'; empirianId: string; name?: string; nickname?: string; appearance?: Appearance }
   | { type: 'set_office_style'; wall?: string; floor?: string }
   | { type: 'expand_office' }
+  | { type: 'move_office'; furniture: 'keep' | 'store' | 'sell' }
+  | { type: 'answer_move'; answer: 'postpone' | 'decline' }
+  | { type: 'place_stored'; defId: string; x: number; z: number; rot: Rot }
   | { type: 'set_team'; empirianId: string; team: 'main' | 'side' }
   | { type: 'start_research'; techId: string }
   /** 0.37.0 (D-109): the indie label. */
@@ -476,19 +479,25 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (cmd.role === 'auto') delete e.role; else e.role = cmd.role;
       return { ok: true };
     }
-    case 'expand_office': {
-      // A bigger studio (AW.E.1): the grid grows towards the front; nothing moves.
-      const next = NEXT_SIZE[state.office.size ?? 'room'];
-      if (!next) return fail('office_max');
-      const spec = OFFICE_SIZES[next];
-      if (state.company.money < spec.price) return fail('not_enough_money');
-      book(state, 'office', -spec.price);
-      state.office.size = next;
-      state.office.w = spec.w;
-      state.office.d = spec.d;
-      record(state, { kind: 'office', text: { key: 'ledger.office.expanded', params: { price: spec.price, rent: spec.rent } }, causes: [], tone: 1 });
-      remember(state, `office:${next}`, 'office_moved', { key: 'memory.office_moved', params: { company: state.company.name } }, { tone: 1, empirianIds: state.empirians.map((e) => e.id) }, emit);
-      emit({ type: 'office_expanded', size: next, severity: 'important' });
+    case 'expand_office':
+      // Kept for older callers: a move that carries all the furniture (D-132).
+      return moveOffice(state, 'keep', emit);
+    case 'move_office':
+      if (!['keep', 'store', 'sell'].includes(cmd.furniture)) return fail('bad_choice');
+      return moveOffice(state, cmd.furniture, emit);
+    case 'answer_move':
+      if (cmd.answer !== 'postpone' && cmd.answer !== 'decline') return fail('bad_choice');
+      return answerMove(state, cmd.answer);
+    case 'place_stored': {
+      // Furniture brought from the old office (D-132): placed again for free.
+      const i = storedIndex(state, cmd.defId);
+      if (i < 0) return fail('not_stored');
+      const err = canPlace(state.office, cmd.defId, cmd.x, cmd.z, cmd.rot);
+      if (err) return fail(err);
+      state.office.storage!.splice(i, 1);
+      if (!state.office.storage!.length) delete state.office.storage;
+      state.office.items.push({ uid: newId(state, 'I'), defId: cmd.defId, x: cmd.x, z: cmd.z, rot: cmd.rot });
+      delete state.office.lastChange;
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
     }

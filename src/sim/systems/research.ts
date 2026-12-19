@@ -71,7 +71,7 @@ export function startResearch(s: GameState, id: string): string | null {
   return null;
 }
 
-const OFFICE_RANK: Record<string, number> = { room: 0, studio: 1, hq: 2 };
+const OFFICE_RANK: Record<string, number> = { room: 0, studio: 1, hq: 2, campus: 3 };
 
 /**
  * 0.36.0 (D-102): what the next round costs. Finishing a tool that came out

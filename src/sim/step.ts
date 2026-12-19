@@ -17,6 +17,7 @@ import { contractsDay, contractTick } from './systems/contracts';
 import { gainXp } from './systems/progression';
 import { ambianceLevel, officeEffects } from './systems/office';
 import { storyDay } from './systems/story';
+import { movesDay } from './systems/moves';
 import { OFFICE_SIZES } from '../content/officeSizes';
 import { onBreak, routinesTick } from './systems/routines';
 import { harmony, relationsDay } from './systems/relations';
@@ -162,6 +163,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   distributionDay(state, emit); // 0.38.0 (D-113)
   museumDay(state, emit); // 0.38.0 (D-117)
   hiringDay(state, emit);
+  movesDay(state, emit); // Prerelease 1 (D-132)
   // Relationships (E.3): a working day together, mentoring, tension fading.
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
   storyDay(state, emit);

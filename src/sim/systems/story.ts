@@ -91,7 +91,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'underdog', cat: 'secret', secret: true, done: (s) => (s.company.awards ?? []).some((a) => a.cat === 'goty' && s.projects.find((p) => p.id === a.projectId)?.size === 'small') },
   { id: 'late_love', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.lateFame !== undefined) },
   { id: 'second_life', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.revived) },
-  { id: 'spotless', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.size !== 'small' && p.bugs.hidden + p.bugs.known === 0) },
+  { id: 'spotless', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.size !== 'small' && !!p.bugs && p.bugs.hidden + p.bugs.known === 0) },
   { id: 'cat_people', cat: 'secret', secret: true, done: (s) => games(s).filter((p) => p.topicId === 'cat-puzzle').length >= 3 },
 ];
 

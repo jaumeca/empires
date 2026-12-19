@@ -109,3 +109,24 @@ describe('room', () => {
     });
   });
 });
+
+describe('office stages (Prerelease 1, D-132)', () => {
+  it('each building has its own windows, inside its walls', async () => {
+    const { stageWindows } = await import('../../src/render/models/furniture');
+    const { OFFICE_SIZES } = await import('../../src/content/officeSizes');
+    const seen = new Set<string>();
+    for (const stage of ['room', 'studio', 'hq', 'campus'] as const) {
+      const w = OFFICE_SIZES[stage].w * 6, d = OFFICE_SIZES[stage].d * 6;
+      const win = stageWindows(stage, w, d);
+      expect(win.back.length).toBeGreaterThan(0);
+      for (const [x, ww] of win.back) { expect(x).toBeGreaterThanOrEqual(0); expect(x + ww).toBeLessThanOrEqual(w); }
+      for (const [z, wd] of win.left) { expect(z).toBeGreaterThanOrEqual(0); expect(z).toBeLessThan(d); expect(wd).toBeGreaterThan(0); }
+      seen.add(JSON.stringify([win.back.length, win.back[0]![1], win.back[0]![3] - win.back[0]![2], win.left.length]));
+      const g = buildRoomShell({ wall: 'cream', floor: 'oak' }, { w, d }, stage);
+      expect(g.sx).toBe(w + 3);
+    }
+    expect(seen.size).toBe(4); // four different buildings
+    // An older 10 × 8 room keeps a window.
+    expect(stageWindows('room', 60, 48).back[0]![0] + 16).toBeLessThanOrEqual(60);
+  });
+});

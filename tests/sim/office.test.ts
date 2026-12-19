@@ -63,7 +63,7 @@ describe('office catalog data (LS.2)', () => {
 describe('placement rules (LS.3)', () => {
   it('rejects out of bounds, overlaps and blocked access', () => {
     const g = newGame();
-    expect(canPlace(g.state.office, 'sofa', 8, 6, 0)).toBe('out_of_bounds');
+    expect(canPlace(g.state.office, 'sofa', 10, 7, 0)).toBe('out_of_bounds'); // the room is 12 × 9 (Prerelease 1)
     expect(canPlace(g.state.office, 'plant_small', 2, 0, 0)).toBe('overlap'); // on the desk
     expect(canPlace(g.state.office, 'plant_small', 3, 2, 0)).toBe('blocks_access'); // where the chair goes
     expect(canPlace(g.state.office, 'rug_checker', 2, 0, 0)).toBeNull(); // rugs go under furniture
@@ -72,7 +72,7 @@ describe('placement rules (LS.3)', () => {
     const g = newGame(50000);
     // A row of plants across the room cuts it in two.
     let rejected = false;
-    for (let x = 0; x < 10 && !rejected; x += 2) {
+    for (let x = 0; x < 12 && !rejected; x += 2) {
       const r = g.dispatch({ type: 'buy_item', defId: 'plant_small', x, z: 6, rot: 0 });
       if (!r.ok) { expect(r.error).toMatch(/place_(unreachable|blocks_access|overlap)/); rejected = true; }
     }
@@ -81,8 +81,8 @@ describe('placement rules (LS.3)', () => {
   it('buy, move, rotate and sell change money and layout as expected', () => {
     const g = newGame(5000);
     const n = g.state.office.items.length;
-    expect(g.dispatch({ type: 'buy_item', defId: 'whiteboard', x: 6, z: 0, rot: 0 }).ok).toBe(false); // bumps into the plant
-    expect(g.dispatch({ type: 'buy_item', defId: 'whiteboard', x: 6, z: 2, rot: 0 })).toEqual({ ok: false, error: 'place_unreachable' }); // would close off a corner
+    expect(g.dispatch({ type: 'buy_item', defId: 'whiteboard', x: 8, z: 0, rot: 0 }).ok).toBe(false); // bumps into the plant
+    expect(g.dispatch({ type: 'buy_item', defId: 'whiteboard', x: 1, z: 6, rot: 1 })).toEqual({ ok: false, error: 'place_unreachable' }); // would close off a corner
     expect(g.dispatch({ type: 'buy_item', defId: 'whiteboard', x: 6, z: 3, rot: 0 }).ok).toBe(true);
     expect(g.state.office.items.length).toBe(n + 1);
     expect(g.state.company.money).toBe(5000 - 400);
@@ -118,8 +118,8 @@ describe('placement rules (LS.3)', () => {
       if (!sp) continue;
       expect(sp.vx).toBeGreaterThan(0);
       expect(sp.vz).toBeGreaterThan(0);
-      expect(sp.vx).toBeLessThan(60);
-      expect(sp.vz).toBeLessThan(48);
+      expect(sp.vx).toBeLessThan(s.office.w * 6);
+      expect(sp.vz).toBeLessThan(s.office.d * 6);
     }
   });
 });

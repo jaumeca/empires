@@ -20,7 +20,7 @@ import { OFFICE_GRID } from '../content/officeItems';
 import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } from './models/catalogModels';
 import { EmpirianView, VOXEL_MATERIAL, type Pose } from './empirianView';
 import { BubbleSystem } from './bubbles';
-import { buildCorkBoard, buildPoster, buildRoomShell, ROOM } from './models/furniture';
+import { buildCorkBoard, buildPoster, buildRoomShell, ROOM, stageWindows, type RoomStage } from './models/furniture';
 import { CLOTH_COLORS, P, PALETTE_HEX } from './palette';
 import { meshVoxels, VOXEL, type VoxelGrid } from './voxel';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -195,6 +195,14 @@ export class EmpirianActor {
 /**
  * The living office (GDD §3). Reads simulation state and events; never mutates them.
  */
+/** Prerelease 1 (D-132): the light of each building (ambient and window factors, a hint of tint). */
+const STAGE_LIGHT: Record<RoomStage, { ambient: number; window: number; tint: number }> = {
+  room: { ambient: 1, window: 1, tint: 0xffe7cf },
+  studio: { ambient: 1.02, window: 1.15, tint: 0xfff3e2 },
+  hq: { ambient: 1.05, window: 1.3, tint: 0xf4f3ff },
+  campus: { ambient: 1.08, window: 1.5, tint: 0xeef6ff },
+};
+
 export class OfficeScene {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
@@ -368,11 +376,13 @@ export class OfficeScene {
   /** Decoration preview of a finish not bought yet (null = show the real one). */
   private stylePreview: { wall: string; floor: string } | null = null;
   private realStyle = { wall: 'cream', floor: 'oak' };
+  /** Prerelease 1 (D-132): which building the studio is in (windows and light). */
+  private officeStage: RoomStage = 'room';
 
   /** Rebuilds the room shell when its finish changes (AW.C.3). */
   private applyRoomStyle(style: { wall: string; floor: string }): void {
     const key = `${style.wall}|${style.floor}`;
-    const dimsKey = `${this.officeW}x${this.officeD}`;
+    const dimsKey = `${this.officeW}x${this.officeD}|${this.officeStage}`;
     if (dimsKey !== this.shellDims) { this.shellDims = dimsKey; this.shellKey = ''; }
     if (key === this.shellKey && this.shell) return;
     this.shellKey = key;
@@ -381,7 +391,7 @@ export class OfficeScene {
       this.pickables = this.pickables.filter((p) => p !== this.shell);
       this.shell.geometry.dispose();
     }
-    const shell = new Mesh(meshVoxels(buildRoomShell(style, { w: this.officeW * CELL, d: this.officeD * CELL }), { jitter: 0.035, skipBottom: true }), VOXEL_MATERIAL);
+    const shell = new Mesh(meshVoxels(buildRoomShell(style, { w: this.officeW * CELL, d: this.officeD * CELL }, this.officeStage), { jitter: 0.035, skipBottom: true }), VOXEL_MATERIAL);
     shell.receiveShadow = true;
     shell.userData.kind = 'floor';
     this.scene.add(shell);
@@ -405,12 +415,17 @@ export class OfficeScene {
     };
     const lerp = (a: number, b: number, c: number) => (d < 0.5 ? a + (b - a) * (d / 0.5) : b + (c - b) * ((d - 0.5) / 0.5));
     if (this.sun) { this.sun.color.copy(mix(0xfff1de, 0xffe2bd, 0xffc993)); this.sun.intensity = lerp(1.8, 1.9, 1.75); }
-    if (this.hemi) { this.hemi.color.copy(mix(0xf4f3ff, 0xfff3e2, 0xffe7cf)); this.hemi.intensity = lerp(1.85, 1.9, 1.8); }
-    if (this.windowGlow) { this.windowGlow.color.copy(mix(0xd6ecff, 0xcfe6ff, 0xffc890)); this.windowGlow.intensity = lerp(1.0, 0.9, 1.15); }
+    // Prerelease 1 (D-132): more glass, more daylight — the first room is the cosiest, the own building the brightest.
+    const st = STAGE_LIGHT[this.officeStage];
+    if (this.hemi) { this.hemi.color.copy(mix(0xf4f3ff, 0xfff3e2, 0xffe7cf)).lerp(TMP_COLOR_B.setHex(st.tint), 0.25); this.hemi.intensity = lerp(1.85, 1.9, 1.8) * st.ambient; }
+    if (this.windowGlow) { this.windowGlow.color.copy(mix(0xd6ecff, 0xcfe6ff, 0xffc890)); this.windowGlow.intensity = lerp(1.0, 0.9, 1.15) * st.window; }
   }
 
   /** Sunlight and shadows cover the whole room, whatever its size. */
   private fitLight(): void {
+    // The window glow sits in front of the building's main window (D-132).
+    const win = stageWindows(this.officeStage, this.officeW * CELL, this.officeD * CELL).back[0];
+    if (this.windowGlow && win) this.windowGlow.position.copy(fw(win[0] + win[1] / 2, 24, 6));
     const sun = this.sun;
     if (!sun) return;
     const c = fw(this.officeW * CELL / 2, 0, this.officeD * CELL / 2);
@@ -519,11 +534,12 @@ export class OfficeScene {
   /** Rebuilds the furniture that changed (cheap when nothing did). */
   syncOffice(office: Office): void {
     // 0.31.0: the second team's members too (their desks carry its pennant).
-    const key = `${office.w}x${office.d}|${JSON.stringify(office.items)}|${(this.lastState?.empirians ?? []).filter((e) => e.team === 'side').map((e) => e.id).join(',')}`;
+    const key = `${office.w}x${office.d}|${office.size ?? 'room'}|${JSON.stringify(office.items)}|${(this.lastState?.empirians ?? []).filter((e) => e.team === 'side').map((e) => e.id).join(',')}`;
     if (key === this.officeKey) return;
     this.officeKey = key;
-    if (office.w !== this.officeW || office.d !== this.officeD) {
+    if (office.w !== this.officeW || office.d !== this.officeD || (office.size ?? 'room') !== this.officeStage) {
       // A bigger studio (AW.E.1): new walls and floor, grid and framing; furniture keeps its place.
+      this.officeStage = office.size ?? 'room';
       this.officeW = office.w;
       this.officeD = office.d;
       if (this.decorGrid) { this.scene.remove(this.decorGrid); this.decorGrid.geometry.dispose(); this.decorGrid = null; if (this.decorMode) this.setDecorMode(true); }

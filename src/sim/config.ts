@@ -231,6 +231,15 @@ export const SIM_CONFIG = {
   },
 
   /** Team (GT.1–GT.3). Salaries are weekly. */
+  /** Prerelease 1 (D-132): move proposals. */
+  moves: {
+    /** Proposed only with money for the price × this (a cushion: never the last euro). */
+    moneyFactor: 1.4,
+    /** Games released (own) after which a stage is clearly outgrown, even with room left. */
+    successGames: { room: 5, studio: 12, hq: 24, campus: 999 },
+    /** «Later» asks again after this many days. */
+    postponeDays: 45,
+  },
   team: {
     candidatesPerRefresh: 3,
     refreshDays: 14,

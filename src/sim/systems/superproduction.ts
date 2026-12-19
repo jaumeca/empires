@@ -7,6 +7,7 @@ import { productionProgress } from './project';
 import { techUnlock } from './research';
 import { remember } from './story';
 import { addNews } from './world';
+import { atLeast } from '../../content/officeSizes';
 
 /**
  * 0.36.0 (D-105): superproductions — the studio bets big. A large game with a
@@ -24,7 +25,7 @@ const k = (key: string, params?: TextRef['params']): TextRef => (params ? { key,
 /** Why this studio can't make a superproduction now (null = it can). */
 export function superBlock(s: GameState, budget: number, days: number): string | null {
   if (!techUnlock(s, 'superproduction')) return 'locked';
-  if ((s.office.size ?? 'room') !== 'hq') return 'super_office';
+  if (!atLeast(s.office.size, 'hq')) return 'super_office'; // the headquarters or the studio's own building (D-132)
   if (s.empirians.length < S().minTeam) return 'super_team';
   if (budget < S().minBudget || budget > S().maxBudget) return 'super_budget';
   if (days > S().maxDays) return 'invalid_duration';

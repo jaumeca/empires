@@ -713,3 +713,15 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
   .slot { grid-template-columns: 1fr; }
   .slot-actions { justify-content: flex-start; }
 }
+
+/* Prerelease 1 (D-132): moving to a new building. */
+.move-reason { margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; background: #fff1c9; font-weight: 700; }
+.move-furniture { margin: 10px 0 4px; }
+.move-furniture > .t { font-weight: 900; margin-bottom: 6px; }
+.move-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.move-choice { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px; min-height: 44px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.move-choice b { font-size: 14px; font-weight: 900; }
+.move-choice span { color: var(--ink-soft); font-weight: 600; }
+.move-choice.on { border-color: var(--mint-dark); background: #e4f6ef; box-shadow: inset 0 0 0 1px var(--mint-dark); }
+.move-chip { background: #fff1c9; }
+@media (max-width: 560px) { .move-choices { grid-template-columns: 1fr; } }

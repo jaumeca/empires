@@ -106,3 +106,13 @@ describe('achievements (Prerelease 1)', () => {
     expect(back.story.achievements.first_release).toBe(40);
   });
 });
+
+describe('robustness', () => {
+  it('a released game without a bug record (hand-edited or very old data) never breaks the checks', async () => {
+    const { createNewGame } = await import('../../src/sim/state');
+    const { ACHIEVEMENTS } = await import('../../src/sim/systems/story');
+    const s = createNewGame(1);
+    s.projects.push({ id: 'P-x', name: 'X', topicId: 'kart', size: 'medium', phase: 'released', features: [], result: { averageScore: 7, releasedDay: 1, weeklySales: [1], reviews: [], totalUnits: 1, revenue: 1, price: 9.99, explanation: [] } } as never);
+    for (const a of ACHIEVEMENTS) expect(() => a.done(s)).not.toThrow();
+  });
+});

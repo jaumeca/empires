@@ -21,6 +21,9 @@ import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimate
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
+import { movable } from '../sim/systems/moves';
+import { SELL_REFUND } from '../sim/systems/office';
+import { getItemDef } from '../content/officeItems';
 import { BRANDS, getBrand, PLATFORM_MAKER } from '../content/brands';
 import { PLATFORMS } from '../content/platforms';
 import { ACHIEVEMENT_CATS, ACHIEVEMENTS, memoriesOf, type AchievementCat } from '../sim/systems/story';
@@ -281,7 +284,7 @@ export class GameUI {
     const p = getActiveProject(s);
     // Structure is rebuilt only when it changes; values are patched in place so
     // buttons are never replaced under the player's finger.
-    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, this.unreadNews(), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), s.contracts.offers.length, s.hiring.candidates.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null]);
+    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, this.unreadNews(), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), s.contracts.offers.length, s.hiring.candidates.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null, s.office.moveOffer?.to ?? null]);
     if (force || key !== this.lastHudKey) {
       this.lastHudKey = key;
       this.buildHud();
@@ -349,6 +352,8 @@ export class GameUI {
         h('div.pill.money-pill', { id: 'hud-money', title: t('fin.button'), role: 'button', tabindex: '0', onclick: () => this.showFinance() }, icon('coin'), r.money, h('span.company', null, s.company.name)),
         // Block 1.3: the next natural goal, one discreet line (tap to go there).
         (r.goal = h('button.pill.goal', { id: 'hud-goal', onclick: () => this.goToGoal() })),
+        // Prerelease 1 (D-132): an open move proposal waits here until answered.
+        s.office.moveOffer ? h('button.pill.goal.move-chip', { id: 'hud-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip'))) : null,
       ),
       h('div.hud-tr', null,
         h('div.pill.speeds', null, speedBtn(0, icon('pause', 18)), speedBtn(1, '1x'), speedBtn(2, '2x'), speedBtn(4, '4x'), speedBtn(8, '8x')),
@@ -510,6 +515,12 @@ export class GameUI {
         case 'award': this.sfx('award'); this.services.haptic?.('success'); break;
         case 'research_done': this.sfx('tech'); break;
         case 'office_expanded': this.sfx('expand'); break;
+        case 'move_proposed':
+          // Prerelease 1 (D-132): the studio suggests moving — a note and a chip, never a window on its own.
+          this.sfx('notify');
+          this.toast(t(`move.toast.${e.reason}`), 'home');
+          this.renderHud(true);
+          break;
         case 'label':
           // 0.37.0 (D-109): a backed indie game that shines is a small party (the news toast says which).
           if (e.what === 'hit') this.sfx('celebrate');
@@ -2920,34 +2931,72 @@ export class GameUI {
     this.openModal('research', card);
   }
 
-  /** A bigger studio (AW.E.1): what it gives, what it costs. */
+  /**
+   * Moving to the next building (AW.E.1; Prerelease 1, D-132): what it gives, what it
+   * costs, and what to do with the furniture. Opened by hand or from the studio's own
+   * proposal — which can be postponed or declined, and is then not insisted on.
+   */
   showExpand(): void {
     const s = this.state;
-    const next = NEXT_SIZE[s.office.size ?? 'room'];
+    const size = s.office.size ?? 'room';
+    const next = NEXT_SIZE[size];
     if (!next) return;
     const spec = OFFICE_SIZES[next];
-    const cur = OFFICE_SIZES[s.office.size ?? 'room'];
+    const cur = OFFICE_SIZES[size];
+    const offer = s.office.moveOffer?.to === next ? s.office.moveOffer : undefined;
+    const loose = s.office.items.filter(movable);
+    const refund = loose.reduce((a, it) => a + Math.round(getItemDef(it.defId).price * SELL_REFUND), 0);
+    let furniture: 'keep' | 'store' | 'sell' = 'keep';
+    const choice = (k: 'keep' | 'store' | 'sell') => h(`button.move-choice${k === furniture ? '.on' : ''}`, { dataset: { moveFurniture: k }, 'aria-pressed': String(k === furniture), onclick: (ev: Event) => {
+      furniture = k;
+      for (const b of (ev.currentTarget as HTMLElement).parentElement!.children) { b.classList.toggle('on', (b as HTMLElement).dataset.moveFurniture === k); b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.moveFurniture === k)); }
+    } }, h('b', null, t(`move.furniture.${k}`)), h('span', null, t(`move.furniture.${k}.d`, { n: loose.length, refund })));
+    const answer = (a: 'postpone' | 'decline') => {
+      const r = this.game.dispatch({ type: 'answer_move', answer: a });
+      if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+      this.closeModal(true);
+      this.renderHud(true);
+      this.toast(t(`move.answer.${a}`), a === 'postpone' ? 'calendar' : 'heart');
+    };
     const card = h('div.card.narrow.expand', null, this.closeBtn(),
       h('h2', null, t(`expand.title.${next}`)),
+      offer ? h('p.move-reason', { id: 'move-reason' }, t(`move.reason.${offer.reason}`)) : null,
       h('p.sub', null, t(`expand.sub.${next}`)),
       h('ul.expand-list', null,
-        h('li', null, t('expand.space', { w: spec.w, d: spec.d, cw: cur.w, cd: cur.d })),
+        h('li', null, t('expand.space', { w: spec.w, d: spec.d, cw: s.office.w || cur.w, cd: s.office.d || cur.d })),
         h('li', null, t('expand.people', { n: spec.maxEmployees + 1 })),
-        h('li', null, t('expand.keep')),
+        h('li', null, t('move.always_kept')),
         h('li', null, t('expand.rent', { rent: spec.rent })),
       ),
+      loose.length ? h('div.move-furniture', null,
+        h('div.t', null, t('move.furniture.title')),
+        h('div.move-choices', { id: 'move-furniture' }, choice('keep'), choice('store'), choice('sell'))) : null,
       h('div.actions', null,
-        h('button.big-btn.ghost', { onclick: () => this.closeModal(true) }, t('expand.later')),
+        offer ? h('button.big-btn.ghost', { id: 'move-decline', onclick: () => answer('decline') }, t('move.decline')) : null,
+        offer ? h('button.big-btn.ghost', { id: 'move-postpone', onclick: () => answer('postpone') }, t('expand.later')) : h('button.big-btn.ghost', { onclick: () => this.closeModal(true) }, t('expand.later')),
         h('button.big-btn.mint', { id: 'expand-confirm', disabled: s.company.money < spec.price, title: s.company.money < spec.price ? t('error.not_enough_money') : '', onclick: () => {
-          const r = this.game.dispatch({ type: 'expand_office' });
+          const r = this.game.dispatch({ type: 'move_office', furniture });
           if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
           this.closeModal(true);
           this.services.save();
+          this.renderHud(true);
           this.toast(t('expand.done'), 'star');
+          this.moveQuotes(next);
         } }, t('expand.confirm', { price: spec.price })),
       ),
     );
     this.openModal('expand', card);
+  }
+
+  /** After a move, two of the team say what they think of the new place (no window). */
+  private moveQuotes(to: string): void {
+    const people = this.state.empirians;
+    const n = Number(t(`move.quote.${to}.n`)) || 0;
+    if (!n) return;
+    // Who speaks and what they say depends on the day (stable on a reload, no randomness in the sim).
+    const d = this.state.day;
+    const picks = people.length > 1 ? [people[d % people.length]!, people[(d + 1) % people.length]!] : [people[0]!];
+    picks.forEach((e, i) => setTimeout(() => this.toast(t('move.quote', { name: e.nickname || e.name, text: t(`move.quote.${to}.${(d + i) % n}`) }), 'chat'), 1600 + i * 2200));
   }
 
   /** Help (AW.A): short guide by topic, keyboard shortcuts on desktop, restart the tutorial. */

@@ -31,7 +31,7 @@ interface Host {
   expand(): void;
 }
 
-type Placement = { mode: 'buy' | 'move'; defId: string; uid?: string; x: number; z: number; rot: Rot };
+type Placement = { mode: 'buy' | 'move' | 'stored'; defId: string; uid?: string; x: number; z: number; rot: Rot };
 
 const CATEGORY_ORDER: ItemCategory[] = ['computer', 'chair', 'desk', 'creative', 'comfort', 'plant', 'light', 'decor', 'awards', 'storage', 'tech', 'facility', 'prestige'];
 const icon = (name: IconName, size = 20) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
@@ -64,7 +64,7 @@ export class DecorUI {
   private placement: Placement | null = null;
   private pickDeskFor: string | null = null;
   private selected: string | null = null;
-  private category: ItemCategory | 'style' = 'computer';
+  private category: ItemCategory | 'style' | 'stored' = 'computer';
   /** Finish being tried in the office (not bought yet). */
   private styleDraft: { wall: string; floor: string } | null = null;
   private restore: (() => void) | null = null;
@@ -142,7 +142,7 @@ export class DecorUI {
   private startPlacement(p: Placement): void {
     this.placement = p;
     this.selected = null;
-    if (p.mode === 'buy') {
+    if (p.mode !== 'move') {
       // Start at the first valid spot near the middle of the room.
       const found = this.findSpot(p.defId, p.rot);
       if (found) { p.x = found[0]; p.z = found[1]; }
@@ -233,6 +233,8 @@ export class DecorUI {
     if (!p) return;
     const res = p.mode === 'buy'
       ? this.host.dispatch({ type: 'buy_item', defId: p.defId, x: p.x, z: p.z, rot: p.rot })
+      : p.mode === 'stored'
+      ? this.host.dispatch({ type: 'place_stored', defId: p.defId, x: p.x, z: p.z, rot: p.rot })
       : this.host.dispatch({ type: 'move_item', uid: p.uid!, x: p.x, z: p.z, rot: p.rot });
     if (!res.ok) { this.host.sfx?.('error'); return this.host.toast(t(`error.${res.error}`), 'alert'); }
     if (p.mode === 'buy') { this.host.sfx?.('buy'); this.host.toast(t('decor.bought', { item: p.defId }), 'decor'); }
@@ -358,17 +360,39 @@ export class DecorUI {
     const st = this.host.state();
     const shown = (c: ItemCategory) => (['computer', 'chair', 'creative'].includes(c) ? unlocked(st, 'equipment') : c === 'desk' ? unlocked(st, 'team') : c === 'awards' ? Object.keys(st.story.achievements).length > 0 : c === 'facility' || c === 'prestige' ? (st.office.size ?? 'room') !== 'room' : true); // 0.26.0: facilities come with a bigger office
     const cats = CATEGORY_ORDER.filter((c) => ITEMS.some((d) => d.category === c) && shown(c));
-    if (this.category !== 'style' && !cats.includes(this.category)) this.category = 'style';
+    // Prerelease 1 (D-132): furniture stored on a move, placed again for free.
+    const stored = s.office.storage ?? [];
+    if (this.category === 'stored' && !stored.length) this.category = 'style';
+    if (this.category !== 'style' && this.category !== 'stored' && !cats.includes(this.category)) this.category = 'style';
     const desk = founderDesk(s.office);
     const installed = new Set([desk?.mounts?.computer, desk?.mounts?.chair]);
     const tabs = h('div.decor-tabs', null,
       h('button', { class: this.category === 'style' ? 'on' : '', dataset: { cat: 'style' }, onclick: () => { this.category = 'style'; this.render(); } }, t('decor.style_tab')),
+      stored.length ? h('button', { class: this.category === 'stored' ? 'on' : '', dataset: { cat: 'stored' }, onclick: () => { this.category = 'stored'; this.render(); } }, t('decor.stored_tab', { n: stored.length })) : null,
       ...cats.map((c) => h('button', { class: c === this.category ? 'on' : '', dataset: { cat: c }, onclick: () => { this.category = c; this.render(); } }, t(`cat.${c}`))),
     );
     const cozy = officeEffects(s.office).cozy;
     const cozyHint = h('div', null, this.identity(s), h(`div.hint.cozy${cozy ? '.on' : ''}`, null, t(cozy ? 'decor.cozy_on' : 'decor.cozy_off')));
     if (this.category === 'style') {
       el.append(h('div.decor-sheet.card', null, tabs, this.styleSheet(s), cozyHint));
+      showChosenTab(tabs);
+      return;
+    }
+    if (this.category === 'stored') {
+      const counts = new Map<string, number>();
+      for (const x of stored) counts.set(x.defId, (counts.get(x.defId) ?? 0) + 1);
+      el.append(h('div.decor-sheet.card', null, tabs,
+        h('div.decor-items', { id: 'decor-stored' }, ...[...counts].map(([id, n]) => {
+          const d = getItemDef(id);
+          return h('div.decor-item', { dataset: { item: id } },
+            h('div.t', null, n > 1 ? `${t(`item.${id}.name`)} ×${n}` : t(`item.${id}.name`)),
+            h('div.d', null, t(`item.${id}.desc`)),
+            h('div.row', null, ...effectChips(d).map((c) => h('span.chip.good', null, c))),
+            h('div.row.between', null,
+              h('span.price', null, t('decor.stored_free')),
+              h('button.big-btn.mint.small', { dataset: { place: id }, onclick: () => this.startPlacement({ mode: 'stored', defId: id, x: 0, z: 0, rot: 0 }) }, t('decor.stored_place'))));
+        })),
+        h('div.hint', null, t('decor.stored_hint'))));
       showChosenTab(tabs);
       return;
     }

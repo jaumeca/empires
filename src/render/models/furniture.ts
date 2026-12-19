@@ -10,7 +10,31 @@ import { VoxelGrid } from '../voxel';
 export const ROOM = { w: 60, d: 48, wallH: 36, wallT: 3, floorT: 3 } as const;
 
 /** The room: floor, two walls and the window. `style` picks wall paint and floor (AW.C.3). */
-export function buildRoomShell(style: { wall: string; floor: string } = { wall: 'cream', floor: 'oak' }, size: { w: number; d: number } = { w: ROOM.w, d: ROOM.d }): VoxelGrid {
+export type RoomStage = 'room' | 'studio' | 'hq' | 'campus';
+
+/**
+ * Prerelease 1 (D-132): each building has its own windows — a single window in the
+ * first room, a pair in the studio, tall windows along the headquarters and big
+ * glazing (also on the side wall) in the studio's own building. Positions are in
+ * floor voxels along the wall: [start, width, bottom, top].
+ */
+export function stageWindows(stage: RoomStage | undefined, w: number, d: number): { back: [number, number, number, number][]; left: [number, number, number, number][] } {
+  const spread = (width: number, gap: number, y0: number, y1: number) => {
+    const n = Math.max(1, Math.floor((w - 16) / (width + gap)));
+    const start = Math.round((w - (n * width + (n - 1) * gap)) / 2);
+    return Array.from({ length: n }, (_, i) => [start + i * (width + gap), width, y0, y1] as [number, number, number, number]);
+  };
+  switch (stage) {
+    case 'room': return { back: [[Math.min(40, w - 22), 16, 14, 30]], left: [] };
+    case 'studio': return { back: [[Math.round(w * 0.3), 16, 14, 30], [Math.round(w * 0.65), 16, 14, 30]], left: [] };
+    case 'hq': return { back: spread(12, 14, 8, 32), left: [[Math.round(d * 0.45), 12, 8, 32]] };
+    case 'campus': return { back: spread(22, 6, 6, 33), left: [[Math.round(d * 0.2), 20, 6, 33], [Math.round(d * 0.6), 20, 6, 33]] };
+    // Before Prerelease 1 (and the render tests): by width.
+    default: return { back: (w >= 80 ? [40, 66] : [40]).map((x) => [x, 16, 14, 30] as [number, number, number, number]), left: [] };
+  }
+}
+
+export function buildRoomShell(style: { wall: string; floor: string } = { wall: 'cream', floor: 'oak' }, size: { w: number; d: number } = { w: ROOM.w, d: ROOM.d }, stage?: RoomStage): VoxelGrid {
   const { wallH, wallT, floorT } = ROOM;
   const { w, d } = size;
   const [wallBack, wallShade, wallSide] = WALL_FINISH[style.wall] ?? WALL_FINISH.cream!;
@@ -48,20 +72,32 @@ export function buildRoomShell(style: { wall: string; floor: string } = { wall: 
   g.box(0, floorT + wallH - 2, 0, w + wallT, floorT + wallH - 1, wallT, P.woodDark);
   g.box(0, floorT + wallH - 2, 0, wallT, floorT + wallH - 1, d + wallT, P.woodDark);
 
-  // Windows in the back wall (a bigger studio gets a second one).
-  for (const wx of w >= 80 ? [40, 66] : [40]) {
-    const wx0 = X(wx), wx1 = X(wx + 16), wy0 = floorT + 14, wy1 = floorT + 30;
+  // Windows (one per stage design, D-132): sky with a couple of soft clouds, a frame, a mullion and a sill.
+  const sky = (u: number, y: number, u0: number, wy0: number, wy1: number) => {
+    const h = wy1 - wy0;
+    const cloud = (y === wy0 + Math.round(h * 0.56) && u > u0 + 3 && u < u0 + 8) || (y === wy0 + Math.round(h * 0.62) && u > u0 + 4 && u < u0 + 7) || (y === wy0 + Math.round(h * 0.31) && u > u0 + 9 && u < u0 + 13);
+    if (cloud) return P.white;
+    return y > wy0 + h / 2 ? P.sky : P.skyLight;
+  };
+  const wins = stageWindows(stage, w, d);
+  for (const [wx, ww, y0, y1] of wins.back) {
+    const wx0 = X(wx), wx1 = X(wx + ww), wy0 = floorT + y0, wy1 = floorT + y1;
     g.box(wx0, wy0, 0, wx1, wy1, wallT, P.woodDark); // frame
-    g.box(wx0 + 1, wy0 + 1, 0, wx1 - 1, wy1 - 1, wallT, (x, y) => {
-      // Sky gradient with a couple of soft clouds.
-      const cloud = (y === wy0 + 9 && x > wx0 + 3 && x < wx0 + 8) || (y === wy0 + 10 && x > wx0 + 4 && x < wx0 + 7) || (y === wy0 + 5 && x > wx0 + 9 && x < wx0 + 13);
-      if (cloud) return P.white;
-      return y > wy0 + 8 ? P.sky : P.skyLight;
-    });
+    g.box(wx0 + 1, wy0 + 1, 0, wx1 - 1, wy1 - 1, wallT, (x, y) => sky(x, y, wx0, wy0, wy1));
     g.box(wx0 + 1, wy0 + 1, wallT - 1, wx1 - 1, wy1 - 1, wallT, 0); // recess glass 1 voxel
-    g.box(wx0 + 7, wy0 + 1, wallT - 1, wx0 + 8, wy1 - 1, wallT, P.woodDark); // mullion
+    for (let m = wx0 + 7; m < wx1 - 2; m += 7) g.box(m, wy0 + 1, wallT - 1, m + 1, wy1 - 1, wallT, P.woodDark); // mullions
     g.box(wx0 + 1, wy0 + 8, wallT - 1, wx1 - 1, wy0 + 9, wallT, P.woodDark);
     g.box(wx0 - 1, wy0 - 1, wallT, wx1 + 1, wy0, wallT + 2, P.skirting); // sill
+  }
+  for (const [wz, wd, y0, y1] of wins.left) {
+    const wz0 = Z(wz), wz1 = Z(Math.min(d - 2, wz + wd)), wy0 = floorT + y0, wy1 = floorT + y1;
+    if (wz1 - wz0 < 6) continue;
+    g.box(0, wy0, wz0, wallT, wy1, wz1, P.woodDark);
+    g.box(0, wy0 + 1, wz0 + 1, wallT, wy1 - 1, wz1 - 1, (_x, y, z) => sky(z, y, wz0, wy0, wy1));
+    g.box(wallT - 1, wy0 + 1, wz0 + 1, wallT, wy1 - 1, wz1 - 1, 0);
+    for (let m = wz0 + 7; m < wz1 - 2; m += 7) g.box(wallT - 1, wy0 + 1, m, wallT, wy1 - 1, m + 1, P.woodDark);
+    g.box(wallT - 1, wy0 + 8, wz0 + 1, wallT, wy0 + 9, wz1 - 1, P.woodDark);
+    g.box(wallT, wy0 - 1, wz0 - 1, wallT + 2, wy0, wz1 + 1, P.skirting);
   }
   return g;
 }

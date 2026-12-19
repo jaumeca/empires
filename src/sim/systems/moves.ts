@@ -1,0 +1,121 @@
+import { SIM_CONFIG } from '../config';
+import type { EventSink } from '../core/events';
+import { record } from '../core/ledger';
+import type { GameState, PlacedItem } from '../model/state';
+import { NEXT_SIZE, OFFICE_SIZES, STAGE_STYLE, type OfficeSize } from '../../content/officeSizes';
+import { getItemDef } from '../../content/officeItems';
+import { book } from './finance';
+import { SELL_REFUND } from './office';
+import { unlocked } from './progress';
+import { remember } from './story';
+
+/**
+ * Moving to a new building (Prerelease 1, D-132). The studio proposes a move when
+ * it can comfortably afford one AND it needs it (the team is full) or it has
+ * clearly outgrown its place (games released). The player accepts, postpones or
+ * declines; a declined stage is never proposed again (it can still be chosen by
+ * hand), so the game never insists. On moving, the furniture is carried over
+ * (everything stays where it is), stored or sold — desks, awards, the museum,
+ * facilities and prestige pieces always come along, and so do relations,
+ * trophies and the team's desks.
+ */
+const K = () => SIM_CONFIG.moves;
+
+export type MoveFurniture = 'keep' | 'store' | 'sell';
+export type MoveReason = 'team' | 'success';
+
+/** Furniture that can be stored or sold on a move (the rest always comes along). */
+export function movable(it: PlacedItem): boolean {
+  const d = getItemDef(it.defId);
+  if (d.showcase) return false; // the shelves with the studio's games and trophies always come along
+  const c = d.category;
+  return c === 'plant' || c === 'light' || c === 'comfort' || c === 'creative' || c === 'storage' || c === 'decor';
+}
+
+const released = (s: GameState) => s.projects.filter((p) => p.result && !p.commission).length;
+
+/** Why the studio would propose moving now (null: it does not need to, or cannot comfortably). */
+export function moveReason(s: GameState): MoveReason | null {
+  const size = (s.office.size ?? 'room') as OfficeSize;
+  const next = NEXT_SIZE[size];
+  if (!next || !unlocked(s, 'expansion')) return null;
+  const spec = OFFICE_SIZES[next];
+  // Comfortably: the price plus a cushion, never the last euro.
+  if (s.company.money < spec.price * K().moneyFactor) return null;
+  const team = s.empirians.length - 1;
+  if (team >= OFFICE_SIZES[size].maxEmployees) return 'team';
+  // Outgrown by success — only with a team: a founder working alone gains nothing from a bigger rent.
+  if (team >= 1 && released(s) >= K().successGames[size]) return 'success';
+  return null;
+}
+
+/** Daily: proposes a move when it makes sense (never twice at once, never a declined stage). */
+export function movesDay(s: GameState, emit: EventSink): void {
+  const off = s.office;
+  if (off.moveOffer) {
+    // A proposal for a stage already reached (moved by hand) is gone.
+    if (off.moveOffer.to !== NEXT_SIZE[(off.size ?? 'room') as OfficeSize]) delete off.moveOffer;
+    return;
+  }
+  if (s.pendingDecision || s.day < (off.moveSnoozeUntil ?? 0)) return;
+  const next = NEXT_SIZE[(off.size ?? 'room') as OfficeSize];
+  if (!next || (off.moveDeclined ?? []).includes(next)) return;
+  const reason = moveReason(s);
+  if (!reason) return;
+  off.moveOffer = { to: next as 'studio' | 'hq' | 'campus', day: s.day, reason };
+  record(s, { kind: 'office', text: { key: `ledger.office.move_proposed.${reason}`, params: { to: next } }, causes: [], tone: 1 });
+  emit({ type: 'move_proposed', to: next, reason, severity: 'important' });
+}
+
+/** Postpone (asks again later) or decline (that stage is not proposed again). */
+export function answerMove(s: GameState, answer: 'postpone' | 'decline'): { ok: true } | { ok: false; error: string } {
+  const offer = s.office.moveOffer;
+  if (!offer) return { ok: false, error: 'no_move_offer' };
+  delete s.office.moveOffer;
+  if (answer === 'postpone') s.office.moveSnoozeUntil = s.day + K().postponeDays;
+  else s.office.moveDeclined = [...new Set([...(s.office.moveDeclined ?? []), offer.to])];
+  record(s, { kind: 'office', text: { key: `ledger.office.move_${answer}`, params: { to: offer.to } }, causes: [], tone: 0 });
+  return { ok: true };
+}
+
+/**
+ * Moves to the next building. The grid grows towards the front, so every item
+ * keeps its place; the new building comes with its own finishes.
+ */
+export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSink): { ok: true } | { ok: false; error: string } {
+  const from = (s.office.size ?? 'room') as OfficeSize;
+  const next = NEXT_SIZE[from];
+  if (!next) return { ok: false, error: 'office_max' };
+  const spec = OFFICE_SIZES[next];
+  if (s.company.money < spec.price) return { ok: false, error: 'not_enough_money' };
+  book(s, 'office', -spec.price);
+  let handled = 0, refund = 0;
+  if (furniture !== 'keep') {
+    const keep: PlacedItem[] = [];
+    for (const it of s.office.items) {
+      if (!movable(it)) { keep.push(it); continue; }
+      handled++;
+      if (furniture === 'store') s.office.storage = [...(s.office.storage ?? []), { defId: it.defId }];
+      else refund += Math.round(getItemDef(it.defId).price * SELL_REFUND);
+    }
+    s.office.items = keep;
+    if (refund) book(s, 'office', refund);
+  }
+  s.office.size = next;
+  s.office.w = Math.max(s.office.w, spec.w);
+  s.office.d = Math.max(s.office.d, spec.d);
+  s.office.style = { ...STAGE_STYLE[next] };
+  s.office.moves = (s.office.moves ?? 0) + 1;
+  delete s.office.moveOffer;
+  delete s.office.lastChange; // nothing to undo across a move
+  record(s, { kind: 'office', text: { key: `ledger.office.moved.${furniture}`, params: { price: spec.price, rent: spec.rent, to: next, n: handled, refund } }, causes: [], tone: 1 });
+  remember(s, `office:${next}`, 'office_moved', { key: 'memory.office_moved', params: { company: s.company.name } }, { tone: 1, empirianIds: s.empirians.map((e) => e.id) }, emit);
+  emit({ type: 'office_expanded', size: next, severity: 'important' });
+  emit({ type: 'office_changed', severity: 'info' });
+  return { ok: true };
+}
+
+/** Puts a stored item back in the office (free: it is the studio's own). */
+export function storedIndex(s: GameState, defId: string): number {
+  return (s.office.storage ?? []).findIndex((x) => x.defId === defId);
+}

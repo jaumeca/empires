@@ -2,7 +2,8 @@
  * Office catalog (LS.2). Pure data: safe to import from sim/. Names and effect
  * descriptions are i18n keys `item.<id>.name` / `item.<id>.desc`.
  *
- * Grid: 1 cell = 6 voxels (half a floor tile). The starting room is 10 × 8 cells.
+ * Grid: 1 cell = 6 voxels (half a floor tile). The starting room is 12 × 9 cells
+ * (10 × 8 before Prerelease 1: older saves keep theirs).
  * Orientation: at rot 0 an item's front faces +z (towards the viewer).
  * Effects are deliberately small and non-stacking (see systems/office.ts):
  *  - techSpeed / designSpeed / fatigue: only the founder's workstation counts.
@@ -134,7 +135,7 @@ export function getItemDef(id: string): ItemDef {
   return d;
 }
 
-export const OFFICE_GRID = { w: 10, d: 8, cellVoxels: 6 } as const;
+export const OFFICE_GRID = { w: 12, d: 9, cellVoxels: 6 } as const;
 
 /**
  * Starting room (= the bedroom of v0.1, now made of catalog items). Effects of
@@ -142,8 +143,8 @@ export const OFFICE_GRID = { w: 10, d: 8, cellVoxels: 6 } as const;
  */
 export const STARTING_ITEMS: { defId: string; x: number; z: number; rot: 0 | 1 | 2 | 3; mounts?: { computer: string; chair: string } }[] = [
   { defId: 'desk_basic', x: 2, z: 0, rot: 0, mounts: { computer: 'pc_basic', chair: 'chair_basic' } },
-  { defId: 'plant_small', x: 8, z: 0, rot: 0 },
+  { defId: 'plant_small', x: 10, z: 0, rot: 0 },
   { defId: 'bookshelf', x: 0, z: 3, rot: 1 },
   { defId: 'rug_checker', x: 3, z: 4, rot: 0 },
-  { defId: 'armchair', x: 8, z: 5, rot: 0 },
+  { defId: 'armchair', x: 9, z: 6, rot: 0 },
 ];

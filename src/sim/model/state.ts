@@ -562,14 +562,22 @@ export interface Office {
   items: PlacedItem[];
   /** Wall and floor finishes (AW.C.3). Missing = the original cream walls and oak floor. */
   style?: { wall: string; floor: string };
-  /** Office size (AW.E.1). Missing = the starting room. */
-  size?: 'room' | 'studio' | 'hq';
+  /** Office size (AW.E.1). Missing = the starting room. 'campus' since Prerelease 1 (D-132). */
+  size?: 'room' | 'studio' | 'hq' | 'campus';
   /** 0.21.0: renovations done (office-or-project decision), at most 2: lasting ambiance. */
   renovated?: number;
   /** 0.21.0: the last decoration change, undoable while no game time has passed. */
   lastChange?: DecorChange;
   /** Prerelease 1: moves to a new building done so far. Missing = none. */
   moves?: number;
+  /** Prerelease 1 (D-132): a move the studio proposes, until answered. */
+  moveOffer?: { to: 'studio' | 'hq' | 'campus'; day: number; reason: 'team' | 'success' };
+  /** «Later»: no proposal before this day. */
+  moveSnoozeUntil?: number;
+  /** Stages the player said no to: never proposed again (still available by hand). */
+  moveDeclined?: string[];
+  /** Furniture stored on a move, to place again for free. */
+  storage?: { defId: string }[];
 }
 
 export type DecorChange =

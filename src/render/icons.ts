@@ -4,7 +4,7 @@
  */
 export type IconName =
   | 'code' | 'design' | 'bug' | 'check' | 'idea' | 'star' | 'sweat' | 'test' | 'zzz' | 'alert' | 'coin' | 'heart'
-  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy';
+  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home';
 
 const ICONS: Record<IconName, { px: string[]; colors: Record<string, string> }> = {
   decor: { px: ['........', '.aaaaaa.', '.abbbba.', '.aaaaaa.', '....c...', '....c...', '...ddd..', '...ddd..'], colors: { a: '#3b3a40', b: '#ff8a7a', c: '#8c5a3c', d: '#3b3a40' } },
@@ -13,6 +13,8 @@ const ICONS: Record<IconName, { px: string[]; colors: Record<string, string> }> 
   storm: { px: ['..aaaa..', '.abbbba.', 'abbbbbba', '.aaaaaa.', '...cc...', '..cc....', '...cc...', '....c...'], colors: { a: '#5f5a57', b: '#8c8580', c: '#f2c14e' } },
   // 0.38.0: games made to order (a briefcase), rights (a key), the museum (a trophy). Original pixel art.
   briefcase: { px: ['........', '...aa...', '..a..a..', 'aaaaaaaa', 'abbbbbba', 'abbccbba', 'abbbbbba', 'aaaaaaaa'], colors: { a: '#8c5a3c', b: '#c98a4b', c: '#f2c14e' } },
+  // Prerelease 1 (D-132): moving to a new building (a little house). Original pixel art.
+  home: { px: ['...aa...', '..abba..', '.abbbba.', 'abbbbbba', '.cccccc.', '.cddcec.', '.cddcec.', '.cccccc.'], colors: { a: '#c0563f', b: '#ff8a7a', c: '#fff7e8', d: '#8c5a3c', e: '#8fc9ff' } },
   key: { px: ['........', '.aaa....', 'a...a...', 'a...aaaa', 'a...a.a.', '.aaa..a.', '........', '........'], colors: { a: '#d4a33a' } },
   trophy: { px: ['aaaaaaaa', 'abbbbbba', '.abbbba.', '..abba..', '...aa...', '...aa...', '..aaaa..', '.aaaaaa.'], colors: { a: '#d4a33a', b: '#f2c14e' } },
   book: { px: ['........', 'aaa..aaa', 'abba.bba', 'abbaabba', 'abbaabba', 'abbaabba', 'aaaaaaaa', '...cc...'], colors: { a: '#3d9c84', b: '#fff7e8', c: '#8c5a3c' } },
