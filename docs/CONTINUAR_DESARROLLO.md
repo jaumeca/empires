@@ -1,6 +1,7 @@
 # Continuar el desarrollo de EMPIRES
 
-Actualizado: 2026-12-18. **0.35.0 sigue siendo la estable en `production-web`.** En la rama de desarrollo, **0.39.0 Release Candidate** (sin publicar): apps Android e iOS (Capacitor), PWA, partidas duraderas, calidad gráfica, táctil a 44 px, tiendas (D-120…D-125; `docs/RELEASE_READINESS.md`). Sobre 0.38.0: encargos, territorios, rivales con estrategia, museo, reconocimiento tardío, finanzas por juego (D-112…D-119), sobre 0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
+Actualizado: 2026-12-19. **Web pública: https://empires.top sirve 0.35.0**, restaurada el 2026-12-19: estaba en blanco desde el 2026-12-05 porque Hostinger publica `production-web` tal cual y la rama contenía el código fuente. Desde ahora, `production-web` contiene solo los archivos compilados (D-127, `docs/DEPLOY_WEB.md`). **0.39.0 está lista para publicarse en cuanto el titular dé los datos de la política de privacidad** (eligió esperar a dárselos).
+Antes: En la rama de desarrollo, **0.39.0 Release Candidate** (sin publicar): apps Android e iOS (Capacitor), PWA, partidas duraderas, calidad gráfica, táctil a 44 px, tiendas (D-120…D-125; `docs/RELEASE_READINESS.md`). Sobre 0.38.0: encargos, territorios, rivales con estrategia, museo, reconocimiento tardío, finanzas por juego (D-112…D-119), sobre 0.37.0: créditos, sello indie, reacciones, ritmo de interrupciones, noticias coherentes, sonidos (D-108…D-111), sobre 0.36.0 (árbol, superproducciones, eras; D-102…D-107). Todo provisional hasta que el propietario lo juegue.
 
 ## Estado
 - **Rama de desarrollo:** `claude/friendly-ptolemy-klybh8`.
@@ -61,6 +62,7 @@ Actualizado: 2026-12-18. **0.35.0 sigue siendo la estable en `production-web`.**
   - **Auditoría:** exige 44 px y que el HUD no se solape; incluye iPad vertical y Android 20:9.
   - **Compilar Android aquí:** hace falta el SDK. `dl.google.com` ya está permitido en el entorno «Empires»; se instaló en `/root/android-sdk`, que no se conserva entre contenedores (`docs/ANDROID_RELEASE.md`).
   - **Regla nueva:** las pruebas e2e localizan los elementos por atributos estables (`data-*`, `id`), nunca por su texto accesible.
+  - **Publicar la web:** enviar a `production-web` la publica sola (Hostinger, ~15 s). Pasos, comprobación con `tools/e2e/site-check.cjs` y vuelta atrás en `docs/DEPLOY_WEB.md`. Este entorno puede enviar ramas pero no etiquetas. `empires.top` y `www.empires.top` están permitidos en la red del entorno «Empires».
   - **Despliegue web preparado** (D-126): páginas `/privacidad/` y `/privacy/`, comprobación previa, ZIP, actualización 0.35 → 0.39 probada. Pasos del titular en `docs/WEB_RELEASE.md`.
   - **Siguiente:**
     - el titular rellena los 6 datos de las páginas de privacidad y decide la redirección de `www`; después, candidata nueva, `web-preflight.cjs dist --package` y, si el titular lo aprueba, llevarla a `production-web`;

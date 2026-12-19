@@ -53,30 +53,24 @@ Con `--allow-placeholders` genera igualmente un `…-BORRADOR.zip` para revisarl
 
 Al rellenar los datos cambia el commit, así que hay que repetir la candidata y estas comprobaciones.
 
-## Publicar (lo hace el titular)
-0. **Rellenar los datos del titular** en `public/privacidad/index.html` y `public/privacy/index.html`, y decidir si se activa la redirección de `www` (al principio de `public/.htaccess`, D-126). Después, desde ese commit: `release.mjs candidate` y `web-preflight.cjs dist --package` deben terminar con «RESULTADO: correcto».
-1. Comprobar que la versión está aprobada: `docs/RELEASE_READINESS.md` en «Web Ready» y la lista de `docs/RELEASE_CHECKLIST.md` completa.
-2. Llevar la versión a la rama estable `production-web` (el titular decide cuándo; Claude Code no fusiona ramas).
-3. Compilar exactamente ese commit:
+## Publicar (D-127: Hostinger publica `production-web` tal cual)
+0. **Rellenar los datos del titular** en `public/privacidad/index.html` y `public/privacy/index.html`, y decidir si se activa la redirección de `www` (al principio de `public/.htaccess`, D-126).
+1. Desde ese commit limpio, con la batería de pruebas en verde:
    ```bash
-   npm ci
+   node tools/release/release.mjs candidate
    ```
    ```bash
-   npm run build
+   node tools/release/web-preflight.cjs dist --package
    ```
-   Antes de subir, comprobar con `node tools/release/web-preflight.cjs dist`, que debe dar «RESULTADO: correcto».
-4. Subir el **contenido** de `dist/` (incluidos `.htaccess`, `sw.js` y `manifest.webmanifest`) a `public_html/` en Hostinger (`docs/DEPLOY_WEB.md`, opción B), o desplegar desde Git (opción A).
-   - Con el ZIP de la comprobación previa: Administrador de archivos de hPanel ▸ `public_html/` ▸ Subir ▸ Extraer. Comprobar antes su SHA-256 con el `.sha256`.
-   - Al sustituir una versión anterior, borrar la carpeta `assets/` antigua antes de extraer.
-5. Activar el certificado SSL del dominio en hPanel antes de subir: `.htaccess` redirige a HTTPS.
-6. Comprobar en el navegador, en este orden:
-   1. `https://empires.top/` carga el juego.
-   2. **Menú** muestra `EMPIRES v0.39.0 · <commit>`.
-   3. `https://empires.top/no-existe` muestra la 404 de EMPIRES.
-   4. `https://empires.top/privacidad/` y `https://empires.top/privacy/` muestran la política con tus datos.
-   5. Herramientas de desarrollo ▸ Application: el manifiesto es válido y el service worker está activo.
-   6. Recargar sin conexión (modo avión): el juego abre.
-7. Registrar la versión en `docs/WEB_RELEASES.md`.
+   Debe terminar con «RESULTADO: correcto».
+2. Llevar la candidata a `production-web` con `release.mjs publish` (pasos exactos en `docs/DEPLOY_WEB.md`, «Cómo se publica de verdad»). Commit y envío normal: Hostinger la publica en unos 15 s. No hace falta subir nada a mano. El ZIP queda como copia de seguridad y para otros alojamientos.
+3. Comprobar la web real con `tools/e2e/site-check.cjs`, y además:
+   1. `https://empires.top/no-existe` muestra la 404 de EMPIRES.
+   2. `https://empires.top/privacidad/` y `https://empires.top/privacy/` muestran la política con los datos del titular.
+   3. El service worker se activa y el juego abre sin conexión.
+   4. Una partida de la versión anterior abre igual (`tools/e2e/upgrade-web.cjs`, en local).
+4. Si algo grave falla: `git revert` del commit de publicación y envío (`docs/DEPLOY_WEB.md`, «Volver a la versión anterior»).
+5. Registrar la versión en `docs/WEB_RELEASES.md`.
 
 ## Primera visita y jugador recurrente
 - **Primera visita:**
@@ -92,3 +86,4 @@ Al rellenar los datos cambia el commit, así que hay que repetir la candidata y 
 - Las partidas son de cada navegador y de cada dirección: `empires.top` y `www.empires.top` no comparten partidas. Hay que elegir una (canónica: `https://empires.top/`) y redirigir la otra.
 - Safari puede borrar los datos de una web que no se visita en 7 días si no se ha instalado en la pantalla de inicio. La copia en IndexedDB también se borra en ese caso. Por eso el juego recomienda exportar la partida, y la versión de App Store no tiene esta limitación.
 - No se ha desplegado nunca 0.39.0 en Hostinger. Las cabeceras de `.htaccess` se han comprobado con un servidor de pruebas que aplica las mismas reglas, no con LiteSpeed real.
+- **Redirección a HTTPS tras la CDN de Hostinger:** la regla de `.htaccess` mira `%{HTTPS}` y `X-Forwarded-Proto`. Si la CDN no envía esa cabecera, podría producir un bucle de redirecciones. Comprobarlo justo después de publicar 0.39.0 y, si pasa, revertir al momento. La web ya fuerza HTTPS desde Hostinger (`upgrade-insecure-requests`).

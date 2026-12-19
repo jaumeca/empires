@@ -4,6 +4,41 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-19 — Lanzamiento web: empires.top restaurada con 0.35.0; 0.39.0 a la espera de los datos de privacidad
+
+Encargo del titular: «despliegue completo de la versión web en producción», con autorización para actualizar `production-web` y desplegar en Hostinger.
+
+### Inspección
+- **Dominio:** el titular corrige que la web es **empires.top**, no `expires.top`. Corregido en la web y la documentación (Q-005). El identificador de las apps (`top.expires.empires`) no se toca: lo decide el titular.
+- **Estado de la web pública:** **rota desde el 2026-12-05.**
+  - `https://empires.top/` servía el `index.html` de desarrollo. El navegador no puede ejecutar `/src/app/main.ts` («MIME type video/mp2t») y la página quedaba en blanco.
+  - Además, todo el repositorio era legible: `CLAUDE.md`, `package.json`, `docs/`, `tools/`. No contiene secretos (revisado en 0.39.0), pero no debía estar expuesto.
+- **Mecanismo real:** despliegue Git de Hostinger sobre `production-web`, automático y sin compilar.
+  - Pruebas: la fecha de los archivos coincide con el commit `c3cf2ef` (7 s de diferencia); `/.git/` responde 403 (existe y está protegido); el nuevo envío se publicó en ~13 s.
+  - No hacen falta credenciales de Hostinger. No se ha tocado DNS ni la configuración de Hostinger.
+- **0.39.0:** comprobación previa correcta salvo los 6 datos del titular en la política de privacidad. El titular eligió esperar a darlos, así que **0.39.0 no se ha publicado.**
+
+### Hecho
+- **Restauración con 0.35.0**, la versión estable aprobada:
+  - recompilada desde `a8e9f22` con su `package-lock` (npm ci) y la etiqueta `a8e9f22 · 2026-12-05`;
+  - **idéntica byte a byte** al paquete probado: huella `d639dafa…`, igual que en `release.json`.
+- **`production-web` (D-127):** el commit `947c677` (envío normal, sin reescribir historia) sustituye el código fuente por los archivos compilados, más `release.json` y `README.md`. `release.mjs check` confirma que la rama contiene exactamente esa candidata.
+- **Verificación en https://empires.top** (`tools/e2e/site-check.cjs`, nuevo): **14/14**, en escritorio y en móvil (Pixel 7):
+  - carga, escena 3D con WebGL y pantalla del fundador;
+  - partida nueva guardada y recuperada al recargar;
+  - menú `EMPIRES v0.35.0 · a8e9f22 · 2026-12-05`;
+  - sin archivos que falten ni errores de JavaScript;
+  - `CLAUDE.md`, `package.json`, `src/` y `docs/` dan 404; los archivos del juego llevan caché de un año.
+- **Herramientas:** `release.mjs publish` y `check` para la nueva forma de `production-web`; `site-check.cjs` probado también con 0.39.0 en local (14/14).
+- **Red:** `empires.top` y `www.empires.top` permitidos en el entorno «Empires», con aprobación del titular.
+
+### No hecho / límites
+- **0.39.0 sin publicar:** faltan el nombre o la razón social y el correo de soporte para la política de privacidad, y la decisión sobre la redirección de `www`.
+- **Etiquetas Git:** `web-0.35.0-source` (en `c3cf2ef`) y `web-v0.35.0` (en `947c677`) se crearon en local, pero el proxy de este entorno no deja enviarlas. Las versiones se identifican por commit y `release.json`.
+- **`http://` → `https://`:** no se ha podido comprobar desde aquí, porque el entorno solo sale por HTTPS. La web ya responde con HTTPS y certificado válido.
+
+---
+
 ## 2026-12-18 — 0.39.0: preparación del despliegue web (no desplegada)
 
 Encargo del titular: «Preparar despliegue web». **No se ha desplegado nada**: `production-web` sigue en `c3cf2ef` (0.35.0), sin tocar, y no se ha abierto ningún PR.

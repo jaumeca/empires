@@ -1,12 +1,59 @@
 # EMPIRES — Despliegue de la versión web (Hostinger)
 
-> El despliegue lo hace el propietario. Este documento explica cómo. Claude Code **no** publica, no configura proveedores, no toca DNS ni el dominio.
+> Desde el 2026-12-19, con autorización expresa del titular para el lanzamiento web, Claude Code puede publicar enviando a `production-web`. Sin esa autorización, publica el titular. Nunca se tocan DNS, el dominio ni la configuración de Hostinger.
+
+## Cómo se publica de verdad (comprobado el 2026-12-19)
+
+| Qué | Valor |
+|---|---|
+| Dominio | **https://empires.top** (también `www.empires.top`, sin redirección por ahora) |
+| Alojamiento | Hostinger, alojamiento compartido con su CDN (`server: hcdn`) y HTTPS |
+| Mecanismo | **Despliegue Git de Hostinger**: `public_html` es un clon de la rama **`production-web`**. Hostinger hace `git pull` **automáticamente** al recibir un envío a esa rama (unos 15 s), **sin compilar** |
+| Qué contiene `production-web` | **Solo los archivos compilados** (el contenido de `dist/`), más `release.json` y `README.md` (D-127) |
+| Credenciales | Ninguna: basta con enviar a `production-web`. No hacen falta FTP, SSH ni contraseñas de Hostinger |
+
+**Cómo se descubrió:** hasta el 2026-12-19, `production-web` contenía el código fuente. Hostinger lo copiaba tal cual: empires.top servía el `index.html` de desarrollo (página en blanco desde el 2026-12-05, error «MIME type video/mp2t» al cargar `/src/app/main.ts`) y dejaba legible todo el repositorio (`CLAUDE.md`, `package.json`, `docs/`…). La fecha de los archivos publicados coincidía con el commit de `production-web` con segundos de diferencia, y `/.git/` respondía 403 (existe y está protegido).
+
+### Publicar una versión (lo hace Claude Code con autorización del titular, o el titular)
+1. En la rama de desarrollo, desde un commit limpio y con todas las pruebas en verde:
+   ```bash
+   node tools/release/release.mjs candidate
+   ```
+   ```bash
+   node tools/release/web-preflight.cjs dist
+   ```
+2. En un checkout de `production-web` (por ejemplo `git worktree add <dir> production-web`):
+   ```bash
+   node tools/release/release.mjs publish .release/candidate.json <dir>
+   ```
+   Sustituye el contenido por el de `dist/` probado, escribe `release.json` y comprueba archivo por archivo que es la candidata. Después, commit en `production-web` y envío normal (nunca forzado: Hostinger hace `git pull`).
+3. A los ~15 s, comprobar la web real:
+   ```bash
+   node tools/e2e/site-check.cjs https://empires.top/ /tmp/site <versión> <commit>
+   ```
+   Juego, escena 3D, partida nueva guardada y recuperada, versión del menú, sin archivos que falten ni errores, en escritorio y en móvil.
+4. Registrar la versión en `docs/WEB_RELEASES.md`.
+
+### Volver a la versión anterior (recuperación)
+- Cada publicación es un commit de `production-web`. Para volver a la anterior, revertir ese commit (sin reescribir historia) y enviar. Hostinger la publica en unos 15 s:
+  ```bash
+  git revert --no-edit <commit-de-la-publicación>
+  ```
+  ```bash
+  git push origin production-web
+  ```
+- Los commits de cada versión publicada están en `docs/WEB_RELEASES.md`. El estado anterior al cambio de formato (código fuente, web en blanco) es el commit `c3cf2ef`; no tiene sentido volver a él.
+- Partidas: volver a una versión anterior no las borra. Una versión antigua no sabe abrir una partida guardada por una más nueva: la aparta en cuarentena y empieza otra. Por eso conviene corregir hacia delante cuando el fallo no es grave.
+
+> **Etiquetas:** este entorno no puede enviar etiquetas Git a GitHub (el proxy lo rechaza). Las versiones se identifican por el commit y `release.json`. El titular puede crear las etiquetas desde su equipo si las quiere.
+
+## Lo que sigue es la guía anterior (otras formas de alojar `dist/`)
 
 ## Resumen rápido
 
 | Qué | Valor |
 |---|---|
-| Rama | **`production-web`** (solo versiones estables; el desarrollo va en `claude/friendly-ptolemy-klybh8`; `main` no se toca) |
+| Rama | **`production-web`**: desde el 2026-12-19, solo archivos compilados (ver arriba). El desarrollo va en `claude/friendly-ptolemy-klybh8`; no hay `main` |
 | Node.js | **22.x, versión 22.12 o superior** (Vite 8 no funciona con Node 18 ni con 22.0–22.11) |
 | npm | **11** recomendado (el proyecto declara `npm@11.21.1`). **npm 10 también instala bien con `npm ci`** (comprobado con 10.9.9: solo avisa por la versión) |
 | Instalación | `npm ci` |

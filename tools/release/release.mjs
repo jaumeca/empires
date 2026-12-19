@@ -59,7 +59,29 @@ if (cmd === 'candidate') {
   const diff = [...new Set([...Object.keys(m.files), ...Object.keys(cand.files)])].filter((k) => m.files[k] !== cand.files[k]);
   if (diff.length) { console.error(`verify: DIFFERENT from the tested candidate (${diff.join(', ')})`); process.exit(1); }
   console.log(`verify: identical to the tested candidate — bundle ${m.bundleHash.slice(0, 16)}… (${Object.keys(m.files).length} files)`);
+} else if (cmd === 'publish' || cmd === 'check') {
+  // 0.39.0: production-web holds ONLY the compiled files (Hostinger copies the branch as is into
+  // public_html, without building). `publish` replaces the content of a production-web checkout with
+  // the tested dist/ and writes release.json; `check` compares such a checkout with the candidate,
+  // file by file (README.md and release.json aside). Neither commits nor pushes.
+  const cand = JSON.parse(readFileSync(arg, 'utf8'));
+  const dir = outArg;
+  if (!dir) { console.error(`usage: release.mjs ${cmd} <candidate.json> <production-web checkout>`); process.exit(1); }
+  const extra = new Set(['README.md', 'release.json']);
+  if (cmd === 'publish') {
+    const m = manifest('dist');
+    if (m.bundleHash !== cand.bundleHash) { console.error('publish: dist/ is not the tested candidate — run `release.mjs candidate` again'); process.exit(1); }
+    for (const f of readdirSync(dir)) if (f !== '.git' && !extra.has(f)) sh(`rm -rf ${JSON.stringify(join(dir, f))}`);
+    sh(`cp -a dist/. ${JSON.stringify(dir)}/`);
+    writeFileSync(join(dir, 'release.json'), JSON.stringify({ version: cand.version, sourceCommit: cand.sourceCommit, date: cand.date, bundleHash: cand.bundleHash, layout: 'compiled files at the root (the content of dist/), served as is by Hostinger' }, null, 2) + '\n');
+  }
+  const all = files(dir).filter((f) => { const k = relative(dir, f).split('\\').join('/'); return k !== '.git' && !k.startsWith('.git/'); }); // a worktree's .git is a file
+  const got = {};
+  for (const f of all.sort()) { const k = relative(dir, f).split('\\').join('/'); if (!extra.has(k)) got[k] = createHash('sha256').update(readFileSync(f)).digest('hex'); }
+  const diff = [...new Set([...Object.keys(got), ...Object.keys(cand.files)])].filter((k) => got[k] !== cand.files[k]);
+  if (diff.length) { console.error(`${cmd}: the checkout is NOT the tested candidate (${diff.join(', ')})`); process.exit(1); }
+  console.log(`${cmd}: ${dir} holds exactly the tested candidate ${cand.version} from ${cand.sourceCommit.slice(0, 7)} — bundle ${cand.bundleHash.slice(0, 16)}… (${Object.keys(got).length} files)`);
 } else {
-  console.error('usage: release.mjs candidate | stamp <candidate.json> | verify <candidate.json> [outDir]');
+  console.error('usage: release.mjs candidate | stamp <candidate.json> | verify <candidate.json> [outDir] | publish|check <candidate.json> <production-web checkout>');
   process.exit(1);
 }
