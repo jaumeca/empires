@@ -8,6 +8,7 @@ import { book } from './finance';
 import { SELL_REFUND } from './office';
 import { unlocked } from './progress';
 import { remember } from './story';
+import { ensureDesks } from './desks';
 
 /**
  * Moving to a new building (Prerelease 1, D-132). The studio proposes a move when
@@ -107,7 +108,8 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   s.office.style = { ...STAGE_STYLE[next] };
   s.office.moves = (s.office.moves ?? 0) + 1;
   delete s.office.moveOffer;
-  delete s.office.lastChange; // nothing to undo across a move
+  delete s.office.history; // nothing to undo across a move
+  ensureDesks(s); // desks (and who sits at each) come along: D-133
   record(s, { kind: 'office', text: { key: `ledger.office.moved.${furniture}`, params: { price: spec.price, rent: spec.rent, to: next, n: handled, refund } }, causes: [], tone: 1 });
   remember(s, `office:${next}`, 'office_moved', { key: 'memory.office_moved', params: { company: s.company.name } }, { tone: 1, empirianIds: s.empirians.map((e) => e.id) }, emit);
   emit({ type: 'office_expanded', size: next, severity: 'important' });

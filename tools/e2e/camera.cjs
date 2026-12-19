@@ -68,12 +68,12 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => { const g = window.__empires.game, s = g.state; for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) if (g.dispatch({ type: 'buy_item', defId: 'plant_small', x, z, rot: 0 }).ok) return; });
   await page.evaluate(() => window.__empires.ui.decor.render?.());
   await page.waitForTimeout(300);
-  check('after a purchase, "Undo" is offered', await page.isVisible('#decor-undo'));
+  check('after a purchase, "Undo" is offered', await page.isEnabled('#decor-undo'));
   await page.click('#decor-undo');
   await page.waitForTimeout(300);
   const m1 = await page.evaluate(() => ({ money: window.__empires.game.state.company.money, n: window.__empires.game.state.office.items.length }));
   check('undo gives back exactly the money and removes the object', m1.money === m0.money && m1.n === m0.n, `${JSON.stringify(m0)} → ${JSON.stringify(m1)}`);
-  check('…and there is nothing left to undo', !(await page.isVisible('#decor-undo')));
+  check('…and there is nothing left to undo (the button is greyed out, redo is offered)', (await page.isDisabled('#decor-undo')) && (await page.isEnabled('#decor-redo')));
   await page.keyboard.press('Escape');
   // Phone: one-finger drag pans; buttons are big enough.
   const phone = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });

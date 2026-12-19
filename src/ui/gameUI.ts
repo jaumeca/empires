@@ -221,6 +221,11 @@ export class GameUI {
    * keys only call the same UI actions (never the simulation directly).
    */
   private onKey(ev: KeyboardEvent): void {
+    // D-133: Ctrl/Cmd+Z, Ctrl+Y and Ctrl+Shift+Z undo/redo in the office editor.
+    if (this.decor.active && (ev.ctrlKey || ev.metaKey) && !ev.altKey && /^[zZyY]$/.test(ev.key)) {
+      if (this.decor.handleKey(ev.key.toLowerCase() === 'y' ? 'y' : ev.shiftKey ? 'Z' : 'z')) ev.preventDefault();
+      return;
+    }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const el = ev.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;

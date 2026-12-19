@@ -567,6 +567,13 @@ El fundador deja de estar solo. Es la siguiente gran etapa y también la forma d
 - Habitación → garaje → estudio: más espacio, más puestos, más ambiente y más coste mensual. Mudanza visible (cajas, oficina nueva vacía que se amuebla).
 - `[IMPLEMENTADO]` (Prerelease 1, D-132) Cuatro etapas — habitación (12×9), estudio, sede y edificio propio — cada una con sus ventanas, acabados y luz. El estudio **propone** mudarse cuando lo necesita y puede pagarlo con holgura; se puede aceptar, aplazar o rechazar sin que insista. Los muebles sueltos se llevan, se guardan (y se colocan gratis después) o se venden; escritorios, premios, museo, equipo y relaciones vienen siempre. `[FUTURO]` el garaje como etapa intermedia y la mudanza con cajas visibles.
 
+### 24.4.1 Editor de mobiliario y puestos personales `[IMPLEMENTADO]` (Prerelease 1, D-133)
+- El editor vive **dentro de la oficina**: una barra fina arriba y un panel bajo y plegable abajo; la cámara encuadra la habitación entre ambos, de modo que siempre se ve lo que se está decorando.
+- **Deshacer y rehacer** de varios niveles (hasta 50 pasos) con el dinero exacto; **duplicar** muebles con lo que llevan, sin solaparse nunca.
+- **Un puesto para cada Empirian**, que se puede reasignar (intercambio) y **personalizar** con dos objetos y una alfombrilla. Un escritorio propio cansa un poco menos (más con el objeto favorito); es un detalle, no una estrategia.
+- Las mesas conservan a su dueño al moverse, girarse, cambiar de modelo o mudarse; vender una mesa en uso reubica a su dueño. Nadie queda sin puesto ni con un puesto que no existe.
+- Táctil: arrastrar la silueta para moverla, tocarla para girarla. `[FUTURO]` objetos de escritorio que se ganan (regalos, recuerdos de lanzamientos), fotos reales del equipo en el marco.
+
 ### 24.5 Otros tipos de software `[CONFIRMADO]`
 - Primero **aplicaciones** y **herramientas**, con factores de éxito propios (utilidad, estabilidad, soporte) distintos de los juegos (diversión, novedad, encaje del tema). Se amplía después con F7.
 

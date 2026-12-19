@@ -9,6 +9,7 @@ import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
 import type { Appearance, GameState, Project, ProjectSize, Role, Rot } from './model/state';
 import { canPlace, getItemDef, SELL_REFUND } from './systems/office';
+import { DESK_MAT_PRICE, deskDecorDef } from '../content/deskDecor';
 import { useSavedIdeas } from './systems/events';
 import { inheritDebt } from './systems/debt';
 import { startingHype } from './systems/reputation';
@@ -24,7 +25,8 @@ import { acceptContract, cancelContract } from './systems/contracts';
 import { busy, cancelSupport, startSupport } from './systems/products';
 import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
-import { undoDecor } from './systems/decorUndo';
+import { recordStep, redoDecor, snapshot, undoDecor } from './systems/decorHistory';
+import { assignDesk, ensureDesks, personalizeDesk, spareDesks } from './systems/desks';
 import { sequelBlock, startSequel } from './systems/sequels';
 import { startSuper, superBlock } from './systems/superproduction';
 import { applyVisuals, bigPlanCost, soundtrackCost, startBig, startSoundtrack, visualsBlock } from './systems/bigProduction';
@@ -92,6 +94,12 @@ export type Command =
   | { type: 'accept_contract'; offerId: string }
   | { type: 'cancel_contract' }
   | { type: 'undo_decor' }
+  /** Prerelease 1 (D-133): the office editor's history, duplicates and personal desks. */
+  | { type: 'redo_decor' }
+  | { type: 'duplicate_item'; uid: string; x: number; z: number; rot: Rot }
+  | { type: 'replace_desk'; uid: string; defId: string }
+  | { type: 'assign_desk'; empirianId: string; deskUid: string }
+  | { type: 'personalize_desk'; deskUid: string; items: string[]; mat?: number }
   | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; platformId?: string }
   | { type: 'cancel_support' }
   | { type: 'hire'; candidateId: string }
@@ -131,7 +139,21 @@ export const PROJECT_LIMITS = {
   prices: [4.99, 9.99, 14.99, 19.99],
 } as const;
 
+/** Office edits recorded in the editor's history (D-133); after each one, every desk keeps a valid owner. */
+const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'assign_desk', 'personalize_desk']);
+
 export function applyCommand(state: GameState, cmd: Command, emit: EventSink): CommandResult {
+  if (!OFFICE_EDITS.has(cmd.type)) return applyOne(state, cmd, emit);
+  const before = snapshot(state);
+  const r = applyOne(state, cmd, emit);
+  if (r.ok) {
+    ensureDesks(state);
+    recordStep(state, before);
+  }
+  return r;
+}
+
+function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResult {
   switch (cmd.type) {
     case 'setup_founder': {
       const f = getFounder(state);
@@ -347,7 +369,6 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       // A new desk comes with the basic computer and chair (their price is included).
       const paid = def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0);
       book(state, 'office', -paid);
-      state.office.lastChange = { kind: 'buy', tick: state.tick, uid, paid };
       record(state, { kind: 'office', text: { key: 'ledger.office.bought', params: { item: def.id, price: def.price } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
@@ -366,7 +387,6 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       const refund = old ? Math.round(getItemDef(old).price * SELL_REFUND) : 0;
       desk.mounts = { ...desk.mounts, [slot]: def.id };
       book(state, 'office', refund - def.price);
-      state.office.lastChange = { kind: 'mount', tick: state.tick, deskUid: desk.uid, slot, old, paid: def.price, refund };
       record(state, { kind: 'office', text: { key: 'ledger.office.mounted', params: { item: def.id, price: def.price, refund } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
@@ -379,7 +399,6 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
       const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot, it.uid);
       if (err) return fail(`place_${err}`);
-      state.office.lastChange = { kind: 'move', tick: state.tick, uid: it.uid, from: { x: it.x, z: it.z, rot: it.rot } };
       it.x = cmd.x;
       it.z = cmd.z;
       it.rot = cmd.rot;
@@ -391,7 +410,13 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       const idx = state.office.items.findIndex((i) => i.uid === cmd.uid);
       const it = state.office.items[idx];
       if (!it) return fail('unknown_item');
-      if (it.assignedTo) return fail('desk_in_use');
+      if (it.assignedTo) {
+        // D-133: its owner moves to a free desk first; with none free, the desk stays.
+        const free = spareDesks(state).find((d) => d.uid !== it.uid);
+        if (!free) return fail('desk_in_use');
+        free.assignedTo = it.assignedTo;
+        delete it.assignedTo;
+      }
       const def = getItemDef(it.defId);
       const same = (pred: (d: ReturnType<typeof getItemDef>) => boolean) => state.office.items.filter((i) => pred(getItemDef(i.defId))).length;
       if (def.category === 'desk' && same((d) => d.category === 'desk') <= 1) return fail('last_desk');
@@ -400,7 +425,6 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       for (const m of [it.mounts?.computer, it.mounts?.chair]) if (m) refund += Math.round(getItemDef(m).price * SELL_REFUND);
       state.office.items.splice(idx, 1);
       book(state, 'office', refund);
-      state.office.lastChange = { kind: 'sell', tick: state.tick, item: JSON.parse(JSON.stringify(it)), refund, index: idx };
       record(state, { kind: 'office', text: { key: 'ledger.office.sold', params: { item: def.id, refund } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
@@ -408,6 +432,67 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
 
     case 'undo_decor': {
       const err = undoDecor(state);
+      if (err) return fail(err);
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+    case 'redo_decor': {
+      const err = redoDecor(state);
+      if (err) return fail(err);
+      ensureDesks(state);
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+    case 'duplicate_item': {
+      // A copy of a piece with everything it carries (a desk's computer, chair and personal touches) — paid in full.
+      const src = state.office.items.find((i) => i.uid === cmd.uid);
+      if (!src) return fail('unknown_item');
+      const def = getItemDef(src.defId);
+      if (def.locked) return fail('item_locked');
+      if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
+      if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
+      const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot);
+      if (err) return fail(`place_${err}`);
+      const extras = [src.mounts?.computer, src.mounts?.chair].filter((m): m is string => !!m).reduce((a, m) => a + getItemDef(m).price, 0)
+        + (src.personal?.items ?? []).reduce((a, id) => a + (deskDecorDef(id)?.price ?? 0), 0) + (src.personal?.mat ? DESK_MAT_PRICE : 0);
+      const price = def.price + extras;
+      if (state.company.money < price) return fail('not_enough_money');
+      state.office.items.push({ uid: newId(state, 'I'), defId: def.id, x: cmd.x, z: cmd.z, rot: cmd.rot, ...(src.mounts ? { mounts: { ...src.mounts } } : {}), ...(src.personal ? { personal: JSON.parse(JSON.stringify(src.personal)) } : {}) });
+      book(state, 'office', -price);
+      record(state, { kind: 'office', text: { key: 'ledger.office.duplicated', params: { item: def.id, price } }, causes: [], tone: 0 });
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+    case 'replace_desk': {
+      // Another desk model in the same place: owner, computer, chair and personal touches stay.
+      const it = state.office.items.find((i) => i.uid === cmd.uid);
+      if (!it || getItemDef(it.defId).category !== 'desk') return fail('no_desk');
+      let def;
+      try { def = getItemDef(cmd.defId); } catch { return fail('unknown_item'); }
+      if (def.category !== 'desk') return fail('not_a_desk');
+      if (def.id === it.defId) return fail('already_mounted');
+      if (def.locked) return fail('item_locked');
+      if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
+      const err = canPlace(state.office, def.id, it.x, it.z, it.rot, it.uid);
+      if (err) return fail(`place_${err}`);
+      const refund = Math.round(getItemDef(it.defId).price * SELL_REFUND);
+      const cost = def.price - refund;
+      if (state.company.money < cost) return fail('not_enough_money');
+      it.defId = def.id;
+      book(state, 'office', -cost);
+      record(state, { kind: 'office', text: { key: 'ledger.office.mounted', params: { item: def.id, price: def.price, refund } }, causes: [], tone: 0 });
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+    case 'assign_desk': {
+      const err = assignDesk(state, cmd.empirianId, cmd.deskUid);
+      if (err) return fail(err);
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+    case 'personalize_desk': {
+      if (!Array.isArray(cmd.items)) return fail('bad_choice');
+      const err = personalizeDesk(state, cmd.deskUid, cmd.items, cmd.mat);
       if (err) return fail(err);
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
@@ -497,7 +582,6 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
       state.office.storage!.splice(i, 1);
       if (!state.office.storage!.length) delete state.office.storage;
       state.office.items.push({ uid: newId(state, 'I'), defId: cmd.defId, x: cmd.x, z: cmd.z, rot: cmd.rot });
-      delete state.office.lastChange;
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
     }

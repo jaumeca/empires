@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-19):** Prerelease 1 en curso en la rama de desarrollo (no publicada). Hechas las fases A–F: logros (D-129), marcas ficticias (D-128), aspecto del fundador (D-130), menú principal y ranuras (D-131), oficinas por etapas y mudanzas (D-132), **editor de mobiliario integrado y puestos personales** (D-133: deshacer/rehacer de 50 pasos, duplicar, puesto propio personalizable, sin solapes con 15 personas). Siguen G (catálogo de muebles ampliado), H («Lo que hemos aprendido») e I (interfaz, móvil/tablet, pruebas y cierre). Todo provisional hasta que el propietario lo juegue.
+>
 > **Estado (2026-12-18):** 0.39.0 Release Candidate en la rama de desarrollo (no publicada):
 > - proyectos Android e iOS (Capacitor), web instalable sin conexión, partidas duraderas, calidad gráfica adaptativa, táctil a 44 px, recursos y textos de tienda, documentación de publicación;
 > - Web: candidata técnica con el despliegue preparado (páginas de privacidad, comprobación previa y ZIP; D-126). Solo faltan los datos del titular, las pruebas en Safari y Firefox y su aprobación. Android: AAB compilado sin firmar ni probar. iOS: sin compilar (hace falta un Mac);

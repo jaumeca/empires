@@ -1,4 +1,5 @@
 import type { GameState } from '../model/state';
+import { ensureDesks } from '../systems/desks';
 import { SCHEMA_VERSION } from '../state';
 import { MIGRATIONS } from './migrations';
 
@@ -69,7 +70,13 @@ export function deserialize(text: string): GameState {
     state = m(state);
   }
   validateState(state);
-  return state as unknown as GameState;
+  const g = state as unknown as GameState;
+  // Prerelease 1 (D-133): the old single undo is gone (its history replaces it), and every desk keeps a valid owner.
+  if (g.office) {
+    delete g.office.lastChange;
+    if (Array.isArray(g.office.items) && Array.isArray(g.empirians)) ensureDesks(g);
+  }
+  return g;
 }
 
 function validateState(s: Record<string, unknown>): void {

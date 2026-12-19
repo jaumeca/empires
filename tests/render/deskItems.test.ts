@@ -44,3 +44,47 @@ describe('personal items on desks (0.18.0)', () => {
     });
   }
 });
+
+/**
+ * Prerelease 1 (D-133): the objects a player puts on a desk (two slots) never
+ * overlap the computer, keyboard, mug, lamp, chair, the team pennant or each
+ * other, and rest on the desktop.
+ */
+describe('chosen desk objects (D-133)', () => {
+  it('every object model exists, and there is a colour for every mat', async () => {
+    const { DESK_DECOR, DESK_MATS } = await import('../../src/content/deskDecor');
+    const { deskObject, DESK_MAT_COLORS } = await import('../../src/render/models/personal');
+    for (const o of DESK_DECOR) expect(deskObject(o.id).count(), o.id).toBeGreaterThan(0);
+    expect(DESK_MAT_COLORS.length).toBe(DESK_MATS);
+  });
+  for (const d of DESKS) {
+    it(`${d.id}: any two objects fit next to every computer, on the desktop`, async () => {
+      const { DESK_DECOR } = await import('../../src/content/deskDecor');
+      const { deskObjectsPlaced, teamPennant, deskMat, deskMatAt } = await import('../../src/render/models/personal');
+      const model = itemModel(d.model);
+      const a = model.anchor!;
+      const width = model.parts[0]!.grid.sx, depth = model.parts[0]!.grid.sz;
+      for (const pc of PCS) {
+        const others = cells([
+          ...model.parts,
+          ...computerModel(pc).parts.map((p) => ({ grid: p.grid, at: [p.at[0] + a.monitorX, p.at[1], p.at[2]] as [number, number, number] })),
+          ...chairModel('chair_ergo').map((p) => ({ grid: p.grid, at: [p.at[0] + a.chairX, p.at[1], p.at[2]] as [number, number, number] })),
+          { grid: teamPennant(), at: [Math.round(a.mug![0] - 3.5), 10, 1] },
+        ]);
+        for (const x of DESK_DECOR) for (const y of DESK_DECOR) {
+          if (x.id === y.id) continue;
+          const placed = deskObjectsPlaced(a, [x.id, y.id]);
+          expect(placed.length).toBe(2);
+          const A = cells([placed[0]!]), B = cells([placed[1]!]);
+          expect([...A].filter((c) => others.has(c) || B.has(c)), `${d.id} ${pc} A=${x.id}`).toEqual([]);
+          expect([...B].filter((c) => others.has(c)), `${d.id} ${pc} B=${y.id}`).toEqual([]);
+          for (const c of [...A, ...B]) { const [cx, , cz] = c.split(',').map(Number); expect(cx! >= 0 && cz! >= 0 && cx! < width && cz! < depth, `${d.id} ${x.id}/${y.id} off the desk`).toBe(true); }
+        }
+      }
+      // The mat lies flat on the desktop, inside it.
+      const mat = deskMat(1, 9, 5), at = deskMatAt(a.monitorX);
+      expect(at[0] + mat.sx).toBeLessThanOrEqual(width);
+      expect(at[2] + mat.sz).toBeLessThanOrEqual(depth);
+    });
+  }
+});

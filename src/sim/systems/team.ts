@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { deskComfort } from './desks';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { newId, record } from '../core/ledger';
@@ -55,11 +56,12 @@ export function deskOf(state: GameState, e: Empirian): PlacedItem | null {
 /** Office effects as felt by one Empirian: shared items + their own computer and chair. */
 export function workstationEffects(state: GameState, e: Empirian): OfficeEffects {
   const fx = officeEffects(state.office);
-  if (e.id === state.founderId) return fx;
+  // D-133: a desk made personal tires its owner a little less.
+  if (e.id === state.founderId) return { ...fx, fatigue: fx.fatigue * deskComfort(state, e, deskOf(state, e)) };
   const desk = deskOf(state, e);
   const pc = desk?.mounts?.computer ? getItemDef(desk.mounts.computer).effects ?? {} : {};
   const chair = desk?.mounts?.chair ? getItemDef(desk.mounts.chair).effects ?? {} : {};
-  return { ...fx, techSpeed: desk ? pc.techSpeed ?? 1 : 0.6, designSpeed: desk ? pc.designSpeed ?? 1 : 0.6, fatigue: chair.fatigue ?? 1 };
+  return { ...fx, techSpeed: desk ? pc.techSpeed ?? 1 : 0.6, designSpeed: desk ? pc.designSpeed ?? 1 : 0.6, fatigue: (chair.fatigue ?? 1) * deskComfort(state, e, desk) };
 }
 
 /** Per-person work factor: two people are not twice as fast (GT.3). */

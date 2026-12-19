@@ -180,8 +180,15 @@ export interface OfficeEffects {
   upkeep: number;
 }
 
-/** The founder works at the desk with the best computer (ties: first placed), among desks no employee uses. */
+/**
+ * The founder works at the desk they chose (D-133), or else at the desk with the
+ * best computer (ties: first placed), among desks no employee uses.
+ */
 export function founderDesk(office: Office): PlacedItem | null {
+  if (office.founderDesk) {
+    const chosen = office.items.find((it) => it.uid === office.founderDesk);
+    if (chosen && !chosen.assignedTo && getItemDef(chosen.defId).category === 'desk') return chosen;
+  }
   let best: PlacedItem | null = null;
   let bestScore = -1;
   for (const it of office.items) {

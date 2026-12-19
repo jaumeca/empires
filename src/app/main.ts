@@ -1,5 +1,6 @@
 import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
+import { canPlace } from '../sim/systems/office';
 import { createNewGame } from '../sim/state';
 import { deserialize, SaveError, serialize } from '../sim/save/save';
 import { SaveManager, type ManualSlot } from '../platform/saveManager';
@@ -353,5 +354,7 @@ if (debug) {
     unlockAll() { unlockAll(game.state); ui.renderHud(true); },
     /** Raise a dynamic/story event now (test helper). */
     forceEvent(kind: string) { return game.forceEvent(kind); },
+    /** True when every piece of furniture is validly placed (no overlaps, nothing blocked) (test helper, D-133). */
+    officeValid() { const o = game.state.office; return o.items.every((it) => canPlace(o, it.defId, it.x, it.z, it.rot, it.uid) === null); },
   };
 }

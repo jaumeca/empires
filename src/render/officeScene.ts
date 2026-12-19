@@ -1,6 +1,6 @@
 import { ScreenDeck, type ScreenMode } from './screens';
 import { CameraRig } from './cameraRig';
-import { personalItem, teamPennant } from './models/personal';
+import { personalItem, teamPennant, deskMat, deskMatAt, deskObjectsPlaced, DESK_MAT_COLORS } from './models/personal';
 import { productArt, productBox, type ProductArt } from './productArt';
 import { framedCover, museumPiece } from './models/collection';
 import { displayedPieces } from '../sim/systems/museum';
@@ -259,6 +259,12 @@ export class OfficeScene {
   private ghost: Group | null = null;
   private ghostKey = '';
   decorMode = false;
+  /** Prerelease 1 (D-133): the ghost's footprint (cells) — a finger dragging from it moves it instead of the camera. */
+  private ghostRect: { x: number; z: number; w: number; d: number } | null = null;
+  /** Screen space taken by the editor's bars (px): the room is framed in what is left. */
+  private viewInset = { top: 0, bottom: 0 };
+  /** The editor's grid (on by default; the player can hide it). */
+  gridOn = true;
   /** Debug/gallery only: frame a specific floor-voxel point at a given view height. */
   private shot: { x: number; y: number; z: number; viewH: number } | null = null;
 
@@ -515,7 +521,13 @@ export class OfficeScene {
       }
       if (item.mounts.chair) for (const part of chairModel(item.mounts.chair)) addPart(part.grid, [part.at[0] + model.anchor.chairX, part.at[1], part.at[2]], inner);
       // Something personal on the desk, as its owner is (0.18.0; decorative only).
-      if (opts.owner && model.anchor.personal) addPart(personalItem(opts.owner.trait), model.anchor.personal, inner);
+      // Prerelease 1 (D-133): objects chosen by the player replace the automatic one (slot A, then
+      // slot B on the front-right corner), and an optional desk mat under the keyboard.
+      if (item.personal && model.anchor.personal) {
+        for (const o of deskObjectsPlaced(model.anchor, item.personal.items)) addPart(o.grid, o.at, inner);
+        const mat = item.personal.mat ? DESK_MAT_COLORS[item.personal.mat] : 0;
+        if (mat) addPart(deskMat(mat, 9, 5), deskMatAt(model.anchor.monitorX), inner);
+      } else if (opts.owner && model.anchor.personal) addPart(personalItem(opts.owner.trait), model.anchor.personal, inner);
       // 0.31.0 (block 7): the second team's desks carry its pennant.
       if (opts.owner?.team === 'side' && model.anchor.mug) addPart(teamPennant(), [Math.round(model.anchor.mug[0] - 3.5), 10, 1], inner);
       if (model.anchor.mug && !opts.ghost) mugLocal = new Vector3(...model.anchor.mug).multiplyScalar(VOXEL);
@@ -590,7 +602,41 @@ export class OfficeScene {
       .filter((i) => getItemDef(i.defId).layer === 'floor')
       .map((i) => { const rs = rotatedSize(getItemDef(i.defId), i.rot); return [i.x * CELL, i.z * CELL, (i.x + rs.w) * CELL, (i.z + rs.d) * CELL]; });
     this.computePois(office);
-    for (const a of this.actors.values()) a.goTo(a.targetName, this.pois, this.blocked, this.officeW, this.officeD, true);
+    for (const [id, a] of this.actors) this.sendTo(a, id, a.targetName.replace(/^stay:/, '').replace(/@.*$/, ''), true);
+  }
+
+  /**
+   * Prerelease 1 (D-133): sends an Empirian to a place without ever standing on
+   * someone else — each person's destination cell is theirs. When the spot
+   * (the window, the coffee, the whiteboard, a celebration in the middle…) is
+   * already somebody's, they take the nearest free floor cell next to it,
+   * facing the same thing, standing.
+   */
+  private sendTo(actor: EmpirianActor, id: string, name: string, force = false): void {
+    const poi = this.pois[name];
+    if (!poi) { actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD, force); return; }
+    // Someone else's destination closer than this (voxels; a cell is 6) is taken.
+    const others: [number, number][] = [];
+    for (const [oid, o] of this.actors) if (oid !== id && o.view.root.visible) others.push([o.target.x, o.target.z]);
+    const free = (x: number, z: number) => others.every(([ox, oz]) => Math.hypot(ox - x, oz - z) >= 4.5);
+    if (free(poi.x, poi.z)) { actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD, force); return; }
+    const key = `${name}@${id}`;
+    const mine = this.pois[key];
+    if (!force && actor.targetName === key && mine && free(mine.x, mine.z)) return;
+    let best: [number, number] | null = null;
+    let bestD = Infinity;
+    for (let z = 0; z < this.officeD; z++) for (let x = 0; x < this.officeW; x++) {
+      if (this.blocked[x + z * this.officeW]) continue;
+      const cx = x * CELL + CELL / 2, cz = z * CELL + CELL / 2;
+      if (!free(cx, cz)) continue;
+      const dd = (cx - poi.x) ** 2 + (cz - poi.z) ** 2;
+      if (dd < bestD) { bestD = dd; best = [cx, cz]; }
+    }
+    if (!best) { actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD, force); return; }
+    // Facing what the spot was about (the window, the board, the people celebrating).
+    const look = Math.hypot(poi.x - best[0], poi.z - best[1]) > 1 ? Math.atan2(poi.x - best[0], poi.z - best[1]) : poi.heading;
+    this.pois[key] = { x: best[0], z: best[1], heading: name === 'center' || name === 'window' ? poi.heading : look, pose: poi.pose === 'sit' || poi.pose === 'lounge' ? 'stand' : poi.pose };
+    actor.goTo(key, this.pois, this.blocked, this.officeW, this.officeD, true);
   }
 
   private removeItemGroup(uid: string): void {
@@ -676,21 +722,62 @@ export class OfficeScene {
     this.pois = pois;
   }
 
+  /**
+   * D-133: nobody stands inside the piece being placed — whoever is there steps to
+   * the nearest free cell (the world is paused while decorating, so at once).
+   */
+  private stepAside(r: { x: number; z: number; w: number; d: number }): void {
+    const inside = (x: number, z: number) => x >= r.x * CELL - 2 && x < (r.x + r.w) * CELL + 2 && z >= r.z * CELL - 2 && z < (r.z + r.d) * CELL + 2;
+    const used: [number, number][] = [...this.actors.values()].map((a) => [a.pos[0], a.pos[1]] as [number, number]);
+    for (const a of this.actors.values()) {
+      if (!a.view.root.visible || !inside(a.pos[0], a.pos[1])) continue;
+      if (a.target.pose === 'sit') continue; // at a desk: the seat is kept free by the placement rules
+      let best: [number, number] | null = null, bd = Infinity;
+      for (let z = 0; z < this.officeD; z++) for (let x = 0; x < this.officeW; x++) {
+        if (this.blocked[x + z * this.officeW]) continue;
+        const cx = x * CELL + CELL / 2, cz = z * CELL + CELL / 2;
+        if (inside(cx, cz) || used.some(([ux, uz]) => Math.hypot(ux - cx, uz - cz) < 4.5)) continue;
+        const dd = (cx - a.pos[0]) ** 2 + (cz - a.pos[1]) ** 2;
+        if (dd < bd) { bd = dd; best = [cx, cz]; }
+      }
+      if (!best) continue;
+      a.pos = best;
+      a.path = [];
+      a.targetName = 'stay:aside';
+      a.target = { x: best[0], z: best[1], heading: a.view.heading, pose: 'stand' };
+      a.view.snap = true;
+      used.push(best);
+    }
+  }
+
   // ----------------------------------------------------------- decor mode
   setDecorMode(on: boolean): void {
     this.decorMode = on;
     if (on && !this.decorGrid) {
       const pts: number[] = [];
-      const y = (FLOOR_Y + 0.08) * VOXEL;
+      const y = (FLOOR_Y + 0.3) * VOXEL;
       for (let x = 0; x <= this.officeW; x++) { const a = fw(x * CELL, 0, 0), b = fw(x * CELL, 0, this.officeD * CELL); pts.push(a.x, y, a.z, b.x, y, b.z); }
       for (let z = 0; z <= this.officeD; z++) { const a = fw(0, 0, z * CELL), b = fw(this.officeW * CELL, 0, z * CELL); pts.push(a.x, y, a.z, b.x, y, b.z); }
       const geo = new BufferGeometry();
       geo.setAttribute('position', new Float32BufferAttribute(pts, 3));
-      this.decorGrid = new LineSegments(geo, new LineBasicMaterial({ color: 0x6e4530, transparent: true, opacity: 0.6 }));
+      this.decorGrid = new LineSegments(geo, new LineBasicMaterial({ color: 0xfff7e8, transparent: true, opacity: 0.75, depthWrite: false }));
       this.scene.add(this.decorGrid);
     }
-    if (this.decorGrid) this.decorGrid.visible = on;
-    if (!on) this.setGhost(null);
+    if (this.decorGrid) this.decorGrid.visible = on && this.gridOn;
+    if (!on) { this.setGhost(null); this.setViewInset(0, 0); }
+  }
+
+  setGridVisible(on: boolean): void {
+    this.gridOn = on;
+    if (this.decorGrid) this.decorGrid.visible = this.decorMode && on;
+  }
+
+  /** The editor's bars cover `top` and `bottom` px: frame the room in the space between them (D-133). */
+  setViewInset(top: number, bottom: number): void {
+    const t = Math.max(0, Math.round(top)), b = Math.max(0, Math.round(bottom));
+    if (t === this.viewInset.top && b === this.viewInset.bottom) return;
+    this.viewInset = { top: t, bottom: b };
+    this.resize();
   }
 
   /** Shows a translucent preview of an item; tinted by validity. */
@@ -704,8 +791,10 @@ export class OfficeScene {
       this.ghost = null;
     }
     for (const [uid, v] of this.itemGroups) v.group.visible = !(g?.hideUid && uid === g.hideUid);
+    this.ghostRect = null;
     if (!g) return;
     const def = getItemDef(g.defId);
+    { const r = rotatedSize(def, g.rot); this.ghostRect = { x: g.x, z: g.z, w: r.w, d: r.d }; this.stepAside(this.ghostRect); }
     const built = this.buildItemGroup({ uid: '__ghost', defId: g.defId, x: g.x, z: g.z, rot: g.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) }, { ghost: true });
     GHOST_MATERIAL.color.setHex(g.valid ? 0x9ff0c8 : 0xff8a7a);
     // Footprint tile under the ghost.
@@ -797,11 +886,18 @@ export class OfficeScene {
     let viewH = this.shot ? this.shot.viewH : this.focus ? 2.2 : 6.1 * grow;
     if (!this.focus && !this.shot && aspect < 1.35) viewH = Math.max(viewH, (7.7 * grow) / aspect);
     if (free) viewH /= this.zoomLevel;
+    // D-133: with the editor's bars on screen, frame the room in the space left between them.
+    const inset = free ? this.viewInset : { top: 0, bottom: 0 };
+    const usable = Math.max(120, h - inset.top - inset.bottom);
+    // The band must be as tall as the room needs; the width rule (portrait) stays as it was.
+    if (usable < h) viewH = Math.max(viewH, ((6.1 * grow) / this.zoomLevel) * (h / usable));
     const viewW = viewH * aspect;
+    // Shift so the room's centre sits in the middle of the usable band.
+    const shift = viewH * ((inset.top + usable / 2) / h - 0.5);
     this.camera.left = -viewW / 2;
     this.camera.right = viewW / 2;
-    this.camera.top = viewH / 2;
-    this.camera.bottom = -viewH / 2;
+    this.camera.top = viewH / 2 + shift;
+    this.camera.bottom = -viewH / 2 + shift;
     // True isometric: elevation ≈ 35.26°; dimetric: 30° (ART_DIRECTION §4.1).
     const elev = this.camMode === 'iso' ? Math.atan(1 / Math.SQRT2) : Math.PI / 6;
     const dist = 20;
@@ -1107,7 +1203,7 @@ export class OfficeScene {
           break;
         case 'coffee':
           if (this.pois.coffee) {
-            actor.goTo('coffee', this.pois, this.blocked, this.officeW, this.officeD);
+            this.sendTo(actor, actor.view.id, 'coffee');
             actor.coffeeUntil = now + 4;
           }
           this.bubbles.spawn(head, off, 'sweat', now, { cooldown: 5 });
@@ -1396,7 +1492,7 @@ export class OfficeScene {
       const activity: Activity = e?.activity ?? 'idle';
       const energy = e?.energy ?? 100;
       const center = this.pois.center ?? FIXED_POIS.center!;
-      const go = (name: string) => actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD);
+      const go = (name: string) => this.sendTo(actor, id, name);
       if (this.focus && (!this.focusId || id === this.focusId)) {
         const spot = this.focusId ? this.focusSpot() : center;
         actor.pos = [spot.x, spot.z];
@@ -1519,9 +1615,17 @@ export class OfficeScene {
       if (hit) this.lookAtEmpirian(hit.object.userData.empirianId as string);
     });
     el.style.touchAction = 'none';
+    let ghostDrag = false;
     el.addEventListener('pointerdown', (ev) => {
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointers.size === 1) down = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+      // D-133: a finger (or the mouse) pressed on the piece being placed drags it, instead of moving the camera.
+      ghostDrag = false;
+      if (pointers.size === 1 && this.decorMode && this.ghostRect) {
+        const c = this.floorCellAt(ev.clientX, ev.clientY);
+        const r = this.ghostRect;
+        if (c && c[0] >= r.x - 1 && c[0] <= r.x + r.w && c[1] >= r.z - 1 && c[1] <= r.z + r.d) ghostDrag = true;
+      }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         pinchStart = Math.hypot(a!.x - b!.x, a!.y - b!.y);
@@ -1539,6 +1643,10 @@ export class OfficeScene {
       if (!pointers.has(ev.pointerId)) return;
       const prev = pointers.get(ev.pointerId)!;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (ghostDrag && pointers.size === 1) {
+        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 8) { dragging = true; this.onHover(this.floorCellAt(ev.clientX, ev.clientY)); }
+        return;
+      }
       // One pointer dragging (past the tap threshold): pan; right button or Shift: orbit (0.21.0).
       if (pointers.size === 1 && !this.focus && !this.shot && (dragging || (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 12))) {
         dragging = true;
@@ -1554,7 +1662,8 @@ export class OfficeScene {
     const end = (ev: PointerEvent) => {
       pointers.delete(ev.pointerId);
       if (pointers.size < 2) pinchStart = 0;
-      if (dragging) { dragging = false; down = null; return; }
+      if (dragging) { dragging = false; down = null; ghostDrag = false; return; }
+      ghostDrag = false;
       if (!down) return;
       const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
       if (moved < 12 && performance.now() - down.t < 600) {

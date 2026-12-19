@@ -554,6 +554,16 @@ export interface PlacedItem {
   mounts?: { computer?: string; chair?: string };
   /** Desk taken by an employee (GT.1). Unassigned desks: the founder uses the best one. */
   assignedTo?: string;
+  /** Prerelease 1 (D-133): a desk made personal — small objects (DESK_DECOR ids, ≤ 2) and a mat colour. */
+  personal?: { items: string[]; mat?: number };
+}
+
+/** Prerelease 1 (D-133): one undoable office change — what each touched item was and became, and the money. */
+export interface DecorStep {
+  money: number;
+  items: { uid: string; before?: PlacedItem; after?: PlacedItem; index?: number }[];
+  storage?: { before?: { defId: string }[]; after?: { defId: string }[] };
+  founderDesk?: { before?: string; after?: string };
 }
 
 export interface Office {
@@ -566,8 +576,12 @@ export interface Office {
   size?: 'room' | 'studio' | 'hq' | 'campus';
   /** 0.21.0: renovations done (office-or-project decision), at most 2: lasting ambiance. */
   renovated?: number;
-  /** 0.21.0: the last decoration change, undoable while no game time has passed. */
+  /** 0.21.0: the last decoration change. Replaced by `history` in Prerelease 1 (ignored, removed on load). */
   lastChange?: DecorChange;
+  /** Prerelease 1 (D-133): undo/redo while no game time has passed (decorating pauses the game). */
+  history?: { tick: number; undo: DecorStep[]; redo: DecorStep[] };
+  /** Prerelease 1 (D-133): the desk the founder chose (missing: the best desk nobody else uses). */
+  founderDesk?: string;
   /** Prerelease 1: moves to a new building done so far. Missing = none. */
   moves?: number;
   /** Prerelease 1 (D-132): a move the studio proposes, until answered. */
