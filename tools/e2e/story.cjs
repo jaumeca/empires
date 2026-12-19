@@ -26,7 +26,15 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('H opens the studio story with the founding memory', await page.isVisible('.card.story') && (await page.locator('[data-memory="founded"]').count()) === 1);
   // 0.19.0: nine (first release, ten games and first update added as physical memories).
   // 0.36.0 (D-106): + landmark, specialty and comeback → twelve.
-  check('twelve achievements to discover (0.24.0: + Empires Award; 0.36.0: + landmark, specialty, comeback)', (await page.locator('.achievement').count()) === 12 && (await page.locator('.achievement.on').count()) === 0);
+  // Prerelease 1: the story shows a summary; the achievements (39, by group, secrets as «?») have their own window.
+  check('the story summarises the achievements (none earned yet)', (await page.isVisible('#open-achievements')) && (await page.locator('.card.story .achievement').count()) === 0);
+  await page.click('#open-achievements');
+  await page.waitForTimeout(300);
+  const tabs = await page.locator('.ach-tabs [data-ach-cat]').count();
+  await page.click('[data-ach-cat="secret"]');
+  await page.waitForTimeout(300);
+  const secrets = await page.evaluate(() => [...document.querySelectorAll('.achievement')].map((e) => ({ secret: e.classList.contains('secret'), text: e.textContent })));
+  check('the achievements window goes by group and keeps the secrets a mystery', tabs === 8 && secrets.length >= 5 && secrets.every((x) => x.secret && x.text.includes('?')), `${tabs} groups, ${secrets.length} secrets`);
   await page.keyboard.press('Escape');
 
   // Ship a game (fast-forward), then the memory appears.

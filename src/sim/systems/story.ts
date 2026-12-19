@@ -19,31 +19,85 @@ const DECISION_KINDS = new Set(['big_idea', 'rival_similar', 'critical_bug', 'st
 const MONEY_MARKS = [50_000, 100_000, 250_000, 500_000, 1_000_000];
 export const SKILL_MASTER_LEVEL = 8;
 
+/** Kinds of achievement (Prerelease 1): how the achievements window groups them. */
+export type AchievementCat = 'start' | 'creative' | 'money' | 'social' | 'decisions' | 'long' | 'hard' | 'secret';
+
 export interface AchievementDef {
   id: string;
-  /** Decoration unlocked (catalog item id). */
-  item: string;
+  /** Decoration unlocked (catalog item id). Prerelease 1: newer achievements may unlock none. */
+  item?: string;
+  /** Prerelease 1: the group it is shown in. */
+  cat: AchievementCat;
+  /** Prerelease 1: a secret one shows as «?» (no name, no hint) until it is earned. */
+  secret?: boolean;
   done: (s: GameState) => boolean;
 }
 
 const released = (s: GameState) => s.projects.filter((p) => p.phase === 'released' && p.result);
 
+const games = (s: GameState) => released(s);
+const best = (s: GameState) => Math.max(0, ...released(s).map((p) => p.result!.averageScore));
+
+/**
+ * ML.3 + Prerelease 1: every achievement is read from real facts of the game
+ * (nothing to grind: no «do X a hundred times»). The original twelve keep their
+ * ids and decorations, so older saves keep what they earned.
+ */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  { id: 'first_hit', item: 'trophy_gold', done: (s) => released(s).some((p) => p.result!.averageScore >= 8) },
-  { id: 'five_games', item: 'plaque_five', done: (s) => released(s).length >= 5 },
-  { id: 'first_hire', item: 'team_photo', done: (s) => s.hiring.hired >= 1 },
-  { id: 'five_contracts', item: 'bonsai', done: (s) => s.contracts.completed >= 5 },
-  { id: 'rich', item: 'neon_sign', done: (s) => s.company.money >= 100_000 },
-  // 0.19.0: physical memories of real milestones.
-  { id: 'first_release', item: 'framed_cover', done: (s) => released(s).length >= 1 },
-  { id: 'ten_games', item: 'gold_cartridge', done: (s) => released(s).length >= 10 },
-  { id: 'first_update', item: 'fan_board', done: (s) => s.projects.some((p) => (p.result?.support?.updates ?? 0) > 0) },
-  { id: 'award', item: 'award_statue', done: (s) => (s.company.awards ?? []).length > 0 },
-  // 0.36.0 (D-106): a superproduction that became a landmark; a specialty the press talks about.
-  { id: 'landmark', item: 'landmark_plinth', done: (s) => s.story.memories.some((m) => m.fact.startsWith('super:') && m.kind === 'legacy') },
-  { id: 'specialty', item: 'specialty_plaque', done: (s) => !!s.company.specialty },
-  { id: 'comeback', item: 'lucky_cactus', done: (s) => s.story.memories.some((m) => m.kind === 'comeback') },
+  // The original twelve (ML.3, 0.19.0, 0.24.0, 0.36.0).
+  { id: 'first_release', cat: 'start', item: 'framed_cover', done: (s) => games(s).length >= 1 },
+  { id: 'first_hire', cat: 'start', item: 'team_photo', done: (s) => s.hiring.hired >= 1 },
+  { id: 'first_hit', cat: 'creative', item: 'trophy_gold', done: (s) => best(s) >= 8 },
+  { id: 'five_games', cat: 'long', item: 'plaque_five', done: (s) => games(s).length >= 5 },
+  { id: 'five_contracts', cat: 'money', item: 'bonsai', done: (s) => s.contracts.completed >= 5 },
+  { id: 'rich', cat: 'money', item: 'neon_sign', done: (s) => s.company.money >= 100_000 },
+  { id: 'ten_games', cat: 'long', item: 'gold_cartridge', done: (s) => games(s).length >= 10 },
+  { id: 'first_update', cat: 'decisions', item: 'fan_board', done: (s) => s.projects.some((p) => (p.result?.support?.updates ?? 0) > 0) },
+  { id: 'award', cat: 'hard', item: 'award_statue', done: (s) => (s.company.awards ?? []).length > 0 },
+  { id: 'landmark', cat: 'hard', item: 'landmark_plinth', done: (s) => s.story.memories.some((m) => m.fact.startsWith('super:') && m.kind === 'legacy') },
+  { id: 'specialty', cat: 'long', item: 'specialty_plaque', done: (s) => !!s.company.specialty },
+  { id: 'comeback', cat: 'decisions', item: 'lucky_cactus', done: (s) => s.story.memories.some((m) => m.kind === 'comeback') },
+  // Prerelease 1 — the first steps.
+  { id: 'prototype', cat: 'start', done: (s) => s.projects.some((p) => p.prototypeValidated) },
+  { id: 'first_tech', cat: 'start', done: (s) => Object.values(s.company.tech ?? {}).some((v) => v >= 1) },
+  { id: 'announced', cat: 'start', done: (s) => s.projects.some((p) => !!p.announced) },
+  { id: 'new_office', cat: 'start', done: (s) => (s.office.size ?? 'room') !== 'room' || (s.office.moves ?? 0) > 0 },
+  // Creativity.
+  { id: 'sequel', cat: 'creative', done: (s) => games(s).some((p) => !!p.sequelOf) },
+  { id: 'explorer', cat: 'creative', done: (s) => new Set(games(s).map((p) => p.topicId)).size >= 6 },
+  { id: 'experiment', cat: 'creative', done: (s) => games(s).some((p) => p.direction === 'experimental' && p.result!.averageScore >= 8) },
+  { id: 'everywhere', cat: 'creative', done: (s) => games(s).some((p) => Object.keys(p.result!.platforms?.shares ?? {}).length >= 3) },
+  // Money.
+  { id: 'blockbuster', cat: 'money', done: (s) => games(s).some((p) => p.result!.revenue >= 1_000_000) },
+  { id: 'millionaire', cat: 'hard', done: (s) => s.company.money >= 1_000_000 },
+  // People.
+  { id: 'full_house', cat: 'social', done: (s) => s.empirians.length >= 6 },
+  { id: 'friends', cat: 'social', done: (s) => (s.relations ?? []).some((r) => r.bond >= 70) },
+  { id: 'mentor', cat: 'social', done: (s) => (s.relations ?? []).some((r) => r.mentorDone) },
+  { id: 'dream', cat: 'social', done: (s) => s.empirians.some((e) => e.dreamDone) },
+  { id: 'veteran', cat: 'social', done: (s) => s.empirians.some((e) => e.id !== s.founderId && e.hiredDay !== undefined && s.day - e.hiredDay >= 5 * 365) },
+  // Decisions.
+  { id: 'worth_the_wait', cat: 'decisions', done: (s) => games(s).some((p) => p.deadlineDay > p.originalDeadlineDay && p.result!.averageScore >= 8) },
+  { id: 'on_our_own', cat: 'decisions', done: (s) => games(s).some((p) => p.size !== 'small' && !p.deal && !p.commission && p.result!.averageScore >= 8) },
+  // The long run.
+  { id: 'decade', cat: 'long', done: (s) => s.day >= 10 * 365 },
+  { id: 'twenty_games', cat: 'long', done: (s) => games(s).length >= 20 },
+  { id: 'museum', cat: 'long', done: (s) => (s.company.museum ?? []).length >= 5 },
+  // Hard ones.
+  { id: 'masterpiece', cat: 'hard', done: (s) => best(s) >= 9.5 },
+  { id: 'hall_of_fame', cat: 'hard', done: (s) => (s.company.awards ?? []).length >= 3 },
+  // Secrets: shown as «?» until they happen.
+  { id: 'hard_lesson', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.averageScore < 3) },
+  { id: 'underdog', cat: 'secret', secret: true, done: (s) => (s.company.awards ?? []).some((a) => a.cat === 'goty' && s.projects.find((p) => p.id === a.projectId)?.size === 'small') },
+  { id: 'late_love', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.lateFame !== undefined) },
+  { id: 'second_life', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.revived) },
+  { id: 'spotless', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.size !== 'small' && p.bugs.hidden + p.bugs.known === 0) },
+  { id: 'cat_people', cat: 'secret', secret: true, done: (s) => games(s).filter((p) => p.topicId === 'cat-puzzle').length >= 3 },
 ];
+
+/** Prerelease 1: the order the achievements window shows the groups in. */
+export const ACHIEVEMENT_CATS: readonly AchievementCat[] = ['start', 'creative', 'money', 'social', 'decisions', 'long', 'hard', 'secret'];
+
 
 export function achievementForItem(itemId: string): AchievementDef | undefined {
   return ACHIEVEMENTS.find((a) => a.item === itemId);
@@ -125,8 +179,8 @@ export function storyDay(state: GameState, emit: EventSink): void {
   for (const a of ACHIEVEMENTS) {
     if (st.achievements[a.id] !== undefined || !a.done(state)) continue;
     st.achievements[a.id] = state.day;
-    remember(state, `achievement:${a.id}`, 'achievement', { key: 'memory.achievement', params: { achievement: a.id, item: a.item } }, { tone: 1 }, emit);
-    emit({ type: 'achievement', achievementId: a.id, itemId: a.item, severity: 'important' });
+    remember(state, `achievement:${a.id}`, 'achievement', { key: a.item ? 'memory.achievement' : 'memory.achievement_plain', params: a.item ? { achievement: a.id, item: a.item } : { achievement: a.id } }, { tone: 1 }, emit);
+    emit({ type: 'achievement', achievementId: a.id, itemId: a.item ?? '', severity: 'important' });
   }
 }
 

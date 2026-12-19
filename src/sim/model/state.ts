@@ -563,6 +563,8 @@ export interface Office {
   renovated?: number;
   /** 0.21.0: the last decoration change, undoable while no game time has passed. */
   lastChange?: DecorChange;
+  /** Prerelease 1: moves to a new building done so far. Missing = none. */
+  moves?: number;
 }
 
 export type DecorChange =

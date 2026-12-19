@@ -21,7 +21,7 @@ import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimate
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
-import { ACHIEVEMENTS, memoriesOf } from '../sim/systems/story';
+import { ACHIEVEMENT_CATS, ACHIEVEMENTS, memoriesOf, type AchievementCat } from '../sim/systems/story';
 import { biography } from '../sim/systems/biography';
 import { notableRelations } from '../sim/systems/relations';
 import { debtLevel } from '../sim/systems/debt';
@@ -572,7 +572,7 @@ export class GameUI {
         }
         case 'achievement':
           this.sfx('celebrate');
-          this.toast(t('toast.achievement', { achievement: t(`ach.${e.achievementId}.name`), item: t(`item.${e.itemId}.name`) }), 'star');
+          this.toast(e.itemId ? t('toast.achievement', { achievement: t(`ach.${e.achievementId}.name`), item: t(`item.${e.itemId}.name`) }) : t('toast.achievement_plain', { achievement: t(`ach.${e.achievementId}.name`) }), 'star');
           this.services.save();
           break;
         case 'memory': {
@@ -1615,7 +1615,7 @@ export class GameUI {
 
   private memoryRow(m: Memory): HTMLElement {
     const people = (m.empirianIds ?? []).map((id) => this.state.empirians.find((e) => e.id === id)).filter((e): e is NonNullable<typeof e> => !!e);
-    const text = m.kind === 'achievement' ? t('memory.achievement', { achievement: t(`ach.${m.text.params?.achievement}.name`), item: t(`item.${m.text.params?.item}.name`) }) : tr(m.text);
+    const text = m.kind === 'achievement' ? (m.text.params?.item ? t('memory.achievement', { achievement: t(`ach.${m.text.params?.achievement}.name`), item: t(`item.${m.text.params?.item}.name`) }) : t('memory.achievement_plain', { achievement: t(`ach.${m.text.params?.achievement}.name`) })) : tr(m.text);
     return h(`li.memory.${m.tone > 0 ? 'good' : m.tone < 0 ? 'bad' : 'neutral'}`, { dataset: { memory: m.kind } },
       icon(this.memoryIcon(m.kind), 18),
       h('span.day', null, t('common.day', { day: m.day })),
@@ -1641,6 +1641,47 @@ export class GameUI {
     );
   }
 
+  /** Prerelease 1: the story shows only the count and the latest achievements; the full list has its own window. */
+  private achievementsSummary(): HTMLElement {
+    const s = this.state;
+    const earned = ACHIEVEMENTS.filter((a) => s.story.achievements[a.id] !== undefined).sort((a, b) => s.story.achievements[b.id]! - s.story.achievements[a.id]!);
+    return h('div.section', { id: 'story-achievements' }, h('label', null, t('story.achievements')),
+      h('p.hint', null, t('ach.count', { n: earned.length, total: ACHIEVEMENTS.length })),
+      earned.length ? h('div.achievements', null, ...earned.slice(0, 3).map((a) => this.achievementTile(a.id))) : null,
+      h('div.actions', null, h('button.big-btn.ghost', { id: 'open-achievements', onclick: () => this.showAchievements() }, t('ach.open'))));
+  }
+
+  /** One achievement: earned (name, what it was, day), still open (name and goal) or secret («?»). */
+  private achievementTile(id: string): HTMLElement {
+    const a = ACHIEVEMENTS.find((x) => x.id === id)!;
+    const day = this.state.story.achievements[id];
+    const on = day !== undefined;
+    const hidden = !on && a.secret;
+    return h(`div.achievement${on ? '.on' : ''}${hidden ? '.secret' : ''}`, { dataset: { ach: id } },
+      hidden ? h('div.mystery', { 'aria-hidden': 'true' }, '?') : icon(on ? 'star' : 'box', 22),
+      h('div.t', null, hidden ? t('ach.secret') : t(`ach.${id}.name`)),
+      h('div.d', null, hidden ? t('ach.secret_hint') : on ? (a.item ? t('story.earned', { day, item: a.item }) : t('ach.earned_on', { day })) : t(`ach.${id}.goal`)));
+  }
+
+  /** Prerelease 1: every achievement, by group (one group at a time: no endless grid). */
+  showAchievements(cat?: AchievementCat): void {
+    const s = this.state;
+    const has = (a: (typeof ACHIEVEMENTS)[number]) => s.story.achievements[a.id] !== undefined;
+    const first = cat ?? ACHIEVEMENT_CATS.find((c) => ACHIEVEMENTS.some((a) => a.cat === c && !has(a))) ?? 'start';
+    const inCat = ACHIEVEMENTS.filter((a) => a.cat === first);
+    const card = h('div.card.wide.achievements-card', { id: 'achievements' }, this.closeBtn(),
+      h('h2', null, t('ach.title')),
+      h('p.sub', null, t('ach.count', { n: ACHIEVEMENTS.filter(has).length, total: ACHIEVEMENTS.length })),
+      h('div.chips.ach-tabs', { role: 'tablist' }, ...ACHIEVEMENT_CATS.map((c) => {
+        const all = ACHIEVEMENTS.filter((a) => a.cat === c);
+        return h(`button.chip${c === first ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(c === first), dataset: { achCat: c }, onclick: () => this.showAchievements(c) }, `${t(`ach.cat.${c}`)} ${all.filter(has).length}/${all.length}`);
+      })),
+      h('p.hint', null, t(`ach.cat.${first}.desc`)),
+      h('div.achievements', null, ...inCat.map((a) => this.achievementTile(a.id))),
+    );
+    this.openModal('achievements', card);
+  }
+
   showStory(): void {
     const s = this.state;
     this.tutorial.mark('story');
@@ -1651,15 +1692,7 @@ export class GameUI {
       unlocked(s, 'studio') ? this.fameSection() : null,
       this.communitySection(),
       this.legacySection(),
-      h('div.section', null, h('label', null, t('story.achievements')),
-        h('div.achievements', null, ...ACHIEVEMENTS.map((a) => {
-          const day = s.story.achievements[a.id];
-          return h(`div.achievement${day !== undefined ? '.on' : ''}`, { dataset: { ach: a.id } },
-            icon(day !== undefined ? 'star' : 'box', 22),
-            h('div.t', null, day !== undefined ? t(`ach.${a.id}.name`) : t('story.locked')),
-            h('div.d', null, day !== undefined ? t('story.earned', { day, item: a.item }) : t(`ach.${a.id}.goal`)),
-          );
-        }))),
+      this.achievementsSummary(),
       h('div.section', null, h('label', null, t('story.memories')),
         mems.length ? this.timeline(mems) : h('p.hint', null, t('story.empty'))),
     );
