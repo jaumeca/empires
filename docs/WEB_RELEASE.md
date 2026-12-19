@@ -1,4 +1,4 @@
-# EMPIRES — Publicación web (https://expires.top)
+# EMPIRES — Publicación web (https://empires.top)
 
 > Los pasos detallados de Hostinger están en `docs/DEPLOY_WEB.md` y el registro de versiones publicadas en `docs/WEB_RELEASES.md`. Este documento resume qué es la versión web 0.39.0 y cómo publicarla. **Claude Code no despliega:** lo hace el titular.
 
@@ -13,12 +13,12 @@
   - IndexedDB: una copia duradera.
   - Se pide almacenamiento persistente.
   - Exportar e importar, con confirmación antes de sustituir la partida en curso.
-- **Metadatos:** título, descripción, Open Graph (`og-image.png`, 1200×630), icono táctil de Apple, `theme-color`, URL canónica `https://expires.top/` y `<noscript>`.
+- **Metadatos:** título, descripción, Open Graph (`og-image.png`, 1200×630), icono táctil de Apple, `theme-color`, URL canónica `https://empires.top/` y `<noscript>`.
 - **Seguridad:** HTTPS obligatorio, CSP estricta (solo recursos propios), `nosniff`, sin referer, HSTS y sin permisos de cámara, micrófono ni ubicación (`public/.htaccess`).
 - **Navegadores comprobados:** Chromium (escritorio y emulación móvil, automatizado). Safari y Firefox reales: pendientes, en la lista manual de `docs/DEVICE_TESTING.md`.
 
 ## Política de privacidad (D-126)
-- Va con el juego: `https://expires.top/privacidad/` (es) y `https://expires.top/privacy/` (en). Salen de `public/privacidad/index.html` y `public/privacy/index.html`.
+- Va con el juego: `https://empires.top/privacidad/` (es) y `https://empires.top/privacy/` (en). Salen de `public/privacidad/index.html` y `public/privacy/index.html`.
 - En la web, Menú ▸ Créditos y licencias ▸ «Leer la política de privacidad completa» la abre en otra pestaña; la partida sigue abierta.
 - **Tienen 3 datos por rellenar en cada idioma**, marcados `[TITULAR: …]` y `[OWNER: …]`: fecha, nombre o razón social y correo de soporte. Claude Code no los inventa. Mientras queden, la comprobación previa no deja generar el paquete publicable.
 
@@ -70,10 +70,10 @@ Al rellenar los datos cambia el commit, así que hay que repetir la candidata y 
    - Al sustituir una versión anterior, borrar la carpeta `assets/` antigua antes de extraer.
 5. Activar el certificado SSL del dominio en hPanel antes de subir: `.htaccess` redirige a HTTPS.
 6. Comprobar en el navegador, en este orden:
-   1. `https://expires.top/` carga el juego.
+   1. `https://empires.top/` carga el juego.
    2. **Menú** muestra `EMPIRES v0.39.0 · <commit>`.
-   3. `https://expires.top/no-existe` muestra la 404 de EMPIRES.
-   4. `https://expires.top/privacidad/` y `https://expires.top/privacy/` muestran la política con tus datos.
+   3. `https://empires.top/no-existe` muestra la 404 de EMPIRES.
+   4. `https://empires.top/privacidad/` y `https://empires.top/privacy/` muestran la política con tus datos.
    5. Herramientas de desarrollo ▸ Application: el manifiesto es válido y el service worker está activo.
    6. Recargar sin conexión (modo avión): el juego abre.
 7. Registrar la versión en `docs/WEB_RELEASES.md`.
@@ -89,6 +89,6 @@ Al rellenar los datos cambia el commit, así que hay que repetir la candidata y 
   - si hay una versión nueva, la anuncia sin interrumpir.
 
 ## Riesgos conocidos
-- Las partidas son de cada navegador y de cada dirección: `expires.top` y `www.expires.top` no comparten partidas. Hay que elegir una (canónica: `https://expires.top/`) y redirigir la otra.
+- Las partidas son de cada navegador y de cada dirección: `empires.top` y `www.empires.top` no comparten partidas. Hay que elegir una (canónica: `https://empires.top/`) y redirigir la otra.
 - Safari puede borrar los datos de una web que no se visita en 7 días si no se ha instalado en la pantalla de inicio. La copia en IndexedDB también se borra en ese caso. Por eso el juego recomienda exportar la partida, y la versión de App Store no tiene esta limitación.
 - No se ha desplegado nunca 0.39.0 en Hostinger. Las cabeceras de `.htaccess` se han comprobado con un servidor de pruebas que aplica las mismas reglas, no con LiteSpeed real.

@@ -6,7 +6,7 @@
 
 | Plataforma | Estado | Qué falta |
 |---|---|---|
-| **Web** (https://expires.top) | 🟨 **Candidata técnica lista; paquete preparado salvo los datos del titular** | 1. Rellenar 3 datos por idioma en las páginas de privacidad, que ya existen (`/privacidad/` y `/privacy/`, D-126). La comprobación previa bloquea el paquete hasta entonces. 2. Pruebas manuales en Safari (iPhone y Mac) y Firefox. 3. Decidir la redirección de `www`. 4. Desplegar: SSL en hPanel y extraer el ZIP en `public_html/` (`docs/WEB_RELEASE.md`). |
+| **Web** (https://empires.top) | 🟨 **Candidata técnica lista; paquete preparado salvo los datos del titular** | 1. Rellenar 3 datos por idioma en las páginas de privacidad, que ya existen (`/privacidad/` y `/privacy/`, D-126). La comprobación previa bloquea el paquete hasta entonces. 2. Pruebas manuales en Safari (iPhone y Mac) y Firefox. 3. Decidir la redirección de `www`. 4. Desplegar: SSL en hPanel y extraer el ZIP en `public_html/` (`docs/WEB_RELEASE.md`). |
 | **Android** (Google Play) | 🟧 **No lista** | 1. Cuenta de Play Console. 2. Clave de subida y AAB **firmado**. 3. **Instalarla y probarla en dispositivos reales**: el AAB se ha compilado y verificado por dentro, pero no se ha ejecutado nunca. 4. Política de privacidad publicada. 5. Cuestionarios de la consola. |
 | **iOS / iPadOS** (App Store) | 🟧 **No lista** | 1. Un Mac con Xcode 26. 2. Cuenta de Apple Developer. 3. **Compilar, firmar y probar** en iPhone e iPad reales: no se ha compilado nunca, porque este entorno es Linux. 4. Política de privacidad publicada. 5. Cuestionarios de App Store Connect. |
 

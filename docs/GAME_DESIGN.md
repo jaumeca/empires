@@ -430,7 +430,7 @@ Preferencias iniciales `[CONFIRMADO]`:
 - **iOS y Android** nativas, más adelante, con Capacitor y las adaptaciones de cada plataforma.
 - En ordenador la interfaz no debe parecer un móvil estirado; en móvil, la escena se prioriza en horizontal, con zonas seguras y botones grandes.
 
-`[PREGUNTA]` Q-005: El dominio indicado es **expires.top**. ¿Es correcto o se refiere a **empires.top**? Uso pendiente (web del juego, versión web, presskit).
+`[PREGUNTA]` Q-005: El dominio indicado es **empires.top**. ¿Es correcto o se refiere a **empires.top**? Uso pendiente (web del juego, versión web, presskit).
 
 `[PREGUNTA]` Q-006: "EMPIRES" es un nombre muy genérico y existen títulos con "Empires" en las tiendas. Recomiendo una búsqueda de marcas y de disponibilidad en tiendas antes de invertir en logotipo/marketing (posible nombre comercial ampliado, p. ej. "EMPIRES: Little People, Big Ideas").
 

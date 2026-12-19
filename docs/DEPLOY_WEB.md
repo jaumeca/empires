@@ -126,7 +126,7 @@ Subcarpeta: el juego y su `sw.js` funcionan en una subcarpeta. Solo la línea `E
   - en **IndexedDB**: una copia duradera (0.39.0, D-120).
 
   Si `localStorage` se pierde, la partida vuelve de IndexedDB al abrir el juego, con aviso (comprobado en `tools/e2e/saves.cjs`). El juego pide además al navegador **almacenamiento persistente**, para que no lo borre al hacer sitio. El juego funciona sin conexión.
-- Están ligadas al **origen web**: protocolo + dominio + puerto. `https://expires.top`, `http://expires.top`, `https://www.expires.top` y un subdominio son orígenes distintos y **no comparten partidas**. Elige una dirección y úsala siempre (lo ideal: HTTPS y una sola forma del dominio).
+- Están ligadas al **origen web**: protocolo + dominio + puerto. `https://empires.top`, `http://empires.top`, `https://www.empires.top` y un subdominio son orígenes distintos y **no comparten partidas**. Elige una dirección y úsala siempre (lo ideal: HTTPS y una sola forma del dominio).
 - **No se sincronizan** entre dispositivos ni entre navegadores. Para llevar una partida a otro sitio: Menú → *Exportar partida* (archivo `.empires`) y en el otro dispositivo Menú → *Importar partida*.
 - Borrar los datos del sitio en el navegador o usar navegación privada elimina las partidas: exporta de vez en cuando.
 - **Actualizar el juego no borra nada**: el formato tiene versión y migraciones (las partidas de la primera v0.1 siguen cargando, comprobado en `tools/e2e/persistence.cjs`). El juego guarda solo al pausar, al decidir, **cada minuto de juego** (0.39.0) y **al cerrar la pestaña o cambiar de aplicación**. Mantiene dos copias de seguridad y aparta (no borra) los archivos dañados.

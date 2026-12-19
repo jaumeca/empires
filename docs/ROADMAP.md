@@ -368,7 +368,7 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | Q-002 | Tecnologías/empresas reales o ficticias | GDD §6, D-021 |
 | Q-003 | Línea temporal histórica o contemporánea/ficticia | GDD §12 |
 | Q-004 | ¿Existe la bancarrota como fin de partida? | GDD §17 |
-| Q-005 | Dominio: ¿expires.top o empires.top? Uso | GDD §18 |
+| Q-005 | Dominio: ¿empires.top o empires.top? Uso | GDD §18 |
 | Q-006 | Verificación de marca del nombre EMPIRES | GDD §18 |
 | Q-007 | Idiomas, precio, clasificación por edades | GDD §18 |
 | Q-008 | Dispositivos de prueba disponibles | ARCHITECTURE §9 |

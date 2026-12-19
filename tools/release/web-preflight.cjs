@@ -88,7 +88,7 @@ ok('sin archivos de firma ni de entorno', leaked.length === 0, leaked.join(', ')
 
 // 5. No other site. Known harmless strings: XML namespaces, the canonical address of this site,
 //    spec / licence URLs inside comments of bundled libraries and the licences text.
-const allowedHosts = /^(expires\.top|www\.w3\.org|github\.com\/mrdoob|threejs\.org|opensource\.org|www\.apache\.org|capacitorjs\.com|github\.com\/ionic-team|developer\.mozilla\.org|tc39\.es|registry\.khronos\.org|www\.khronos\.org|webgl\.org)/;
+const allowedHosts = /^(empires\.top|www\.empires\.top|www\.w3\.org|github\.com\/mrdoob|threejs\.org|opensource\.org|www\.apache\.org|capacitorjs\.com|github\.com\/ionic-team|developer\.mozilla\.org|tc39\.es|registry\.khronos\.org|www\.khronos\.org|webgl\.org)/;
 const external = [];
 for (const f of textFiles.filter((f) => f !== 'third-party-licenses.txt')) {
   for (const m of read(f).matchAll(/https?:\/\/([a-z0-9.-]+(?:\/[a-z0-9_-]+)?)/gi)) if (!allowedHosts.test(m[1])) external.push(`${f}: ${m[0]}`);
