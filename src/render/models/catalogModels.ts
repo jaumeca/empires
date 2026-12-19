@@ -1,4 +1,5 @@
 import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
+import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, filingCabinet, foosball, fridge, giantController, glassDisplay, hifi, ideaWall, kitchenTable, lampGlobe, laptop, lockers, loveseat, napPod, painting, pinball, plantSlim, posterPixel, printer, rugRunner, rugSquare, cactusPot, standingClock, wasteBin } from './catalogP1';
 import { P } from '../palette';
 import { VoxelGrid } from '../voxel';
 import {
@@ -335,6 +336,8 @@ export function computerModel(id: string): { parts: ModelPart[]; screen: { x: nu
       return { parts: [{ grid: dualMonitor(), at: [-6, 10, 2] }, { grid: buildKeyboard(), at: [2, 10, 7] }], screen: { x: 0, y: 17, z: 5.02, w: 10, h: 6 } };
     case 'pc_workstation':
       return { parts: [{ grid: buildMonitor(), at: [0, 10, 2] }, { grid: buildKeyboard(), at: [2, 10, 7] }, { grid: tower(), at: [13, 10, 1] }], screen: { x: 6, y: 17, z: 5.02, w: 10, h: 6 } };
+    case 'pc_laptop':
+      return { parts: [{ grid: laptop(), at: [1, 10, 3] }], screen: { x: 5.5, y: 14, z: 5.02, w: 8, h: 5 } };
     case 'pc_creative':
       return { parts: [{ grid: bigMonitor(), at: [-2, 10, 2] }, { grid: tablet(), at: [3, 10, 7] }], screen: { x: 6, y: 18, z: 5.02, w: 14, h: 8 } };
     default:
@@ -343,7 +346,7 @@ export function computerModel(id: string): { parts: ModelPart[]; screen: { x: nu
 }
 
 export function chairModel(id: string): ModelPart[] {
-  return [{ grid: id === 'chair_ergo' ? chairErgo() : buildChair(), at: [0, 0, 12] }];
+  return [{ grid: id === 'chair_ergo' ? chairErgo() : id === 'chair_gaming' ? chairGaming() : buildChair(), at: [0, 0, 12] }];
 }
 
 let shelfCache: VoxelGrid | null = null;
@@ -354,6 +357,35 @@ export function itemModel(model: string): ItemModel {
       return { parts: [{ grid: buildDesk(), at: [0, 0, 0] }, { grid: buildDeskLamp(), at: [1, 10, 1] }, { grid: buildMug(), at: [19, 10, 5] }], anchor: { monitorX: 6, chairX: 8, mug: [20.5, 13, 6.5], personal: [1, 10, 7], slotB: [16, 5, 3, 7] }, light: [4, 19, 3] };
     case 'desk_wide':
       return { parts: [{ grid: deskWide(), at: [0, 0, 0] }, { grid: buildDeskLamp(), at: [1, 10, 1] }, { grid: buildMug(), at: [24, 10, 6] }], anchor: { monitorX: 12, chairX: 14, mug: [25.5, 13, 7.5], personal: [3, 10, 7], slotB: [30, 3, 6, 8] }, light: [4, 19, 3] };
+    case 'desk_oak':
+    case 'desk_white':
+      return { parts: [{ grid: model === 'desk_oak' ? deskOak() : deskWhite(), at: [0, 0, 0] }, { grid: buildDeskLamp(), at: [1, 10, 1] }, { grid: buildMug(), at: [19, 10, 5] }], anchor: { monitorX: 6, chairX: 8, mug: [20.5, 13, 6.5], personal: [1, 10, 7], slotB: [16, 5, 3, 7] }, light: [4, 19, 3] };
+    // Prerelease 1 (D-134): the larger catalogue.
+    case 'filing_cabinet': return { parts: [{ grid: filingCabinet(), at: [0, 0, 0.5] }] };
+    case 'lockers': return { parts: [{ grid: lockers(), at: [0, 0, 0.5] }] };
+    case 'printer': return { parts: [{ grid: printer(), at: [0, 0, 0] }] };
+    case 'waste_bin': return { parts: [{ grid: wasteBin(), at: [0, 0, 0] }] };
+    case 'standing_clock': return { parts: [{ grid: standingClock(), at: [0, 0, 0.5] }] };
+    case 'poster_pixel': return { parts: [{ grid: posterPixel(), at: [0, 0, 1.5] }] };
+    case 'painting': return { parts: [{ grid: painting(), at: [0, 0, 1] }] };
+    case 'corkboard': return { parts: [{ grid: corkboard(), at: [0, 0, 1.5] }] };
+    case 'idea_wall': return { parts: [{ grid: ideaWall(), at: [0, 0, 1] }] };
+    case 'rug_runner': return { parts: [{ grid: rugRunner(), at: [0, 0, 0] }] };
+    case 'rug_square': return { parts: [{ grid: rugSquare(), at: [0, 0, 0] }] };
+    case 'cactus_pot': return { parts: [{ grid: cactusPot(), at: [0, 0, 0] }] };
+    case 'plant_slim': return { parts: [{ grid: plantSlim(), at: [0, 0, 0] }] };
+    case 'lamp_globe': return { parts: [{ grid: lampGlobe(), at: [0, 0, 0] }], light: [3, 14, 3] };
+    case 'loveseat': return { parts: [{ grid: loveseat(), at: [0, 0, 0] }] };
+    case 'nap_pod': return { parts: [{ grid: napPod(), at: [0, 0, 0] }] };
+    case 'fridge': return { parts: [{ grid: fridge(), at: [0, 0, 0] }] };
+    case 'espresso_bar': return { parts: [{ grid: espressoBar(), at: [0, 0, 0] }] };
+    case 'kitchen_table': return { parts: [{ grid: kitchenTable(), at: [0, 0, 0] }] };
+    case 'foosball': return { parts: [{ grid: foosball(), at: [0, 0, 0] }] };
+    case 'pinball': return { parts: [{ grid: pinball(), at: [0, 0, 0] }] };
+    case 'console_kiosk': return { parts: [{ grid: consoleKiosk(), at: [0, 0, 0] }] };
+    case 'giant_controller': return { parts: [{ grid: giantController(), at: [0, 0, 0] }] };
+    case 'hifi': return { parts: [{ grid: hifi(), at: [0, 0, 0.5] }] };
+    case 'glass_display': return { parts: [{ grid: glassDisplay(), at: [0, 0, 0] }] };
     case 'armchair':
       return { parts: [{ grid: buildArmchair(), at: [0, 0, 0] }] };
     case 'sofa':

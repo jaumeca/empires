@@ -70,6 +70,13 @@ async function editorRun(browser, label, ctxOpts) {
   check(`${label}: unfolded again, the room still fits`, r.ok, JSON.stringify(r));
   await page.waitForTimeout(200);
   await page.screenshot({ path: path.join(out, `${label}-catalogue.png`) });
+  if (label === 'laptop') {
+    // P1-G (D-134): equipment that grows with the studio — in the studio, the nap pod waits for the HQ; the espresso bar is on sale.
+    await page.click('[data-cat="comfort"]');
+    await page.waitForTimeout(300);
+    const pod = await page.evaluate(() => { const b = document.querySelector('[data-buy="nap_pod"]'), e = document.querySelector('[data-buy="espresso_bar"]'); return { pod: b && b.disabled, podLabel: b && b.textContent, bar: e && !e.disabled }; });
+    check(`${label}: bigger equipment waits for a bigger office (nap pod: “with the HQ”; espresso bar on sale)`, pod.pod === true && /sede|HQ/i.test(pod.podLabel || '') && pod.bar === true, JSON.stringify(pod));
+  }
 
   // Undo / redo, several levels, from the buttons.
   const snap = () => page.evaluate(() => JSON.stringify({ items: window.__empires.game.state.office.items, money: window.__empires.game.state.company.money }));

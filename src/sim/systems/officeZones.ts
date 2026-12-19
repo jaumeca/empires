@@ -13,13 +13,13 @@ export type ZoneKind = 'games' | 'meeting' | 'library' | 'rest' | 'kitchen' | 'g
 export type OfficeVibe = 'industrial' | 'cozy' | 'retro' | 'modern' | 'minimal' | 'creative';
 
 const ZONE_ITEMS: Record<ZoneKind, readonly string[]> = {
-  games: ['arcade', 'retro_console', 'tv_corner', 'beanbag'],
-  meeting: ['meeting_table', 'whiteboard'],
-  library: ['bookshelf', 'book_stack', 'game_cabinet', 'tall_cabinet', 'figure_shelf'],
-  rest: ['sofa', 'armchair', 'beanbag', 'rug_round', 'lamp_arc', 'lamp_floor', 'side_table'],
-  kitchen: ['coffee_machine', 'water_cooler'],
-  garden: ['plant_small', 'plant_tall', 'monstera', 'bonsai', 'lucky_cactus'],
-  work: ['desk_basic', 'desk_wide', 'server_rack'],
+  games: ['arcade', 'retro_console', 'tv_corner', 'beanbag', 'pinball', 'foosball', 'console_kiosk', 'giant_controller'],
+  meeting: ['meeting_table', 'whiteboard', 'corkboard', 'idea_wall'],
+  library: ['bookshelf', 'book_stack', 'game_cabinet', 'tall_cabinet', 'figure_shelf', 'filing_cabinet', 'glass_display'],
+  rest: ['sofa', 'armchair', 'beanbag', 'rug_round', 'lamp_arc', 'lamp_floor', 'side_table', 'loveseat', 'nap_pod', 'lamp_globe', 'rug_square', 'hifi'],
+  kitchen: ['coffee_machine', 'water_cooler', 'fridge', 'espresso_bar', 'kitchen_table'],
+  garden: ['plant_small', 'plant_tall', 'monstera', 'bonsai', 'lucky_cactus', 'cactus_pot', 'plant_slim'],
+  work: ['desk_basic', 'desk_wide', 'desk_oak', 'desk_white', 'server_rack', 'printer'],
 };
 /** How many things of a kind, close together, make a zone. */
 const ZONE_MIN: Record<ZoneKind, number> = { games: 2, meeting: 2, library: 2, rest: 2, kitchen: 2, garden: 3, work: 3 };
@@ -65,12 +65,12 @@ export function officeZones(office: Office): OfficeZone[] {
 }
 
 const VIBE_ITEMS: Record<OfficeVibe, Record<string, number>> = {
-  industrial: { tall_cabinet: 1, server_rack: 1.5, lamp_floor: 0.5, desk_wide: 0.5, pc_workstation: 0.5 },
-  cozy: { sofa: 1.5, armchair: 1, beanbag: 1, rug_round: 1, lamp_arc: 1, plant_small: 0.5, plant_tall: 0.5, monstera: 0.7, side_table: 0.5, book_stack: 0.5 },
-  retro: { arcade: 2, retro_console: 1.5, rug_checker: 1, neon_sign: 1, gold_cartridge: 0.5 },
-  modern: { tv_corner: 1, chair_ergo: 1, pc_creative: 0.5, meeting_table: 1, desk_wide: 0.5 },
+  industrial: { tall_cabinet: 1, server_rack: 1.5, lamp_floor: 0.5, desk_wide: 0.5, pc_workstation: 0.5, lockers: 1, filing_cabinet: 0.7, printer: 0.5 },
+  cozy: { sofa: 1.5, armchair: 1, beanbag: 1, rug_round: 1, lamp_arc: 1, plant_small: 0.5, plant_tall: 0.5, monstera: 0.7, side_table: 0.5, book_stack: 0.5, loveseat: 1, desk_oak: 0.7, standing_clock: 0.7, kitchen_table: 0.7, rug_runner: 0.5 },
+  retro: { arcade: 2, retro_console: 1.5, rug_checker: 1, neon_sign: 1, gold_cartridge: 0.5, pinball: 1.5, hifi: 1, poster_pixel: 0.7, giant_controller: 1 },
+  modern: { tv_corner: 1, chair_ergo: 1, pc_creative: 0.5, meeting_table: 1, desk_wide: 0.5, desk_white: 0.8, lamp_globe: 0.7, nap_pod: 1, espresso_bar: 1, glass_display: 0.8, pc_laptop: 0.5 },
   minimal: {},
-  creative: { whiteboard: 1.5, figure_shelf: 1, fan_board: 1, framed_cover: 0.7, pc_creative: 0.7, bookshelf: 0.5 },
+  creative: { whiteboard: 1.5, figure_shelf: 1, fan_board: 1, framed_cover: 0.7, pc_creative: 0.7, bookshelf: 0.5, idea_wall: 2, corkboard: 1, painting: 1, console_kiosk: 0.7 },
 };
 const VIBE_WALL: Record<string, Partial<Record<OfficeVibe, number>>> = {
   brick: { industrial: 2, retro: 0.5 }, concrete: { industrial: 2.5 }, white: { modern: 1.5, minimal: 1.5 },

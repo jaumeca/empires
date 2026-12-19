@@ -8,7 +8,7 @@ import type { OfficeScene, TapTarget } from '../render/officeScene';
 import { fmtMoney, t } from '../i18n/i18n';
 import { achievementForItem, isUnlocked } from '../sim/systems/story';
 import { DEFAULT_STYLE, FLOOR_STYLES, STYLE_PRICE, WALL_STYLES } from '../content/officeStyles';
-import { NEXT_SIZE } from '../content/officeSizes';
+import { atLeast, NEXT_SIZE, type OfficeSize } from '../content/officeSizes';
 import { FLOOR_FINISH, hexToCss, PALETTE_HEX, WALL_FINISH } from '../render/palette';
 import { clear, h } from './dom';
 import { officeVibes, officeZones } from '../sim/systems/officeZones';
@@ -59,6 +59,7 @@ export function effectChips(def: ItemDef): string[] {
   if ((e.testing ?? 1) > 1) out.push(t('fx.testing'));
   if ((e.learning ?? 1) > 1) out.push(t('fx.learning'));
   if ((e.polish ?? 1) > 1) out.push(t('fx.polish'));
+  if ((e.social ?? 1) > 1) out.push(t('fx.social'));
   if (def.showcase) out.push(t('fx.showcase'));
   return out;
 }
@@ -573,7 +574,8 @@ export class DecorUI {
       const isInstalled = d.layer === 'mount' && installed.has(d.id);
       const earned = isUnlocked(s, d.id);
       const ach = achievementForItem(d.id);
-      const label = d.locked ? t('decor.locked') : !earned ? t('decor.not_earned') : isInstalled ? t('decor.installed') : d.layer === 'mount' ? t('decor.install') : t('decor.buy');
+      const stageOk = !d.minStage || atLeast(s.office.size as OfficeSize | undefined, d.minStage);
+      const label = d.locked ? t('decor.locked') : !earned ? t('decor.not_earned') : !stageOk ? t(`decor.needs_stage.${d.minStage}`) : isInstalled ? t('decor.installed') : d.layer === 'mount' ? t('decor.install') : t('decor.buy');
       const affordable = s.company.money >= d.price;
       return h(`div.decor-item${earned ? '' : '.unearned'}`, { dataset: { item: d.id }, title: earned ? t(`item.${d.id}.desc`) : t('decor.earn_with', { goal: t(`ach.${ach!.id}.goal`) }) },
         h('div.t', null, earned ? t(`item.${d.id}.name`) : t('decor.secret')),
@@ -581,7 +583,7 @@ export class DecorUI {
         h('div.row', null, ...(earned ? effectChips(d) : []).slice(0, 3).map((c) => h('span.chip.good', null, c)), d.category === 'awards' && earned ? h('span.chip.trait', null, t('decor.award_chip')) : null),
         h('div.row.between', null,
           h('span.price', null, fmtMoney(d.price), d.upkeep ? h('span.upkeep', null, ` ${t('decor.upkeep', { upkeep: d.upkeep })}`) : null),
-          h('button.big-btn.mint.small', { disabled: !!d.locked || !earned || isInstalled || !affordable, dataset: { buy: d.id }, onclick: () => this.buy(d) }, label),
+          h('button.big-btn.mint.small', { disabled: !!d.locked || !earned || !stageOk || isInstalled || !affordable, dataset: { buy: d.id }, onclick: () => this.buy(d) }, label),
         ),
       );
     })));

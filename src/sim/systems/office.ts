@@ -178,6 +178,8 @@ export interface OfficeEffects {
   cozy: boolean;
   ambiance: number;
   upkeep: number;
+  /** Prerelease 1 (D-134): chats bring people closer (1 = as before; the best place counts). */
+  social: number;
 }
 
 /**
@@ -204,7 +206,7 @@ export function founderDesk(office: Office): PlacedItem | null {
 export const RENOVATION_AMBIANCE = 2.5;
 
 export function officeEffects(office: Office): OfficeEffects {
-  const fx: OfficeEffects = { techSpeed: 1, designSpeed: 1, fatigue: 1, inspiration: 1, rest: 0, coffee: 0, drink: 0, cozy: false, ambiance: 0, upkeep: 0 };
+  const fx: OfficeEffects = { techSpeed: 1, designSpeed: 1, fatigue: 1, inspiration: 1, rest: 0, coffee: 0, drink: 0, cozy: false, ambiance: 0, upkeep: 0, social: 1 };
   const desk = founderDesk(office);
   const eff = (id?: string): ItemEffects => (id ? getItemDef(id).effects ?? {} : {});
   if (desk) {
@@ -225,6 +227,7 @@ export function officeEffects(office: Office): OfficeEffects {
     fx.rest = Math.max(fx.rest, e.rest ?? 0);
     fx.coffee = Math.max(fx.coffee, e.coffee ?? 0);
     fx.drink = Math.max(fx.drink, e.drink ?? 0);
+    fx.social = Math.max(fx.social, e.social ?? 1);
     ambianceRaw += e.ambiance ?? 0;
     fx.upkeep += def.upkeep ?? 0;
     for (const m of [it.mounts?.computer, it.mounts?.chair]) if (m) fx.upkeep += getItemDef(m).upkeep ?? 0;

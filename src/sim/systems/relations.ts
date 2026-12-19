@@ -3,6 +3,7 @@ import type { EventSink } from '../core/events';
 import type { Empirian, GameState, Project, Relation, RelationKind, SkillId } from '../model/state';
 import { gainXp } from './progression';
 import { remember } from './story';
+import { officeEffects } from './office';
 
 /**
  * Professional relationships (E.3 / D-056). Light and fact-driven: a bond
@@ -184,7 +185,8 @@ export function chemistry(x: Empirian, y: Empirian): number {
 export function relationsChat(state: GameState, x: string, y: string, emit: EventSink): void {
   const ex = state.empirians.find((e) => e.id === x);
   const ey = state.empirians.find((e) => e.id === y);
-  changeBond(state, x, y, K().chat * (ex && ey ? chemistry(ex, ey) : 1), emit);
+  // Prerelease 1 (D-134): a kitchen table, a fridge or a foosball table make chats count a bit more.
+  changeBond(state, x, y, K().chat * (ex && ey ? chemistry(ex, ey) : 1) * officeEffects(state.office).social, emit);
 }
 
 /** When someone leaves, their relationships go with them (memories stay). */

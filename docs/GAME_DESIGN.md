@@ -574,6 +574,11 @@ El fundador deja de estar solo. Es la siguiente gran etapa y también la forma d
 - Las mesas conservan a su dueño al moverse, girarse, cambiar de modelo o mudarse; vender una mesa en uso reubica a su dueño. Nadie queda sin puesto ni con un puesto que no existe.
 - Táctil: arrastrar la silueta para moverla, tocarla para girarla. `[FUTURO]` objetos de escritorio que se ganan (regalos, recuerdos de lanzamientos), fotos reales del equipo en el marco.
 
+### 24.4.2 Catálogo de muebles ampliado `[IMPLEMENTADO]` (Prerelease 1, D-134)
+- 79 piezas: mesas y sillas de varios estilos, portátil, archivador, taquillas, impresora, papelera, relojes, pósteres y cuadros, corcho y muro de ideas, alfombras, plantas, lámparas, sofás y cápsula de siesta, nevera y barra de espresso, mesa de cocina, futbolín, pinball, consola ficticia, equipo de música y vitrina.
+- Algunas mejoran comodidad, productividad, descanso, creatividad, ambiente o **relaciones** (canal «social»: las charlas acercan más). Efectos pequeños, la mejor pieza de cada tipo es la que cuenta, y lo que funciona sin parar cuesta mantenimiento.
+- El equipo grande llega con oficinas grandes (estudio, sede). `[FUTURO]` variantes de color de cada pieza, muebles de temporada, piezas ligadas a las marcas ficticias de hardware.
+
 ### 24.5 Otros tipos de software `[CONFIRMADO]`
 - Primero **aplicaciones** y **herramientas**, con factores de éxito propios (utilidad, estabilidad, soporte) distintos de los juegos (diversión, novedad, encaje del tema). Se amplía después con F7.
 

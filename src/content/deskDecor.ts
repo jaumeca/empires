@@ -22,6 +22,7 @@ export const DESK_DECOR: readonly DeskDecorDef[] = [
   { id: 'bonsai', price: 110 },
   { id: 'duck', price: 25 },
   { id: 'clock', price: 70 },
+  { id: 'phone', price: 35 },
 ];
 /** At most this many objects on a desk (the desk is for working). */
 export const DESK_DECOR_MAX = 2;

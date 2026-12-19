@@ -33,6 +33,8 @@ export interface ItemEffects {
   testing?: number;
   learning?: number;
   polish?: number;
+  /** Prerelease 1 (D-134): a place where people get together — chats bring them closer (the best one counts). */
+  social?: number;
 }
 
 export interface ItemDef {
@@ -59,6 +61,8 @@ export interface ItemDef {
   /** 0.22.0: how Empirians use it in their free time (interaction point at `spot`). */
   use?: 'play' | 'read' | 'browse' | 'board' | 'meet' | 'watch';
   rotatable: boolean;
+  /** Prerelease 1 (D-134): only in a building at least this big. */
+  minStage?: 'studio' | 'hq' | 'campus';
   /** Visual model id (src/render/models). */
   model: string;
 }
@@ -125,6 +129,37 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'landmark_plinth', category: 'awards', price: 400, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'landmark_plinth', effects: { ambiance: 1.4 } },
   { id: 'specialty_plaque', category: 'awards', price: 150, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'specialty_plaque', effects: { ambiance: 0.9 } },
   { id: 'lucky_cactus', category: 'awards', price: 50, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'lucky_cactus', effects: { ambiance: 0.6 } },
+  // --- Prerelease 1 (D-134): a larger catalogue. Small effects, mostly through the channels that
+  // already exist (the best one of each kind counts); `social` is new. Bigger pieces need a bigger building.
+  { id: 'desk_oak', category: 'desk', price: 380, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 2 }, spot: { x: 12.5, z: 17, pose: 'sit' }, rotatable: true, model: 'desk_oak', effects: { ambiance: 0.5 } },
+  { id: 'desk_white', category: 'desk', price: 260, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 2 }, spot: { x: 12.5, z: 17, pose: 'sit' }, rotatable: true, model: 'desk_white', effects: { ambiance: 0.4 } },
+  { id: 'chair_gaming', category: 'chair', price: 420, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'chair_gaming', effects: { fatigue: 0.9 } },
+  { id: 'pc_laptop', category: 'computer', price: 900, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_laptop', effects: { techSpeed: 1.04, designSpeed: 1.04 } },
+  { id: 'filing_cabinet', category: 'storage', price: 220, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'filing_cabinet', effects: { learning: 1.04, ambiance: 0.2 } },
+  { id: 'lockers', category: 'storage', price: 280, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'lockers', effects: { ambiance: 0.7 } },
+  { id: 'printer', category: 'tech', price: 260, upkeep: 2, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'printer', effects: { testing: 1.05 } },
+  { id: 'waste_bin', category: 'decor', price: 25, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'waste_bin', effects: { ambiance: 0.2 } },
+  { id: 'standing_clock', category: 'decor', price: 260, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'standing_clock', effects: { ambiance: 0.9 } },
+  { id: 'poster_pixel', category: 'decor', price: 70, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'poster_pixel', effects: { ambiance: 0.6 } },
+  { id: 'painting', category: 'decor', price: 180, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'painting', effects: { ambiance: 1.1 } },
+  { id: 'corkboard', category: 'creative', price: 150, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 9, pose: 'stand' }, rotatable: true, model: 'corkboard', use: 'board', effects: { inspiration: 1.04 } },
+  { id: 'idea_wall', category: 'creative', price: 1500, size: { w: 4, d: 1 }, layer: 'solid', reserve: { w: 4, d: 1 }, spot: { x: 12, z: 9, pose: 'stand' }, rotatable: true, model: 'idea_wall', use: 'board', minStage: 'studio', effects: { inspiration: 1.13, ambiance: 0.4 } },
+  { id: 'rug_runner', category: 'decor', price: 100, size: { w: 2, d: 4 }, layer: 'floor', rotatable: true, model: 'rug_runner', effects: { ambiance: 0.8 } },
+  { id: 'rug_square', category: 'decor', price: 160, size: { w: 3, d: 3 }, layer: 'floor', rotatable: false, model: 'rug_square', effects: { ambiance: 1.2 } },
+  { id: 'cactus_pot', category: 'plant', price: 35, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'cactus_pot', effects: { ambiance: 0.5 } },
+  { id: 'plant_slim', category: 'plant', price: 130, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'plant_slim', effects: { ambiance: 1.1 } },
+  { id: 'lamp_globe', category: 'light', price: 90, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'lamp_globe', effects: { ambiance: 0.8 } },
+  { id: 'loveseat', category: 'comfort', price: 520, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 9, pose: 'lounge' }, rotatable: true, model: 'loveseat', effects: { rest: 3, ambiance: 0.7 } },
+  { id: 'nap_pod', category: 'comfort', price: 2200, upkeep: 2, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 9, pose: 'lounge' }, rotatable: true, model: 'nap_pod', minStage: 'hq', effects: { rest: 6, ambiance: 0.4 } },
+  { id: 'fridge', category: 'comfort', price: 420, upkeep: 2, size: { w: 1, d: 1 }, layer: 'solid', reserve: { w: 1, d: 1 }, spot: { x: 3, z: 9, pose: 'stand' }, rotatable: true, model: 'fridge', effects: { drink: 3, social: 1.08 } },
+  { id: 'espresso_bar', category: 'comfort', price: 1600, upkeep: 9, size: { w: 3, d: 1 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 9, pose: 'stand' }, rotatable: true, model: 'espresso_bar', minStage: 'studio', effects: { coffee: 9, drink: 5, ambiance: 0.6 } },
+  { id: 'kitchen_table', category: 'comfort', price: 480, size: { w: 3, d: 2 }, layer: 'solid', rotatable: true, model: 'kitchen_table', use: 'meet', effects: { social: 1.15, ambiance: 0.4 } },
+  { id: 'foosball', category: 'decor', price: 750, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 17, pose: 'stand' }, rotatable: true, model: 'foosball', use: 'play', minStage: 'studio', effects: { social: 1.25, rest: 1, ambiance: 0.6 } },
+  { id: 'pinball', category: 'decor', price: 950, upkeep: 1, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 11, pose: 'stand' }, rotatable: true, model: 'pinball', use: 'play', effects: { rest: 1, ambiance: 1.4 } },
+  { id: 'console_kiosk', category: 'decor', price: 800, upkeep: 1, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 11, pose: 'stand' }, rotatable: true, model: 'console_kiosk', use: 'play', effects: { inspiration: 1.03, ambiance: 1 } },
+  { id: 'giant_controller', category: 'decor', price: 500, size: { w: 2, d: 2 }, layer: 'solid', rotatable: true, model: 'giant_controller', effects: { ambiance: 1.3 } },
+  { id: 'hifi', category: 'tech', price: 600, upkeep: 1, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'hifi', effects: { rest: 1, ambiance: 1.3 } },
+  { id: 'glass_display', category: 'storage', price: 1200, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 11, pose: 'stand' }, rotatable: true, model: 'glass_display', use: 'browse', minStage: 'studio', effects: { ambiance: 1.5 } },
   // --- Later
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', locked: 'later', effects: {} },
 ];

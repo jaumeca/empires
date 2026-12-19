@@ -1,5 +1,6 @@
 import { P } from '../palette';
 import { VoxelGrid } from '../voxel';
+import { deskPhone } from './catalogP1';
 import type { TraitId } from '../../sim/model/state';
 
 /**
@@ -111,7 +112,7 @@ function clock(): VoxelGrid {
 
 const BY_ID: Record<string, () => VoxelGrid> = {
   papers: paperStack, globe, photo: photoFrame, can: energyCan, cactus,
-  figure, headphones, bonsai, duck, clock,
+  figure, headphones, bonsai, duck, clock, phone: deskPhone,
 };
 
 /** A desk object chosen by the player (Prerelease 1, D-133). Unknown ids fall back to a cactus. */

@@ -9,6 +9,7 @@ import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
 import type { Appearance, GameState, Project, ProjectSize, Role, Rot } from './model/state';
 import { canPlace, getItemDef, SELL_REFUND } from './systems/office';
+import { atLeast, type OfficeSize } from '../content/officeSizes';
 import { DESK_MAT_PRICE, deskDecorDef } from '../content/deskDecor';
 import { useSavedIdeas } from './systems/events';
 import { inheritDebt } from './systems/debt';
@@ -360,7 +361,9 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (def.locked) return fail('item_locked');
       if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
       if (def.layer === 'mount') return fail('not_placeable');
-      if (state.company.money < def.price) return fail('not_enough_money');
+      if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
+      // A new desk comes with the basic computer and chair: the money must cover all of it.
+      if (state.company.money < def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)) return fail('not_enough_money');
       const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot);
       if (err) return fail(`place_${err}`);
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
@@ -451,6 +454,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (def.locked) return fail('item_locked');
       if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
+      if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
       const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot);
       if (err) return fail(`place_${err}`);
       const extras = [src.mounts?.computer, src.mounts?.chair].filter((m): m is string => !!m).reduce((a, m) => a + getItemDef(m).price, 0)
