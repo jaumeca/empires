@@ -1,6 +1,7 @@
 import type { TextRef } from '../sim/model/state';
 import { es } from './es';
 import { en } from './en';
+import { PLATFORM_MAKER } from '../content/brands';
 
 /**
  * Minimal internationalization. The simulation never contains player-facing
@@ -83,6 +84,9 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'distributor': return t(`distributor.${v}`);
       case 'territory': return t(`territory.${v}`);
       case 'platform': return t(`platform.${v}.name`);
+      // Prerelease 1 (D-128): fictional brands, and the maker of a platform.
+      case 'brand': return t(`brand.${v}.name`);
+      case 'maker': return t(`brand.${PLATFORM_MAKER[String(v)] ?? 'paneo'}.name`);
       case 'ckind': return t(`ckind.${v}`);
       case 'trait': return t(`trait.${v}`);
       case 'debt': return t(`debt.${v}`);

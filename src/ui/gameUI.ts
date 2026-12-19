@@ -21,6 +21,8 @@ import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimate
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
+import { BRANDS, getBrand, PLATFORM_MAKER } from '../content/brands';
+import { PLATFORMS } from '../content/platforms';
 import { ACHIEVEMENT_CATS, ACHIEVEMENTS, memoriesOf, type AchievementCat } from '../sim/systems/story';
 import { biography } from '../sim/systems/biography';
 import { notableRelations } from '../sim/systems/relations';
@@ -87,6 +89,12 @@ export interface UIServices {
   diagnostics?(): Record<string, string | number | boolean | null>;
 }
 
+/** Prerelease 1 (D-128): a fictional brand's mark — its colour, its shape and its initial (nothing copied from real logos). */
+const brandBadge = (id: string | undefined, size = 18): HTMLElement | null => {
+  const b = id ? getBrand(id) : undefined;
+  if (!b) return null;
+  return h(`span.brand-badge.${b.shape}`, { 'aria-hidden': 'true', dataset: { brand: b.id }, style: { background: b.color, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.6)}px` } }, t(`brand.${b.id}.name`).charAt(0));
+};
 const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
 
 const phaseLabel = (phase: string) => t(`phase.${phase}`);
@@ -1158,7 +1166,7 @@ export class GameUI {
             plan.platforms.sort((a, b) => avail.findIndex((x) => x.id === a) - avail.findIndex((x) => x.id === b));
             drawPlatforms(); refresh();
           } },
-            h('div.t', null, t(`platform.${d.id}.name`)),
+            h('div.t', null, brandBadge(PLATFORM_MAKER[d.id]), ' ', t(`platform.${d.id}.name`)),
             h('div.d', null, d.kind === 'pc' ? t(`platform.kind.${d.kind}`) : `${t(`platform.kind.${d.kind}`)} · ${t(`platform.stage.${stage}`)}`),
             h('div.chips', null,
               fit ? h(`span.chip.${fit === 'good' ? 'good' : fit === 'bad' ? 'bad' : ''}`, { dataset: { fit } }, t(`np.platform.fit_${fit}`)) : null,
@@ -1166,7 +1174,7 @@ export class GameUI {
               h('span.chip', null, d.kind === 'pc' ? t('np.platform.home') : t('np.platform.cost', { cost })),
             ));
         })),
-        excl ? h('div.hint', { id: 'np-exclusive' }, icon('star', 14), ` ${t('np.platform.exclusive', { pay: exclusivePay(s, plan.platforms[0]!, plan.topicId, plan.size as ProjectSize) })}`) : '',
+        excl ? h('div.hint', { id: 'np-exclusive' }, icon('star', 14), ` ${t('np.platform.exclusive', { pay: exclusivePay(s, plan.platforms[0]!, plan.topicId, plan.size as ProjectSize), platform: plan.platforms[0]! })}`) : '',
         h('div.hint', null, t('np.platforms.hint')));
     };
     const bigBox = h('div.section.big-plan', { id: 'np-big' });
@@ -2268,12 +2276,29 @@ export class GameUI {
    * its specialty, the genre it is a reference in, its recent games and the
    * changes in its strategy (each one with its reason, from the simulation).
    */
-  showRivals(): void {
+  showRivals(tab: 'studios' | 'brands' = 'studios'): void {
     const s = this.state;
     const rivals = s.world.rivals ?? {};
     const strong = playerStronghold(s);
+    const tabs = h('div.chips.ach-tabs', { role: 'tablist' }, ...(['studios', 'brands'] as const).map((k) =>
+      h(`button.chip${k === tab ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(k === tab), dataset: { rivalsTab: k }, onclick: () => this.showRivals(k) }, t(`rivals.tab.${k}`))));
+    if (tab === 'brands') {
+      // Prerelease 1 (D-128): the fictional brands of the business — who makes what, where games are sold and talked about.
+      const card = h('div.card.rivals-card', { id: 'brands' }, this.closeBtn(),
+        h('h2', null, t('rivals.title')), tabs,
+        h('p.sub', null, t('brands.sub')),
+        h('div.brand-list', null, ...BRANDS.map((b) => {
+          const made = PLATFORMS.filter((p) => PLATFORM_MAKER[p.id] === b.id && p.id !== 'pc' && p.launchDay <= s.day + 120).map((p) => t(`platform.${p.id}.name`));
+          return h('section.brand-sheet', { dataset: { brand: b.id } },
+            h('div.row', null, brandBadge(b.id, 28), h('div', null, h('h3', null, t(`brand.${b.id}.name`)), h('div.d', null, t(`brand.kind.${b.kind}`)))),
+            h('p.hint', null, t(`brand.${b.id}.motto`)),
+            made.length ? h('div.chips', null, ...made.map((m) => h('span.chip', null, m))) : null);
+        })));
+      this.openModal('rivals', card);
+      return;
+    }
     const card = h('div.card.rivals-card', null, this.closeBtn(),
-      h('h2', null, t('rivals.title')),
+      h('h2', null, t('rivals.title')), tabs,
       h('p.sub', null, t('rivals.sub')),
       strong ? h('p.hint', { id: 'rivals-stronghold' }, icon('star', 14), ' ', t('rivals.stronghold', { topic: strong })) : null,
       h('div.rival-list', null, ...COMPETITORS.map((c) => {

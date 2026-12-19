@@ -85,6 +85,12 @@ const visible = (page, sel) => page.waitForFunction((s) => { const el = document
     await page.click('#open-rivals');
     check(`${label}: four rivals, each with its moment and its games`, await visible(page, '.rival-sheet') && (await page.locator('.rival-sheet').count()) === 4 && (await page.locator('.rival-sheet [data-mood]').count()) === 4);
     await shot('rivals');
+    // Prerelease 1 (D-128): the brands of the industry, fictional, in their own tab.
+    await page.click('[data-rivals-tab="brands"]');
+    await page.waitForTimeout(250);
+    const brands = await page.evaluate(() => ({ n: document.querySelectorAll('#brands .brand-sheet').length, badges: document.querySelectorAll('#brands .brand-badge').length, text: document.getElementById('brands')?.textContent ?? '' }));
+    check(`${label}: a brands tab: ten fictional brands, each with its badge`, brands.n === 10 && brands.badges >= 10 && /Hanami/.test(brands.text), JSON.stringify({ n: brands.n, badges: brands.badges }));
+    await shot('brands');
     await closeAll();
     // 4. The museum: pieces from real milestones, on display in the museum facility.
     const museum = await page.evaluate(() => {

@@ -374,3 +374,4 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | Q-008 | Dispositivos de prueba disponibles | ARCHITECTURE §9 |
 | Q-009 | ¿IA generativa permitida en la producción de recursos? | D-017 |
 | Q-010 | ¿Quién producirá los recursos definitivos (propietario, artista externo, Claude por código)? | ART_DIRECTION §8 |
+| Q-012 | ¿Se aceptan los nombres de las marcas ficticias (Hanami, Pocketeer, Cúmulo, Paneo OS, Vapora, StreamNest…) en lugar de «Playstadium»/«XTron»? | D-128 |
