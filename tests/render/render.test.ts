@@ -30,12 +30,12 @@ describe('Empirian model', () => {
     expect(10 / total).toBeLessThan(0.5);
   });
   it('every customization combination builds non-empty parts', () => {
-    for (let hair = 0; hair < 8; hair++)
-      for (let acc = 0; acc < 6; acc++)
-        for (let top = 0; top < 5; top++) {
+    for (let hair = 0; hair < 14; hair++)
+      for (let acc = 0; acc < 10; acc++)
+        for (let top = 0; top < 8; top++) {
           const p = buildEmpirianParts({ ...DEFAULT_APPEARANCE, hairStyle: hair, accessory: acc, top });
           for (const part of [p.head, p.torso, p.armL, p.legL]) expect(part.grid.count()).toBeGreaterThan(0);
-          if (hair !== 6 || acc !== 0) expect(p.hair.grid.count()).toBeGreaterThan(0);
+          if (hair !== 8 || acc !== 0) expect(p.hair.grid.count()).toBeGreaterThan(0); // bald, no accessory: nothing
         }
   });
   it('different appearances produce different meshes', () => {
@@ -105,6 +105,7 @@ describe('room', () => {
     expect(APPEARANCE_LIMITS).toEqual({
       skin: pal.SKIN_TONES.length, hairStyle: pal.HAIR_STYLE_COUNT, hairColor: pal.HAIR_COLORS.length, top: pal.TOP_COUNT,
       topColor: pal.CLOTH_COLORS.length, pantsColor: pal.PANTS_COLORS.length, accessory: pal.ACCESSORY_COUNT,
+      beard: pal.BEARD_COUNT, beardColor: pal.HAIR_COLORS.length + 1, brows: pal.BROWS_COUNT, glasses: pal.GLASSES_COUNT,
     });
   });
 });

@@ -50,6 +50,15 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.fill('#editor-name', 'Ada');
   await page.fill('#editor-nickname', 'Byte');
   await page.click('.card.editor [data-step="hairStyle"]');
+  // Face tab (D-130): beard, glasses and brows have their own slots.
+  await page.click('.card.editor [data-looks-tab="face"]');
+  check('the face tab offers brows, glasses, beard and beard colour', (await page.locator('.card.editor [data-step="brows"], .card.editor [data-step="glasses"], .card.editor [data-step="beard"]').count()) === 3 && (await page.locator('.card.editor .swatch.same').count()) === 1);
+  await page.click('.card.editor [data-step="beard"]');
+  await page.click('.card.editor [data-step="beard"]');
+  await page.click('.card.editor [data-step="glasses"]');
+  await page.click('.card.editor [data-step="brows"]');
+  await page.click('.card.editor [data-swatch="beardColor 3"]');
+  await page.click('.card.editor [data-looks-tab="clothes"]');
   await page.click('.card.editor [data-step="accessory"]');
   await page.screenshot({ path: path.join(out, 'editor.png') });
   await page.click('#editor-save');
@@ -57,6 +66,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   let s = await st();
   const f0 = before.empirians[0], f1 = s.empirians[0];
   check('name, nickname and looks changed', f1.name === 'Ada' && f1.nickname === 'Byte' && f1.appearance.hairStyle !== f0.appearance.hairStyle && f1.appearance.accessory !== f0.appearance.accessory);
+  check('beard, its colour, glasses and brows saved', f1.appearance.beard === 2 && f1.appearance.beardColor === 2 && f1.appearance.glasses === 1 && f1.appearance.brows === 1, JSON.stringify(f1.appearance));
   check('skills, experience and memories untouched', JSON.stringify([f1.skills, f1.xp, f1.topicXp]) === JSON.stringify([f0.skills, f0.xp, f0.topicXp]) && JSON.stringify(s.story) === JSON.stringify(before.story));
   check('the office model shows the new look', await page.evaluate((a) => window.__empires.scene.actors.get(window.__empires.game.state.founderId).appearanceKey === JSON.stringify(a), f1.appearance));
   check('everyone back in the office after editing', await page.evaluate(() => [...window.__empires.scene.actors.values()].every((a) => a.view.root.visible && !a.savedPos)));
@@ -79,7 +89,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(1500);
   s = await st();
-  check('edits survive save and reload', s.empirians[0].name === 'Ada' && s.empirians[0].nickname === 'Byte');
+  check('edits survive save and reload (looks too)', s.empirians[0].name === 'Ada' && s.empirians[0].nickname === 'Byte' && s.empirians[0].appearance.beard === 2 && s.empirians[0].appearance.glasses === 1);
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);
   await browser.close();

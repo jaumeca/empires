@@ -3,8 +3,9 @@ import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { newId, record } from '../core/ledger';
 import { nextFloat, nextInt, nextRange, pick } from '../core/rng';
-import type { Candidate, Empirian, GameState, Hiring, PlacedItem, SkillId, TraitId } from '../model/state';
+import type { Appearance, Candidate, Empirian, GameState, Hiring, PlacedItem, SkillId, TraitId } from '../model/state';
 import { EMPIRIAN_NAMES } from '../../content/names';
+import { sanitizeAppearance } from '../../content/appearance';
 import { founderDesk, getItemDef, officeEffects, type OfficeEffects } from './office';
 import { rememberFarewell, rememberHire } from './story';
 import { forgetRelations } from './relations';
@@ -133,10 +134,10 @@ function makeCandidate(state: GameState): Candidate {
   return {
     id: newId(state, 'H'),
     name: pick(r, names.length ? names : EMPIRIAN_NAMES),
-    appearance: {
-      skin: nextInt(r, 0, 7), hairStyle: nextInt(r, 0, 7), hairColor: nextInt(r, 0, 11), top: nextInt(r, 0, 4),
+    appearance: candidateLooks({
+      skin: nextInt(r, 0, 7), hairStyle: nextInt(r, 0, 13), hairColor: nextInt(r, 0, 11), top: nextInt(r, 0, 7),
       topColor: nextInt(r, 0, 9), pantsColor: nextInt(r, 0, 5), accessory: nextFloat(r) < 0.5 ? 0 : nextInt(r, 1, 5),
-    },
+    }),
     baseSkills,
     trait: pick(r, TRAITS),
     salary: Math.max(200, salary),
@@ -236,4 +237,17 @@ export function payroll(state: GameState): number {
     state.hiring.salariesPaid += total;
   }
   return total;
+}
+
+/**
+ * D-130: applicants get the new looks (beard styles, glasses, brows) derived
+ * from what was drawn, with no extra draws, so the random sequence (and every
+ * other outcome) is the same as before; nextInt uses one draw whatever its range.
+ */
+function candidateLooks(a: Appearance): Appearance {
+  const n = sanitizeAppearance(a); // legacy accessory 1/4/5 → glasses/beard slots
+  if (n.beard) n.beard = 1 + ((a.hairColor + a.top * 3) % 8);
+  if (n.glasses) n.glasses = 1 + ((a.skin + a.topColor) % 4);
+  n.brows = (a.skin + a.pantsColor) % 4;
+  return n;
 }

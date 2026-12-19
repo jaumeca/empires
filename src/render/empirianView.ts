@@ -3,7 +3,7 @@ import {
 } from 'three';
 import type { Activity, Appearance } from '../sim/model/state';
 import { drawFace, type Expression } from './face';
-import { buildEmpirianParts, partColors, SKELETON, type PartDef } from './models/empirian';
+import { browLook, buildEmpirianParts, partColors, SKELETON, type PartDef } from './models/empirian';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { meshVoxels, VOXEL } from './voxel';
 
@@ -123,7 +123,7 @@ export class EmpirianView {
     if (!this.faceCanvas || !this.faceTex) return;
     const ctx = this.faceCanvas.getContext('2d');
     if (!ctx) return;
-    drawFace(ctx, this.expression, partColors(this.appearance).skin, 4);
+    drawFace(ctx, this.expression, partColors(this.appearance).skin, 4, browLook(this.appearance));
     this.faceTex.needsUpdate = true;
   }
 

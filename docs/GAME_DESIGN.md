@@ -132,6 +132,8 @@ Los empleados también tienen apariencia única y personalidad reconocible. Obje
 
 `[PROPUESTA]` MVP (primera versión jugable): nombre, tono de piel, peinado, color de pelo, color de ropa y un accesorio. Origen y personalidad llegan en fases posteriores.
 
+`[IMPLEMENTADO]` (Prerelease 1, D-130) Aspecto ampliado: 14 peinados (incluido calvo y entradas), barbas cortas, medias, largas y completas, perilla y bigote con color propio, cejas, gafas, accesorios y 8 prendas, en un editor con pestañas Pelo / Cara / Ropa. Se conserva al guardar y cargar; las partidas antiguas se ven igual. Origen e historia de origen siguen `[FUTURO]`.
+
 ---
 
 ## 5. Gameplay central
@@ -583,8 +585,8 @@ Al pausar, los Empirians, las burbujas, el confeti y las pantallas se quedan exa
 ### 25.2 Recuerdos `[IMPLEMENTADO]` (D-048)
 El estudio recuerda sus momentos importantes (primer éxito, primer fracaso, contrataciones, grandes decisiones, hitos…), ligados a personas y productos. Se consultan desde la estantería y los trofeos; cada caja de producto cuenta su historia.
 
-### 25.3 Logros y desbloqueos `[IMPLEMENTADO]` (1.er conjunto, D-048)
-Logros opcionales que desbloquean decoraciones especiales. Nunca bloquean mecánicas básicas; se puede disfrutar siendo pequeño o creciendo. `[FUTURO]` Colecciones, tecnologías, especializaciones y retos.
+### 25.3 Logros y desbloqueos `[IMPLEMENTADO]` (1.er conjunto, D-048; 39 logros en Prerelease 1, D-129)
+Logros opcionales que desbloquean decoraciones especiales. Desde Prerelease 1 hay 39 en ocho categorías, seis secretos (se ven como «?») y ninguno exige repetir una acción muchas veces. Nunca bloquean mecánicas básicas; se puede disfrutar siendo pequeño o creciendo. `[FUTURO]` Colecciones, tecnologías, especializaciones y retos.
 
 ### 25.4 Personalización de oficina `[CONFIRMADO]`
 Colores de paredes y suelo, variantes de muebles, zonas de descanso y ocio con sinergias sencillas, objetos de personalidad. Distinguir lo estético de lo funcional; decorar nunca es obligatorio.

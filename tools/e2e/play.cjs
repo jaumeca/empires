@@ -26,17 +26,20 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
   check('founder creation is shown on a new game', await page.isVisible('#start-game'));
   await page.fill('input[placeholder="Nombre de tu Empirian"]', 'Nora');
   await page.fill('input[placeholder="Nombre del estudio (opcional)"]', 'Nube Games');
-  await page.click('button[aria-label="hairStyle 1"]').catch(() => {});
-  await page.click('button[data-swatch="skin 4"]');
+  // The looks editor has three tabs (D-130): hair, face, clothes.
   await page.click('button[data-swatch="hairColor 9"]');
-  await page.click('button[data-swatch="topColor 3"]');
   await page.click('.stepper button[aria-label="Siguiente"]'); // hair style
+  await page.click('[data-looks-tab="face"]');
+  await page.click('button[data-swatch="skin 4"]');
+  await page.click('[data-step="beard"]');
+  await page.click('[data-looks-tab="clothes"]');
+  await page.click('button[data-swatch="topColor 3"]');
   await page.waitForTimeout(800);
   await shot('01-founder-creation.png');
   await page.click('#start-game');
   await page.waitForTimeout(2500);
   let s = await st();
-  check('founder customized via command', s.setupComplete && s.empirians[0].name === 'Nora' && s.empirians[0].appearance.skin === 3, JSON.stringify(s.empirians[0].appearance));
+  check('founder customized via command', s.setupComplete && s.empirians[0].name === 'Nora' && s.empirians[0].appearance.skin === 3 && s.empirians[0].appearance.beard === 1, JSON.stringify(s.empirians[0].appearance));
   await shot('02-room.png');
 
   await page.click('#hud-new-project');

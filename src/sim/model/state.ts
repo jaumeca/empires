@@ -18,7 +18,12 @@ export interface Appearance {
   top: number;
   topColor: number;
   pantsColor: number;
-  accessory: number; // 0 = none
+  accessory: number; // 0 = none (1, 4 and 5 are legacy glasses/beard: see normalizeLooks)
+  /** Prerelease 1 (D-130). Optional so older saves load unchanged; absent = 0. */
+  beard?: number; // 0 = none
+  beardColor?: number; // 0 = same as the hair, i = hair color i-1
+  brows?: number;
+  glasses?: number; // 0 = none
 }
 
 export type Activity =

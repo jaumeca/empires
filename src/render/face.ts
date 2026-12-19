@@ -47,20 +47,32 @@ const FACES: Record<Expression, string[]> = {
   ],
 };
 
-export function drawFace(ctx: CanvasRenderingContext2D, expr: Expression, skinIdx: number, scale = 4): void {
+/** Brow shape and colour (D-130): 0 normal, 1 thick, 2 thin, 3 arched; colour = palette index. */
+export interface BrowLook { brows?: number; browColor?: number }
+
+export function drawFace(ctx: CanvasRenderingContext2D, expr: Expression, skinIdx: number, scale = 4, look: BrowLook = {}): void {
   const skin = hexToCss(PALETTE_HEX[skinIdx] ?? 0xf6cfa9);
   const rows = FACES[expr];
   ctx.clearRect(0, 0, 10 * scale, 10 * scale);
   ctx.fillStyle = skin;
   ctx.fillRect(0, 0, 10 * scale, 10 * scale);
   const colors: Record<string, string> = {
-    e: '#2e2420', z: '#2e2420', b: '#4a3328', m: '#7a3b33', t: '#ff8a7a', h: '#ffffff', c: 'rgba(255,120,120,0.45)',
+    e: '#2e2420', z: '#2e2420', b: look.browColor === undefined ? '#4a3328' : hexToCss(PALETTE_HEX[look.browColor] ?? 0x4a3328), m: '#7a3b33', t: '#ff8a7a', h: '#ffffff', c: 'rgba(255,120,120,0.45)',
   };
+  const half = scale / 2;
+  const shape = look.brows ?? 0;
   rows.forEach((row, y) => {
     [...row].forEach((ch, x) => {
       const col = colors[ch];
       if (!col) return;
       ctx.fillStyle = col;
+      if (ch === 'b' && shape) {
+        const outer = x < 5 ? row[x - 1] !== 'b' : row[x + 1] !== 'b';
+        if (shape === 1) ctx.fillRect(x * scale, y * scale - half, scale, scale + half);
+        else if (shape === 2) ctx.fillRect(x * scale, y * scale + half, scale, half);
+        else ctx.fillRect(x * scale, y * scale - (outer ? 0 : half), scale, scale);
+        return;
+      }
       ctx.fillRect(x * scale, y * scale, scale, scale);
     });
   });

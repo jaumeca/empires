@@ -58,9 +58,10 @@ import { TOPICS } from '../content/topics';
 import { drawFace } from '../render/face';
 import { iconUrl, type IconName } from '../render/icons';
 import type { OfficeScene, TapTarget } from '../render/officeScene';
-import { partColors } from '../render/models/empirian';
+import { browLook, partColors } from '../render/models/empirian';
+import { ACCESSORY_CHOICES, sanitizeAppearance } from '../content/appearance';
 import {
-  ACCESSORY_COUNT, CLOTH_COLORS, HAIR_COLORS, HAIR_STYLE_COUNT, hexToCss, PALETTE_HEX, PANTS_COLORS, SKIN_TONES, TOP_COUNT,
+  BEARD_COUNT, BROWS_COUNT, CLOTH_COLORS, GLASSES_COUNT, HAIR_COLORS, HAIR_STYLE_COUNT, hexToCss, PALETTE_HEX, PANTS_COLORS, SKIN_TONES, TOP_COUNT,
 } from '../render/palette';
 import { clear, h } from './dom';
 import { DecorUI } from './decorUI';
@@ -99,18 +100,22 @@ const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32)
 
 const phaseLabel = (phase: string) => t(`phase.${phase}`);
 const projectName = (p: Project) => p.name || t('project.unnamed');
-const names = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => t(`${prefix}.${i}`));
 const CATALOG_TOOLS_AT = 6;
 
 /**
  * Game UI layer: discreet HUD + modal cards (GDD §7). Reads state, sends commands.
  */
+const LOOKS_TABS = ['hair', 'face', 'clothes'] as const;
+type LooksTab = (typeof LOOKS_TABS)[number];
+
 export class GameUI {
   /** 0.28.0 (audit): the candidates notice is shown once, then only when hiring is possible. */
   private cvToastShown = false;
   private hud: HTMLElement;
   private toastBox: HTMLElement;
   private modal: HTMLElement | null = null;
+  /** The tab of the looks editor last used (founder creator and Empirian editor). */
+  private looksTab: LooksTab = 'hair';
   private modalKind = '';
   private speechEl: HTMLElement | null = null;
   private resumeSpeed: Speed = 1;
@@ -812,7 +817,7 @@ export class GameUI {
   showFounderCreation(draft?: { a: Appearance; name: string; company: string }): void {
     const founder = getFounder(this.state);
     // The draft lives in the UI; the state only changes on setup_founder.
-    const a: Appearance = { ...(draft?.a ?? founder.appearance) };
+    const a: Appearance = sanitizeAppearance(draft?.a ?? founder.appearance);
     let name = draft?.name ?? (founder.name === 'Alex' ? '' : founder.name);
     let company = draft?.company ?? '';
     this.scene.setFocus(true);
@@ -828,7 +833,7 @@ export class GameUI {
       h('div.section', null, companyInput),
       ...this.appearanceControls(a, update),
       h('div.actions', null,
-        h('button.big-btn.ghost', { onclick: () => { a.skin = rnd(8); a.hairStyle = rnd(8); a.hairColor = rnd(12); a.top = rnd(5); a.topColor = rnd(10); a.pantsColor = rnd(6); a.accessory = rnd(6); update(); this.showFounderCreation({ a, name, company }); } }, t('creator.random')),
+        h('button.big-btn.ghost', { id: 'creator-random', onclick: () => { Object.assign(a, this.randomLooks()); update(); this.showFounderCreation({ a, name, company }); } }, t('creator.random')),
         h('button.big-btn.mint', { id: 'start-game', onclick: () => {
           const finalName = name.trim() || 'Alex';
           const res = this.game.dispatch({ type: 'setup_founder', name: finalName, companyName: company.trim() || `${finalName} Games`, appearance: a });
@@ -844,39 +849,77 @@ export class GameUI {
   }
 
 
-  /** Appearance controls shared by the founder creator and the editor (AW.C). */
-  private appearanceControls(a: Appearance, update: () => void): HTMLElement[] {
-    const swatches = (list: number[], key: keyof Appearance) => {
+  /**
+   * Appearance controls shared by the founder creator and the editor (AW.C),
+   * split into three tabs so a phone shows one short page at a time (D-130).
+   */
+  private appearanceControls(a: Appearance, update: () => void, tab: LooksTab = this.looksTab): HTMLElement[] {
+    type Key = keyof Appearance;
+    const get = (key: Key) => a[key] ?? 0;
+    const swatches = (list: { v: number; hex: number; same?: boolean }[], key: Key) => {
       const row = h('div.row');
       const draw = () => {
         clear(row);
-        list.forEach((idx, i) =>
-          row.append(h('button.swatch', { class: a[key] === i ? 'on' : '', style: { background: hexToCss(PALETTE_HEX[idx] ?? 0) }, dataset: { swatch: `${key} ${i + 1}` }, 'aria-label': t('creator.swatch', { what: t(`creator.key.${key}`), n: i + 1 }), 'aria-pressed': a[key] === i ? 'true' : 'false', onclick: () => { a[key] = i; update(); draw(); } })),
+        list.forEach(({ v, hex, same }, i) =>
+          row.append(h(`button.swatch${same ? '.same' : ''}`, { class: get(key) === v ? 'on' : '', style: { background: hexToCss(PALETTE_HEX[hex] ?? 0) }, dataset: { swatch: `${key} ${i + 1}` }, 'aria-label': same ? t('creator.same_as_hair') : t('creator.swatch', { what: t(`creator.key.${key}`), n: i + 1 }), 'aria-pressed': get(key) === v ? 'true' : 'false', onclick: () => { a[key] = v; update(); draw(); } }, same ? '=' : '')),
         );
       };
       draw();
       return row;
     };
-    const stepper = (names: string[], key: keyof Appearance) => {
+    const plain = (list: number[]) => list.map((hex, v) => ({ v, hex }));
+    const stepper = (key: Key, values: readonly number[], prefix: string) => {
       const label = h('span');
-      const draw = () => (label.textContent = names[a[key]] ?? '');
-      const mv = (d: number) => { a[key] = (a[key] + d + names.length) % names.length; update(); draw(); };
+      const pos = () => Math.max(0, values.indexOf(get(key)));
+      const draw = () => (label.textContent = t(`${prefix}.${values[pos()]}`));
+      const mv = (d: number) => { a[key] = values[(pos() + d + values.length) % values.length]!; update(); draw(); };
       draw();
       return h('div.stepper', null, h('button', { 'aria-label': t('common.prev'), onclick: () => mv(-1) }, '‹'), label, h('button', { 'aria-label': t('common.next'), dataset: { step: key }, onclick: () => mv(1) }, '›'));
     };
-    return [
-      h('div.grid2', null,
-        h('div.section', null, h('div.label', null, t('creator.hair')), stepper(names('hair', HAIR_STYLE_COUNT), 'hairStyle')),
-        h('div.section', null, h('div.label', null, t('creator.top')), stepper(names('top', TOP_COUNT), 'top')),
-      ),
-      h('div.section', null, h('div.label', null, t('creator.skin')), swatches(SKIN_TONES, 'skin')),
-      h('div.section', null, h('div.label', null, t('creator.hair_color')), swatches(HAIR_COLORS, 'hairColor')),
-      h('div.section', null, h('div.label', null, t('creator.top_color')), swatches(CLOTH_COLORS, 'topColor')),
-      h('div.grid2', null,
-        h('div.section', null, h('div.label', null, t('creator.pants')), swatches(PANTS_COLORS, 'pantsColor')),
-        h('div.section', null, h('div.label', null, t('creator.accessory')), stepper(names('acc', ACCESSORY_COUNT), 'accessory')),
-      ),
-    ];
+    const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+    const field = (label: string, el: HTMLElement) => h('div.section', null, h('div.label', null, t(label)), el);
+    const panels: Record<LooksTab, () => HTMLElement[]> = {
+      hair: () => [
+        field('creator.hair', stepper('hairStyle', range(HAIR_STYLE_COUNT), 'hair')),
+        field('creator.hair_color', swatches(plain(HAIR_COLORS), 'hairColor')),
+      ],
+      face: () => [
+        field('creator.skin', swatches(plain(SKIN_TONES), 'skin')),
+        h('div.grid2', null,
+          field('creator.brows', stepper('brows', range(BROWS_COUNT), 'brows')),
+          field('creator.glasses', stepper('glasses', range(GLASSES_COUNT), 'glasses'))),
+        field('creator.beard', stepper('beard', range(BEARD_COUNT), 'beard')),
+        field('creator.beard_color', swatches([{ v: 0, hex: HAIR_COLORS[a.hairColor] ?? HAIR_COLORS[0]!, same: true }, ...HAIR_COLORS.map((hex, i) => ({ v: i + 1, hex }))], 'beardColor')),
+      ],
+      clothes: () => [
+        h('div.grid2', null,
+          field('creator.top', stepper('top', range(TOP_COUNT), 'top')),
+          field('creator.accessory', stepper('accessory', ACCESSORY_CHOICES, 'acc'))),
+        field('creator.top_color', swatches(plain(CLOTH_COLORS), 'topColor')),
+        field('creator.pants', swatches(plain(PANTS_COLORS), 'pantsColor')),
+      ],
+    };
+    const body = h('div.looks-panel', { role: 'tabpanel' });
+    const tabs = h('div.tabs.looks-tabs', { role: 'tablist' });
+    const show = (k: LooksTab) => {
+      this.looksTab = k;
+      clear(tabs);
+      for (const id of LOOKS_TABS) tabs.append(h(`button.chip${id === k ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(id === k), dataset: { looksTab: id }, onclick: () => show(id) }, t(`creator.tab.${id}`)));
+      clear(body);
+      body.append(...panels[k]());
+    };
+    show(tab);
+    return [tabs, body];
+  }
+
+  /** A random look, with beards, glasses and accessories now and then (not all at once). */
+  private randomLooks(): Appearance {
+    return {
+      skin: rnd(SKIN_TONES.length), hairStyle: rnd(HAIR_STYLE_COUNT), hairColor: rnd(HAIR_COLORS.length), top: rnd(TOP_COUNT),
+      topColor: rnd(CLOTH_COLORS.length), pantsColor: rnd(PANTS_COLORS.length),
+      accessory: rnd(3) ? 0 : ACCESSORY_CHOICES[rnd(ACCESSORY_CHOICES.length)]!,
+      beard: rnd(2) ? 0 : 1 + rnd(BEARD_COUNT - 1), beardColor: 0, brows: rnd(BROWS_COUNT), glasses: rnd(3) ? 0 : 1 + rnd(GLASSES_COUNT - 1),
+    };
   }
 
   /**
@@ -887,7 +930,7 @@ export class GameUI {
     const e = this.state.empirians.find((x) => x.id === id);
     if (!e) return;
     const original: Appearance = { ...e.appearance };
-    const a: Appearance = { ...e.appearance };
+    const a: Appearance = sanitizeAppearance(e.appearance); // legacy glasses/beard → their own slots
     let name = e.name;
     let nickname = e.nickname ?? '';
     this.scene.setFocus(true, id);
@@ -1409,9 +1452,11 @@ export class GameUI {
     const c = h('canvas.portrait', { width: 40, height: 40 });
     const ctx = c.getContext('2d');
     if (ctx) {
-      drawFace(ctx, mood, partColors(a).skin, 4);
-      ctx.fillStyle = hexToCss(PALETTE_HEX[partColors(a).hair] ?? 0);
-      ctx.fillRect(0, 0, 40, 6);
+      drawFace(ctx, mood, partColors(a).skin, 4, browLook(a));
+      if (a.hairStyle !== 8 && a.hairStyle !== 13) { // bald and receding show the forehead
+        ctx.fillStyle = hexToCss(PALETTE_HEX[partColors(a).hair] ?? 0);
+        ctx.fillRect(0, 0, 40, 6);
+      }
     }
     return c;
   }

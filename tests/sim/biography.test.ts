@@ -38,9 +38,11 @@ describe('Empirian editor and biography (AW.C)', () => {
     expect(f.nickname).not.toMatch(/[\u0000-\u001f]/);
     for (const [k, max] of Object.entries(APPEARANCE_LIMITS)) {
       const v = f.appearance[k as keyof typeof APPEARANCE_LIMITS];
-      expect(Number.isInteger(v) && v >= 0 && v < max).toBe(true);
+      expect(v !== undefined && Number.isInteger(v) && v >= 0 && v < max, k).toBe(true);
     }
     expect(f.appearance.top).toBe(4);
+    // The legacy «glasses and beard» accessory became glasses and a full beard (D-130).
+    expect([f.appearance.accessory, f.appearance.glasses, f.appearance.beard]).toEqual([0, 1, 4]);
     // An empty nickname removes it.
     g.dispatch({ type: 'edit_empirian', empirianId: id, nickname: '' });
     expect(f.nickname).toBeUndefined();
