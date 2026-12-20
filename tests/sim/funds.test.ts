@@ -197,3 +197,14 @@ describe('saves', () => {
     expect(new Game(loaded).dispatch(start(1000)).ok).toBe(true);
   });
 });
+
+describe('the funds check counts the prototype (D-143 review)', () => {
+  it('a prototype adds its cost to what the start takes', async () => {
+    const { planFunds } = await import('../../src/sim/commands');
+    const { prototypeCost } = await import('../../src/sim/systems/features');
+    const { createNewGame } = await import('../../src/sim/state');
+    const s = createNewGame(3);
+    const cmd = { type: 'start_project' as const, name: 'A', topicId: 'kart', size: 'small' as const, focus: 0.5, budget: 500, days: 42, price: 9.99 };
+    expect(planFunds(s, { ...cmd, prototype: true }).cost - planFunds(s, cmd).cost).toBe(prototypeCost(s));
+  });
+});

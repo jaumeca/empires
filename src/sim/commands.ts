@@ -18,7 +18,7 @@ import { startingHype } from './systems/reputation';
 import { profileFor, profileHype } from './systems/ambition';
 import { fire, hire } from './systems/team';
 import { tutorialCommand } from './systems/tutorial';
-import { setupFeatures } from './systems/features';
+import { prototypeCost, setupFeatures } from './systems/features';
 import { cleanName, sanitizeAppearance } from '../content/appearance';
 import { DEFAULT_STYLE, FLOOR_STYLES, STYLE_PRICE, WALL_STYLES } from '../content/officeStyles';
 import { isUnlocked, remember, rememberFounding } from './systems/story';
@@ -147,7 +147,7 @@ const fail = (error: string): CommandResult => ({ ok: false, error });
 export function planFunds(state: GameState, cmd: Extract<Command, { type: 'start_project' }>): FundsCheck {
   const large = cmd.size === 'large';
   const bigPlan = large ? { visuals: cmd.big?.visuals === 'showcase' ? 'showcase' as const : cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
-  const cost = Math.max(0, cmd.budget) + bigPlanCost(bigPlan) + (cmd.soundtrack ? soundtrackCost(cmd.size) : 0) + platformCost(state, cmd.platforms?.length ? cmd.platforms : ['pc'], cmd.size);
+  const cost = Math.max(0, cmd.budget) + bigPlanCost(bigPlan) + (cmd.soundtrack ? soundtrackCost(cmd.size) : 0) + platformCost(state, cmd.platforms?.length ? cmd.platforms : ['pc'], cmd.size) + (cmd.prototype ? prototypeCost(state) : 0);
   const offer = cmd.publisher && dealsOpen(state) ? dealOffer(state, cmd.publisher, cmd.size) : null;
   const advance = offer && !offer.declined ? offer.advance : 0;
   const upfront = cmd.commission ? (businessOf(state).offers.find((o) => o.id === cmd.commission)?.upfront ?? 0) : 0;

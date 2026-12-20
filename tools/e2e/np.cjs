@@ -1,5 +1,5 @@
 /**
- * Prerelease 1 (block 9): the new-game plan is split into tabs. Like a player, the e2e
+ * Prerelease 1 (block 9) / D-143: the new-game plan is split into steps (wizard). Like a player, the e2e
  * scripts open the tab that holds a control before using it: `npAware(page)` wraps the
  * page's actions so any selector inside a hidden tab first clicks that tab.
  */

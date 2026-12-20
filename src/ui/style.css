@@ -846,3 +846,35 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .layout-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .layout-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .layout-sheet .hint { font-size: 12px; color: var(--ink-soft); font-weight: 600; margin: 2px; }
+
+/* D-143: the new game, screen by screen — steps, the plan in one line and the estimate stay on top. */
+.np-overview { position: sticky; top: -18px; z-index: 3; background: var(--paper); margin: 0 -4px 6px; padding: 4px 4px 6px; border-bottom: 2px dashed var(--edge); display: grid; gap: 4px; }
+.np-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.np-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+.np-step { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 2px solid var(--edge); background: var(--paper); font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; color: var(--ink); }
+.np-step b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--paper-2); font-size: 12px; }
+.np-step.on { background: var(--mint); border-color: var(--mint-dark); }
+.np-step.on b { background: #fff; }
+.np-step.done b { background: var(--mint); }
+.np-stepno { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.np-strip { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.np-strip b { color: var(--ink); }
+.np-strip span::before { content: '·'; margin-right: 8px; opacity: 0.5; }
+.np-overview #np-estimate { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.np-summary { display: grid; gap: 6px; }
+.np-sum-row { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 10px; background: var(--paper-2); font-size: 14px; }
+.np-sum-row .k { font-weight: 900; }
+.np-sum-row .v { font-weight: 700; }
+.np-sum-row .link { border: 0; background: none; font: inherit; font-weight: 800; color: var(--mint-dark); text-decoration: underline; cursor: pointer; min-height: 32px; }
+.np-start[hidden], .np-wizard .actions [hidden] { display: none !important; }
+.np-wizard .actions { justify-content: space-between; }
+@media (max-width: 600px) {
+  .np-step span { display: none; }
+  .np-step.on span { display: inline; }
+  .np-step { padding-right: 4px; }
+  .np-step.on { padding-right: 10px; }
+  .np-sum-row { grid-template-columns: 1fr auto; }
+  .np-sum-row .v { grid-column: 1 / -1; grid-row: 2; }
+  .np-strip { font-size: 12px; }
+  .np-overview { top: -12px; }
+}

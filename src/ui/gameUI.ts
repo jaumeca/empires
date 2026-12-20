@@ -1257,6 +1257,7 @@ export class GameUI {
       platforms: ['pc'] as string[],
     };
     const est = h('div.row', { id: 'np-estimate' });
+    let onRefresh = () => {}; // D-143: the wizard's summary line follows every change
     const budgetLbl = h('span');
     const daysLbl = h('span');
     const focusLbl = h('span');
@@ -1280,7 +1281,7 @@ export class GameUI {
       else if (f.reserve > 0) est.append(h('span.chip', { id: 'np-funds', title: t('np.funds.ok_hint', { days: f.days, reserve: f.reserve }) }, icon('coin', 16), t('np.funds.left', { n: f.left })));
       const verdict = { too_short: 'bad', tight: 'warn', ok: 'good', generous: 'warn' }[e.verdict];
       est.append(
-        h('span.chip', null, icon('clock', 16), t('np.production_est', { min: e.productionDays[0], max: e.productionDays[1] })),
+        h('span.chip', { id: 'np-prod' }, icon('clock', 16), t('np.production_est', { min: e.productionDays[0], max: e.productionDays[1] })),
         h(`span.chip.${verdict}`, null, t(`np.verdict.${e.verdict}`)),
       );
       // 0.36.0 (D-104): too many hands for a game this size.
@@ -1299,6 +1300,7 @@ export class GameUI {
       budgetLbl.textContent = t('np.budget_value', { budget: plan.budget, marketing: plan.budget * 0.3 });
       daysLbl.textContent = t('np.deadline_value', { days: plan.days, day: s.day + plan.days });
       focusLbl.textContent = t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced');
+      onRefresh();
     };
     const topicTiles = h('div.tiles');
     // D-140: with many topics, a row of «kind of world» chips keeps the list short.
@@ -1314,7 +1316,7 @@ export class GameUI {
         for (const c of ['all', ...cats]) topicCats.append(h(`button.chip${topicCat === c ? '.on' : ''}`, { dataset: { tcat: c }, onclick: () => { topicCat = c; drawTopics(); } }, c === 'all' ? t('np.tcat.all') : t(`tcat.${c}`)));
       }
       for (const topic of open.filter((x) => topicCat === 'all' || x.category === topicCat || x.id === plan.topicId)) { // 0.36.0 (D-102): researched genres join the list
-        topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); drawLessons(); } },
+        topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); drawLessons(); refresh(); } },
           h('div.t', null, t(`topic.${topic.id}.name`)),
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
           h('div.d', null, t(`topic.${topic.id}.blurb`))));
@@ -1426,7 +1428,7 @@ export class GameUI {
       draw();
       return el;
     };
-    const nameInput = h('input', { type: 'text', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => (plan.name = (e.target as HTMLInputElement).value) });
+    const nameInput = h('input', { type: 'text', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => { plan.name = (e.target as HTMLInputElement).value; refresh(); } });
     // 0.26.0 (D-080): big productions get a bigger budget range, more time and their own plan.
     const B = SIM_CONFIG.big;
     const bigMaxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 120000) / 1000) * 1000);
@@ -1452,7 +1454,7 @@ export class GameUI {
       clear(identityBox);
       if (!studio) return;
       identityBox.append(h('label', null, t('np.audience')),
-        h('div.tiles.small', null, ...(['all', 'family', 'core'] as const).map((a) => h(`button.tile${plan.audience === a ? '.on' : ''}`, { dataset: { audience: a }, onclick: () => { plan.audience = a; drawIdentity(); } }, h('div.t', null, t(`np.audience.${a}`)), h('div.d', null, t(`np.audience.${a}.desc`))))));
+        h('div.tiles.small', null, ...(['all', 'family', 'core'] as const).map((a) => h(`button.tile${plan.audience === a ? '.on' : ''}`, { dataset: { audience: a }, onclick: () => { plan.audience = a; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.audience.${a}`)), h('div.d', null, t(`np.audience.${a}.desc`))))));
       if (unlocked(s, 'direction')) {
         identityBox.append(h('label', null, t('np.direction')),
           h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`))))));
@@ -1468,8 +1470,8 @@ export class GameUI {
       if (plan.publisher && !offers.some((o) => o.id === plan.publisher && !o.declined)) plan.publisher = undefined;
       dealBox.append(h('label', null, t('np.deal')),
         h('div.tiles.small', null,
-          h(`button.tile${!plan.publisher ? '.on' : ''}`, { dataset: { publisher: 'none' }, onclick: () => { plan.publisher = undefined; drawDeals(); } }, h('div.t', null, t('np.deal.none')), h('div.d', null, t('np.deal.none.desc'))),
-          ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id, declined: o.declined ? '1' : '0' }, disabled: o.declined, onclick: () => { if (o.declined) return; plan.publisher = o.id; drawDeals(); } },
+          h(`button.tile${!plan.publisher ? '.on' : ''}`, { dataset: { publisher: 'none' }, onclick: () => { plan.publisher = undefined; drawDeals(); refresh(); } }, h('div.t', null, t('np.deal.none')), h('div.d', null, t('np.deal.none.desc'))),
+          ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id, declined: o.declined ? '1' : '0' }, disabled: o.declined, onclick: () => { if (o.declined) return; plan.publisher = o.id; drawDeals(); refresh(); } },
             h('div.t', null, t(`publisher.${o.id}`)),
             h('div.d', null, o.declined ? t('np.deal.declined') : t('np.deal.offer', { advance: o.advance, share: Math.round(o.share * 100) })),
             // 0.38.0 (D-114): its conditions, said before choosing.
@@ -1567,48 +1569,96 @@ export class GameUI {
     const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysRange, h('div.hint', null, daysLbl));
     const nameSec = h('div.section', null, h('label', null, t('np.name')), nameInput);
     const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicCats, topicTiles, lessonBox);
-    // Prerelease 1 (block 9): once there is something to plan, the plan goes in four tabs (one idea per screen);
-    // the estimate stays in sight above them. The very first games keep the short single page.
-    type NpTab = 'game' | 'production' | 'content' | 'market';
+    // D-143: the plan goes screen by screen (game → production → content → market → summary), with Back and
+    // Next; every choice is kept when going back, and the summary of the plan and the estimate stay in sight.
+    // The step chips also jump straight to a screen. The very first games have three short screens.
+    type NpTab = 'game' | 'production' | 'content' | 'market' | 'summary';
     const market = studio || platformsOpen(s) || dealsOpen(s);
-    const tabsOn: NpTab[] = planning ? ['game', 'production', 'content', ...(market ? ['market' as const] : [])] : [];
+    const tabsOn: NpTab[] = planning ? ['game', 'production', 'content', ...(market ? ['market' as const] : []), 'summary'] : ['game', 'production', 'summary'];
     let curTab: NpTab = 'game';
-    const panels: Partial<Record<NpTab, HTMLElement>> = {};
-    const tabBar = h('div.chips.np-tabs', { role: 'tablist' });
+    const visited = new Set<NpTab>(['game']);
+    const panels: Partial<Record<NpTab, HTMLElement[]>> = {};
+    const tabBar = h('ol.np-steps', { 'aria-label': t('np.steps') });
+    const stepNo = h('span.np-stepno', { id: 'np-stepno' });
+    const backBtn = h('button.big-btn.ghost', { id: 'np-back', onclick: () => go(-1) }, '‹ ', t('np.back'));
+    const nextBtn = h('button.big-btn.mint', { id: 'np-next', onclick: () => go(1) }, t('np.next'), ' ›');
     const showTab = (k: NpTab) => {
       curTab = k;
-      for (const [id, el] of Object.entries(panels)) el.hidden = id !== k;
-      for (const b of tabBar.querySelectorAll('button')) { const on = (b as HTMLElement).dataset.tab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+      visited.add(k);
+      for (const [id, els] of Object.entries(panels)) for (const el of els!) el.hidden = id !== k;
+      const i = tabsOn.indexOf(k);
+      for (const b of tabBar.querySelectorAll('button')) {
+        const bk = (b as HTMLElement).dataset.tab as NpTab;
+        b.classList.toggle('on', bk === k);
+        b.classList.toggle('done', bk !== k && visited.has(bk));
+        if (bk === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      }
+      stepNo.textContent = t('np.step', { n: i + 1, total: tabsOn.length, name: t(`np.tab.${k}`) });
+      backBtn.hidden = i === 0;
+      nextBtn.hidden = i === tabsOn.length - 1;
+      if (k === 'summary') drawSummary();
+      card.scrollTop = 0;
     };
-    for (const k of tabsOn) tabBar.append(h('button.chip', { id: `np-tab-${k}`, role: 'tab', dataset: { tab: k }, onclick: () => showTab(k) }, t(`np.tab.${k}`)));
-    const panel = (k: NpTab, a: (HTMLElement | null)[], b: (HTMLElement | null)[]) => (panels[k] = h('div.np-panel.cols', { dataset: { panel: k } }, h('div.col', null, ...a), h('div.col', null, ...b)));
+    const go = (d: number) => { const i = tabsOn.indexOf(curTab) + d; if (i >= 0 && i < tabsOn.length) showTab(tabsOn[i]!); };
+    tabsOn.forEach((k, i) => tabBar.append(h('li', null, h('button.np-step', { id: `np-tab-${k}`, dataset: { tab: k }, onclick: () => showTab(k) }, h('b', null, String(i + 1)), h('span', null, t(`np.tab.${k}`))))));
+    const panel = (k: NpTab, a: (HTMLElement | null)[], b: (HTMLElement | null)[]) => { const el = h('div.np-panel.cols', { dataset: { panel: k } }, h('div.col', null, ...a), h('div.col', null, ...b)); (panels[k] ??= []).push(el); return el; };
     const ideasSec = planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null;
     const sequelSec = planning && sequelable.length ? h('div.section', null, sequelBox) : null;
-    const body = tabsOn.length
-      ? [tabBar, est,
-          panel('game', [nameSec, topicSec], [sizePrice, focusSec]),
-          panel('production', [budgetSec, daysSec], [bigBox, techBox]),
-          panel('content', [h('div.section', null, featureBox)], [ideasSec, sequelSec]),
-          ...(market ? [panel('market', [identityBox], [platBox, dealBox])] : [])]
-      : [h('div.cols', null,
-          h('div.col', null, nameSec, topicSec, sizePrice, identityBox, platBox, dealBox),
-          h('div.col', null, focusSec, budgetSec, daysSec, est, bigBox, techBox, ideasSec, sequelSec,
-            planning ? h('div.section', null, featureBox) : h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)))];
-    if (tabsOn.length) showTab(curTab);
-    const card = h('div.card.wide', null, this.closeBtn(),
+    // The last screen: the whole plan in one place, each line with a way back to change it.
+    const summaryBox = h('div.np-summary', { id: 'np-summary' });
+    const drawSummary = () => {
+      clear(summaryBox);
+      const row = (k: string, step: NpTab, value: string) => h('div.np-sum-row', { dataset: { sum: k } },
+        h('span.k', null, t(`np.sum.${k}`)), h('span.v', null, value),
+        h('button.link', { dataset: { edit: step }, onclick: () => showTab(step) }, t('np.sum.change')));
+      const sizeTxt = t(`np.size.${plan.size}`);
+      summaryBox.append(...[
+        row('name', 'game', plan.name || '—'),
+        row('topic', 'game', `${t(`topic.${plan.topicId}.name`)}${studio ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
+        row('production', 'production', [t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'), planning ? t('np.sum.budget', { budget: plan.budget }) : '', t('np.sum.days', { days: plan.days })].filter(Boolean).join(' · ')),
+        planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.sequelOf ? t('np.sum.sequel') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
+        market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => t(`platform.${id}.name`)).join(', ') : '', dealsOpen(s) ? (plan.publisher ? t(`publisher.${plan.publisher}`) : t('np.deal.none')) : ''].filter(Boolean).join(' · ')) : null,
+      ].filter((x): x is HTMLDivElement => !!x));
+    };
+    // Always in sight: the plan in one line and the estimate.
+    const strip = h('div.np-strip', { id: 'np-strip' });
+    const drawStrip = () => {
+      clear(strip);
+      strip.append(...[h('b', null, plan.name || '—'), h('span', null, t(`topic.${plan.topicId}.name`)),
+        studio ? h('span', null, t(`np.size.${plan.size}`)) : null,
+        planning ? h('span', null, fmtPrice(plan.price)) : null,
+        h('span', null, t('np.sum.days', { days: plan.days })),
+        planning ? h('span', null, t('np.sum.budget', { budget: plan.budget })) : null,
+        planning ? h('span', null, t('np.sum.features', { n: plan.features.length, max: FEATURE_SLOTS[plan.size] ?? 2 })) : null].filter((x): x is HTMLElement => !!x));
+    };
+    onRefresh = () => { drawStrip(); if (curTab === 'summary') drawSummary(); };
+    const overview = h('div.np-overview', null, h('div.np-head', null, tabBar, stepNo), strip, est);
+    const body = [overview,
+      h('div.np-body', null,
+        ...(planning
+          ? [panel('game', [nameSec, topicSec], [sizePrice, focusSec]),
+              panel('production', [budgetSec, daysSec], [bigBox, techBox]),
+              panel('content', [h('div.section', null, featureBox)], [ideasSec, sequelSec]),
+              ...(market ? [panel('market', [identityBox], [platBox, dealBox])] : [])]
+          : [panel('game', [nameSec, topicSec], [sizePrice, identityBox, platBox, dealBox]),
+              panel('production', [focusSec, daysSec], [bigBox, techBox, h('p.hint.next-unlock', { id: 'np-next-planning' }, icon('star', 16), ` ${t('np.next_planning')}`)])]),
+        panel('summary', [summaryBox], [h('p.hint', { id: 'np-sum-hint' }, t('np.sum.hint'))]))];
+    const startWrap = h('span.np-start', { dataset: { panel: 'summary' } });
+    (panels.summary ??= []).push(startWrap);
+    const card = h('div.card.wide.np-wizard', null, this.closeBtn(),
       h('h2', null, second ? t('np.second_team') : t('np.title')),
       h('p.sub', null, second ? t('np.second_team_hint', { project: projectName(getActiveProject(s)!) }) : t('np.sub', { money: s.company.money, living: SIM_CONFIG.economy.dailyLivingCost })),
       ...body,
-      h('div.actions.sticky', null,
-        h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch(startCmd());
-          if (!res.ok) return this.toast(res.error === 'no_reserve' ? this.fundsWhy(planFunds(s, startCmd())) : t(`error.${res.error}`), 'alert');
-          this.closeModal();
-          this.setSpeed(this.resumeSpeed || 1);
-          this.toast(t('toast.go'), 'rocket');
-        } }, t('np.start')),
-      ),
+      h('div.actions.sticky', null, backBtn, nextBtn, startWrap),
     );
+    startWrap.append(h('button.big-btn.mint', { id: 'start-project', onclick: () => {
+      const res = this.game.dispatch(startCmd());
+      if (!res.ok) return this.toast(res.error === 'no_reserve' ? this.fundsWhy(planFunds(s, startCmd())) : t(`error.${res.error}`), 'alert');
+      this.closeModal();
+      this.setSpeed(this.resumeSpeed || 1);
+      this.toast(t('toast.go'), 'rocket');
+    } }, t('np.start')));
+    showTab(curTab);
     drawSequels();
     drawLessons();
     drawBig();

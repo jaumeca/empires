@@ -127,7 +127,7 @@ export function setupFeatures(state: GameState, p: Project, ids: string[], proto
     if (lock) return `feature_${lock}`;
     defs.push(f);
   }
-  const protoCost = Math.round(FEATURE_CFG.prototypeCost * (1 - Math.min(0.8, techEffect(state, 'prototypeCost'))));
+  const protoCost = prototypeCost(state);
   if (prototype && state.company.money < protoCost) return 'not_enough_money';
   p.features = unique;
   p.featureTrouble = defs.filter((f) => hashUnit(state.seed, p.id, f.id) < effectiveRisk(state, f)).map((f) => f.id);
@@ -142,6 +142,11 @@ export function setupFeatures(state: GameState, p: Project, ids: string[], proto
     p.spent += FEATURE_CFG.prototypeCost;
   }
   return null;
+}
+
+/** What a prototype costs now (research makes it cheaper). */
+export function prototypeCost(state: GameState): number {
+  return Math.round(FEATURE_CFG.prototypeCost * (1 - Math.min(0.8, techEffect(state, 'prototypeCost'))));
 }
 
 /** Called every working hour: a prototype with no problems validates the idea when the concept ends. */
