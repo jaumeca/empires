@@ -4,6 +4,41 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-20 — 0.41.0 «Actualización de mejoras y correcciones» (U1–U8, rama de desarrollo, sin publicar)
+
+Encargo del titular: «EMPIRES — Nueva actualización de mejoras y correcciones», por fases, sin publicar ni desplegar, sin tocar `production-web` ni fusionar.
+
+### Hecho (un commit por fase)
+- **U1** `65cbe46` — fondos al producir: reserva de dos semanas de gastos para empezar, contratar, investigar o mudarse; el plan dice cuánto falta o quedará; préstamo del banco; números rojos sin bancarrota automática, con tarjeta de salidas (D-137).
+- **U2** `3e93bd5` — lanzamiento sin fecha y botón «Publicar» siempre visible; los contratos con fecha mantienen sus penalizaciones (D-138).
+- **U3** `2010bd7` — reseñas por medio (carácter propio) y por aspecto del juego, coherentes con la nota y sin repetir frases (D-139).
+- **U4** `2559049` — 22 temas nuevos (30) en 13 familias, integrados con funcionalidades, público, plataformas, territorios y lecciones (D-140).
+- **U5** `ddef1fd` — mudanzas: botón «Mudanza» con texto en Decorar, aviso cuando está disponible, requisitos visibles (hito, juegos, dinero con reserva, 60 días entre mudanzas), nunca un bloqueo permanente (D-141).
+- **U6** `2f4225c` — distribuciones de oficina por zonas (trabajo, reuniones, descanso, entretenimiento, exposición), gratis y reversibles, sin quitar escritorios; edificios más amplios (17×13, 23×17, 29×19) (D-142).
+- **U7** `c7cf5ee` — creación del juego por pantallas con Atrás/Siguiente, plan y estimación siempre a la vista, resumen con «Cambiar»; corrige que la comprobación de fondos no contara el prototipo (D-143).
+- **U8** — versión 0.41.0 (`package.json`, iOS y Android sincronizados), documentación, pruebas completas y simulaciones.
+
+### Verificación
+- `tsc` limpio; **pruebas unitarias 804/804** (101 archivos). Nuevas: `funds` (15), `launchWait` (7), `reviews` (8), `topics` (9), `moves` (+7), `layouts` (10).
+- **e2e completa** (`tools/e2e/run-all.sh`, compilación de 0.41.0): **57 scripts, 829/829 comprobaciones** (55 scripts a la primera; `progression` y `wizard` fallaron por un identificador repetido `#np-next` entre el botón del asistente y el aviso de «lo próximo»; corregido el botón a `#np-forward`, recompilado y repetidos: 15/15 y 45/45). Auditoría limpia, web de producción local 13/13, primeros minutos sin errores. e2e nuevos: `funds`, `postpone`, `topics`, `movereq`, `layouts`, `wizard`.
+- **Auditoría de interfaz en los 10 tamaños:** 0 problemas, 0 errores.
+- **Simulaciones:** `balance.report.ts` (40 semillas) igual que en 0.40: óptimos interiores, sin opción dominante (ritmo normal 30,6 k, crunch 29,9 k, tranquilo 25,9 k; pruebas al 60 %; gran idea aprobada 36,7 k frente a sencilla 36,9 k). `longgame` y `economy20` sin errores (las carreras se mudan igual que antes de D-141). `invest.report.ts` a 10 años, 8 semillas (`docs/balance/r023-10y-0.41.txt`): mismas posiciones que en 0.40; «realista con 2 contrataciones» +6 % (ya no baja de 0 € gracias a la reserva), imperio −2 %, encargos −5 %; ninguna estrategia nueva domina.
+
+### Cambios en pruebas existentes (con motivo)
+- Mudanzas en partidas recién creadas (`catalog`, `desks`, `expansion`, `moves` y 11 e2e): ahora cumplen de verdad los requisitos de D-141 con `tests/helpers/moves.ts` / `readyToMove()` (hito, juegos de relleno publicados, sin mudanza reciente). `expansion.test.ts` comprueba además el error nuevo `move_games`. No se ha relajado ninguna expectativa.
+- Tamaños fijos de los edificios en `expansion.cjs` y `bigproduction.cjs` (D-142).
+- `consequences.test.ts` y `balance.report.ts`: el presupuesto máximo de prueba pasa de 7500 a 7400 porque el inicio debe dejar dos semanas de gastos (D-137).
+- `features.cjs` lee la estimación de producción (`#np-prod`); antes leía el primer aviso, que desde U1 es el de fondos.
+
+### No hecho / límites
+- Nada publicado ni desplegado; `production-web` intacta; sin fusiones. El despliegue web sigue esperando los datos del titular para las páginas de privacidad.
+- Emulación solamente: sin pruebas en móviles reales ni en Safari o Firefox.
+- Las oficinas ya existentes conservan su tamaño (como en D-132); `[PREGUNTA]` en D-142 sobre ampliarlas.
+- `gallery.cjs` (capturas, fuera de la batería) se queda esperando un control del editor del fundador que ya no existe con ese nombre; no se ha tocado.
+- El menú sigue diciendo «Prerelease 1» junto a la versión 0.41.0; cambiar el nombre es decisión del titular.
+
+---
+
 ## 2026-12-19 — 0.40.0 «Prerelease 1» (fases A–I, rama de desarrollo, sin publicar)
 
 Encargo del titular: «EMPIRES — PRERELEASE 1», en fases y en orden, sin publicar ni desplegar, sin tocar `production-web` ni fusionar.

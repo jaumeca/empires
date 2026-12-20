@@ -856,6 +856,30 @@ Todo provisional hasta que el propietario lo juegue (D-112…D-118).
   - Especialistas que enseñan a otros fuera de la relación de mentor.
   - Mods y contenido de la comunidad.
 
+## 34. «Actualización de mejoras y correcciones» (0.41.0)
+Encargo del titular tras jugar a Prerelease 1. Todo provisional hasta que lo pruebe (D-137 a D-143).
+
+### 34.1 Fondos al producir, préstamo y números rojos `[IMPLEMENTADO]` (D-137)
+Empezar un juego, contratar, investigar o mudarse exige dejar una reserva de dos semanas de gastos; el plan dice cuánto faltaría o cuánto quedará. Ya no hay bancarrota automática: en números rojos el equipo se desanima, una tarjeta explica cuatro salidas (encargos, vender derechos, préstamo, recortar) y un préstamo del banco (cuotas semanales, una vez cada vez) da margen cuando hace falta. Cubre Q-004 de forma provisional.
+
+### 34.2 Lanzamiento sin fecha y botón «Publicar» `[IMPLEMENTADO]` (D-138)
+Al llegar la fecha se puede publicar, retrasar o seguir **sin fecha** hasta pulsar «Publicar». Los sueldos siguen corriendo, el interés se enfría y los contratos con fecha mantienen sus penalizaciones.
+
+### 34.3 Reseñas variadas `[IMPLEMENTADO]` (D-139)
+Cada medio tiene su carácter (entusiasta, exigente, ensayístico, de diversión) y comenta aspectos concretos del juego (gráficos, sonido, jugabilidad, historia, innovación, contenido) coherentes con su nota, sin repetir las frases del juego anterior.
+
+### 34.4 Veintidós temas nuevos en trece familias `[IMPLEMENTADO]` (D-140)
+De 8 a 30 temas, que se abren con la experiencia. Cada uno tiene su encaje con funcionalidades, público, plataformas y territorios, y una lección de familia.
+
+### 34.5 Mudanzas con requisitos visibles `[IMPLEMENTADO]` (D-141)
+Botón «Mudanza» en Decorar, con aviso cuando la siguiente oficina está al alcance; requisitos de hito, juegos, dinero y una pausa de 60 días entre mudanzas, siempre alcanzables jugando.
+
+### 34.6 Distribuciones por zonas y edificios más amplios `[IMPLEMENTADO]` (D-142)
+Pestaña «Distribución» con tres disposiciones (por zonas, planta abierta, escritorios a la pared) y cinco zonas (trabajo, reuniones, descanso, entretenimiento, exposición); gratis, reversible y sin quitar a nadie su escritorio. Estudio 17×13, sede 23×17, edificio propio 29×19. `[FUTURO]` distribuciones guardadas por el jugador y zonas pintadas a mano.
+
+### 34.7 Crear el juego por pantallas `[IMPLEMENTADO]` (D-143)
+El plan se recorre por pasos (juego, producción, contenido, lanzamiento, resumen) con Atrás y Siguiente, la línea del plan y la estimación siempre a la vista y un resumen final con «Cambiar» en cada parte.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

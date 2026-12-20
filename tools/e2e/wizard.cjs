@@ -28,7 +28,7 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(500);
   const first = await page.evaluate(() => [...document.querySelectorAll('.np-step')].map((b) => b.dataset.tab));
   check(`${label}: the first game has three short screens`, JSON.stringify(first) === '["game","production","summary"]', JSON.stringify(first));
-  check(`${label}: on the first screen there is Next but no Back and no Start`, (await visible(page, '#np-next')) && !(await visible(page, '#np-back')) && !(await visible(page, '#start-project')));
+  check(`${label}: on the first screen there is Next but no Back and no Start`, (await visible(page, '#np-forward')) && !(await visible(page, '#np-back')) && !(await visible(page, '#start-project')));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   // An experienced studio: the full plan.
@@ -46,11 +46,11 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(200);
   const strip1 = await page.textContent('#np-strip');
   check(`${label}: the plan line follows the choices`, /Faro Nocturno/.test(strip1) && /mediano/i.test(strip1), strip1);
-  await page.click('#np-next');
+  await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: Next goes to production, Back appears`, (await step(page)) === 'production' && (await visible(page, '#np-back')));
   await page.$eval('#np-budget', (el) => { el.value = '3000'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.click('#np-next');
+  await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: then content`, (await step(page)) === 'content');
   const feat = await page.evaluate(() => [...document.querySelectorAll('.feature:not([disabled])')].map((b) => b.dataset.feature)[0]);

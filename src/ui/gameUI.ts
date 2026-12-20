@@ -1581,7 +1581,7 @@ export class GameUI {
     const tabBar = h('ol.np-steps', { 'aria-label': t('np.steps') });
     const stepNo = h('span.np-stepno', { id: 'np-stepno' });
     const backBtn = h('button.big-btn.ghost', { id: 'np-back', onclick: () => go(-1) }, '‹ ', t('np.back'));
-    const nextBtn = h('button.big-btn.mint', { id: 'np-next', onclick: () => go(1) }, t('np.next'), ' ›');
+    const nextBtn = h('button.big-btn.mint', { id: 'np-forward', onclick: () => go(1) }, t('np.next'), ' ›');
     const showTab = (k: NpTab) => {
       curTab = k;
       visited.add(k);
@@ -1641,7 +1641,7 @@ export class GameUI {
               panel('content', [h('div.section', null, featureBox)], [ideasSec, sequelSec]),
               ...(market ? [panel('market', [identityBox], [platBox, dealBox])] : [])]
           : [panel('game', [nameSec, topicSec], [sizePrice, identityBox, platBox, dealBox]),
-              panel('production', [focusSec, daysSec], [bigBox, techBox, h('p.hint.next-unlock', { id: 'np-next-planning' }, icon('star', 16), ` ${t('np.next_planning')}`)])]),
+              panel('production', [focusSec, daysSec], [bigBox, techBox, h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)])]),
         panel('summary', [summaryBox], [h('p.hint', { id: 'np-sum-hint' }, t('np.sum.hint'))]))];
     const startWrap = h('span.np-start', { dataset: { panel: 'summary' } });
     (panels.summary ??= []).push(startWrap);

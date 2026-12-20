@@ -26,7 +26,8 @@ it('balance report', () => {
 console.log(`--- duration (budget 1200), ${N} seeds`);
 for (const days of [14, 28, 42, 56, 84, 112]) row(`days ${days}`, { days, budget: 1200 });
 console.log('--- budget (42 days)');
-for (const budget of [0, 500, 1000, 2000, 4000, 7500]) row(`budget ${budget}`, { days: 42, budget });
+// D-137: the start must leave two weeks of costs, so the top budget is 7400 (was 7500).
+for (const budget of [0, 500, 1000, 2000, 4000, 7400]) row(`budget ${budget}`, { days: 42, budget });
 console.log('--- pace / testing (42 days)');
 for (const pace of ['relaxed', 'normal', 'crunch'] as const) row(`pace ${pace}`, { days: 42, pace });
 for (const testFocus of [0.05, 0.3, 0.6, 0.9]) row(`testFocus ${testFocus}`, { days: 42, testFocus });
