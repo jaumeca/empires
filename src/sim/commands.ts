@@ -1,3 +1,4 @@
+import { applyLayout, LAYOUTS, type LayoutId } from './systems/layouts';
 import { crewStart } from './systems/crew';
 import { projectReactions, teamMoved } from './systems/reactions';
 import { declinePitch, fundPitch } from './systems/label';
@@ -8,7 +9,7 @@ import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
 import type { Appearance, GameState, Project, ProjectSize, Role, Rot } from './model/state';
-import { canPlace, getItemDef, SELL_REFUND } from './systems/office';
+import { canPlace, founderDesk, getItemDef, SELL_REFUND } from './systems/office';
 import { atLeast, type OfficeSize } from '../content/officeSizes';
 import { DESK_MAT_PRICE, deskDecorDef } from '../content/deskDecor';
 import { useSavedIdeas } from './systems/events';
@@ -93,6 +94,7 @@ export type Command =
   | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot }
   | { type: 'mount_item'; defId: string; deskUid: string }
   | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot }
+  | { type: 'apply_layout'; layout: LayoutId }
   | { type: 'sell_item'; uid: string }
   | { type: 'mark_news_read' }
   | { type: 'accept_contract'; offerId: string }
@@ -159,7 +161,7 @@ export const PROJECT_LIMITS = {
 } as const;
 
 /** Office edits recorded in the editor's history (D-133); after each one, every desk keeps a valid owner. */
-const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'assign_desk', 'personalize_desk']);
+const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'assign_desk', 'personalize_desk']);
 
 export function applyCommand(state: GameState, cmd: Command, emit: EventSink): CommandResult {
   if (!OFFICE_EDITS.has(cmd.type)) return applyOne(state, cmd, emit);
@@ -416,6 +418,14 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       return { ok: true };
     }
 
+    case 'apply_layout': {
+      // D-142: a ready-made arrangement of what the studio has (free, undoable; desks keep their owners).
+      if (!LAYOUTS.includes(cmd.layout)) return fail('unknown_layout');
+      const err = applyLayout(state.office, cmd.layout, founderDesk(state.office)?.uid);
+      if (err) return fail(err);
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
     case 'move_item': {
       const it = state.office.items.find((i) => i.uid === cmd.uid);
       if (!it) return fail('unknown_item');

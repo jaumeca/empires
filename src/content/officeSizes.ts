@@ -9,11 +9,12 @@
 export const OFFICE_SIZES = {
   // Prerelease 1: the first room is bigger (was 10 × 8) — room to breathe before the first move.
   room: { w: 12, d: 9, maxEmployees: 3, rent: 0, price: 0 },
-  studio: { w: 15, d: 11, maxEmployees: 6, rent: 60, price: 25000 },
+  // D-142: each building has more floor per person than the last (15×11 → 17×13, 19×13 → 23×17, 24×15 → 29×19).
+  studio: { w: 17, d: 13, maxEmployees: 6, rent: 60, price: 25000 },
   // 0.26.0 (D-081): the headquarters of a creative company — room for big teams, facilities and a collection.
-  hq: { w: 19, d: 13, maxEmployees: 10, rent: 180, price: 150000 },
+  hq: { w: 23, d: 17, maxEmployees: 10, rent: 180, price: 150000 },
   // Prerelease 1 (D-132): the studio's own building, for a veteran company (and a real use for a fortune).
-  campus: { w: 24, d: 15, maxEmployees: 14, rent: 380, price: 420000 },
+  campus: { w: 29, d: 19, maxEmployees: 14, rent: 380, price: 420000 },
 } as const;
 export type OfficeSize = keyof typeof OFFICE_SIZES;
 export const NEXT_SIZE: Partial<Record<OfficeSize, OfficeSize>> = { room: 'studio', studio: 'hq', hq: 'campus' };

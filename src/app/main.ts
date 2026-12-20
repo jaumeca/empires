@@ -1,3 +1,6 @@
+import { SIM_CONFIG } from '../sim/config';
+import { NEXT_SIZE, type OfficeSize } from '../content/officeSizes';
+import type { Project } from '../sim/model/state';
 import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
 import { canPlace } from '../sim/systems/office';
@@ -354,6 +357,20 @@ if (debug) {
     unlockAll() { unlockAll(game.state); ui.renderHud(true); },
     /** Raise a dynamic/story event now (test helper). */
     forceEvent(kind: string) { return game.forceEvent(kind); },
+    /**
+     * D-141 (test helper): meets the next building's progression requirements — the expansion
+     * milestone, stand-in released games, no recent move — for suites about something else.
+     */
+    readyToMove() {
+      const s = game.state;
+      unlockAll(s);
+      const next = NEXT_SIZE[(s.office.size ?? 'room') as OfficeSize];
+      const need = next ? SIM_CONFIG.moves.minGames[next] ?? 0 : 0;
+      for (let i = s.projects.filter((p) => p.result && !p.commission).length; i < need; i++) {
+        s.projects.push({ id: `P-mv${i}`, name: `MV${i}`, topicId: 'kart', size: 'small', phase: 'released', focus: 0.5, features: [], crew: {}, decisionsTaken: [], bugs: { hidden: 0, known: 0, fixed: 0 }, result: { releasedDay: 1, price: 9.99, reviews: [], averageScore: 6, weeklySales: [100], totalUnits: 100, revenue: 1000, explanation: [], salesEnded: true } } as unknown as Project);
+      }
+      delete s.office.lastMoveDay;
+    },
     /** True when every piece of furniture is validly placed (no overlaps, nothing blocked) (test helper, D-133). */
     officeValid() { const o = game.state.office; return o.items.every((it) => canPlace(o, it.defId, it.x, it.z, it.rot, it.uid) === null); },
   };

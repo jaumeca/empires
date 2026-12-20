@@ -47,7 +47,7 @@ async function editorRun(browser, label, ctxOpts) {
     const E = window.__empires, g = E.game, s = g.state;
     g.dispatch({ type: 'tutorial', action: 'skip' }); E.unlockAll(); E.ui.setSpeed(0);
     s.company.money = 500000;
-    g.dispatch({ type: 'move_office', furniture: 'keep' }); // the studio: room for a small team
+    window.__empires.readyToMove(); g.dispatch({ type: 'move_office', furniture: 'keep' }); // the studio: room for a small team
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (let i = 0; i < 2; i++) { fit('desk_basic'); s.hiring.candidates.push(people[i]); g.dispatch({ type: 'hire', candidateId: people[i].id }); }
     s.company.money = 500000;
@@ -195,7 +195,7 @@ async function crowd(browser) {
     const E = window.__empires, g = E.game, s = g.state;
     g.dispatch({ type: 'tutorial', action: 'skip' }); E.unlockAll(); s.eventLog.lastDay = 1e9;
     s.company.money = 2e6;
-    for (let i = 0; i < 3; i++) g.dispatch({ type: 'move_office', furniture: 'keep' });
+    for (let i = 0; i < 3; i++) { window.__empires.readyToMove(); g.dispatch({ type: 'move_office', furniture: 'keep' }); }
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (const id of ['coffee_machine', 'sofa', 'whiteboard', 'arcade', 'plant_tall']) fit(id);
     let hired = 0;

@@ -45,7 +45,7 @@ const visible = (page, sel) => page.waitForFunction((s) => { const el = document
     const late = await page.evaluate(() => {
       const E = window.__empires, g = E.game, s = g.state;
       const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
-      if (!fit('desk_basic')) { g.dispatch({ type: 'expand_office' }); fit('desk_basic'); }
+      if (!fit('desk_basic')) { window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' }); fit('desk_basic'); }
       s.hiring.candidates.push({ id: 'H9', name: 'Mar', appearance: { skin: 2, hairStyle: 1, hairColor: 2, top: 1, topColor: 3, pantsColor: 1, accessory: 0 }, baseSkills: { tech: 5, design: 5, creativity: 5, management: 3 }, trait: 'curious', salary: 400, expiresDay: 999 });
       g.dispatch({ type: 'hire', candidateId: 'H9' });
       return { lia: s.empirians.find((e) => e.name === 'Lia').id, mar: s.empirians.find((e) => e.name === 'Mar')?.id };

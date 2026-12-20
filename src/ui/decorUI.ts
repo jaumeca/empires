@@ -1,6 +1,7 @@
 import { ITEMS, type ItemCategory, type ItemDef } from '../content/officeItems';
 import { unlocked } from '../sim/systems/progress';
 import { moveStatus } from '../sim/systems/moves';
+import { LAYOUT_PLANS, LAYOUT_ZONES, LAYOUTS, type LayoutId } from '../sim/systems/layouts';
 import type { Command, CommandResult } from '../sim/commands';
 import type { GameState, PlacedItem, Rot } from '../sim/model/state';
 import { canPlace, founderDesk, getItemDef, officeEffects, rotatedSize, SELL_REFUND } from '../sim/systems/office';
@@ -70,7 +71,7 @@ export class DecorUI {
   private placement: Placement | null = null;
   private pickDeskFor: string | null = null;
   private selected: string | null = null;
-  private category: ItemCategory | 'style' | 'stored' = 'computer';
+  private category: ItemCategory | 'style' | 'stored' | 'layout' = 'computer';
   /** Finish being tried in the office (not bought yet). */
   private styleDraft: { wall: string; floor: string } | null = null;
   private restore: (() => void) | null = null;
@@ -244,6 +245,34 @@ export class DecorUI {
     this.host.sfx?.('place');
     this.afterHistory();
     this.host.toast(t('decor.redone'), 'redo');
+  }
+
+  /**
+   * D-142: ready-made layouts by zones — a small plan of each, applied in one tap (free and
+   * undoable); everything keeps its identity, so desks keep their owners.
+   */
+  private layoutSheet(s: GameState): HTMLElement {
+    const plan = (id: LayoutId) => h('div.layout-plan', { 'aria-hidden': 'true' }, ...LAYOUT_ZONES.map((z) => {
+      const r = LAYOUT_PLANS[id][z];
+      return h('i', { dataset: { zone: z }, style: `left:${r[0] * 100}%;top:${r[1] * 100}%;width:${(r[2] - r[0]) * 100}%;height:${(r[3] - r[1]) * 100}%` });
+    }));
+    return h('div.layout-sheet', { id: 'decor-layouts' },
+      h('div.decor-items', null, ...LAYOUTS.map((id) => h(`div.decor-item.layout-card${s.office.layout === id ? '.on' : ''}`, { dataset: { layoutCard: id } },
+        plan(id),
+        h('div.t', null, t(`layout.${id}`), s.office.layout === id ? h('span.chip.good', null, t('layout.current')) : null),
+        h('div.d', null, t(`layout.${id}.d`)),
+        h('button.big-btn.mint.small', { dataset: { layout: id }, onclick: () => this.applyLayout(id) }, t('layout.apply'))))),
+      h('div.layout-legend', null, ...LAYOUT_ZONES.map((z) => h('span', { dataset: { zone: z } }, h('i', { 'aria-hidden': 'true' }), t(`layout.zone.${z}`)))),
+      h('div.hint', null, t('layout.hint')));
+  }
+
+  private applyLayout(id: LayoutId): void {
+    const res = this.host.dispatch({ type: 'apply_layout', layout: id });
+    if (!res.ok) { this.host.sfx?.('error'); this.host.toast(t(`error.${res.error}`), 'alert'); return; }
+    this.host.sfx?.('place');
+    this.selected = null;
+    this.afterHistory();
+    this.host.toast(t('layout.applied', { name: t(`layout.${id}`) }), 'decor');
   }
 
   /** After undo/redo the selection may point at something gone; drafts are dropped. */
@@ -539,11 +568,12 @@ export class DecorUI {
     // Prerelease 1 (D-132): furniture stored on a move, placed again for free.
     const stored = s.office.storage ?? [];
     if (this.category === 'stored' && !stored.length) this.category = 'style';
-    if (this.category !== 'style' && this.category !== 'stored' && !cats.includes(this.category)) this.category = 'style';
-    const tab = (cat: ItemCategory | 'style' | 'stored', label: string) =>
+    if (this.category !== 'style' && this.category !== 'stored' && this.category !== 'layout' && !cats.includes(this.category)) this.category = 'style';
+    const tab = (cat: ItemCategory | 'style' | 'stored' | 'layout', label: string) =>
       h('button', { class: this.category === cat ? 'on' : '', dataset: { cat }, onclick: () => { this.category = cat; this.collapsed = false; this.render(); } }, label);
     const tabs = h('div.decor-tabs', null,
       tab('style', t('decor.style_tab')),
+      tab('layout', t('layout.tab')),
       stored.length ? tab('stored', t('decor.stored_tab', { n: stored.length })) : null,
       ...cats.map((c) => tab(c, t(`cat.${c}`))),
     );
@@ -560,6 +590,7 @@ export class DecorUI {
       dock.append(h('div.decor-info', null, this.identity(s), h(`div.hint.cozy${cozy ? '.on' : ''}`, null, t(cozy ? 'decor.cozy_on' : 'decor.cozy_off')), h('div.hint', null, t('decor.hint'))));
     }
     if (this.category === 'style') { if (!this.info) dock.append(this.identity(s)); dock.append(this.styleSheet(s)); return dock; }
+    if (this.category === 'layout') { dock.append(this.layoutSheet(s)); return dock; }
     if (this.category === 'stored') {
       const counts = new Map<string, number>();
       for (const x of stored) counts.set(x.defId, (counts.get(x.defId) ?? 0) + 1);

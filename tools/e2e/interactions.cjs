@@ -24,7 +24,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const setup = await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
     g.dispatch({ type: 'tutorial', action: 'skip' }); E.unlockAll(); s.company.money = 199000; s.eventLog.lastDay = 1e9;
-    const res = { expand: g.dispatch({ type: 'expand_office' }).ok, style: g.dispatch({ type: 'set_office_style', wall: 'brick', floor: 'parquet' }).ok };
+    window.__empires.readyToMove(); const res = { expand: g.dispatch({ type: 'expand_office' }).ok, style: g.dispatch({ type: 'set_office_style', wall: 'brick', floor: 'parquet' }).ok };
     const place = (id, x, z, rot = 0) => { res[id] = g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok; };
     place('meeting_table', 4, 7); place('tv_corner', 7, 0) /* Prerelease 1: the starting plant is at x 10 in the 12 × 9 room */; place('lamp_arc', 13, 0); place('tall_cabinet', 0, 6, 1); place('arcade', 11, 3);
     let desks = 0;

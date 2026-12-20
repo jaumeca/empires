@@ -602,6 +602,8 @@ export interface Office {
   moveDeclined?: string[];
   /** Furniture stored on a move, to place again for free. */
   storage?: { defId: string }[];
+  /** D-142: the last ready-made layout chosen (the furniture can be moved by hand afterwards). */
+  layout?: 'zones' | 'open' | 'walls';
 }
 
 export type DecorChange =

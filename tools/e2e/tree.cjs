@@ -25,7 +25,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
     g.dispatch({ type: 'tutorial', action: 'skip' }); E.unlockAll(); s.company.money = 2500000; E.ui.setSpeed(0);
-    g.dispatch({ type: 'expand_office' });
+    window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' });
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (let i = 0; i < 4; i++) { fit('desk_basic'); s.hiring.candidates.push({ id: `H${i}`, name: ['Lia', 'Teo', 'Mar', 'Pau'][i], appearance: { skin: i, hairStyle: i + 2, hairColor: i, top: i, topColor: i + 1, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 5, design: 5, creativity: 5, management: 3 }, trait: 'curious', salary: 400, expiresDay: 999 }); g.dispatch({ type: 'hire', candidateId: `H${i}` }); }
   });
@@ -58,7 +58,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
     s.company.tech.production_tools = 1; s.company.tech.superproduction = 1;
-    g.dispatch({ type: 'expand_office' });
+    window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' });
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (let i = 4; i < 8; i++) { fit('desk_basic'); s.hiring.candidates.push({ id: `H${i}`, name: ['Ona', 'Biel', 'Nil', 'Ada'][i - 4], appearance: { skin: i % 7, hairStyle: i % 7, hairColor: i, top: i % 4, topColor: i, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 5, design: 5, creativity: 5, management: 3 }, trait: 'curious', salary: 400, expiresDay: 999 }); g.dispatch({ type: 'hire', candidateId: `H${i}` }); }
     E.ui.setSpeed(0); E.ui.showNewProject();

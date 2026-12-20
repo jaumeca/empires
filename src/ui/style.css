@@ -831,3 +831,18 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .move-reqs li.no { color: var(--ink-soft); }
 .move-reqs li.no b { color: #c8553d; }
 .move-reqs .hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+
+/* D-142: office layouts — a small plan per layout, with the zones in colour. */
+.layout-plan { position: relative; height: 64px; border-radius: 8px; background: var(--paper-2); border: 2px solid var(--edge); overflow: hidden; }
+.layout-plan i { position: absolute; box-sizing: border-box; border: 2px solid rgba(255, 255, 255, 0.8); border-radius: 6px; }
+[data-zone="work"] i, .layout-plan i[data-zone="work"] { background: #8ec5e8; }
+[data-zone="meeting"] i, .layout-plan i[data-zone="meeting"] { background: #f2c66d; }
+[data-zone="rest"] i, .layout-plan i[data-zone="rest"] { background: #9fd8a8; }
+[data-zone="fun"] i, .layout-plan i[data-zone="fun"] { background: #f29f8f; }
+[data-zone="show"] i, .layout-plan i[data-zone="show"] { background: #c9a8e8; }
+.layout-card.on { border-color: var(--mint-dark, #3fae8c); }
+.layout-card .t { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.layout-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 2px 2px 0; }
+.layout-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.layout-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.layout-sheet .hint { font-size: 12px; color: var(--ink-soft); font-weight: 600; margin: 2px; }

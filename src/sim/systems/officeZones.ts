@@ -9,7 +9,7 @@ import { rotatedSize } from './office';
  * reward furniture, and a "style bonus" would become the one right way to
  * decorate). The player sees their office described back to them.
  */
-export type ZoneKind = 'games' | 'meeting' | 'library' | 'rest' | 'kitchen' | 'garden' | 'work';
+export type ZoneKind = 'games' | 'meeting' | 'library' | 'rest' | 'kitchen' | 'garden' | 'work' | 'exhibition';
 export type OfficeVibe = 'industrial' | 'cozy' | 'retro' | 'modern' | 'minimal' | 'creative';
 
 const ZONE_ITEMS: Record<ZoneKind, readonly string[]> = {
@@ -20,9 +20,11 @@ const ZONE_ITEMS: Record<ZoneKind, readonly string[]> = {
   kitchen: ['coffee_machine', 'water_cooler', 'fridge', 'espresso_bar', 'kitchen_table'],
   garden: ['plant_small', 'plant_tall', 'monstera', 'bonsai', 'lucky_cactus', 'cactus_pot', 'plant_slim'],
   work: ['desk_basic', 'desk_wide', 'desk_oak', 'desk_white', 'server_rack', 'printer'],
+  // D-142: the studio's showcase — trophies, awards and the collection.
+  exhibition: ['trophy_cabinet', 'trophy_gold', 'plaque_five', 'award_statue', 'framed_cover', 'gold_cartridge', 'fan_board', 'landmark_plinth', 'specialty_plaque', 'studio_museum', 'glass_display', 'neon_sign', 'team_photo', 'fountain', 'game_cabinet'],
 };
 /** How many things of a kind, close together, make a zone. */
-const ZONE_MIN: Record<ZoneKind, number> = { games: 2, meeting: 2, library: 2, rest: 2, kitchen: 2, garden: 3, work: 3 };
+const ZONE_MIN: Record<ZoneKind, number> = { games: 2, meeting: 2, library: 2, rest: 2, kitchen: 2, garden: 3, work: 3, exhibition: 2 };
 /** Cells between two things of a zone (gap between their footprints). */
 const NEAR = 3;
 

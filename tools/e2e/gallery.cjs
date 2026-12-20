@@ -324,7 +324,7 @@ const VARIANTS = [
   await page.click('#decor-done');
 
   // 41 Bigger studio (AW.E.1).
-  await ev(() => { const g = window.__empires.game; g.state.company.money = Math.max(g.state.company.money, 40000); g.dispatch({ type: 'expand_office' }); });
+  await ev(() => { const g = window.__empires.game; g.state.company.money = Math.max(g.state.company.money, 40000); window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' }); });
   await page.waitForTimeout(400);
   for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(200); }
   await shot('g40-bigger-studio', 2500);

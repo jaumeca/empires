@@ -95,7 +95,7 @@ const visible = (page, sel) => page.waitForFunction((s) => { const el = document
     // 4. The museum: pieces from real milestones, on display in the museum facility.
     const museum = await page.evaluate(() => {
       const E = window.__empires, g = E.game, s = g.state;
-      for (let i = 0; i < 3 && s.office.size !== 'hq'; i++) g.dispatch({ type: 'expand_office' });
+      for (let i = 0; i < 3 && s.office.size !== 'hq'; i++) { window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' }); }
       for (let z = 0; z < s.office.d && !s.office.items.some((it) => it.defId === 'studio_museum'); z++) for (let x = 0; x < s.office.w; x++) if (g.dispatch({ type: 'buy_item', defId: 'studio_museum', x, z, rot: 0 }).ok) break;
       s.pendingDecision = null; E.advance(8);
       return { has: s.office.items.some((it) => it.defId === 'studio_museum'), pieces: (s.company.museum ?? []).map((m) => m.kind) };

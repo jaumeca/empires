@@ -33,7 +33,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   // Milestone: a good medium game and a team of three.
   await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
-    g.dispatch({ type: 'expand_office' });
+    window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' });
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (let i = 0; i < 2; i++) { fit('desk_basic'); s.hiring.candidates.push({ id: `H${i}`, name: ['Lia', 'Teo'][i], appearance: { skin: i, hairStyle: i + 2, hairColor: i, top: i, topColor: i + 1, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 4, design: 4, creativity: 5, management: 3 }, trait: 'curious', salary: 400, expiresDay: 999 }); g.dispatch({ type: 'hire', candidateId: `H${i}` }); }
     s.projects.push({ id: 'P-m', name: 'Medio', topicId: 'kart', size: 'medium', phase: 'released', features: [], result: { averageScore: 7.4, releasedDay: 1, weeklySales: [10], reviews: [], totalUnits: 10, revenue: 100, price: 14.99, explanation: [] } });
@@ -68,8 +68,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const started = await page.evaluate(() => { const s = window.__empires.game.state; const p = s.projects.find((q) => q.id === s.activeProjectId); return p && { size: p.size, big: p.big, profile: p.profile, money: s.company.money }; });
   check('the big production starts with its plan, paid up front', !!started && started.size === 'large' && started.profile === 'blockbuster' && started.big.visuals === 'high' && started.big.qa && started.big.campaign === 2 && before - started.money >= 41000, JSON.stringify(started));
   // HQ
-  const hq = await page.evaluate(() => { const g = window.__empires.game; const r = g.dispatch({ type: 'expand_office' }); return { ok: r.ok, size: g.state.office.size, w: g.state.office.w }; });
-  check('the headquarters: the third office', hq.ok && hq.size === 'hq' && hq.w === 19, JSON.stringify(hq));
+  const hq = await page.evaluate(() => { const g = window.__empires.game; window.__empires.readyToMove(); const r = g.dispatch({ type: 'expand_office' }); return { ok: r.ok, size: g.state.office.size, w: g.state.office.w }; });
+  check('the headquarters: the third office', hq.ok && hq.size === 'hq' && hq.w === 23, JSON.stringify(hq));
   await closeAll();
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(out, 'hq.png') });
