@@ -18,6 +18,8 @@ import { canRedo, canUndo } from '../sim/systems/decorHistory';
 import { ownerOf } from '../sim/systems/desks';
 import { DESK_DECOR, DESK_DECOR_MAX, DESK_MAT_PRICE, DESK_MATS, deskDecorDef, FAVOURITE } from '../content/deskDecor';
 import { DESK_MAT_COLORS } from '../render/models/personal';
+import { COMPUTERS, computerBoost, computerLock, reqProgress, starsOf } from '../sim/systems/computers';
+import { tr } from '../i18n/i18n';
 
 /**
  * Decoration mode (LS.3): catalog, buying, placing, moving, rotating and
@@ -70,6 +72,8 @@ export class DecorUI {
   private el: HTMLElement | null = null;
   private placement: Placement | null = null;
   private pickDeskFor: string | null = null;
+  /** M1: choosing what goes on one desk (its computer or chair), from that desk. */
+  private mountPick: { deskUid: string; slot: 'computer' | 'chair' } | null = null;
   private selected: string | null = null;
   private category: ItemCategory | 'style' | 'stored' | 'layout' = 'computer';
   /** Finish being tried in the office (not bought yet). */
@@ -106,6 +110,16 @@ export class DecorUI {
     this.render();
   }
 
+  /** M1: opens the editor on one desk, straight at choosing its computer (or chair). */
+  openDesk(deskUid: string, slot: 'computer' | 'chair' = 'computer'): void {
+    this.open();
+    if (!this.host.state().office.items.some((i) => i.uid === deskUid)) return;
+    this.selected = deskUid;
+    this.mountPick = { deskUid, slot };
+    this.collapsed = false;
+    this.render();
+  }
+
   close(): void {
     if (!this.el) return;
     // A finish that wasn't applied goes away with the preview.
@@ -121,6 +135,7 @@ export class DecorUI {
     this.selected = null;
     this.deskEdit = null;
     this.pickDeskFor = null;
+    this.mountPick = null;
     this.host.save();
     this.restore?.();
     this.restore = null;
@@ -149,12 +164,13 @@ export class DecorUI {
       return;
     }
     if (target.kind === 'item') {
-      if (this.selected !== target.uid) this.deskEdit = null;
+      if (this.selected !== target.uid) { this.deskEdit = null; this.mountPick = null; }
       this.selected = target.uid;
       this.render();
     } else {
       this.selected = null;
       this.deskEdit = null;
+      this.mountPick = null;
       this.render();
     }
   }
@@ -207,6 +223,7 @@ export class DecorUI {
     if (key === 'Escape') {
       if (this.placement) this.cancelPlacement();
       else if (this.pickDeskFor) { this.pickDeskFor = null; this.render(); }
+      else if (this.mountPick) { this.mountPick = null; this.render(); }
       else if (this.deskEdit) { this.deskEdit = null; this.render(); }
       else if (this.selected) { this.selected = null; this.render(); }
       else this.close();
@@ -389,7 +406,13 @@ export class DecorUI {
     this.pickDeskFor = null;
     const res = this.host.dispatch({ type: 'mount_item', defId, deskUid });
     if (!res.ok) { this.host.sfx?.('error'); this.host.toast(t(`error.${res.error}`), 'alert'); }
-    else { this.host.sfx?.('buy'); this.host.toast(t('decor.bought', { item: defId }), 'decor'); }
+    else {
+      this.host.sfx?.('buy');
+      const owner = ownerOf(this.host.state(), this.host.state().office.items.find((i) => i.uid === deskUid)!);
+      this.host.toast(owner ? t('pc.installed_for', { item: defId, name: nameOf(this.host.state(), owner) }) : t('decor.bought', { item: defId }), 'decor');
+      // From a desk's own chooser: back to that desk, showing what it has now.
+      if (this.mountPick) { this.mountPick = null; this.selected = deskUid; }
+    }
     this.render();
   }
 
@@ -434,7 +457,7 @@ export class DecorUI {
     const s = this.host.state();
     this.renderZones(s);
     el.append(this.topBar(s));
-    const dock = this.placement ? this.placementBar() : this.pickDeskFor ? this.pickDeskBar() : this.selectedSheet(s) ?? this.catalog(s);
+    const dock = this.placement ? this.placementBar() : this.pickDeskFor ? this.pickDeskBar(s) : this.mountPick ? this.mountSheet(s) : this.selectedSheet(s) ?? this.catalog(s);
     el.append(dock);
     this.frameRoom();
   }
@@ -489,9 +512,70 @@ export class DecorUI {
     );
   }
 
-  private pickDeskBar(): HTMLElement {
-    return h('div.decor-dock.decor-place', null, h('div.decor-hint', null, t('decor.pick_desk')),
-      h('div.row', null, h('button.big-btn.ghost', { onclick: () => { this.pickDeskFor = null; this.render(); } }, t('decor.cancel'))));
+  /**
+   * M1: where to install a computer or chair. The desks are listed by who sits
+   * there and what they have (a desk that already has this model can't take it
+   * again); tapping a desk in the office works too.
+   */
+  private pickDeskBar(s: GameState): HTMLElement {
+    const def = getItemDef(this.pickDeskFor!);
+    const slot = def.category === 'computer' ? 'computer' : 'chair';
+    const desks = s.office.items.filter((i) => getItemDef(i.defId).category === 'desk');
+    return h('div.decor-dock.decor-place', null, h('div.decor-hint', null, t('decor.pick_desk_for', { item: def.id })),
+      h('div.desk-pick', { id: 'desk-pick' }, ...desks.map((d) => {
+        const owner = ownerOf(s, d);
+        const cur = d.mounts?.[slot];
+        const refund = cur ? Math.round(getItemDef(cur).price * SELL_REFUND) : 0;
+        const net = def.price - refund;
+        return h('button.big-btn.ghost.desk-choice', { dataset: { desk: d.uid }, disabled: cur === def.id || s.company.money < net, onclick: () => this.mount(def.id, d.uid) },
+          h('b', null, owner ? nameOf(s, owner) : t('desk.free')),
+          h('small', null, cur ? `${t(`item.${cur}.name`)}${slot === 'computer' ? ` ${stars(starsOf(cur))}` : ''}` : '—'),
+          h('small', null, cur === def.id ? t('pc.here') : fmtMoney(net)));
+      })),
+      h('div.row', null, h('button.big-btn.ghost', { id: 'desk-pick-cancel', onclick: () => { this.pickDeskFor = null; this.render(); } }, t('decor.cancel'))));
+  }
+
+  /** M1: one desk's computer (or chair) — what it has, and every model to choose from. */
+  private mountSheet(s: GameState): HTMLElement {
+    const m = this.mountPick!;
+    const desk = s.office.items.find((i) => i.uid === m.deskUid);
+    if (!desk) { this.mountPick = null; return this.catalog(s); }
+    const owner = ownerOf(s, desk);
+    const cur = desk.mounts?.[m.slot];
+    const refund = cur ? Math.round(getItemDef(cur).price * SELL_REFUND) : 0;
+    const list = m.slot === 'computer' ? COMPUTERS : ITEMS.filter((d) => d.category === 'chair');
+    const curBoost = computerBoost(m.slot === 'computer' ? cur : undefined);
+    return h('div.decor-sheet.decor-dock.decor-mounts', { id: 'mount-sheet' },
+      h('div.row.between', null,
+        h('div.sel-title', null, h('b', null, owner ? t(m.slot === 'computer' ? 'pc.title_for' : 'chair.title_for', { name: nameOf(s, owner) }) : t(m.slot === 'computer' ? 'pc.title_free' : 'chair.title_free'))),
+        h('button.big-btn.ghost.icon-btn', { id: 'mount-back', 'aria-label': t('common.close'), onclick: () => { this.mountPick = null; this.render(); } }, '×')),
+      cur ? h('div.hint', { id: 'mount-current' }, h('b', null, `${t('pc.now')}: `), t(`item.${cur}.name`), m.slot === 'computer' ? ` ${stars(starsOf(cur))}` : '', refund ? ` · ${t('pc.trade_in', { refund })}` : '') : null,
+      h('div.decor-items', null, ...list.map((d) => this.mountCard(s, d, { deskUid: desk.uid, cur, refund, curBoost }))));
+  }
+
+  /** A computer or chair in a list: stars, what it changes, price, and what it still takes to buy it. */
+  private mountCard(s: GameState, d: ItemDef, at?: { deskUid: string; cur?: string; refund: number; curBoost: { tech: number; design: number } }): HTMLElement {
+    const isPc = d.category === 'computer';
+    const lock = isPc ? computerLock(s, d.id) : null;
+    const here = !!at && at.cur === d.id;
+    const cost = at ? d.price - at.refund : d.price;
+    const boost = computerBoost(isPc ? d.id : undefined);
+    const delta = (n: number, base: number) => { const x = n - base; return x > 0 ? `+${x}` : String(x); };
+    const n = isPc ? s.office.items.filter((i) => i.mounts?.computer === d.id).length : s.office.items.filter((i) => i.mounts?.chair === d.id).length;
+    const chips: (HTMLElement | null)[] = isPc
+      ? [h(`span.chip${boost.tech > 0 ? '.good' : boost.tech < 0 ? '.bad' : ''}`, null, t('pc.tech', { n: boost.tech > 0 ? `+${boost.tech}` : String(boost.tech) })),
+        h(`span.chip${boost.design > 0 ? '.good' : boost.design < 0 ? '.bad' : ''}`, null, t('pc.design', { n: boost.design > 0 ? `+${boost.design}` : String(boost.design) }))]
+      : effectChips(d).slice(0, 2).map((c) => h('span.chip.good', null, c));
+    if (at && isPc && !here && !lock) chips.push(h('span.chip.small', { title: t('pc.vs_now') }, t('pc.vs', { tech: delta(boost.tech, at.curBoost.tech), design: delta(boost.design, at.curBoost.design) })));
+    const label = lock ? t('pc.locked') : here ? t('pc.here') : at ? t('pc.install_here') : t('decor.install');
+    return h(`div.decor-item.pc-card${lock ? '.unearned' : ''}${here ? '.on' : ''}`, { dataset: { item: d.id, stars: String(d.stars ?? 1) }, title: lock ? tr(lock) : t(`item.${d.id}.desc`) },
+      h('div.t', null, t(`item.${d.id}.name`)),
+      isPc ? h('div.stars', { 'aria-label': t('pc.stars', { n: d.stars ?? 1 }), title: t('pc.stars', { n: d.stars ?? 1 }) }, stars(d.stars ?? 1)) : null,
+      h('div.d', null, lock ? h('span.req', null, tr(lock)) : t(`item.${d.id}.desc`)),
+      lock ? h('div.row.reqs', null, ...reqProgress(s, d.req).map((r) => h(`span.chip.small${r.ok ? '.good' : ''}`, null, r.ok ? '✓ ' : '', t(`pc.reqchip.${r.kind}`, { need: r.kind === 'stage' ? t(`office.${r.need}`) : r.need, have: r.kind === 'stage' ? t(`office.${r.have}`) : r.have })))) : h('div.row', null, ...chips, !at && n ? h('span.chip.small', null, t('pc.on_desks', { n })) : null),
+      h('div.row.between', null,
+        h('span.price', null, at && at.refund && !here ? t('pc.net_price', { cost: fmtMoney(Math.max(0, cost)), price: fmtMoney(d.price) }) : fmtMoney(d.price), d.upkeep ? h('span.upkeep', null, ` ${t('decor.upkeep', { upkeep: d.upkeep })}`) : null),
+        h('button.big-btn.mint.small', { dataset: at ? { installHere: d.id } : { buy: d.id }, disabled: !!lock || here || s.company.money < cost, onclick: () => (at ? this.mount(d.id, at.deskUid) : this.buy(d)) }, label)));
   }
 
   private selectedSheet(s: GameState): HTMLElement | null {
@@ -510,9 +594,9 @@ export class DecorUI {
         h('div.sel-title', null, h('b', null, t(`item.${def.id}.name`)),
           def.category === 'desk' ? h(`span.chip${owner ? '.good' : ''}`, { id: 'desk-owner' }, owner ? t('desk.owner', { name: ownerName! }) : t('desk.free')) : null),
         h('button.big-btn.ghost.icon-btn', { id: 'decor-close', 'aria-label': t('common.close'), onclick: () => { this.selected = null; this.render(); } }, '×')),
+      def.category === 'desk' ? this.deskGear(s, it) : null,
       h('div.row.chips', null,
-        ...(it.mounts ? [it.mounts.computer ? h('span.chip', null, icon('code', 16), t(`item.${it.mounts.computer}.name`)) : null, it.mounts.chair ? h('span.chip', null, icon('sweat', 16), t(`item.${it.mounts.chair}.name`)) : null] : []),
-        ...effectChips(def).map((c) => h('span.chip.good', null, c))),
+        ...(def.category === 'desk' ? [] : effectChips(def).map((c) => h('span.chip.good', null, c)))),
       h('div.actions', null,
         h('button.big-btn.ghost', { id: 'decor-move', onclick: () => this.startPlacement({ mode: 'move', defId: def.id, uid: it.uid, x: it.x, z: it.z, rot: it.rot }) }, icon('move'), ` ${t('decor.move')}`),
         def.rotatable ? h('button.big-btn.ghost', { id: 'decor-rotate-item', onclick: () => this.rotateInPlace(it) }, icon('rotate'), ` ${t('decor.rotate')}`) : null,
@@ -526,6 +610,24 @@ export class DecorUI {
         h('button.big-btn.coral', { id: 'decor-sell', onclick: () => this.sell(it) }, t('decor.sell', { refund })),
       ),
     );
+  }
+
+  /** M1: a desk's computer and chair, each with a button to change it (from the desk itself). */
+  private deskGear(s: GameState, it: PlacedItem): HTMLElement {
+    const pc = it.mounts?.computer, chair = it.mounts?.chair;
+    const b = computerBoost(pc);
+    const canPc = unlocked(s, 'equipment');
+    return h('div.desk-gear', { id: 'desk-gear' },
+      h('div.gear-row', { id: 'desk-pc' },
+        icon('code', 18),
+        h('div.gear-info', null,
+          h('b', null, pc ? t(`item.${pc}.name`) : t('pc.none')), pc ? h('span.stars', null, ` ${stars(starsOf(pc))}`) : null,
+          h('small', null, pc ? `${t('pc.tech', { n: b.tech > 0 ? `+${b.tech}` : String(b.tech) })} · ${t('pc.design', { n: b.design > 0 ? `+${b.design}` : String(b.design) })}` : '')),
+        h('button.big-btn.mint.small', { id: 'desk-change-pc', disabled: !canPc, title: canPc ? '' : t('pc.later'), onclick: () => { this.mountPick = { deskUid: it.uid, slot: 'computer' }; this.render(); } }, t('pc.change'))),
+      h('div.gear-row', { id: 'desk-chair' },
+        icon('sweat', 18),
+        h('div.gear-info', null, h('b', null, chair ? t(`item.${chair}.name`) : '—')),
+        h('button.big-btn.ghost.small', { id: 'desk-change-chair', disabled: !canPc, onclick: () => { this.mountPick = { deskUid: it.uid, slot: 'chair' }; this.render(); } }, t('chair.change'))));
   }
 
   /** A desk of one's own (D-133): who sits here, and what they keep on it. */
@@ -603,6 +705,11 @@ export class DecorUI {
             h('span.price', null, t('decor.stored_free')),
             h('button.big-btn.mint.small', { dataset: { place: id }, onclick: () => this.startPlacement({ mode: 'stored', defId: id, x: 0, z: 0, rot: 0 }) }, t('decor.stored_place'))));
       })));
+      return dock;
+    }
+    if (this.category === 'computer' || this.category === 'chair') {
+      const list = this.category === 'computer' ? COMPUTERS : ITEMS.filter((d) => d.category === 'chair');
+      dock.append(h('div.hint', null, t(this.category === 'computer' ? 'pc.catalog_hint' : 'chair.catalog_hint')), h('div.decor-items', null, ...list.map((d) => this.mountCard(s, d))));
       return dock;
     }
     const desk = founderDesk(s.office);
@@ -686,6 +793,11 @@ export class DecorUI {
       ),
     );
   }
+}
+
+/** 1–5 stars as text (★★★☆☆). */
+function stars(n: number): string {
+  return '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
 }
 
 /** Display name (nickname first). */

@@ -641,6 +641,8 @@ export interface GameState {
     /** D-137: the bank loan being paid back, when the next one may be asked for, and since when the studio is in the red. */
     loan?: import('../systems/funds').Loan;
     loanFreeDay?: number;
+    /** M3: computer models already announced as on sale (absent = none announced yet: set silently on load). */
+    pcSeen?: string[];
     /** D-140: the newer topics already opened (and announced). */
     topicsOpened?: string[];
     redSince?: number;
@@ -690,7 +692,7 @@ export interface GameState {
   /** Tutorial for new players (AW.A). */
   tutorial: Tutorial;
   /** Progression (D-062): what has been unlocked (announced) and when. */
-  progress?: { seen: UnlockId[]; days?: Partial<Record<UnlockId, number>> };
+  progress?: { seen: UnlockId[]; days?: Partial<Record<UnlockId, number>>; /** Tests/debug only (unlockAll): every computer model on sale. */ allPcs?: boolean };
   /** GT.6: maintenance job in progress (null = none). Optional: older saves have none. */
   support?: SupportJob | null;
   /** GT.6: pacing of the later-life happenings of products. */

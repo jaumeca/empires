@@ -21,6 +21,7 @@ export type SimEvent =
   | { type: 'sales_week'; projectId: string; units: number; revenue: number; severity: 'info' }
   | { type: 'money_low'; severity: 'important' }
   | { type: 'topics_opened'; topicIds: string[]; severity: 'info' }
+  | { type: 'computers_available'; ids: string[]; severity: 'info' }
   | { type: 'open_ended'; projectId: string; days: number; severity: 'info' }
   | { type: 'loan'; what: 'taken' | 'repaid'; amount: number; severity: 'info' }
   | { type: 'red_numbers'; what: 'in' | 'still' | 'out'; days: number; severity: 'important' | 'info' }

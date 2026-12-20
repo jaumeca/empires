@@ -1,3 +1,5 @@
+import { getItemDef } from '../../src/content/officeItems';
+import { computerOpen } from '../../src/sim/systems/computers';
 /**
  * Whole-career runner for economy reviews (LS.9): plays games, contracts and
  * office purchases with simple human-like policies. Headless, deterministic.
@@ -276,13 +278,15 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       continue;
     }
     // Shopping between jobs, keeping a cushion for the next game.
-    if (!s.activeProjectId && !s.contracts.active && shop.length && s.company.money > 12000) {
-      const it = shop[0]!;
+    // M3: a computer model is bought once it goes on sale for the studio (the rest of the list goes on meanwhile).
+    const shopAt = shop.findIndex((it) => !(it.mount && getItemDef(it.defId).category === 'computer' && !computerOpen(s, it.defId)));
+    if (!s.activeProjectId && !s.contracts.active && shopAt >= 0 && s.company.money > 12000) {
+      const it = shop[shopAt]!;
       const before = s.company.money;
       const desk = s.office.items.find((i) => i.defId.startsWith('desk'));
       const cmd: Command | null = it.mount ? { type: 'mount_item', defId: it.defId, deskUid: desk!.uid } : placeAnywhere(s, it.defId);
       if (cmd && g.dispatch(cmd).ok) spentOffice += before - g.state.company.money;
-      shop.shift();
+      shop.splice(shopAt, 1);
       continue;
     }
     // 0.37.0 (D-109): the indie label, keeping a cushion.

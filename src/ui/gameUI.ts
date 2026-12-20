@@ -21,7 +21,8 @@ import { loanOffer, type FundsCheck } from '../sim/systems/funds';
 import { SIM_CONFIG } from '../sim/config';
 import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimates';
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
-import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
+import { crowdingFactor, deskOf, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
+import { starsOf } from '../sim/systems/computers';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
 import { movable, moveStatus, type MoveRequirement } from '../sim/systems/moves';
 import { SELL_REFUND } from '../sim/systems/office';
@@ -610,6 +611,9 @@ export class GameUI {
           break;
         case 'money_low':
           this.toast(t('toast.money_low'), 'alert');
+          break;
+        case 'computers_available': // M3
+          this.toast(t('pc.new_models', { list: e.ids.map((id) => t(`item.${id}.name`)).join(', ') }), 'code');
           break;
         case 'topics_opened': // D-140
           this.toast(t('toast.topics_opened', { list: e.topicIds.map((id) => t(`topic.${id}.name`)).join(', ') }), 'idea');
@@ -2203,6 +2207,12 @@ export class GameUI {
       h('div.bio', null, ...biography(s, e).map((b) => h('p', null, tr(b)))),
       e.trait ? h('p.hint', null, t(`trait.${e.trait}.desc`)) : null,
       h('div.section', null, h('div.label', null, t('emp.skills')), ...SKILLS.map(skillRow), h('div.hint', null, t('emp.learning_hint'))),
+      // M1: their desk's computer, and a way to upgrade it right from here.
+      ((desk) => desk ? h('div.section.emp-pc', { id: 'emp-pc' }, h('div.label', null, t('pc.emp_label')),
+        h('div.row.between', null,
+          h('span', null, h('b', null, desk.mounts?.computer ? t(`item.${desk.mounts.computer}.name`) : t('pc.none')),
+            desk.mounts?.computer ? h('span.stars', null, ` ${'★'.repeat(starsOf(desk.mounts.computer))}${'☆'.repeat(5 - starsOf(desk.mounts.computer))}`) : null),
+          unlocked(s, 'equipment') ? h('button.big-btn.mint.small', { id: 'emp-pc-upgrade', onclick: () => { this.closeModal(true); this.decor.openDesk(desk.uid, 'computer'); } }, t('pc.emp_upgrade')) : null)) : null)(deskOf(s, e)),
       h('div.section', null, h('div.label', null, t('emp.specialties')),
         specs.length ? h('div.row', null, ...specs.map((sp) => h('span.chip.good', null, icon('star', 16), t('emp.specialty', { topic: sp.topicId, bonus: sp.bonus })))) : h('div.hint', null, t('emp.no_specialty'))),
       // 0.37.0 (D-108): the games they really made.

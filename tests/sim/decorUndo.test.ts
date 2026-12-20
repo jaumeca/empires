@@ -55,6 +55,7 @@ describe('undo decoration', () => {
 
   it('a new computer: the old one comes back and the difference is returned', () => {
     const g = studio();
+    unlockAll(g.state); // M3: tests the mechanics, not when a computer goes on sale
     const desk = g.state.office.items.find((i) => i.defId.startsWith('desk'))!;
     const before = snap(g);
     expect(g.dispatch({ type: 'mount_item', defId: 'pc_dev', deskUid: desk.uid }).ok).toBe(true);

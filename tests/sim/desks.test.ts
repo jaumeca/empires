@@ -136,6 +136,7 @@ describe('decoration history (undo / redo)', () => {
 
   it('mounting, placing stored furniture, assigning and personalising are undoable too (money exact)', () => {
     const g = game();
+    unlockAll(g.state); // M3: tests the mechanics, not when a computer goes on sale
     staff(g.state, 1);
     buy(g, 'desk_basic');
     const d = desks(g.state);
@@ -196,6 +197,7 @@ describe('decoration history (undo / redo)', () => {
 describe('duplicating furniture', () => {
   it('copies a desk with its computer, chair and personal touches — paid in full, never its owner', () => {
     const g = game();
+    unlockAll(g.state); // M3: tests the mechanics, not when a computer goes on sale
     staff(g.state, 1);
     buy(g, 'desk_basic');
     const src = desks(g.state).find((d) => d.assignedTo)!;

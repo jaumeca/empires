@@ -7,6 +7,7 @@ import { getItemDef, ITEMS, STARTING_ITEMS } from '../../src/content/officeItems
 import { autoplay, type AutoplayPlan } from '../../src/sim/autoplay';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import type { Command } from '../../src/sim/commands';
+import { unlockAll } from '../../src/sim/systems/progress';
 
 function newGame(money = 20000) {
   const g = new Game(createNewGame(1));
@@ -35,7 +36,7 @@ describe('office catalog data (LS.2)', () => {
     expect(ITEMS.length).toBeGreaterThanOrEqual(10);
     // A curated catalog (ML.4: "a small, beautiful, complete set before dozens of items").
     // Prerelease 1 (D-134): the owner asked for a considerably larger catalogue; still a curated one.
-    expect(ITEMS.length).toBeLessThanOrEqual(90); // 0.22.0: functional furniture (D-072); 0.36.0: two earned keepsakes (D-106)
+    expect(ITEMS.length).toBeLessThanOrEqual(110); // M3: the owner asked for many more computer models // 0.22.0: functional furniture (D-072); 0.36.0: two earned keepsakes (D-106)
   });
   it('the starting office is a valid layout (same furniture as the v0.1 bedroom)', () => {
     const s = createNewGame(1);
@@ -107,6 +108,7 @@ describe('placement rules (LS.3)', () => {
   });
   it('mounting a computer replaces the old one and refunds half of it', () => {
     const g = newGame(5000);
+    unlockAll(g.state); // M3: tests mounting, not when a model goes on sale
     expect(g.dispatch({ type: 'mount_item', defId: 'pc_dev', deskUid: deskUid(g) }).ok).toBe(true);
     expect(founderDesk(g.state.office)!.mounts!.computer).toBe('pc_dev');
     expect(g.state.company.money).toBe(5000 - 1400 + 150);
@@ -148,7 +150,8 @@ describe('office effects (LS.4)', () => {
   });
   it('the right computer depends on the kind of game; the most expensive one is not always best', () => {
     const mount = (defId: string): Command[] => [{ type: 'mount_item', defId, deskUid: 'I-start-1' }];
-    const plan = (topicId: string, focus: number) => ({ topicId, focus, days: 49, money: 12000 });
+    // M3: models go on sale with progress; this compares the machines themselves.
+    const plan = (topicId: string, focus: number) => ({ topicId, focus, days: 49, money: 12000, unlockAll: true });
     const techGame = {
       dev: avg({ ...plan('robots', 0.75), setup: mount('pc_dev') }),
       work: avg({ ...plan('robots', 0.75), setup: mount('pc_workstation') }),

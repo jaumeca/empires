@@ -1,3 +1,4 @@
+import { unlockAll } from './systems/progress';
 import type { Pace } from './config';
 import { Game } from './game';
 import type { Command } from './commands';
@@ -21,6 +22,8 @@ export interface AutoplayPlan {
   bigIdea?: 'approve' | 'simple' | 'postpone' | 'keep';
   /** Commands run right after founder setup (e.g. office purchases). */
   setup?: Command[];
+  /** Open every unlock and computer model first (tests of a mechanic, not of when it unlocks). */
+  unlockAll?: boolean;
   /** Starting money override (tests of spending decisions). */
   money?: number;
   /** Answers to contextual moments by kind (defaults are the neutral options). */
@@ -70,6 +73,7 @@ export function autoplay(plan: AutoplayPlan): AutoplayResult {
   const startMoney = plan.money ?? game.state.company.money;
   must(game.dispatch({ type: 'setup_founder', name: 'Test', companyName: 'Test Studio', appearance: DEFAULT_APPEARANCE }));
   if (plan.money !== undefined) game.state.company.money = plan.money;
+  if (plan.unlockAll) unlockAll(game.state);
   for (const c of plan.setup ?? []) must(game.dispatch(c));
   must(
     game.dispatch({

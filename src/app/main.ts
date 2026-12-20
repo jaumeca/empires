@@ -353,6 +353,8 @@ if (debug) {
         else game.tick();
       }
     },
+    /** The game as a save file (test helper: reload it through the real loading path). */
+    saveText() { return serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }); },
     /** Open every progression unlock (test helper for suites about the mechanics, D-062). */
     unlockAll() { unlockAll(game.state); ui.renderHud(true); },
     /** Raise a dynamic/story event now (test helper). */

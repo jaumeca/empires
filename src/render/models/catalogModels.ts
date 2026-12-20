@@ -1,6 +1,7 @@
 import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, filingCabinet, foosball, fridge, giantController, glassDisplay, hifi, ideaWall, kitchenTable, lampGlobe, laptop, lockers, loveseat, napPod, painting, pinball, plantSlim, posterPixel, printer, rugRunner, rugSquare, cactusPot, standingClock, wasteBin } from './catalogP1';
 import { P } from '../palette';
+import { computerLook } from './computers';
 import { VoxelGrid } from '../voxel';
 import {
   buildArmchair, buildBookshelf, buildChair, buildDesk, buildDeskLamp, buildKeyboard, buildMonitor, buildMug, buildPlant,
@@ -331,6 +332,8 @@ function luckyCactus(): VoxelGrid {
 
 /** Desk mounts: computer models (desk-local, relative to `anchor.monitorX`). */
 export function computerModel(id: string): { parts: ModelPart[]; screen: { x: number; y: number; z: number; w: number; h: number } } {
+  const look = computerLook(id); // M3: the newer models
+  if (look) return look;
   switch (id) {
     case 'pc_dev':
       return { parts: [{ grid: dualMonitor(), at: [-6, 10, 2] }, { grid: buildKeyboard(), at: [2, 10, 7] }], screen: { x: 0, y: 17, z: 5.02, w: 10, h: 6 } };

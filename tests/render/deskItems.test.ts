@@ -16,7 +16,8 @@ const cells = (parts: Part[]) => {
   return set;
 };
 const DESKS = ITEMS.filter((d) => d.category === 'desk');
-const PCS = ['pc_basic', 'pc_dev', 'pc_workstation', 'pc_creative', 'pc_laptop'];
+// M3: every computer model in the catalogue.
+const PCS = ITEMS.filter((d) => d.category === 'computer').map((d) => d.id);
 const TRAITS = [undefined, 'perfectionist', 'curious', 'sociable', 'night_owl'] as const;
 
 describe('personal items on desks (0.18.0)', () => {

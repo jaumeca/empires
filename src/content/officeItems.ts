@@ -65,16 +65,42 @@ export interface ItemDef {
   minStage?: 'studio' | 'hq' | 'campus';
   /** Visual model id (src/render/models). */
   model: string;
+  /** Computers (M3): overall quality, 1–5 stars. */
+  stars?: 1 | 2 | 3 | 4 | 5;
+  /**
+   * Computers (M3): what the studio must have achieved before this model is sold
+   * to it (games released, reputation, year of the studio, building, hits ≥ 8).
+   * Money alone never opens a model. Models already installed stay installed.
+   */
+  req?: ComputerReq;
 }
+
+export interface ComputerReq { games?: number; rep?: number; year?: number; stage?: 'studio' | 'hq' | 'campus'; hits?: number }
 
 export const ITEMS: readonly ItemDef[] = [
   // --- Work
   { id: 'desk_basic', category: 'desk', price: 150, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 2 }, spot: { x: 12.5, z: 17, pose: 'sit' }, rotatable: true, model: 'desk_basic', effects: { ambiance: 0.2 } },
   { id: 'desk_wide', category: 'desk', price: 520, size: { w: 6, d: 2 }, layer: 'solid', reserve: { w: 4, d: 2, x: 1 }, spot: { x: 18.5, z: 17, pose: 'sit' }, rotatable: true, model: 'desk_wide', effects: { ambiance: 0.8 } },
-  { id: 'pc_basic', category: 'computer', price: 300, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_basic', effects: {} },
-  { id: 'pc_dev', category: 'computer', price: 1400, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_dev', effects: { techSpeed: 1.08, designSpeed: 1.06 } },
-  { id: 'pc_workstation', category: 'computer', price: 3600, upkeep: 6, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_workstation', effects: { techSpeed: 1.16, designSpeed: 0.98 } },
-  { id: 'pc_creative', category: 'computer', price: 2600, upkeep: 3, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_creative', effects: { techSpeed: 1.0, designSpeed: 1.14 } },
+  { id: 'pc_basic', category: 'computer', price: 300, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_basic', stars: 1, effects: {} },
+  { id: 'pc_dev', category: 'computer', price: 1400, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_dev', stars: 2, req: { games: 2 }, effects: { techSpeed: 1.08, designSpeed: 1.06 } },
+  { id: 'pc_workstation', category: 'computer', price: 3600, upkeep: 6, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_workstation', stars: 3, req: { games: 3, rep: 20 }, effects: { techSpeed: 1.16, designSpeed: 0.98 } },
+  { id: 'pc_creative', category: 'computer', price: 2600, upkeep: 3, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_creative', stars: 3, req: { games: 3, rep: 20 }, effects: { techSpeed: 1.0, designSpeed: 1.14 } },
+  // M3: a long line of computers, sold as the studio proves itself (games, reputation, years, building).
+  { id: 'pc_recycled', category: 'computer', price: 120, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_recycled', stars: 1, effects: { techSpeed: 0.96, designSpeed: 0.96 } },
+  { id: 'pc_beige', category: 'computer', price: 450, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_beige', stars: 1, req: { games: 1 }, effects: { techSpeed: 1.02, designSpeed: 1.01 } },
+  { id: 'pc_allinone', category: 'computer', price: 1100, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_allinone', stars: 2, req: { games: 1 }, effects: { techSpeed: 1.04, designSpeed: 1.07 } },
+  { id: 'pc_cube', category: 'computer', price: 1000, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_cube', stars: 2, req: { games: 2 }, effects: { techSpeed: 1.07, designSpeed: 1.03 } },
+  { id: 'pc_twin_tower', category: 'computer', price: 2200, upkeep: 2, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_twin_tower', stars: 3, req: { games: 3 }, effects: { techSpeed: 1.11, designSpeed: 1.04 } },
+  { id: 'pc_ultrawide', category: 'computer', price: 3200, upkeep: 3, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_ultrawide', stars: 3, req: { games: 4, rep: 25 }, effects: { techSpeed: 1.1, designSpeed: 1.12 } },
+  { id: 'pc_glow', category: 'computer', price: 3000, upkeep: 4, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_glow', stars: 3, req: { games: 4, year: 2 }, effects: { techSpeed: 1.13, designSpeed: 1.08 } },
+  { id: 'pc_silent', category: 'computer', price: 5800, upkeep: 3, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_silent', stars: 4, req: { games: 5, rep: 35, year: 2 }, effects: { techSpeed: 1.15, designSpeed: 1.15 } },
+  { id: 'pc_triptych', category: 'computer', price: 6500, upkeep: 6, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_triptych', stars: 4, req: { games: 6, rep: 40, stage: 'studio' }, effects: { techSpeed: 1.18, designSpeed: 1.16 } },
+  { id: 'pc_canvas', category: 'computer', price: 7200, upkeep: 5, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_canvas', stars: 4, req: { games: 6, rep: 45, year: 3 }, effects: { techSpeed: 1.08, designSpeed: 1.24 } },
+  { id: 'pc_titan', category: 'computer', price: 7800, upkeep: 9, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_titan', stars: 4, req: { games: 7, rep: 45, year: 3 }, effects: { techSpeed: 1.26, designSpeed: 1.04 } },
+  { id: 'pc_vertex', category: 'computer', price: 14000, upkeep: 10, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_vertex', stars: 5, req: { games: 10, rep: 60, year: 5, stage: 'hq' }, effects: { techSpeed: 1.3, designSpeed: 1.22 } },
+  { id: 'pc_prism', category: 'computer', price: 16500, upkeep: 9, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_prism', stars: 5, req: { games: 10, rep: 60, year: 5, stage: 'hq' }, effects: { techSpeed: 1.22, designSpeed: 1.32 } },
+  { id: 'pc_nebula', category: 'computer', price: 22000, upkeep: 12, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_nebula', stars: 5, req: { games: 12, rep: 70, year: 7, hits: 2, stage: 'hq' }, effects: { techSpeed: 1.29, designSpeed: 1.3 } },
+  { id: 'pc_quantum', category: 'computer', price: 26000, upkeep: 14, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_quantum', stars: 5, req: { games: 15, rep: 75, year: 8, hits: 3, stage: 'hq' }, effects: { techSpeed: 1.34, designSpeed: 1.34 } },
   { id: 'chair_basic', category: 'chair', price: 80, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'chair_basic', effects: {} },
   { id: 'chair_ergo', category: 'chair', price: 650, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'chair_ergo', effects: { fatigue: 0.85 } },
   // --- Comfort & creativity
@@ -134,7 +160,7 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'desk_oak', category: 'desk', price: 380, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 2 }, spot: { x: 12.5, z: 17, pose: 'sit' }, rotatable: true, model: 'desk_oak', effects: { ambiance: 0.5 } },
   { id: 'desk_white', category: 'desk', price: 260, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 2 }, spot: { x: 12.5, z: 17, pose: 'sit' }, rotatable: true, model: 'desk_white', effects: { ambiance: 0.4 } },
   { id: 'chair_gaming', category: 'chair', price: 420, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'chair_gaming', effects: { fatigue: 0.9 } },
-  { id: 'pc_laptop', category: 'computer', price: 900, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_laptop', effects: { techSpeed: 1.04, designSpeed: 1.04 } },
+  { id: 'pc_laptop', category: 'computer', price: 900, size: { w: 0, d: 0 }, layer: 'mount', mount: 'desk', rotatable: false, model: 'pc_laptop', stars: 2, req: { games: 1 }, effects: { techSpeed: 1.04, designSpeed: 1.04 } },
   { id: 'filing_cabinet', category: 'storage', price: 220, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'filing_cabinet', effects: { learning: 1.04, ambiance: 0.2 } },
   { id: 'lockers', category: 'storage', price: 280, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'lockers', effects: { ambiance: 0.7 } },
   { id: 'printer', category: 'tech', price: 260, upkeep: 2, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'printer', effects: { testing: 1.05 } },

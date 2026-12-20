@@ -878,3 +878,18 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
   .np-strip { font-size: 12px; }
   .np-overview { top: -12px; }
 }
+
+/* M1/M3: computers — stars, a desk's gear, the desk picker, requirements */
+.stars { color: var(--mustard-dark, #d4a33a); letter-spacing: 1px; font-weight: 900; font-size: 13px; white-space: nowrap; }
+.decor-item .stars { margin-top: -4px; }
+.decor-item.pc-card.on { border-color: var(--mint-dark); background: #f2fbf7; }
+.decor-item .req { color: var(--coral-dark); font-weight: 800; }
+.decor-item .reqs { flex-wrap: wrap; gap: 4px; }
+.desk-gear { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
+.gear-row { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 8px; }
+.gear-row .gear-info { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.gear-row .gear-info small { width: 100%; color: var(--ink-soft); font-weight: 700; }
+.desk-pick { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.desk-pick .desk-choice { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 120px; text-align: left; }
+.desk-pick .desk-choice small { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.emp-pc .stars { margin-left: 6px; }

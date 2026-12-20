@@ -104,6 +104,8 @@ describe('a larger catalogue (D-134)', () => {
 
   it('the new desks, chair and laptop work like the others (mounts, a seat, effects)', () => {
     const g = game();
+    unlockAll(g.state); // M3: tests the mechanics, not when a computer goes on sale
+
     for (const id of ['desk_oak', 'desk_white']) {
       expect(buy(g, id).ok, id).toBe(true);
       const d = g.state.office.items[g.state.office.items.length - 1]!;

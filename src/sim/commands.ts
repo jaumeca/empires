@@ -1,3 +1,4 @@
+import { computerOpen } from './systems/computers';
 import { applyLayout, LAYOUTS, type LayoutId } from './systems/layouts';
 import { crewStart } from './systems/crew';
 import { projectReactions, teamMoved } from './systems/reactions';
@@ -409,8 +410,14 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const slot = def.category === 'computer' ? 'computer' : 'chair';
       const old = desk.mounts?.[slot];
       if (old === def.id) return fail('already_mounted');
-      if (state.company.money < def.price) return fail('not_enough_money');
+      // M3: a model is sold only once the studio meets its requirements (installed ones stay).
+      if (slot === 'computer' && !computerOpen(state, def.id)) return fail('computer_locked');
       const refund = old ? Math.round(getItemDef(old).price * SELL_REFUND) : 0;
+      // M1: the trade-in counts — what matters is the money left after selling the old one.
+      if (state.company.money + refund < def.price) return fail('not_enough_money');
+      // M1: upgrading a free desk must not move the founder there behind the player's back
+      // (the founder's desk was "the best unused one"): it is pinned to where they sit now.
+      if (!state.office.founderDesk) { const fd = founderDesk(state.office); if (fd && fd.uid !== desk.uid) state.office.founderDesk = fd.uid; }
       desk.mounts = { ...desk.mounts, [slot]: def.id };
       book(state, 'office', refund - def.price);
       record(state, { kind: 'office', text: { key: 'ledger.office.mounted', params: { item: def.id, price: def.price, refund } }, causes: [], tone: 0 });

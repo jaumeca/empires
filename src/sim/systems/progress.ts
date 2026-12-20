@@ -82,5 +82,5 @@ export function progressTick(state: GameState, emit: EventSink): void {
 
 /** Tests/debug: open every unlock (as an experienced studio would have). */
 export function unlockAll(state: GameState): void {
-  state.progress = { seen: [...UNLOCKS], days: { ...(state.progress?.days ?? {}) } };
+  state.progress = { seen: [...UNLOCKS], days: { ...(state.progress?.days ?? {}) }, allPcs: true };
 }
