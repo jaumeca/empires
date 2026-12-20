@@ -1,3 +1,4 @@
+import { grantUnlock } from '../../src/sim/systems/progress';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
@@ -27,6 +28,7 @@ function studio(opts: { seed?: number; items?: string[]; partner?: TraitId; pace
   }
   const events: SimEvent[] = [];
   g.onUpdate((ev) => events.push(...ev));
+  grantUnlock(g.state, 'studio'); // M6: about the routine, not about earning the size
   g.dispatch({ type: 'start_project', name: 'P', topicId: 'kart', size: 'medium', focus: 0.7, budget: 3000, days: 98, price: 14.99 });
   if (opts.pace) g.dispatch({ type: 'adjust_project', pace: opts.pace });
   return { g, events };

@@ -187,7 +187,7 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'hifi', category: 'tech', price: 600, upkeep: 1, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'hifi', effects: { rest: 1, ambiance: 1.3 } },
   { id: 'glass_display', category: 'storage', price: 1200, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 11, pose: 'stand' }, rotatable: true, model: 'glass_display', use: 'browse', minStage: 'studio', effects: { ambiance: 1.5 } },
   // --- Later
-  { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', locked: 'later', effects: {} },
+  { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', minStage: 'hq', effects: { testing: 1.2 } }, // M6: no longer a «later» teaser — a compact test bench for the HQ (weaker than the lab, a third of its floor)
 ];
 
 export function getItemDef(id: string): ItemDef {

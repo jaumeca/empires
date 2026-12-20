@@ -1,4 +1,4 @@
-import { unlockAll } from './systems/progress';
+import { grantUnlock, unlockAll } from './systems/progress';
 import type { Pace } from './config';
 import { Game } from './game';
 import type { Command } from './commands';
@@ -74,6 +74,8 @@ export function autoplay(plan: AutoplayPlan): AutoplayResult {
   must(game.dispatch({ type: 'setup_founder', name: 'Test', companyName: 'Test Studio', appearance: DEFAULT_APPEARANCE }));
   if (plan.money !== undefined) game.state.company.money = plan.money;
   if (plan.unlockAll) unlockAll(game.state);
+  // M6: a plan about a medium game is about that game, not about earning the size first.
+  if (plan.size && plan.size !== 'small') grantUnlock(game.state, 'studio');
   for (const c of plan.setup ?? []) must(game.dispatch(c));
   must(
     game.dispatch({
@@ -168,6 +170,7 @@ export function autoplayCareer(
   const moneyAfter: number[] = [];
   for (let i = 0; i < projects; i++) {
     const plan = policy(i, game.state);
+    if (plan.size && plan.size !== 'small') grantUnlock(game.state, 'studio'); // M6 (see autoplay)
     const money = Math.max(0, game.state.company.money);
     const r = game.dispatch({
       type: 'start_project', name: `P${i}`, topicId: plan.topicId ?? 'space-farm', size: plan.size ?? 'small', focus: plan.focus ?? 0.35,

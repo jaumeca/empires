@@ -910,3 +910,8 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .loan-amount input[type=range] { width: 100%; min-height: 32px; }
 .loan-preview { font-size: 13px; margin: 0; }
 .week-bill .fin-total:not(.neg) { color: inherit; }
+
+/* M6: what the next game size still needs */
+.size-next { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.size-next .need { padding: 1px 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.06); }
+.size-next .need.ok { opacity: 0.55; text-decoration: line-through; }

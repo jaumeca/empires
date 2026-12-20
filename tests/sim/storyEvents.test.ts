@@ -1,3 +1,4 @@
+import { grantUnlock } from '../../src/sim/systems/progress';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, getProject } from '../../src/sim/state';
@@ -38,6 +39,7 @@ function step(g: Game) {
 }
 function until(g: Game, cond: () => boolean, max = 20000) { for (let i = 0; i < max && !cond(); i++) step(g); }
 function startGame(g: Game, size: 'small' | 'medium' = 'small') {
+  if (size === 'medium') grantUnlock(g.state, 'studio'); // M6
   g.dispatch({ type: 'start_project', name: 'Tale', topicId: 'pirates', size, focus: 0.45, budget: 1500, days: size === 'small' ? 42 : 84, price: 9.99 });
   return getProject(g.state, g.state.activeProjectId!)!;
 }

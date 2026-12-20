@@ -1,3 +1,4 @@
+import { grantUnlock } from '../../src/sim/systems/progress';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
@@ -60,6 +61,7 @@ function projectWith(trait: TraitId | null, seed = 7, pace: 'normal' | 'crunch' 
       if (ev.type === 'bug_created') (per[ev.empirianId] ??= { work: 0, bugs: 0 }).bugs += ev.count;
     }
   });
+  grantUnlock(g.state, 'studio'); // M6: about the routine, not about earning the size
   g.dispatch({ type: 'start_project', name: 'P', topicId: 'kart', size: 'medium', focus: 0.7, budget: 3000, days: 98, price: 14.99 });
   g.dispatch({ type: 'adjust_project', pace });
   const pid = g.state.activeProjectId!;

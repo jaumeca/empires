@@ -99,7 +99,13 @@ function bigVerdict(state: GameState, p: Project, emit?: EventSink): void {
   if (isSuper(p)) return superVerdict(state, p, superBar(bigExpectation(p), p, state), emit); // 0.36.0 (D-105)
   const B = SIM_CONFIG.big;
   const score = p.result!.averageScore;
-  const verdict = score >= B.phenomenonAt ? 'phenomenon' : score < bigExpectation(p) ? 'letdown' : null;
+  // M6 (as D-098 for ambitious games): a studio that already makes good games has to beat its
+  // own record for a phenomenon (a mature studio no longer turns every big game into one).
+  const recent = state.projects.filter((q) => q !== p && q.result).slice(-K().expectationGames);
+  const avg = recent.length ? recent.reduce((a, q) => a + q.result!.averageScore, 0) / recent.length : 0;
+  const phenomenon = Math.max(B.phenomenonAt, avg + B.recordMargin);
+  const letdown = bigExpectation(p);
+  const verdict = score >= phenomenon ? 'phenomenon' : score < letdown ? 'letdown' : null;
   if (!verdict) return;
   const factor = verdict === 'phenomenon' ? B.phenomenonSales : B.letdownSales;
   p.result!.salesBoost = { factor, untilDay: state.day + B.verdictDays };

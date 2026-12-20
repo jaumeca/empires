@@ -35,7 +35,7 @@ import { notableRelations } from '../sim/systems/relations';
 import { debtLevel } from '../sim/systems/debt';
 import { FAME_ASPECTS, fameLevel, fameOf } from '../sim/systems/reputation';
 import { profileFor } from '../sim/systems/ambition';
-import { isFresh, unlocked } from '../sim/systems/progress';
+import { isFresh, sizeNeeds, unlocked } from '../sim/systems/progress';
 import { nextGoal } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
@@ -1350,6 +1350,14 @@ export class GameUI {
       featureBox.append(h('label', null, t('np.features', { n: slots })));
       const grid = h('div.feature-grid');
       // Only what can be chosen now (no wall of padlocks); one line says what comes next.
+      // M6: what a closed feature needs, in numbers.
+      const lockFacts = (f: (typeof FEATURES)[number], lock: string): Record<string, number> => {
+        const u = f.unlock ?? {};
+        if (lock === 'needs_releases') return { need: u.released ?? 0, have: s.projects.filter((p) => p.phase === 'released').length };
+        if (lock === 'needs_reputation') return { need: u.reputation ?? 0, have: Math.round(s.company.reputation) };
+        if (lock === 'needs_tech') return { need: u.tech ?? 0, have: Math.max(...s.empirians.map((e) => Math.floor(e.skills.tech))) };
+        return {};
+      };
       const nextLocked = FEATURES.find((f) => featureLock(s, f, plan.size) && !['too_small', 'replaced'].includes(featureLock(s, f, plan.size)!));
       for (const f of FEATURES) {
         const lock = featureLock(s, f, plan.size);
@@ -1362,7 +1370,7 @@ export class GameUI {
           f.appeal > 0 && fit >= 0.5 ? t('fchip.fit_good') : f.appeal > 0 && fit <= -0.3 ? t('fchip.fit_bad') : null,
           f.reach >= 0.1 ? t('fchip.reach') : null,
         ].filter(Boolean) as string[];
-        grid.append(h(`button.feature${on ? '.on' : ''}${lock ? '.locked' : ''}`, { dataset: { feature: f.id }, disabled: !!lock || (!on && plan.features.length >= slots), title: lock ? t(`flock.${lock}`) : t(`feature.${f.id}.desc`), onclick: () => {
+        grid.append(h(`button.feature${on ? '.on' : ''}${lock ? '.locked' : ''}`, { dataset: { feature: f.id }, disabled: !!lock || (!on && plan.features.length >= slots), title: lock ? t(`flock.${lock}`, lockFacts(f, lock)) : t(`feature.${f.id}.desc`), onclick: () => {
           plan.features = on ? plan.features.filter((x) => x !== f.id) : [...plan.features, f.id];
           drawFeatures();
           refresh();
@@ -1374,7 +1382,7 @@ export class GameUI {
         ));
       }
       featureBox.append(...[grid, h('div.hint', null, t('np.features_hint')),
-        nextLocked ? h('div.hint.next-unlock', { id: 'np-next-feature' }, icon('star', 14), ` ${t('np.next_feature', { feature: nextLocked.id, how: t(`flock.${featureLock(s, nextLocked, plan.size)}`) })}`) : null,
+        nextLocked ? h('div.hint.next-unlock', { id: 'np-next-feature' }, icon('star', 14), ` ${t('np.next_feature', { feature: nextLocked.id, how: t(`flock.${featureLock(s, nextLocked, plan.size)}`, lockFacts(nextLocked, featureLock(s, nextLocked, plan.size)!)) })}`) : null,
         studio ? h('label.check', null,
           h('input', { type: 'checkbox', id: 'np-prototype', checked: plan.prototype, onchange: (e: Event) => { plan.prototype = (e.target as HTMLInputElement).checked; refresh(); } }),
           ` ${t('np.prototype', { cost: FEATURE_CFG.prototypeCost })}`) : null,
@@ -1569,6 +1577,10 @@ export class GameUI {
       studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
       planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
     ) : null;
+    // M6: the next game size still closed, with what it needs in plain facts (no «keep playing» hints).
+    const nextSize = !studio ? 'medium' : !unlocked(s, 'bigproduction') ? 'large' : null;
+    const sizeNext = nextSize && planning ? h('div.hint.size-next', { id: 'np-size-next' }, t(`np.size_next.${nextSize}`), ' ',
+      ...sizeNeeds(s, nextSize).map((n) => h(`span.need${n.ok ? '.ok' : ''}`, { dataset: { need: n.kind } }, t(`np.need.${n.kind}`, { need: n.need, have: n.have })))) : null;
     const focusSec = h('div.section', null, h('label', null, t('np.focus')),
       h('input', { type: 'range', min: 0, max: 100, value: plan.focus * 100, 'aria-label': t('np.focus'), oninput: (e: Event) => { plan.focus = Number((e.target as HTMLInputElement).value) / 100; refresh(); } }),
       h('div.hint', null, focusLbl, ` · ${t('np.focus_hint')}`));
@@ -1643,11 +1655,11 @@ export class GameUI {
     const body = [overview,
       h('div.np-body', null,
         ...(planning
-          ? [panel('game', [nameSec, topicSec], [sizePrice, focusSec]),
+          ? [panel('game', [nameSec, topicSec], [sizePrice, sizeNext, focusSec]),
               panel('production', [budgetSec, daysSec], [bigBox, techBox]),
               panel('content', [h('div.section', null, featureBox)], [ideasSec, sequelSec]),
               ...(market ? [panel('market', [identityBox], [platBox, dealBox])] : [])]
-          : [panel('game', [nameSec, topicSec], [sizePrice, identityBox, platBox, dealBox]),
+          : [panel('game', [nameSec, topicSec], [sizePrice, sizeNext, identityBox, platBox, dealBox]),
               panel('production', [focusSec, daysSec], [bigBox, techBox, h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)])]),
         panel('summary', [summaryBox], [h('p.hint', { id: 'np-sum-hint' }, t('np.sum.hint'))]))];
     const startWrap = h('span.np-start', { dataset: { panel: 'summary' } });

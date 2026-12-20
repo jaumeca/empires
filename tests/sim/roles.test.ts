@@ -1,3 +1,4 @@
+import { grantUnlock } from '../../src/sim/systems/progress';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, getProject } from '../../src/sim/state';
@@ -27,6 +28,7 @@ function teamGame(seed: number, roles: [Role, Role] = ['auto', 'auto']) {
   return g;
 }
 function play(g: Game, focus = 0.5, size: 'small' | 'medium' = 'small', days = 42) {
+  if (size === 'medium') grantUnlock(g.state, 'studio'); // M6: about roles, not about earning the size
   g.dispatch({ type: 'start_project', name: 'R', topicId: 'pirates', size, focus, budget: 1500, days, price: 9.99 });
   const pid = g.state.activeProjectId!;
   let productionTicks = 0;

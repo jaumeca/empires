@@ -1,3 +1,4 @@
+import { grantUnlock } from '../../src/sim/systems/progress';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, getProject } from '../../src/sim/state';
@@ -27,6 +28,7 @@ function studio(seed: number, hires = 0) {
 type Plan = { size: 'small' | 'medium'; days: number; features: string[]; topic: string; focus: number };
 function run(g: Game, plan: Plan) {
   const m0 = g.state.company.money; const d0 = g.state.day;
+  if (plan.size === 'medium') grantUnlock(g.state, 'studio'); // M6
   expect(g.dispatch({ type: 'start_project', name: 'X', topicId: plan.topic, size: plan.size, focus: plan.focus, budget: plan.size === 'medium' ? 3000 : 1000, days: plan.days, price: plan.size === 'medium' ? 14.99 : 9.99, features: plan.features }).ok).toBe(true);
   const pid = g.state.activeProjectId!;
   for (let i = 0; i < 80000 && g.state.activeProjectId; i++) {
@@ -47,9 +49,11 @@ describe('different kinds of project (D.4 / D-060)', () => {
     expect(profileFor(studio(1).state, 'medium', 2)).toBe('ambitious');
     expect(profileFor(studio(1).state, 'medium', 1)).toBe('standard');
     const g = studio(2);
+    grantUnlock(g.state, 'studio'); // M6
     g.dispatch({ type: 'start_project', name: 'X', topicId: 'pirates', size: 'medium', focus: 0.45, budget: 3000, days: 112, price: 14.99, features: ['story', 'customization'] });
     const amb = getProject(g.state, g.state.activeProjectId!)!;
     const h = studio(2);
+    grantUnlock(h.state, 'studio'); // M6
     h.dispatch({ type: 'start_project', name: 'X', topicId: 'pirates', size: 'medium', focus: 0.45, budget: 3000, days: 112, price: 14.99, features: ['story'] });
     expect(amb.profile).toBe('ambitious');
     expect(amb.hype).toBeGreaterThan(getProject(h.state, h.state.activeProjectId!)!.hype + K.ambitiousHype - 0.01);

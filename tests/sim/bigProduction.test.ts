@@ -35,12 +35,22 @@ describe('requirements', () => {
     expect(g3.dispatch(big({ days: B.maxDays })).ok).toBe(true);
   });
 
-  it('the milestone: a good medium game and a team of three', () => {
+  it('the milestone (M6): a record — games out, medium ones among them (one good), and a team of three', () => {
     const g = studio(3);
     g.state.progress = { seen: [], days: {} };
+    const M = SIM_CONFIG.milestones;
     expect(unlocked(g.state, 'bigproduction')).toBe(false);
-    g.state.projects.push({ id: 'P-m', size: 'medium', result: { averageScore: 7.2 } } as never);
+    // One good medium game is no longer enough on its own.
+    g.state.projects.push({ id: 'P-m', size: 'medium', phase: 'released', result: { averageScore: 7.2 } } as never);
+    expect(unlocked(g.state, 'bigproduction')).toBe(false);
+    for (let i = 1; i < M.bigMedium; i++) g.state.projects.push({ id: `P-m${i}`, size: 'medium', phase: 'released', result: { averageScore: 6.5 } } as never);
+    for (let i = M.bigMedium; i < M.bigGames - 1; i++) g.state.projects.push({ id: `P-s${i}`, size: 'small', phase: 'released', result: { averageScore: 7 } } as never);
+    expect(unlocked(g.state, 'bigproduction')).toBe(false); // one game short
+    g.state.projects.push({ id: 'P-last', size: 'small', phase: 'released', result: { averageScore: 7 } } as never);
     expect(unlocked(g.state, 'bigproduction')).toBe(true);
+    // Without a good one among the medium games, no.
+    g.state.projects.find((p) => p.id === 'P-m')!.result!.averageScore = 6;
+    expect(unlocked(g.state, 'bigproduction')).toBe(false);
   });
 });
 

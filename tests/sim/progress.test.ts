@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, getProject, SCHEMA_VERSION } from '../../src/sim/state';
-import { isFresh, unlocked, UNLOCKS } from '../../src/sim/systems/progress';
+import { isFresh, sizeNeeds, unlocked, UNLOCKS } from '../../src/sim/systems/progress';
+import { SIM_CONFIG } from '../../src/sim/config';
 import { hiringUnlocked } from '../../src/sim/systems/team';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import { career, STRATEGIES } from '../../tools/sim-runner/careers';
@@ -59,7 +60,7 @@ describe('progression (D-062)', () => {
     expect(isFresh(g.state, 'planning')).toBe(false);
   });
 
-  it('clients call after the first sales; the team needs a way to pay salaries; the studio comes with two games', () => {
+  it('clients call after the first sales; the team needs a way to pay salaries; medium games after several small ones (M6)', () => {
     const { g } = g0(5);
     ship(g);
     until(g, () => unlocked(g.state, 'contracts'), 8 * 10);
@@ -67,8 +68,13 @@ describe('progression (D-062)', () => {
     expect(g.state.projects[0]!.result!.weeklySales.length).toBeGreaterThanOrEqual(1);
     expect(unlocked(g.state, 'studio')).toBe(false);
     ship(g);
-    expect(unlocked(g.state, 'studio')).toBe(true);
     expect(hiringUnlocked(g.state)).toBe(true);
+    // M6: two games are not enough any more for medium games; the command refuses them too.
+    expect(unlocked(g.state, 'studio')).toBe(SIM_CONFIG.milestones.studioGames <= 2);
+    expect(g.dispatch({ type: 'start_project', name: 'M', topicId: 'kart', size: 'medium', focus: 0.5, budget: 0, days: 98, price: 14.99 })).toEqual({ ok: false, error: 'size_locked' });
+    for (let i = 2; i < SIM_CONFIG.milestones.studioGames; i++) ship(g);
+    expect(unlocked(g.state, 'studio')).toBe(true);
+    expect(sizeNeeds(g.state, 'medium').every((n) => n.ok)).toBe(true);
   });
 
   it('nothing is ever locked again once reached (even if its condition stops holding)', () => {

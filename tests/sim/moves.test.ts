@@ -237,6 +237,7 @@ describe('move requirements (D-141)', () => {
     expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
     staff(g.state, OFFICE_SIZES.studio.maxEmployees);
     g.state.company.money = comfy('hq') * 10;
+    releases(g.state, SIM_CONFIG.moves.minGames.hq! - (SIM_CONFIG.moves.successGames.room + 1)); // M6: the headquarters need more games out
     expect(moveReason(g.state)).toBeNull(); // the pause after the move
     g.state.day += SIM_CONFIG.moves.cooldownDays;
     expect(moveReason(g.state)).toBe('team');

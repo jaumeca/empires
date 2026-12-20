@@ -104,7 +104,7 @@ describe('placement rules (LS.3)', () => {
     expect(g.dispatch({ type: 'sell_item', uid: shelf.uid })).toEqual({ ok: false, error: 'last_showcase' });
     expect(g.dispatch({ type: 'buy_item', defId: 'sofa', x: 0, z: 6, rot: 0 })).toEqual({ ok: false, error: 'not_enough_money' });
     g.state.company.money = 1e6;
-    expect(g.dispatch({ type: 'buy_item', defId: 'server_rack', x: 0, z: 6, rot: 0 })).toEqual({ ok: false, error: 'item_locked' });
+    expect(g.dispatch({ type: 'buy_item', defId: 'server_rack', x: 0, z: 6, rot: 0 })).toEqual({ ok: false, error: 'needs_bigger_office' }); // M6: a real item now, for the HQ
   });
   it('mounting a computer replaces the old one and refunds half of it', () => {
     const g = newGame(5000);

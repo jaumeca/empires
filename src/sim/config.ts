@@ -168,6 +168,23 @@ export const SIM_CONFIG = {
   },
 
   /** Founder learning (LS.1, D-035): level = base + gainMax · (1 − e^(−xp/xpScale)), capped. */
+  /**
+   * M6 (0.42.0): a slower, earned progression. Games released (own, not made to order)
+   * open each step; a big production also needs medium games behind it. Evidence of
+   * use still opens them (older saves never lose anything).
+   */
+  milestones: {
+    /** Medium games, prototypes, audiences and the code's health. */
+    studioGames: 3,
+    /** Big productions: games released, medium ones among them, one scoring this, and a team. */
+    bigGames: 6,
+    bigMedium: 2,
+    bigScore: 7,
+    directionGames: 5,
+    platformsGames: 4,
+    researchGames: 5, // kept at 5: at 6 the pause to research paid by itself (career sim, RN vs RS)
+    expansionGames: 5,
+  },
   progression: {
     gainMax: 3,
     xpScale: 1800,
@@ -293,7 +310,7 @@ export const SIM_CONFIG = {
     /** «Later» asks again after this many days. */
     postponeDays: 45,
     /** D-141: own games released before each building can be rented (the first move: the «expansion» milestone). */
-    minGames: { studio: 0, hq: 6, campus: 15 } as Record<string, number>,
+    minGames: { studio: 0, hq: 8, campus: 18 } as Record<string, number>, // M6: a slower climb (was 6 / 15)
     /** D-141: days to settle in before the next move (no chain of moves). */
     cooldownDays: 60,
   },
@@ -679,6 +696,8 @@ export const SIM_CONFIG = {
     /** What the public expects at each campaign level (the bigger the promise, the higher the bar). */
     expectation: [7, 7.4, 7.9] as readonly number[],
     phenomenonAt: 8.3,
+    /** M6: a phenomenon must beat the studio's recent average by this much (a mature studio is expected to do well). */
+    recordMargin: 0.1,
     phenomenonSales: 1.45,
     letdownSales: 0.7,
     verdictDays: 56,
@@ -822,7 +841,8 @@ export const SIM_CONFIG = {
     /** Extra starting interest with all the fans waiting. */
     hype: 1.2,
     /** Work reused from the original (engine, world, characters). */
-    reuse: 0.1,
+    // M6: 0.1 → 0.25. With slower milestones a sequel must save more work to stay a real option.
+    reuse: 0.25,
     /** Reviewers compare with the original: below it, a letdown; this much above it, it surpasses it. */
     margin: 0.5,
     /** Letdown per point below the original (capped). */

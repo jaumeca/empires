@@ -214,6 +214,8 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       // 0.26.0 (D-080): a big production needs the milestone, a team, a real budget, and gets more time.
       const B = SIM_CONFIG.big;
       const large = cmd.size === 'large';
+      // M6: medium games once the studio has several small ones behind it (the interface shows what is missing).
+      if (cmd.size === 'medium' && !unlocked(state, 'studio')) return fail('size_locked');
       if (large) {
         if (!unlocked(state, 'bigproduction')) return fail('locked');
         if (state.empirians.length < B.minTeam) return fail('large_team');
