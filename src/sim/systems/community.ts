@@ -9,6 +9,7 @@ import { hashUnit } from './features';
 import { book } from './finance';
 import { suggestIdea } from './inspiration';
 import { remember } from './story';
+import { yearOf } from '../core/calendar';
 
 /**
  * The studio's community of players (0.33.0, block 14, D-096). Light, no
@@ -158,7 +159,7 @@ export function communityRelease(s: GameState, p: Project, bugs: number, emit: E
 export function meetupCost(s: GameState): number {
   return Math.round(K().meetupBase + communityOf(s).members * K().meetupPerMember);
 }
-export function yearOfDay(day: number): number { return Math.floor((day - 1) / 365) + 1; }
+export function yearOfDay(day: number): number { return yearOf(day); }
 
 /** Whether a meetup can be held: a voice, not this year yet, and the money. */
 export function canMeetup(s: GameState): 'ok' | 'community_no_voice' | 'community_meetup_done' | 'not_enough_money' {

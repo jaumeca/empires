@@ -2,12 +2,14 @@ import type { TextRef } from '../sim/model/state';
 import { es } from './es';
 import { en } from './en';
 import { PLATFORM_MAKER } from '../content/brands';
+import { dayOfYear, yearOf } from '../sim/core/calendar';
 
 /**
  * Minimal internationalization. The simulation never contains player-facing
  * text: it stores TextRefs ({ key, params }) and the UI translates them here.
  *
  * Placeholders: {name} plain · {name:money} · {name:int} · {name:num1} (1 decimal)
+ * · {name:date} (absolute day → «Año 1 — Día 234») · {name:when} («día 234 del año 1»)
  * · {name:pct} (0.42 → 42) · {name:price} · {name:topic} (topic id → name) · {name:size} · {name:skill} · {name:trait}
  * Plurals: if a `count` param exists and `<key>_one` / `<key>_other` exist, they are used.
  */
@@ -72,6 +74,9 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'size': return t(`size.${v}`);
       case 'skill': return t(`skill.${v}`);
       case 'item': return t(`item.${v}.name`);
+      // M4: the calendar — {d:date} «Año 1 — Día 234» (titles, the HUD); {d:when} «día 234 del año 1» (in a sentence).
+      case 'date': return t('cal.date', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });
+      case 'when': return t('cal.when', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });
       case 'stage': return t(`office.${v}`); // M3: a building (room, studio, hq, campus)
       case 'company': return t(`company.${v}`);
       case 'rgame': { const [a, b, n] = String(v).split('-'); return `${t(`rgame.a.${a}`)} ${t(`rgame.b.${b}`)}${Number(n) > 1 ? ` ${n}` : ''}`; }

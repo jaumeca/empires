@@ -13,6 +13,7 @@ import type { EventDef } from './events';
 import { bond, changeBond } from './relations';
 import { officeEffects } from './office';
 import { demandFactor } from './world';
+import { dayOfYear, yearOf } from '../core/calendar';
 import { startSupport, updateBlock } from './products';
 import { suggestIdea } from './inspiration';
 
@@ -183,9 +184,9 @@ export const STORY_EVENTS: EventDef[] = [
     cooldownDays: 300,
     chance: 1,
     trigger: (s) => {
-      const year = Math.floor(s.day / 365) + 1;
-      const dayOfYear = s.day % 365;
-      if (dayOfYear < 180 || dayOfYear > 200 || (s.world.expoYear ?? 0) >= year) return null;
+      const year = yearOf(s.day); // M4: one calendar for everything
+      const doy = dayOfYear(s.day);
+      if (doy < 180 || doy > 200 || (s.world.expoYear ?? 0) >= year) return null;
       if (s.projects.filter((p) => p.result).length < 1) return null; // the first game first (D-062)
       const p = getActiveProject(s);
       const showable = p && (p.phase === 'concept' || p.phase === 'production' || p.phase === 'polish') ? p : undefined;

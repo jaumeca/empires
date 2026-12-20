@@ -1,5 +1,6 @@
 import type { GameState } from '../model/state';
 import { SIM_CONFIG } from '../config';
+import { yearOf } from '../core/calendar';
 
 /**
  * The studio's books (0.31.0, D-092): every euro that comes in or goes out,
@@ -16,8 +17,8 @@ export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'b
 export const BOOK_YEARS = 25;
 export interface BookYear { year: number; in: Partial<Record<BookCat, number>>; out: Partial<Record<BookCat, number>> }
 
-/** Year of the studio (1 = days 1–365). */
-export const yearOf = (day: number) => Math.floor((Math.max(1, day) - 1) / 365) + 1;
+/** Year of the studio (1 = days 1–365); M4: from the shared calendar. */
+export { yearOf };
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** Change the studio's money and write it in the books. */

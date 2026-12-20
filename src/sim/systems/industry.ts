@@ -6,6 +6,7 @@ import { addNews as addNewsW } from './world';
 import { rivalEvolves } from './rivals';
 import { activeFeatures, hashUnit } from './features';
 import { remember } from './story';
+import { yearOf } from '../core/calendar';
 
 /**
  * The industry (0.24.0, D-074/D-075): rival studios with a track record, and a
@@ -163,7 +164,7 @@ export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award
  * worlds (living worlds, big games). Fixed years, announced in the Daily.
  */
 export function eraOf(day: number): 'garage' | 'online' | 'worlds' {
-  const year = Math.floor(day / 365) + 1;
+  const year = yearOf(day); // M4: day 365 is still year 1
   const E = SIM_CONFIG.eras;
   return year >= E.worldsYear ? 'worlds' : year >= E.onlineYear ? 'online' : 'garage';
 }
