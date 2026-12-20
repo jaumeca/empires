@@ -30,7 +30,9 @@ export interface AutoplayPlan {
   /** Rest policy: switch to relaxed pace while energy is below this, back to `pace` above +25. */
   restBelowEnergy?: number;
   /** At the deadline: release or extend. */
-  atDeadline?: 'release' | 'extend7' | 'extend14';
+  atDeadline?: 'release' | 'extend7' | 'extend14' | 'wait';
+  /** D-138: with «wait», publish this many days after the date passed (with the Publish button). */
+  waitDays?: number;
   /** Weeks to keep simulating after release so sales accrue. */
   weeksAfter?: number;
 }
@@ -99,6 +101,12 @@ export function autoplay(plan: AutoplayPlan): AutoplayResult {
       must(game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: finalOpt }));
       // An exact testFocus in the plan wins over the coarse polish-plan answer.
       if (d.kind === 'polish_plan' && plan.testFocus !== undefined) game.dispatch({ type: 'adjust_project', testFocus: plan.testFocus });
+      continue;
+    }
+    const open = getProject(game.state, projectId)!;
+    if (open.openEndedSince !== undefined && game.state.day >= open.openEndedSince + (plan.waitDays ?? 0)) {
+      shippedBugs = open.bugs.hidden + open.bugs.known;
+      must(game.dispatch({ type: 'release', projectId }));
       continue;
     }
     if (game.state.tick % 8 === 0 && (plan.crunchLastDays || plan.restBelowEnergy)) {

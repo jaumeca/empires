@@ -11,7 +11,7 @@ import type { EventSink } from './core/events';
 import type { GameState } from './model/state';
 import { getActiveProject, getFounder, getSecondProject } from './state';
 import { isResting, projectDay, workTick } from './systems/project';
-import { maybeDeadlineDecision } from './systems/decisions';
+import { maybeDeadlineDecision, openEndedDay } from './systems/decisions';
 import { marketWeek } from './systems/market';
 import { applyScheduled, maybeTriggerEvent } from './systems/events';
 import { contractsDay, contractTick } from './systems/contracts';
@@ -153,12 +153,14 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     if (project.phase !== 'released') gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
     projectDay(state, project);
     maybeDeadlineDecision(state, project, founder, emit);
+    openEndedDay(state, project, emit); // D-138
   }
   // 0.30.0 (D-090): the second team's game has its own budget, interest and deadline.
   const second = getSecondProject(state);
   if (second && second.phase !== 'released') {
     projectDay(state, second);
     maybeDeadlineDecision(state, second, secondGameLead(state), emit);
+    openEndedDay(state, second, emit);
   }
   contractsDay(state, emit);
   labelDay(state, emit); // 0.37.0 (D-109)

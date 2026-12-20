@@ -232,6 +232,8 @@ export const SIM_CONFIG = {
 
   /** Team (GT.1–GT.3). Salaries are weekly. */
   /** Prerelease 1 (D-132): move proposals. */
+  /** D-138: a game with no date is published when the player wants; a reminder every this many days. */
+  launch: { openEndedReminder: 30 },
   /** D-137: funding a project, the bank loan and the red. */
   funds: {
     /** Days of fixed costs that must be left after paying a plan (at most the project's length). */

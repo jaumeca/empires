@@ -354,6 +354,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
           projectId: p.id,
         });
         p.deadlineDay = cmd.deadlineDay;
+        delete p.openEndedSince; // D-138: a new date replaces «no date»
       }
       if (cmd.pace !== undefined && cmd.pace !== p.pace) {
         record(state, { kind: 'pace_changed', text: { key: `ledger.pace.${cmd.pace}` }, causes: [], tone: cmd.pace === 'crunch' ? -1 : 0, projectId: p.id });

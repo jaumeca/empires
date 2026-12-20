@@ -337,6 +337,8 @@ export interface Project {
   /** Day the product was announced to be ready. Can be changed by the player. */
   deadlineDay: number;
   originalDeadlineDay: number;
+  /** D-138: since when the game has no date — the player publishes it when they want (no more deadline questions). */
+  openEndedSince?: number;
   budget: number;
   spent: number;
   /** Retail price chosen by the player. */

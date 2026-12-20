@@ -46,7 +46,7 @@ export function maybeOfferBigIdea(state: GameState, p: Project, founder: Empiria
 }
 
 export function maybeDeadlineDecision(state: GameState, p: Project, founder: Empirian, emit: EventSink): void {
-  if (state.pendingDecision || p.phase === 'released' || state.day < p.deadlineDay) return;
+  if (state.pendingDecision || p.phase === 'released' || state.day < p.deadlineDay || p.openEndedSince !== undefined) return;
   const prog = productionProgress(p);
   const unfinished = prog < 1;
   const decision: PendingDecision = {
@@ -61,12 +61,21 @@ export function maybeDeadlineDecision(state: GameState, p: Project, founder: Emp
       { id: 'release', label: k('decision.deadline.release'), hints: unfinished ? [k('hint.incomplete_reviews_down'), k('hint.no_more_costs')] : [k('hint.hidden_bugs_may_ship')] },
       { id: 'extend7', label: k('decision.deadline.extend7'), hints: [k('hint.more_polish'), k('hint.cost_up'), k('hint.interest_down')] },
       { id: 'extend14', label: k('decision.deadline.extend14'), hints: [k('hint.much_more_polish'), k('hint.cost_up2'), k('hint.interest_down2')] },
+      // D-138: no date at all — keep working and publish with the «Publish» button whenever it is ready.
+      { id: 'wait', label: k('decision.deadline.wait'), hints: [k('hint.publish_when_ready'), k('hint.cost_salaries'), k('hint.interest_fades'), ...(p.deal?.dueDay || p.commission ? [k('hint.deal_late')] : [])] },
     ],
     createdTick: state.tick,
   };
   state.pendingDecision = decision;
   founder.activity = 'raising_hand';
   emit({ type: 'decision_requested', decisionId: decision.id, severity: 'decisive' });
+}
+
+/** D-138: a game with no date — a gentle reminder every month (a note, never a window). */
+export function openEndedDay(state: GameState, p: Project, emit: EventSink): void {
+  if (p.phase === 'released' || p.openEndedSince === undefined) return;
+  const days = state.day - p.openEndedSince;
+  if (days > 0 && days % SIM_CONFIG.launch.openEndedReminder === 0) emit({ type: 'open_ended', projectId: p.id, days: state.day - p.originalDeadlineDay, severity: 'info' });
 }
 
 export function resolveDecision(
@@ -137,6 +146,12 @@ export function resolveDecision(
     if (optionId === 'release') {
       emit({ type: 'decision_resolved', decisionId, optionId, severity: 'info' });
       releaseProject(state, p, founder, emit);
+      return { ok: true };
+    }
+    if (optionId === 'wait') {
+      p.openEndedSince = state.day;
+      record(state, { kind: 'delay', text: { key: 'ledger.open_ended', params: { project: p.name } }, causes: [], tone: -1, projectId: p.id });
+      emit({ type: 'decision_resolved', decisionId, optionId, severity: 'info' });
       return { ok: true };
     }
     const days = optionId === 'extend7' ? 7 : 14;

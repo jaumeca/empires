@@ -334,7 +334,7 @@ export class GameUI {
       }
       if (r.bar) r.bar.style.width = `${Math.round((p.phase === 'polish' ? 1 : prog) * 100)}%`;
       if (r.bugs) r.bugs.textContent = String(p.bugs.known);
-      if (r.days) r.days.textContent = t('common.days_short', { n: p.deadlineDay - s.day });
+      if (r.days) r.days.textContent = p.openEndedSince !== undefined ? t('hud.no_date') : t('common.days_short', { n: p.deadlineDay - s.day });
     }
   }
 
@@ -388,7 +388,8 @@ export class GameUI {
           h('span.stat', { title: t('hud.days_to_launch') }, icon('clock', 18), r.days),
         ),
       );
-      if (p.phase === 'polish') bottom.append(h('button.big-btn.coral.pulse', { id: 'hud-release', onclick: () => this.confirmRelease() }, t('hud.release')));
+      // D-138: ready, or waiting with no date — publishing is always one clear button away.
+      if (p.phase === 'polish' || p.openEndedSince !== undefined) bottom.append(h(`button.big-btn.coral${p.phase === 'polish' ? '.pulse' : ''}`, { id: 'hud-release', onclick: () => this.confirmRelease() }, t('hud.release')));
       // 0.29.0 (D-089): what the second team is doing at the same time (its own game: below).
       const side = sideActivity(s);
       if (side === 'contract' || side === 'support' || side === 'research') {
@@ -606,6 +607,11 @@ export class GameUI {
         case 'money_low':
           this.toast(t('toast.money_low'), 'alert');
           break;
+        case 'open_ended': { // D-138
+          const q = getProject(this.state, e.projectId);
+          if (q) this.toast(t(q.phase === 'polish' ? 'toast.open_ended.ready' : 'toast.open_ended', { project: projectName(q), days: e.days }), 'clock');
+          break;
+        }
         case 'loan': // D-137
           this.sfx('coin');
           this.toast(t(`toast.loan.${e.what}`, { amount: e.amount }), 'coin');
@@ -1679,9 +1685,10 @@ export class GameUI {
         h('div.section', null, h('label', null, t('pp.deadline')),
           h('div.stepper', null,
             h('button', { onclick: () => send({ type: 'adjust_project', deadlineDay: p.deadlineDay - 7 }) }, '−7'),
-            h('span', null, t('common.day', { day: p.deadlineDay })),
-            h('button', { onclick: () => send({ type: 'adjust_project', deadlineDay: p.deadlineDay + 7 }) }, '+7')),
-          h('div.hint', null, t(p.deadlineDay > p.originalDeadlineDay ? 'pp.deadline_late' : 'pp.deadline_announced'))),
+            h('span', { id: 'pp-date' }, p.openEndedSince !== undefined ? t('pp.no_date') : t('common.day', { day: p.deadlineDay })),
+            h('button', { onclick: () => send({ type: 'adjust_project', deadlineDay: Math.max(p.deadlineDay, s.day) + 7 }) }, '+7')),
+          // D-138: the planned date and the decision to publish are different things.
+          h('div.hint', { id: 'pp-date-hint' }, p.openEndedSince !== undefined ? t('pp.open_ended', { day: p.originalDeadlineDay, late: Math.max(0, s.day - p.originalDeadlineDay) }) : t(p.deadlineDay > p.originalDeadlineDay ? 'pp.deadline_late' : 'pp.deadline_announced'))),
         !unlocked(s, 'planning') ? null : h('div.section', null, h('label', null, t('pp.budget')),
           h('div.stepper', null,
             h('button', { onclick: () => send({ type: 'adjust_project', budget: Math.max(Math.ceil(p.spent), p.budget - 500) }) }, '−'),
