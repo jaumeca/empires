@@ -1,3 +1,4 @@
+import { leavesReserve } from './funds';
 import { SIM_CONFIG } from '../config';
 import type { GameState, Project } from '../model/state';
 import type { EventSink } from '../core/events';
@@ -158,6 +159,7 @@ export function distribute(s: GameState, offerId: string, mode: 'partner' | 'sel
   if (!p?.result || !ownsSales(p)) return 'offer_gone';
   if (busy) return busy;
   if (mode === 'self' && s.company.money < o.selfCost) return 'not_enough_money';
+  if (mode === 'self' && !leavesReserve(s, o.selfCost)) return 'no_reserve'; // D-137
   d.offers = d.offers.filter((x) => x.id !== offerId);
   const weeks = mode === 'partner' ? Math.round(o.days / 7) : K().selfWeeks;
   const run: TerritoryRun = mode === 'partner'

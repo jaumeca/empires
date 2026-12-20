@@ -1,3 +1,4 @@
+import { leavesReserve } from './funds';
 import { SIM_CONFIG } from '../config';
 import type { GameState, Project, ProjectSize } from '../model/state';
 import type { EventSink } from '../core/events';
@@ -230,6 +231,7 @@ export function buyRights(s: GameState, rightsId: string): string | null {
   const r = b.rights.find((x) => x.id === rightsId);
   if (!r) return 'offer_gone';
   if (s.company.money < r.price) return 'not_enough_money';
+  if (!leavesReserve(s, r.price)) return 'no_reserve'; // D-137
   const p = s.projects.find((q) => q.id === r.projectId);
   if (!p?.commission) return 'offer_gone';
   book(s, 'commissions', -r.price);

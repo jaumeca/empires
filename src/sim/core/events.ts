@@ -20,6 +20,8 @@ export type SimEvent =
   | { type: 'project_released'; projectId: string; severity: 'decisive' }
   | { type: 'sales_week'; projectId: string; units: number; revenue: number; severity: 'info' }
   | { type: 'money_low'; severity: 'important' }
+  | { type: 'loan'; what: 'taken' | 'repaid'; amount: number; severity: 'info' }
+  | { type: 'red_numbers'; what: 'in' | 'still' | 'out'; days: number; severity: 'important' | 'info' }
   | { type: 'office_changed'; severity: 'info' }
   | { type: 'contract_done'; contractId: string; pay: number; lateDays: number; severity: 'important' }
   | { type: 'client_referral'; clientId: string; offerId: string; severity: 'important' }

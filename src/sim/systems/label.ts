@@ -1,3 +1,4 @@
+import { leavesReserve } from './funds';
 import { SIM_CONFIG } from '../config';
 import type { GameState } from '../model/state';
 import type { EventSink } from '../core/events';
@@ -77,6 +78,7 @@ export function fundBlock(s: GameState, pitchId: string): string | null {
   if (!p) return 'unknown_pitch';
   if (L!.bets.filter((b) => b.score === undefined).length >= K().maxActive) return 'label_full';
   if (s.company.money < p.ask) return 'not_enough_money';
+  if (!leavesReserve(s, p.ask)) return 'no_reserve'; // D-137
   return null;
 }
 

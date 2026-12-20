@@ -1,3 +1,4 @@
+import { dailyCosts } from '../../src/sim/systems/funds';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
@@ -51,11 +52,14 @@ describe('bigger studio (AW.E.1)', () => {
     // 0.26.0 (D-081): then the headquarters, much more expensive; Prerelease 1 (D-132): then the
     // studio's own building; after it, nothing more.
     expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'not_enough_money' });
+    // D-137: the price is not enough — the move must leave two weeks of fixed costs.
     g.state.company.money = OFFICE_SIZES.hq.price + 100;
+    expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'no_reserve' });
+    g.state.company.money = OFFICE_SIZES.hq.price + dailyCosts(g.state) * 14;
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.office.size).toBe('hq');
     expect([g.state.office.w, g.state.office.d]).toEqual([OFFICE_SIZES.hq.w, OFFICE_SIZES.hq.d]);
-    g.state.company.money = OFFICE_SIZES.campus.price + 100;
+    g.state.company.money = OFFICE_SIZES.campus.price + dailyCosts(g.state) * 14;
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.office.size).toBe('campus');
     expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'office_max' });

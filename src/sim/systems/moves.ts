@@ -1,3 +1,4 @@
+import { leavesReserve } from './funds';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -89,6 +90,7 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   if (!next) return { ok: false, error: 'office_max' };
   const spec = OFFICE_SIZES[next];
   if (s.company.money < spec.price) return { ok: false, error: 'not_enough_money' };
+  if (!leavesReserve(s, spec.price)) return { ok: false, error: 'no_reserve' }; // D-137
   book(s, 'office', -spec.price);
   let handled = 0, refund = 0;
   if (furniture !== 'keep') {

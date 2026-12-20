@@ -40,6 +40,7 @@ import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
 import { getPublisher } from '../content/publishers';
 import { declineDistribution, distribute } from './systems/distribution';
+import { fundsCheck, repayLoan, takeLoan, type FundsCheck } from './systems/funds';
 import { businessOf, buyRights, commissionBlock, declineCommission, signCommission } from './systems/commissions';
 import { resolveDecision } from './systems/decisions';
 import { productionProgress } from './systems/project';
@@ -87,6 +88,8 @@ export type Command =
   | { type: 'adjust_project'; projectId?: string; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
   | { type: 'choose_option'; decisionId: string; optionId: string }
   | { type: 'release'; projectId?: string }
+  | { type: 'take_loan' }
+  | { type: 'repay_loan' }
   | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot }
   | { type: 'mount_item'; defId: string; deskUid: string }
   | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot }
@@ -133,6 +136,21 @@ export type Command =
 export type CommandResult = { ok: true } | { ok: false; error: string };
 
 const fail = (error: string): CommandResult => ({ ok: false, error });
+
+/**
+ * D-137: what starting this plan spends now, what comes in with it (a publisher's
+ * advance, a client's upfront fee) and whether the reserve for the first days of
+ * production is left. The new-project window shows the same numbers.
+ */
+export function planFunds(state: GameState, cmd: Extract<Command, { type: 'start_project' }>): FundsCheck {
+  const large = cmd.size === 'large';
+  const bigPlan = large ? { visuals: cmd.big?.visuals === 'showcase' ? 'showcase' as const : cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
+  const cost = Math.max(0, cmd.budget) + bigPlanCost(bigPlan) + (cmd.soundtrack ? soundtrackCost(cmd.size) : 0) + platformCost(state, cmd.platforms?.length ? cmd.platforms : ['pc'], cmd.size);
+  const offer = cmd.publisher && dealsOpen(state) ? dealOffer(state, cmd.publisher, cmd.size) : null;
+  const advance = offer && !offer.declined ? offer.advance : 0;
+  const upfront = cmd.commission ? (businessOf(state).offers.find((o) => o.id === cmd.commission)?.upfront ?? 0) : 0;
+  return fundsCheck(state, cost, advance + upfront, cmd.days);
+}
 
 export const PROJECT_LIMITS = {
   minDays: 14,
@@ -267,6 +285,8 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const platErr = platformBlock(state, plats, cmd.size);
       if (platErr) return fail(platErr);
       if (cmd.budget + bigCost + platformCost(state, plats, cmd.size) > Math.max(0, state.company.money)) return fail('not_enough_money');
+      // D-137: what the plan spends must leave enough for the first days of production (salaries, rent…).
+      if (planFunds(state, cmd).short > 0) return fail('no_reserve');
       state.projects.push(p);
       setupPlatforms(state, p, plats, '');
       if (offer && cmd.publisher) {
@@ -669,6 +689,14 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       return err ? fail(err) : { ok: true };
     }
 
+    case 'take_loan': {
+      const err = takeLoan(state, emit);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'repay_loan': {
+      const err = repayLoan(state, emit);
+      return err ? fail(err) : { ok: true };
+    }
     case 'release': {
       // 0.30.0 (D-090): either game in development (the main one by default).
       const p = cmd.projectId ? state.projects.find((q) => q.id === cmd.projectId && (q.id === state.activeProjectId || q.id === state.secondProjectId)) ?? null : getActiveProject(state);

@@ -629,6 +629,10 @@ export interface GameState {
     /** 0.24.0 (D-075): Empires Awards won. */
     awards?: { year: number; cat: 'goty' | 'innovation' | 'indie'; projectId: string }[];
     lastIdeaDay?: number;
+    /** D-137: the bank loan being paid back, when the next one may be asked for, and since when the studio is in the red. */
+    loan?: import('../systems/funds').Loan;
+    loanFreeDay?: number;
+    redSince?: number;
     /** 0.21.0: money set aside for the next launch (marketing), from the office-or-project decision. */
     launchFund?: number;
     /** Technical debt left in the studio's code for the next game (F3.4). */

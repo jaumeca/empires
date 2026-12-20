@@ -1,3 +1,4 @@
+import { dailyCosts } from './funds';
 import { book } from './finance';
 import { deskComfort } from './desks';
 import { SIM_CONFIG } from '../config';
@@ -168,6 +169,8 @@ export function hire(state: GameState, candidateId: string, emit: EventSink): st
   const desk = freeWorkstations(state)[0];
   if (!desk) return 'no_free_desk';
   if (state.company.money < c.salary) return 'not_enough_money';
+  // D-137: a new salary only with money for the fixed costs (this salary included) of the next days.
+  if (state.company.money < (dailyCosts(state) + c.salary / 7) * SIM_CONFIG.funds.reserveDays) return 'hire_reserve';
   const id = newId(state, 'E');
   const e: Empirian = {
     id, name: c.name, appearance: { ...c.appearance },

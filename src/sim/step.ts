@@ -19,6 +19,7 @@ import { gainXp } from './systems/progression';
 import { ambianceLevel, officeEffects } from './systems/office';
 import { storyDay } from './systems/story';
 import { movesDay } from './systems/moves';
+import { loanWeek, redDay } from './systems/funds';
 import { ensureDesks } from './systems/desks';
 import { OFFICE_SIZES } from '../content/officeSizes';
 import { onBreak, routinesTick } from './systems/routines';
@@ -191,7 +192,9 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     productsWeek(state, emit);
     const paid = payroll(state);
     if (paid > 0) emit({ type: 'payroll', total: paid, severity: 'info' });
+    loanWeek(state, emit); // D-137
   }
+  redDay(state, emit); // D-137: in the red, never an automatic bankruptcy
   if (state.company.money < 500 && state.company.money + C.economy.dailyLivingCost >= 500) {
     emit({ type: 'money_low', severity: 'important' });
   }

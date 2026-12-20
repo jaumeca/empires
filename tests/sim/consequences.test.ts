@@ -43,9 +43,10 @@ describe('budget consequences', () => {
   it('a bigger budget is not automatically more profitable', () => {
     const none = avg({ budget: 0, days: 42 });
     const big = avg({ budget: 4000, days: 42 });
-    const huge = avg({ budget: 7500, days: 42 });
+    // D-137: the most a fresh studio can spend and still keep 14 days of costs (8000 − 14 × 40).
+    const huge = avg({ budget: 7400, days: 42 });
     // Marginal profit per euro shrinks, and past a point it stops paying off.
-    expect((huge.profit - big.profit) / 3500).toBeLessThan((big.profit - none.profit) / 4000);
+    expect((huge.profit - big.profit) / 3400).toBeLessThan((big.profit - none.profit) / 4000);
     expect(huge.profit).toBeLessThan(big.profit + 300);
   });
 });

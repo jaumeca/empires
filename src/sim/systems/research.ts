@@ -1,3 +1,4 @@
+import { leavesReserve } from './funds';
 import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -56,6 +57,7 @@ export function researchBlock(s: GameState, id: string): string | null {
   if (t.office && (OFFICE_RANK[s.office.size ?? 'room'] ?? 0) < (OFFICE_RANK[t.office] ?? 0)) return 'tech_office';
   if (s.research) return 'research_in_progress';
   if (s.company.money < researchCost(s, t.id)) return 'not_enough_money';
+  if (!leavesReserve(s, researchCost(s, t.id))) return 'no_reserve'; // D-137
   // Next to a game only with the second team (like a contract); otherwise when the studio is free.
   if (s.activeProjectId && !canStartSide(s)) return 'busy';
   if (!s.activeProjectId && (s.contracts.active || s.support)) return 'busy';

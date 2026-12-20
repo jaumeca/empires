@@ -16,7 +16,8 @@ import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from 
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
 import type { Speed } from '../sim/config';
 import type { SimEvent } from '../sim/core/events';
-import { PROJECT_LIMITS } from '../sim/commands';
+import { PROJECT_LIMITS, planFunds } from '../sim/commands';
+import { loanOffer, type FundsCheck } from '../sim/systems/funds';
 import { SIM_CONFIG } from '../sim/config';
 import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimates';
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
@@ -604,6 +605,15 @@ export class GameUI {
           break;
         case 'money_low':
           this.toast(t('toast.money_low'), 'alert');
+          break;
+        case 'loan': // D-137
+          this.sfx('coin');
+          this.toast(t(`toast.loan.${e.what}`, { amount: e.amount }), 'coin');
+          break;
+        case 'red_numbers': // D-137: told once on entry (a window if the screen is free), reminded every month
+          if (e.what === 'out') this.toast(t('toast.red.out', { days: e.days }), 'coin');
+          else if (e.what === 'in' && !this.modal) this.showRed();
+          else this.toast(t(e.what === 'in' ? 'toast.red.in' : 'toast.red.still', { days: e.days }), 'alert');
           break;
         case 'contract_done':
           this.sfx('coin');
@@ -1247,9 +1257,14 @@ export class GameUI {
       const mid = estimateNow().productionDays[1] / 1.25;
       plan.days = Math.max(PROJECT_LIMITS.minDays, Math.min(PROJECT_LIMITS.maxDays, Math.ceil((mid * 1.5) / 7) * 7));
     };
+    const startCmd = () => ({ type: 'start_project' as const, ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
     const refresh = () => {
       const e = estimateNow();
       clear(est);
+      // D-137: will the money left cover the first days of production?
+      const f = planFunds(s, startCmd());
+      if (f.short > 0) est.append(h('span.chip.bad', { id: 'np-funds', dataset: { short: String(f.short) }, title: this.fundsWhy(f) }, icon('coin', 16), t('np.funds.short', { n: f.short })));
+      else if (f.reserve > 0) est.append(h('span.chip', { id: 'np-funds', title: t('np.funds.ok_hint', { days: f.days, reserve: f.reserve }) }, icon('coin', 16), t('np.funds.left', { n: f.left })));
       const verdict = { too_short: 'bad', tight: 'warn', ok: 'good', generous: 'warn' }[e.verdict];
       est.append(
         h('span.chip', null, icon('clock', 16), t('np.production_est', { min: e.productionDays[0], max: e.productionDays[1] })),
@@ -1563,8 +1578,8 @@ export class GameUI {
       ...body,
       h('div.actions.sticky', null,
         h('button.big-btn.mint', { id: 'start-project', onclick: () => {
-          const res = this.game.dispatch({ type: 'start_project', ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
-          if (!res.ok) return this.toast(t(`error.${res.error}`));
+          const res = this.game.dispatch(startCmd());
+          if (!res.ok) return this.toast(res.error === 'no_reserve' ? this.fundsWhy(planFunds(s, startCmd())) : t(`error.${res.error}`), 'alert');
           this.closeModal();
           this.setSpeed(this.resumeSpeed || 1);
           this.toast(t('toast.go'), 'rocket');
@@ -2883,6 +2898,7 @@ export class GameUI {
         monthly > 0 ? h(`span.chip${runway < 3 ? '.bad' : ''}`, null, runway > 120 ? t('fin.runway_long') : t('fin.runway', { n: runway })) : null,
         main ? h('span.chip.good', null, t('fin.main', { cat: t(`fin.cat.${main}`) })) : null,
       ),
+      this.loanSection(),
       h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
       chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
       h('p.hint', null, t('fin.tax_note', { rate: TAX_RATE, free: TAX_FREE })),
@@ -2891,6 +2907,55 @@ export class GameUI {
       this.labelSection(),
     );
     this.openModal('finance', card);
+  }
+
+  /** D-137: why a plan can't start (what it spends, what must be left, what is missing) and what can be done. */
+  private fundsWhy(f: FundsCheck): string {
+    const offer = loanOffer(this.state);
+    const tip = 'blocked' in offer ? t('error.no_reserve_tip') : t('error.no_reserve_loan', { amount: offer.amount });
+    return `${t('error.no_reserve_detail', { cost: f.cost, reserve: f.reserve, days: f.days, short: f.short })} ${tip}`;
+  }
+
+  /** D-137: the bank — the loan being paid, or the one on offer when money is short (terms before signing). */
+  private loanSection(): HTMLElement | null {
+    const s = this.state;
+    const l = s.company.loan;
+    if (l) {
+      return h('div.section.loan', { id: 'fin-loan' },
+        h('h3', null, t('loan.title')),
+        h('p', null, t('loan.active', { amount: l.amount, owed: l.owed, weekly: l.weekly, weeks: Math.ceil(l.owed / Math.max(1, l.weekly)) })),
+        h('div.actions', null, h('button.big-btn', { id: 'loan-repay', disabled: s.company.money < l.owed, onclick: () => {
+          const r = this.game.dispatch({ type: 'repay_loan' });
+          if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+          this.showFinance();
+        } }, t('loan.repay', { owed: l.owed }))));
+    }
+    const o = loanOffer(s);
+    const red = s.company.redSince !== undefined;
+    if ('blocked' in o) return red ? h('div.section.loan', { id: 'fin-loan' }, h('h3', null, t('red.title')), h('p', null, t('red.short')), h('p.hint', null, t(`loan.why.${o.blocked}`, { day: s.company.loanFreeDay ?? 0 }))) : null;
+    return h('div.section.loan', { id: 'fin-loan' },
+      h('h3', null, red ? t('red.title') : t('loan.title')),
+      red ? h('p', null, t('red.short')) : null,
+      h('p', null, t('loan.offer', { amount: o.amount, owed: o.owed, weekly: o.weekly, weeks: o.weeks, rate: o.rate })),
+      h('p.hint', null, t('loan.terms')),
+      h('div.actions', null, h('button.big-btn.mint', { id: 'loan-take', onclick: () => {
+        const r = this.game.dispatch({ type: 'take_loan' });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.services.save();
+        this.showFinance();
+      } }, t('loan.take', { amount: o.amount }))));
+  }
+
+  /** D-137: entering the red — what it means and what can be done (no automatic bankruptcy). */
+  private showRed(): void {
+    const card = h('div.card', { id: 'red-card' }, this.closeBtn(),
+      h('h2', null, t('red.title')),
+      h('p', null, t('red.body')),
+      h('ul.red-ways', null, ...['release', 'contracts', 'loan', 'team'].map((k) => h('li', null, t(`red.way.${k}`)))),
+      h('div.actions', null,
+        h('button.big-btn.mint', { id: 'red-finance', onclick: () => this.showFinance() }, t('red.open_finance')),
+        h('button.big-btn', { onclick: () => this.closeModal(true) }, t('red.ok'))));
+    this.openModal('red', card);
   }
 
   /** 0.38.0: what each game brought in and cost — the best ones and the latest, folded away until asked for. */

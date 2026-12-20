@@ -232,6 +232,25 @@ export const SIM_CONFIG = {
 
   /** Team (GT.1–GT.3). Salaries are weekly. */
   /** Prerelease 1 (D-132): move proposals. */
+  /** D-137: funding a project, the bank loan and the red. */
+  funds: {
+    /** Days of fixed costs that must be left after paying a plan (at most the project's length). */
+    reserveDays: 14,
+    /** The bank listens below max(min, this many days of fixed costs). */
+    loanThresholdDays: 30,
+    loanThresholdMin: 3000,
+    loanBase: 4000,
+    loanPerGame: 1500,
+    loanMax: 25000,
+    /** Flat interest on the amount, paid back in equal weekly instalments. */
+    loanRate: 0.2,
+    loanWeeks: 12,
+    /** Days after paying a loan back before the next one. */
+    loanCooldown: 30,
+    /** Morale lost per day in the red, and how often the player is reminded. */
+    redMorale: 0.3,
+    redReminderDays: 30,
+  },
   moves: {
     /** Proposed only with money for the price × this (a cushion: never the last euro). */
     moneyFactor: 1.4,
