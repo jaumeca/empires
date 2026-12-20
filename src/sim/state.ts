@@ -35,7 +35,7 @@ export function createNewGame(seed: number): GameState {
     activity: 'idle',
   };
   const topicTrends: Record<string, number> = {};
-  for (const t of TOPICS) topicTrends[t.id] = 1;
+  for (const t of TOPICS) if (!t.opens) topicTrends[t.id] = 1; // D-140: newer topics get theirs when they open
   let uid = 0;
   const office = createStartingOffice(() => `I-start-${++uid}`);
   return {

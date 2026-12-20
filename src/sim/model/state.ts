@@ -636,6 +636,8 @@ export interface GameState {
     /** D-137: the bank loan being paid back, when the next one may be asked for, and since when the studio is in the red. */
     loan?: import('../systems/funds').Loan;
     loanFreeDay?: number;
+    /** D-140: the newer topics already opened (and announced). */
+    topicsOpened?: string[];
     redSince?: number;
     /** 0.21.0: money set aside for the next launch (marketing), from the office-or-project decision. */
     launchFund?: number;

@@ -1,3 +1,4 @@
+import { getTopic } from '../../content/topics';
 import type { EventSink } from '../core/events';
 import type { GameState, Project } from '../model/state';
 
@@ -16,7 +17,7 @@ import type { GameState, Project } from '../model/state';
  * mentions each new or firmer conclusion once.
  */
 export type LessonLevel = 1 | 2 | 3;
-export type LessonKind = 'genre' | 'feature' | 'combo' | 'team' | 'testing' | 'rush' | 'calm' | 'debt' | 'risky_features' | 'campaign';
+export type LessonKind = 'genre' | 'family' | 'feature' | 'combo' | 'team' | 'testing' | 'rush' | 'calm' | 'debt' | 'risky_features' | 'campaign';
 
 export interface Lesson {
   id: string;
@@ -92,6 +93,24 @@ export function studioLessons(s: GameState): Lesson[] {
       const mixed = inT.some((g) => (score(g) - base) * tone < -0.5);
       const level = mixed ? lower(byCount(inT.length)) : byCount(inT.length);
       push({ id: `genre:${topic}`, kind: 'genre', tone, level, mixed, params: { topic, n: inT.length }, evidence: inT.map((g) => g.id) }, inT);
+    }
+  }
+
+  // D-140: a family of topics (two different topics at least) that goes better or worse: it carries over to a new topic of that family.
+  if (games.length >= LESSONS.minGames) {
+    const fam = (g: Project) => getTopic(g.topicId).category;
+    for (const cat of [...new Set(games.map(fam))].sort()) {
+      const inC = games.filter((g) => fam(g) === cat);
+      if (new Set(inC.map((g) => g.topicId)).size < 2) continue;
+      const rest = games.filter((g) => fam(g) !== cat);
+      if (rest.length < 2) continue;
+      const base = mean(rest.map(score));
+      const diff = mean(inC.map(score)) - base;
+      if (Math.abs(diff) < LESSONS.gap) continue;
+      const tone = diff > 0 ? 1 : -1;
+      const mixed = inC.some((g) => (score(g) - base) * tone < -0.5);
+      const level = mixed ? lower(byCount(inC.length)) : byCount(inC.length);
+      push({ id: `family:${cat}`, kind: 'family', tone, level, mixed, params: { cat, n: inC.length }, evidence: inC.map((g) => g.id) }, inC);
     }
   }
 
@@ -183,6 +202,7 @@ export function lessonsForPlan(s: GameState, topicId: string, features: string[]
   const all = studioLessons(s);
   const rel = all.filter((l) =>
     l.id === `genre:${topicId}` ||
+    l.id === `family:${getTopic(topicId).category}` ||
     (l.kind === 'feature' && features.includes(String(l.params.feature))) ||
     (l.kind === 'combo' && (features.includes(String(l.params.a)) || features.includes(String(l.params.b)))));
   // Nothing about this plan: one firm general lesson (testing, time, debt…), if any.

@@ -59,7 +59,7 @@ import { getActiveProject, getFounder, getProject, getSecondProject } from '../s
 import { mixPenalty, productionProgress } from '../sim/systems/project';
 import type { BuildInfo } from '../app/buildInfo';
 import { TutorialUI } from './tutorialUI';
-import { TOPICS } from '../content/topics';
+import { TOPICS, TOPIC_CATEGORIES, type TopicCategory } from '../content/topics';
 import { drawFace } from '../render/face';
 import { iconUrl, type IconName } from '../render/icons';
 import type { OfficeScene, TapTarget } from '../render/officeScene';
@@ -606,6 +606,9 @@ export class GameUI {
           break;
         case 'money_low':
           this.toast(t('toast.money_low'), 'alert');
+          break;
+        case 'topics_opened': // D-140
+          this.toast(t('toast.topics_opened', { list: e.topicIds.map((id) => t(`topic.${id}.name`)).join(', ') }), 'idea');
           break;
         case 'open_ended': { // D-138
           const q = getProject(this.state, e.projectId);
@@ -1294,9 +1297,19 @@ export class GameUI {
       focusLbl.textContent = t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced');
     };
     const topicTiles = h('div.tiles');
+    // D-140: with many topics, a row of «kind of world» chips keeps the list short.
+    const topicCats = h('div.chips.tcats', { id: 'np-tcats', role: 'group', 'aria-label': t('np.tcat.label') });
+    let topicCat = 'all';
     const drawTopics = () => {
       clear(topicTiles);
-      for (const topic of openTopics(s)) { // 0.36.0 (D-102): researched genres join the list
+      clear(topicCats);
+      const open = openTopics(s);
+      if (open.length > 8) {
+        const cats = TOPIC_CATEGORIES.filter((c) => open.some((x) => x.category === c));
+        if (topicCat !== 'all' && !cats.includes(topicCat as TopicCategory)) topicCat = 'all';
+        for (const c of ['all', ...cats]) topicCats.append(h(`button.chip${topicCat === c ? '.on' : ''}`, { dataset: { tcat: c }, onclick: () => { topicCat = c; drawTopics(); } }, c === 'all' ? t('np.tcat.all') : t(`tcat.${c}`)));
+      }
+      for (const topic of open.filter((x) => topicCat === 'all' || x.category === topicCat || x.id === plan.topicId)) { // 0.36.0 (D-102): researched genres join the list
         topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); drawLessons(); } },
           h('div.t', null, t(`topic.${topic.id}.name`)),
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
@@ -1549,7 +1562,7 @@ export class GameUI {
     const budgetSec = planning ? h('div.section', null, h('label', null, t('np.budget')), budgetRange, h('div.hint', null, budgetLbl, ` · ${t('np.budget_hint')}`)) : null;
     const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysRange, h('div.hint', null, daysLbl));
     const nameSec = h('div.section', null, h('label', null, t('np.name')), nameInput);
-    const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicTiles, lessonBox);
+    const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicCats, topicTiles, lessonBox);
     // Prerelease 1 (block 9): once there is something to plan, the plan goes in four tabs (one idea per screen);
     // the estimate stays in sight above them. The very first games keep the short single page.
     type NpTab = 'game' | 'production' | 'content' | 'market';

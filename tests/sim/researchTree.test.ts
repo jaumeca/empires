@@ -62,7 +62,8 @@ describe('research tree (D-102)', () => {
 
   it('new genres: locked until researched; then in the list and playable', () => {
     const g = studio();
-    expect(openTopics(g.state).map((t) => t.id)).toEqual(TOPICS.filter((t) => !t.requires).map((t) => t.id));
+    // D-140: at the start, the base genres only (the newer topics open with the studio's progress).
+    expect(openTopics(g.state).map((t) => t.id)).toEqual(TOPICS.filter((t) => !t.requires && !t.opens).map((t) => t.id));
     expect(err(g.dispatch({ type: 'start_project', name: 'C', topicId: 'city', size: 'small', focus: 0.6, budget: 1000, days: 42, price: 9.99 }))).toBe('topic_locked');
     own(g, 'ai_toolkit', 'simulation_engine');
     expect(openTopics(g.state).some((t) => t.id === 'city')).toBe(true);

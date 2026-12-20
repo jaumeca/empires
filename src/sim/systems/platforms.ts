@@ -1,3 +1,4 @@
+import { TOPICS, type TopicCategory } from '../../content/topics';
 import { SIM_CONFIG } from '../config';
 import { dealExclusive } from './deals';
 import { distributorHolds } from './distribution';
@@ -59,9 +60,21 @@ export function platformStage(d: PlatformDef, day: number): PlatformStage {
   return 'fading';
 }
 
+/** D-140: newer topics, by their family: action on consoles, cosy and odd games on handhelds and micro-consoles. */
+const FAMILY_FIT: Partial<Record<string, Partial<Record<TopicCategory, number>>>> = {
+  console: { sports: 1.3, adventure: 1.15, fantasy: 1.15, futuristic: 1.15, survival: 1.1, exploration: 1, historical: 0.95, scifi: 0.9, mystery: 0.9, humour: 0.8, daily: 0.7, experimental: 0.6, management: 0.55 },
+  handheld: { daily: 1.3, humour: 1.3, experimental: 1.2, mystery: 1.1, scifi: 1, exploration: 0.95, fantasy: 0.9, historical: 0.85, sports: 0.85, adventure: 0.75, management: 0.75, survival: 0.7, futuristic: 0.6 },
+  micro: { experimental: 1.3, humour: 1.25, daily: 1.2, futuristic: 0.9, survival: 0.9 },
+};
+function familyFit(d: PlatformDef, topicId: string): number {
+  if (d.kind === 'pc') return 1;
+  const t = TOPICS.find((x) => x.id === topicId);
+  return (t?.opens ? FAMILY_FIT[d.kind]?.[t.category] : undefined) ?? 1;
+}
+
 /** Its audience for a game of this topic and size, at a day (PC = 1 for every game). */
 export function platformShare(d: PlatformDef, topicId: string, size: ProjectSize | string, day: number): number {
-  return d.market * lifeShape(d, day) * (d.topicFit[topicId] ?? 1) * (d.sizeFit[size as 'small'] ?? 1);
+  return d.market * lifeShape(d, day) * (d.topicFit[topicId] ?? familyFit(d, topicId)) * (d.sizeFit[size as 'small'] ?? 1);
 }
 
 /** Platforms a new game (or a port) can be made for today. */

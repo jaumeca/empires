@@ -3,7 +3,7 @@ import { SIM_CONFIG } from '../config';
 import type { GameState } from '../model/state';
 import type { EventSink } from '../core/events';
 import { newId, record } from '../core/ledger';
-import { TOPICS } from '../../content/topics';
+import { CLASSIC_TOPICS } from '../../content/topics';
 import { book } from './finance';
 import { hashUnit } from './features';
 import { unlocked } from './progress';
@@ -108,7 +108,7 @@ function newPitch(s: GameState, n: number): IndiePitch {
   const big = s.company.reputation >= K().mediumRep && u('big') < 0.5;
   const [lo, hi] = big ? K().askMedium : K().askSmall;
   const ask = Math.round((lo + (hi - lo) * u('ask')) * (veteran ? K().veteranAsk : 1) / 1000) * 1000;
-  const topics = TOPICS;
+  const topics = CLASSIC_TOPICS; // D-140: the same sequence as before (newer topics come from the studio's own progress)
   const topicId = topics[Math.floor(u('topic') * topics.length)]!.id;
   // Veterans have done this before: more often good, never sure.
   const potential = veteran ? K().vetFloor + K().vetSpan * u('pot') : u('pot');

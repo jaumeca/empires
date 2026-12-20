@@ -1,3 +1,4 @@
+import { TOPICS } from '../../content/topics';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { newId } from '../core/ledger';
@@ -25,6 +26,18 @@ export const COMPETITORS = [
   { id: 'looplab', topics: ['robots', 'cat-puzzle', 'pirates'], quality: 6.2 },
 ] as const;
 
+/**
+ * D-140: the newer topics' slow ups and downs, worked out from the seed and the day
+ * (two gentle waves with their own lengths), so nothing has to be saved for them.
+ */
+export function newerDrift(state: GameState, topicId: string): number {
+  if (!TOPICS.some((t) => t.id === topicId && t.opens)) return 1;
+  const u = (k: string) => hashUnit(state.seed, topicId, k);
+  const a = Math.sin((state.day / (120 + 160 * u('p1'))) * 2 * Math.PI + u('f1') * 6.283);
+  const b = Math.sin((state.day / (300 + 300 * u('p2'))) * 2 * Math.PI + u('f2') * 6.283);
+  return Math.round(Math.max(0.6, Math.min(1.5, 1 + 0.18 * a + 0.12 * b)) * 1000) / 1000;
+}
+
 export function createWorld(): World {
   return { trends: [], competition: {}, economy: 1, toolBoost: null, news: [], nextTrendDay: 14, lastReadNewsId: null, revivals: {} };
 }
@@ -45,7 +58,7 @@ export function trendMultiplier(world: World, topicId: string, day: number): num
 /** Combined demand factor used by sales (and shown qualitatively to the player). */
 export function demandFactor(state: GameState, topicId: string, day = state.day): number {
   const w = state.world;
-  const drift = state.topicTrends[topicId] ?? 1;
+  const drift = state.topicTrends[topicId] ?? newerDrift(state, topicId);
   return (drift * trendMultiplier(w, topicId, day) * w.economy) / (1 + (w.competition[topicId] ?? 0));
 }
 
@@ -98,7 +111,7 @@ export function worldWeek(state: GameState, emit: EventSink): void {
   w.trends = w.trends.filter((t) => day < t.endDay + 28);
   const active = w.trends.filter((t) => day < t.endDay);
   if (day >= w.nextTrendDay && active.length < W().maxTrends) {
-    const candidates = openTopics(state).filter((x) => !active.some((t) => t.topicId === x.id)); // 0.36.0: researched genres join the fashions
+    const candidates = openTopics(state).filter((x) => !x.opens && !active.some((t) => t.topicId === x.id)); // 0.36.0: researched genres join the fashions; D-140: the newer topics drift on their own (by hash) and don't take these slots
     if (candidates.length) {
       const topic = pick(rng, candidates);
       const rise = nextInt(rng, W().riseDays[0], W().riseDays[1]);

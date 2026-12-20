@@ -1,7 +1,7 @@
 import { lessonsDay } from './systems/lessons';
 import { book, closeYear } from './systems/finance';
 import { record } from './core/ledger';
-import { researchTick, techUpkeep } from './systems/research';
+import { researchTick, techUpkeep, topicsDay } from './systems/research';
 import { careerDay, favouriteDay } from './systems/careerPath';
 import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
 import { legacyDay } from './systems/legacy';
@@ -177,6 +177,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   relationsDay(state, (!!project && !resting && project.phase !== 'released') || (!project && (!!state.contracts.active || !!state.support)), emit, project?.pace === 'crunch' && !resting);
   storyDay(state, emit);
   lessonsDay(state, emit); // Prerelease 1 (D-135)
+  topicsDay(state, emit); // D-140
   careerDay(state, emit);
   promotionsDay(state, emit); // 0.37.0 (D-110)
   favouriteDay(state, emit);

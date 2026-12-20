@@ -568,6 +568,8 @@ export const SIM_CONFIG = {
     familyComplexPenalty: 0.15,
     familyBugs: 4,
     familyBugPenalty: 0.3,
+    /** D-140: score per point of how the chosen audience takes the topic (−1…+1). */
+    topicAudience: 0.3,
     coreExcellent: 8,
     coreBonus: 0.25,
     coreMediocre: 7,
@@ -694,9 +696,9 @@ export const SIM_CONFIG = {
     /** How a territory takes the game (× sales there): steady where the genre is loved, a gamble elsewhere. */
     lovedReception: [0.8, 1.3] as [number, number], reception: [0.3, 1.5] as [number, number],
     territories: {
-      nordia: { size: 0.2, loves: ['space-farm', 'city', 'mystery', 'robots'] },
-      solmar: { size: 0.16, loves: ['kart', 'cooking', 'pirates'] },
-      coral: { size: 0.13, loves: ['cat-puzzle', 'cooking', 'robots', 'mystery'] },
+      nordia: { size: 0.2, loves: ['space-farm', 'city', 'mystery', 'robots', 'frozen-wild', 'castles', 'space-station', 'ghost-hotel'] },
+      solmar: { size: 0.16, loves: ['kart', 'cooking', 'pirates', 'football', 'skate', 'island-life', 'jungle-ruins', 'pharaohs'] },
+      coral: { size: 0.13, loves: ['cat-puzzle', 'cooking', 'robots', 'mystery', 'pet-cafe', 'wizard-school', 'cyber-city', 'one-button', 'dragons'] },
     } as Record<string, { size: number; loves: string[] }>,
     /** Distributors: their share of the sales there, the advance (× the studio's expected part) and how long. */
     partners: {

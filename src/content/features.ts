@@ -22,7 +22,33 @@ export interface FeatureDef {
   replacedByPlatforms?: boolean;
 }
 
-export const FEATURES: readonly FeatureDef[] = [
+/** D-140: what players of each newer topic love (per feature, same scale as `fit`). */
+const NEWER_FIT: Record<string, Record<string, number>> = {
+  'island-life': { story: 0, customization: 1, multiplayer: 0.5, smart_ai: 0.3, level_editor: 0.3, open_world: 0.6 },
+  'castles': { story: 0.3, customization: 0.6, multiplayer: 0.3, smart_ai: 0.6, level_editor: 0.8, open_world: 0.3 },
+  'jungle-ruins': { story: 0.8, customization: -0.3, multiplayer: 0, smart_ai: 0.3, level_editor: -0.3, open_world: 1 },
+  'football': { story: -1, customization: 0.8, multiplayer: 1, smart_ai: 0.8, level_editor: 0.2, open_world: -1 },
+  'dragons': { story: 1, customization: 0.6, multiplayer: 0.2, smart_ai: 0.5, level_editor: -0.3, open_world: 1 },
+  'deep-sea': { story: 0.5, customization: -0.2, multiplayer: -0.3, smart_ai: 0.5, level_editor: -0.5, open_world: 0.9 },
+  'office-pranks': { story: 0.3, customization: 0.3, multiplayer: 0.8, smart_ai: 0.6, level_editor: 0.5, open_world: -0.5 },
+  'cyber-city': { story: 0.8, customization: 0.8, multiplayer: 0.3, smart_ai: 0.6, level_editor: -0.3, open_world: 1 },
+  'pet-cafe': { story: 0.2, customization: 1, multiplayer: 0.2, smart_ai: 0.3, level_editor: 0.2, open_world: -0.6 },
+  'theme-park': { story: -0.5, customization: 0.8, multiplayer: 0, smart_ai: 0.8, level_editor: 1, open_world: 0.2 },
+  'alien-contact': { story: 1, customization: -0.3, multiplayer: -0.3, smart_ai: 0.8, level_editor: -0.5, open_world: 0.5 },
+  'skate': { story: -0.8, customization: 1, multiplayer: 0.8, smart_ai: 0, level_editor: 0.8, open_world: 0.5 },
+  'frozen-wild': { story: 0.3, customization: 0.5, multiplayer: 0.6, smart_ai: 0.6, level_editor: -0.3, open_world: 1 },
+  'pharaohs': { story: 1, customization: -0.3, multiplayer: -0.5, smart_ai: 0.3, level_editor: 0, open_world: 0.6 },
+  'ghost-hotel': { story: 1, customization: -0.5, multiplayer: -0.3, smart_ai: 0.8, level_editor: -0.5, open_world: -0.3 },
+  'one-button': { story: -0.5, customization: -0.5, multiplayer: 0.5, smart_ai: -0.3, level_editor: 0.8, open_world: -1 },
+  'wizard-school': { story: 1, customization: 0.8, multiplayer: 0.2, smart_ai: 0.5, level_editor: -0.3, open_world: 0.6 },
+  'zombie-farm': { story: -0.3, customization: 0.5, multiplayer: 0.8, smart_ai: 0.8, level_editor: 0.3, open_world: 0.3 },
+  'time-travel': { story: 1, customization: -0.3, multiplayer: -0.5, smart_ai: 0.3, level_editor: 0.3, open_world: 0.3 },
+  'hospital': { story: 0.2, customization: 0.5, multiplayer: -0.3, smart_ai: 1, level_editor: 0.5, open_world: -0.5 },
+  'space-station': { story: 0.3, customization: 0.6, multiplayer: 0.6, smart_ai: 1, level_editor: 0.6, open_world: 0.3 },
+  'dream-logic': { story: 0.6, customization: -0.5, multiplayer: -0.8, smart_ai: 0.3, level_editor: 0.5, open_world: 0.3 },
+};
+
+const BASE_FEATURES: readonly FeatureDef[] = [
   { id: 'story', work: 0.15, complexity: 0.03, risk: 0.1, appeal: 0.95, reach: 0, fit: {mystery: 1, city: -0.5,  pirates: 1, 'space-farm': 0.5, robots: 0.3, cooking: -0.5, kart: -1 } },
   { id: 'customization', work: 0.1, complexity: 0.06, risk: 0.1, appeal: 0.6, reach: 0.05, fit: {city: 0.8,  kart: 1, cooking: 0.6, 'space-farm': 0.5, robots: 0.5, 'cat-puzzle': -0.3 } },
   { id: 'multiplayer', work: 0.3, complexity: 0.22, risk: 0.35, appeal: 0.5, reach: 0.35, fit: {city: 0.2, mystery: -0.5,  kart: 1, robots: 0.6, cooking: 0.5, 'cat-puzzle': -0.5 }, unlock: { released: 1 } },
@@ -31,6 +57,8 @@ export const FEATURES: readonly FeatureDef[] = [
   { id: 'open_world', work: 0.35, complexity: 0.2, risk: 0.35, appeal: 1.2, reach: 0.05, minSize: 'medium', fit: {city: 0.4, mystery: 0.3,  pirates: 1, 'space-farm': 0.6, robots: 0.2, 'cat-puzzle': -1, cooking: -0.6 }, unlock: { released: 3 } },
   { id: 'cross_platform', work: 0.15, complexity: 0.12, risk: 0.25, appeal: 0, reach: 0.35, fit: {}, unlock: { reputation: 45 }, replacedByPlatforms: true },
 ];
+
+export const FEATURES: readonly FeatureDef[] = BASE_FEATURES.map((f) => ({ ...f, fit: { ...f.fit, ...Object.fromEntries(Object.entries(NEWER_FIT).filter(([, v]) => v[f.id] !== undefined).map(([t, v]) => [t, v[f.id]!])) } }));
 
 export const FEATURE_SLOTS: Record<string, number> = { small: 2, medium: 3, large: 4 };
 

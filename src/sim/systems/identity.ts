@@ -1,3 +1,4 @@
+import { TOPICS } from '../../content/topics';
 import { techEffect } from './research';
 import { SIM_CONFIG } from '../config';
 import type { GameState, Project, TextRef } from '../model/state';
@@ -50,6 +51,11 @@ export function identityVerdict(p: Project, base: number, bugs: number, s?: Game
   if (a === 'core') {
     if (base >= K().coreExcellent) note(K().coreBonus, 'factor.core_love');
     else if (base < K().coreMediocre) note(-K().corePenalty, 'factor.core_meh');
+  }
+  // D-140: some worlds suit an audience better than others (a cosy island for families, a frozen survival for the core).
+  if (a !== 'all') {
+    const like = TOPICS.find((x) => x.id === p.topicId)?.audience?.[a] ?? 0;
+    if (like) note(like * K().topicAudience, like > 0 ? 'factor.audience_topic_good' : 'factor.audience_topic_bad');
   }
   const pair = `${a}+${p.direction ?? 'none'}`;
   const fit = K().pairs[pair];

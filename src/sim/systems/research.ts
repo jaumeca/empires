@@ -118,7 +118,22 @@ export const SPECIALTY_MIN = 3;
 
 /** 0.36.0 (D-102): the genres this studio can make now (the base ones + those its research opened). */
 export function openTopics(s: GameState): TopicDef[] {
-  return TOPICS.filter((t) => !t.requires || techUnlock(s, t.requires) >= 1);
+  return TOPICS.filter((t) => (!t.requires || techUnlock(s, t.requires) >= 1) && (!t.opens || topicOpened(s, t)));
+}
+
+/** D-140: a newer topic opens with the studio's progress, and stays open. */
+export function topicOpened(s: GameState, t: TopicDef): boolean {
+  if (!t.opens || s.company.topicsOpened?.includes(t.id)) return true;
+  const own = s.projects.filter((p) => p.result && !p.commission).length;
+  return own >= t.opens.games && s.company.reputation >= (t.opens.rep ?? 0);
+}
+
+/** D-140: daily — newly opened topics are remembered and announced (one note for all of them). */
+export function topicsDay(s: GameState, emit: EventSink): void {
+  const fresh = TOPICS.filter((t) => t.opens && !s.company.topicsOpened?.includes(t.id) && topicOpened(s, t)).map((t) => t.id);
+  if (!fresh.length) return;
+  (s.company.topicsOpened ??= []).push(...fresh);
+  emit({ type: 'topics_opened', topicIds: fresh, severity: 'info' });
 }
 
 export function cancelResearch(s: GameState): string | null {

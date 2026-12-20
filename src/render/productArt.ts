@@ -1,6 +1,7 @@
 import { P, PALETTE_HEX } from './palette';
 import { VoxelGrid } from './voxel';
 import type { Project } from '../sim/model/state';
+import { TOPICS, type TopicCategory } from '../content/topics';
 
 /**
  * Each game's own look (0.19.0, "productos con identidad"): the same design for
@@ -37,10 +38,28 @@ const TOPIC: Record<string, { covers: number[]; band: number; motif: number; pat
   mystery: { covers: [P.woodDeep, P.ink], band: P.lavender, motif: P.cream, pattern: [0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1] },
 };
 
+/** D-140: newer topics wear their family's box (one design per kind of world). */
+const FAMILY: Record<TopicCategory, { covers: number[]; band: number; motif: number; pattern: number[] }> = {
+  historical: { covers: [P.terracotta, P.woodMid], band: P.cream, motif: P.ink, pattern: [1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1] }, // battlements
+  futuristic: { covers: [P.plastic, P.lavender], band: P.screenGlow, motif: P.screenGlow, pattern: [0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0] }, // a bolt
+  fantasy: { covers: [P.lavender, P.mintDark], band: P.mustard, motif: P.mustard, pattern: [0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1] }, // a star
+  scifi: { covers: [P.ink, P.fabricBlueDark], band: P.sky, motif: P.amberGlow, pattern: [0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0] }, // a planet
+  mystery: { covers: [P.woodDeep, P.ink], band: P.lavender, motif: P.cream, pattern: [0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1] },
+  exploration: { covers: [P.sky, P.fabricBlue], band: P.cream, motif: P.coral, pattern: [0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0] }, // a compass needle
+  adventure: { covers: [P.leafDark, P.woodMid], band: P.mustard, motif: P.coral, pattern: [1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1] }, // X marks the spot
+  daily: { covers: [P.leafLight, P.cream], band: P.coral, motif: P.woodDark, pattern: [0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1] }, // a little house
+  sports: { covers: [P.leaf, P.white], band: P.coral, motif: P.ink, pattern: [0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0] }, // a ball
+  humour: { covers: [P.mustard, P.coral], band: P.white, motif: P.ink, pattern: [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0] }, // a smile
+  survival: { covers: [P.skyLight, P.metal], band: P.coralDark, motif: P.coral, pattern: [0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0] }, // a flame
+  management: { covers: [P.mint, P.wallShade], band: P.ink, motif: P.fabricBlue, pattern: [0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1] }, // a growing chart
+  experimental: { covers: [P.coral, P.lavender], band: P.ink, motif: P.white, pattern: [1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1] }, // a spiral
+};
+const familyArt = (topicId: string) => { const t = TOPICS.find((x) => x.id === topicId); return t?.opens ? FAMILY[t.category] : undefined; };
+
 const hashName = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 
 export function productArt(p: Pick<Project, 'topicId' | 'size' | 'name' | 'id'> & { result?: Pick<NonNullable<Project['result']>, 'averageScore' | 'support'> }): ProductArt {
-  const t = TOPIC[p.topicId] ?? { covers: [P.mint, P.sky], band: P.white, motif: P.ink, pattern: [0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0] };
+  const t = TOPIC[p.topicId] ?? familyArt(p.topicId) ?? { covers: [P.mint, P.sky], band: P.white, motif: P.ink, pattern: [0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0] };
   const h = hashName(p.name || p.id);
   const score = p.result?.averageScore ?? 0;
   return {

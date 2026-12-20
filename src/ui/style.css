@@ -809,3 +809,10 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
   .decor-top .pill svg, .decor-top .pill img { width: 18px; height: 18px; }
   .decor-top #decor-done { padding: 6px 10px; font-size: 13px; min-height: 44px; }
 }
+/* D-140: «kind of world» chips above the topic tiles (one scrolling row on phones). */
+.tcats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; scrollbar-width: thin; }
+.tcats .chip { flex: 0 0 auto; min-height: 36px; cursor: pointer; }
+.tcats .chip.on { background: var(--mint, #8fd6b8); border-color: var(--edge); }
+@media (pointer: coarse) { .tcats .chip { min-height: 44px; } }
+/* The chips row must not widen its column (its content does not count towards the column's width). */
+.tcats { width: 0; min-width: 100%; }

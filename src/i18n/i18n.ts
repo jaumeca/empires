@@ -68,6 +68,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'pct': return fmtInt(Number(v) * 100);
       case 'price': return fmtPrice(Number(v));
       case 'topic': return t(`topic.${v}.name`);
+      case 'tcat': return t(`tcat.${v}`); // D-140: a family of topics
       case 'size': return t(`size.${v}`);
       case 'skill': return t(`skill.${v}`);
       case 'item': return t(`item.${v}.name`);
