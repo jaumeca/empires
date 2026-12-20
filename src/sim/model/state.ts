@@ -259,6 +259,8 @@ export interface Review {
   outlet: string;
   score: number; // 1-10, one decimal
   quote: TextRef;
+  /** D-139: what else this critic wrote (i18n keys): the aspect it noticed most, then maybe a nuance. */
+  lines?: string[];
 }
 
 export interface ProjectResult {

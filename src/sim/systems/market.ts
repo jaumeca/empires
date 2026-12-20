@@ -23,6 +23,7 @@ import { demandFactor, worldWeek } from './world';
 import { gainXp } from './progression';
 import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
 import { promiseRelease } from './marketing';
+import { aspectProfile, balanceTilts, criticTilts, writeReviews } from './reviews';
 import { cultTail, identityReach, identityVerdict } from './identity';
 import { CRITIC_BAR, eraReach, eraWeek, industryMaturity } from './industry';
 import { fitModifier, investmentRatio, productionProgress, qualityCeiling, trueQuality } from './project';
@@ -66,11 +67,12 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   const idv = identityVerdict(p, raw, shippedBugs, state);
   const base = raw + verdict.amount + idv.amount;
 
-  const reviews: Review[] = OUTLETS.map((outlet) => {
-    const s = Math.max(1, Math.min(10, base + nextRange(state.rng.market, -0.7, 0.7)));
-    const score = Math.round(s * 10) / 10;
-    return { outlet, score, quote: quoteFor(score) };
-  });
+  // D-139: each critic leans towards what it cares about (the average is unchanged; the draws are the same).
+  const aspects = aspectProfile(state, p, shippedBugs);
+  const tilts = criticTilts(OUTLETS, aspects);
+  const plain = OUTLETS.map(() => Math.round(Math.max(1, Math.min(10, base + nextRange(state.rng.market, -0.7, 0.7))) * 10));
+  const reviews: Review[] = balanceTilts(plain, tilts).map((tenths, i) => ({ outlet: OUTLETS[i]!, score: tenths / 10, quote: quoteFor(tenths / 10) }));
+  writeReviews(state, p, reviews, aspects);
   const averageScore = Math.round((reviews.reduce((a, r) => a + r.score, 0) / reviews.length) * 10) / 10;
 
   // --- Explanation: build factors with links to their causes ----------------

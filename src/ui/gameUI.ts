@@ -1825,7 +1825,7 @@ export class GameUI {
       ),
       // 0.37.0 (D-108): the people who made it.
       ((cr) => cr.length ? h('div.hint.credits', { id: 'res-credits' }, h('b', null, `${t('res.credits')}: `), cr.slice(0, 6).map((c) => t('res.credits.hours', { name: this.state.empirians.find((e) => e.id === c.id)?.name ?? '—', hours: c.hours })).join(' · ')) : null)(creditsOf(p)),
-      h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, t('common.quoted', { text: tr(rv.quote) }))))),
+      h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, t('common.quoted', { text: tr(rv.quote) })), rv.lines?.length ? h('div.lines', null, ...rv.lines.map((l) => h('p', null, t(l)))) : null))),
       r.weeklySales.length ? h('div.sales', { title: t('res.sales_chart') }, ...r.weeklySales.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null,
       h('div.section', null, h('label', null, t('res.why')),
         h('ul.why', null, ...why.map((e) => {
