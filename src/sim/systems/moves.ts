@@ -1,4 +1,4 @@
-import { leavesReserve } from './funds';
+import { dailyCosts, leavesReserve } from './funds';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -36,11 +36,37 @@ export function movable(it: PlacedItem): boolean {
 
 const released = (s: GameState) => s.projects.filter((p) => p.result && !p.commission).length;
 
+export interface MoveRequirement { id: 'milestone' | 'games' | 'money' | 'cooldown'; ok: boolean; need: number; have: number }
+export interface MoveStatus { to: OfficeSize; price: number; rent: number; maxEmployees: number; w: number; d: number; reqs: MoveRequirement[]; ok: boolean }
+
+/**
+ * D-141: the next building and what it takes — the milestone, own games released,
+ * the price plus two weeks of costs, and a pause after the last move. Never a
+ * permanent block: every requirement can be met by playing on.
+ */
+export function moveStatus(s: GameState): MoveStatus | null {
+  const size = (s.office.size ?? 'room') as OfficeSize;
+  const next = NEXT_SIZE[size];
+  if (!next) return null;
+  const spec = OFFICE_SIZES[next];
+  const reserve = dailyCosts(s) * SIM_CONFIG.funds.reserveDays;
+  const since = s.office.lastMoveDay === undefined ? Infinity : s.day - s.office.lastMoveDay;
+  const reqs: MoveRequirement[] = [
+    { id: 'milestone', ok: unlocked(s, 'expansion'), need: 1, have: unlocked(s, 'expansion') ? 1 : 0 },
+    { id: 'games', ok: released(s) >= (K().minGames[next] ?? 0), need: K().minGames[next] ?? 0, have: released(s) },
+    { id: 'money', ok: s.company.money >= spec.price + reserve, need: spec.price + reserve, have: Math.round(s.company.money) },
+    { id: 'cooldown', ok: since >= K().cooldownDays, need: K().cooldownDays, have: Math.min(K().cooldownDays, since) },
+  ];
+  return { to: next, price: spec.price, rent: spec.rent, maxEmployees: spec.maxEmployees, w: spec.w, d: spec.d, reqs, ok: reqs.every((r) => r.ok) };
+}
+
 /** Why the studio would propose moving now (null: it does not need to, or cannot comfortably). */
 export function moveReason(s: GameState): MoveReason | null {
   const size = (s.office.size ?? 'room') as OfficeSize;
   const next = NEXT_SIZE[size];
   if (!next || !unlocked(s, 'expansion')) return null;
+  const st = moveStatus(s)!;
+  if (!st.reqs.filter((r) => r.id !== 'money').every((r) => r.ok)) return null; // D-141
   const spec = OFFICE_SIZES[next];
   // Comfortably: the price plus a cushion, never the last euro.
   if (s.company.money < spec.price * K().moneyFactor) return null;
@@ -58,6 +84,12 @@ export function movesDay(s: GameState, emit: EventSink): void {
     // A proposal for a stage already reached (moved by hand) is gone.
     if (off.moveOffer.to !== NEXT_SIZE[(off.size ?? 'room') as OfficeSize]) delete off.moveOffer;
     return;
+  }
+  // D-141: once the next building is within reach, the studio hears about it (once per stage, a note).
+  const st = moveStatus(s);
+  if (st?.ok && !(off.moveHinted ?? []).includes(st.to)) {
+    off.moveHinted = [...(off.moveHinted ?? []), st.to];
+    emit({ type: 'move_available', to: st.to, severity: 'info' });
   }
   if (s.pendingDecision || s.day < (off.moveSnoozeUntil ?? 0)) return;
   const next = NEXT_SIZE[(off.size ?? 'room') as OfficeSize];
@@ -89,6 +121,10 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   const next = NEXT_SIZE[from];
   if (!next) return { ok: false, error: 'office_max' };
   const spec = OFFICE_SIZES[next];
+  // D-141: the milestone, the games, then the money (with its reserve), and the pause after the last move.
+  const st = moveStatus(s)!;
+  const failed = st.reqs.find((r) => !r.ok && r.id !== 'money');
+  if (failed) return { ok: false, error: `move_${failed.id}` };
   if (s.company.money < spec.price) return { ok: false, error: 'not_enough_money' };
   if (!leavesReserve(s, spec.price)) return { ok: false, error: 'no_reserve' }; // D-137
   book(s, 'office', -spec.price);
@@ -109,6 +145,7 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   s.office.d = Math.max(s.office.d, spec.d);
   s.office.style = { ...STAGE_STYLE[next] };
   s.office.moves = (s.office.moves ?? 0) + 1;
+  s.office.lastMoveDay = s.day;
   delete s.office.moveOffer;
   delete s.office.history; // nothing to undo across a move
   ensureDesks(s); // desks (and who sits at each) come along: D-133

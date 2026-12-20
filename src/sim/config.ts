@@ -260,6 +260,10 @@ export const SIM_CONFIG = {
     successGames: { room: 5, studio: 12, hq: 24, campus: 999 },
     /** «Later» asks again after this many days. */
     postponeDays: 45,
+    /** D-141: own games released before each building can be rented (the first move: the «expansion» milestone). */
+    minGames: { studio: 0, hq: 6, campus: 15 } as Record<string, number>,
+    /** D-141: days to settle in before the next move (no chain of moves). */
+    cooldownDays: 60,
   },
   team: {
     candidatesPerRefresh: 3,

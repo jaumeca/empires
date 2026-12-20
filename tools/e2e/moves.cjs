@@ -83,7 +83,12 @@ async function run(browser, label, ctxOpts) {
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // The next buildings, each with its own look.
   for (const to of ['hq', 'campus']) {
-    await page.evaluate(() => { const E = window.__empires, g = E.game; g.state.company.money = 900000; g.dispatch({ type: 'move_office', furniture: 'keep' }); E.advance(8); E.ui.closeModal?.(true); });
+    await page.evaluate(() => { const E = window.__empires, g = E.game; g.state.company.money = 900000;
+      // D-141: meet the next building's requirements (own games out, no recent move) — this e2e is about its look.
+      const need = { hq: 6, campus: 15 }[g.state.office.size === 'studio' ? 'hq' : 'campus'];
+      for (let i = g.state.projects.filter((p) => p.result && !p.commission).length; i < need; i++) g.state.projects.push({ id: `P-mv${i}`, name: `MV${i}`, topicId: 'kart', size: 'small', phase: 'released', focus: 0.5, features: [], crew: {}, decisionsTaken: [], bugs: { hidden: 0, known: 0, fixed: 0 }, result: { releasedDay: 1, price: 9.99, reviews: [], averageScore: 6, weeklySales: [100], totalUnits: 100, revenue: 1000, explanation: [], salesEnded: true } });
+      g.state.day += 60;
+      g.dispatch({ type: 'move_office', furniture: 'keep' }); E.advance(8); E.ui.closeModal?.(true); });
     await page.waitForTimeout(1200);
     s = await st();
     check(`${label}: moved to ${to}`, s.size === to, JSON.stringify(s));

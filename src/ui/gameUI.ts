@@ -23,7 +23,7 @@ import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimate
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
-import { movable } from '../sim/systems/moves';
+import { movable, moveStatus, type MoveRequirement } from '../sim/systems/moves';
 import { SELL_REFUND } from '../sim/systems/office';
 import { getItemDef } from '../content/officeItems';
 import { BRANDS, getBrand, PLATFORM_MAKER } from '../content/brands';
@@ -523,6 +523,10 @@ export class GameUI {
         case 'award': this.sfx('award'); this.services.haptic?.('success'); break;
         case 'research_done': this.sfx('tech'); break;
         case 'office_expanded': this.sfx('expand'); break;
+        case 'move_available':
+          // D-141: the next building is within reach — a note, once per stage.
+          this.toast(t('move.toast.available'), 'home');
+          break;
         case 'move_proposed':
           // Prerelease 1 (D-132): the studio suggests moving — a note and a chip, never a window on its own.
           this.sfx('notify');
@@ -3097,6 +3101,8 @@ export class GameUI {
     const spec = OFFICE_SIZES[next];
     const cur = OFFICE_SIZES[size];
     const offer = s.office.moveOffer?.to === next ? s.office.moveOffer : undefined;
+    const st = moveStatus(s)!;
+    const blockedBy = st.reqs.find((r) => !r.ok);
     const loose = s.office.items.filter(movable);
     const refund = loose.reduce((a, it) => a + Math.round(getItemDef(it.defId).price * SELL_REFUND), 0);
     let furniture: 'keep' | 'store' | 'sell' = 'keep';
@@ -3121,13 +3127,14 @@ export class GameUI {
         h('li', null, t('move.always_kept')),
         h('li', null, t('expand.rent', { rent: spec.rent })),
       ),
+      this.moveReqs(),
       loose.length ? h('div.move-furniture', null,
         h('div.t', null, t('move.furniture.title')),
         h('div.move-choices', { id: 'move-furniture' }, choice('keep'), choice('store'), choice('sell'))) : null,
       h('div.actions', null,
         offer ? h('button.big-btn.ghost', { id: 'move-decline', onclick: () => answer('decline') }, t('move.decline')) : null,
         offer ? h('button.big-btn.ghost', { id: 'move-postpone', onclick: () => answer('postpone') }, t('expand.later')) : h('button.big-btn.ghost', { onclick: () => this.closeModal(true) }, t('expand.later')),
-        h('button.big-btn.mint', { id: 'expand-confirm', disabled: s.company.money < spec.price, title: s.company.money < spec.price ? t('error.not_enough_money') : '', onclick: () => {
+        h('button.big-btn.mint', { id: 'expand-confirm', disabled: !st.ok, title: blockedBy ? t(`error.move_${blockedBy.id}`) : '', onclick: () => {
           const r = this.game.dispatch({ type: 'move_office', furniture });
           if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
           this.closeModal(true);
@@ -3139,6 +3146,19 @@ export class GameUI {
       ),
     );
     this.openModal('expand', card);
+  }
+
+  /** D-141: what the next building takes — each requirement ticked or not, and never a dead end. */
+  private moveReqs(): HTMLElement {
+    const st = moveStatus(this.state)!;
+    const line = (r: MoveRequirement) => {
+      const text = r.id === 'cooldown' ? (r.ok ? t('move.req.cooldown.ok') : t('move.req.cooldown', { days: r.need - r.have })) : t(`move.req.${r.id}`, { have: r.have, need: r.need });
+      return h(`li.${r.ok ? 'ok' : 'no'}`, { dataset: { req: r.id } }, h('b', { 'aria-hidden': 'true' }, r.ok ? '✓' : '✗'), h('span', null, text));
+    };
+    return h('div.move-reqs', { id: 'move-reqs' },
+      h('div.t', null, t('move.reqs.title')),
+      h('ul', null, ...st.reqs.filter((r) => r.id !== 'games' || r.need > 0).map(line)),
+      h('p.hint', null, st.ok ? t('move.reqs.ok') : t('move.reqs.hint')));
   }
 
   /** After a move, two of the team say what they think of the new place (no window). */

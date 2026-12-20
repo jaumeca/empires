@@ -54,6 +54,7 @@ export type SimEvent =
   | { type: 'memory'; memoryId: string; severity: 'info' }
   | { type: 'empirian_changed'; empirianId: string; severity: 'info' }
   | { type: 'office_expanded'; size: string; severity: 'important' }
+  | { type: 'move_available'; to: string; severity: 'info' }
   | { type: 'move_proposed'; to: string; reason: 'team' | 'success'; severity: 'important' }
   | { type: 'prototype_validated'; projectId: string; severity: 'info' }
   | { type: 'routine'; empirianId: string; kind: 'drink' | 'rest' | 'chat'; partnerId?: string; mentoring?: boolean; severity: 'info' }

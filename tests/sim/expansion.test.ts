@@ -1,4 +1,5 @@
 import { dailyCosts } from '../../src/sim/systems/funds';
+import { readyToMove } from '../helpers/moves';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
@@ -13,6 +14,7 @@ function game() {
   const g = new Game(createNewGame(1));
   g.dispatch({ type: 'setup_founder', name: 'A', companyName: 'A', appearance: DEFAULT_APPEARANCE });
   g.dispatch({ type: 'tutorial', action: 'skip' });
+  readyToMove(g.state); // D-141: these tests are about the building itself
   return g;
 }
 function connected(office: Office): boolean {
@@ -51,6 +53,9 @@ describe('bigger studio (AW.E.1)', () => {
     expect(g.state.company.money).toBe(40000 - OFFICE_SIZES.studio.price);
     // 0.26.0 (D-081): then the headquarters, much more expensive; Prerelease 1 (D-132): then the
     // studio's own building; after it, nothing more.
+    // D-141: the headquarters first needs own games out (and a pause after the last move).
+    expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'move_games' });
+    readyToMove(g.state);
     expect(g.dispatch({ type: 'expand_office' })).toEqual({ ok: false, error: 'not_enough_money' });
     // D-137: the price is not enough — the move must leave two weeks of fixed costs.
     g.state.company.money = OFFICE_SIZES.hq.price + 100;
@@ -59,6 +64,7 @@ describe('bigger studio (AW.E.1)', () => {
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.office.size).toBe('hq');
     expect([g.state.office.w, g.state.office.d]).toEqual([OFFICE_SIZES.hq.w, OFFICE_SIZES.hq.d]);
+    readyToMove(g.state);
     g.state.company.money = OFFICE_SIZES.campus.price + dailyCosts(g.state) * 14;
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect(g.state.office.size).toBe('campus');

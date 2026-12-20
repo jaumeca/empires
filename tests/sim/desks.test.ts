@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll } from '../../src/sim/systems/progress';
+import { readyToMove } from '../helpers/moves';
 import { blockedCells, canPlace, founderDesk, getItemDef, rotatedSize, useSpot } from '../../src/sim/systems/office';
 import { canRedo, canUndo, HISTORY_MAX } from '../../src/sim/systems/decorHistory';
 import { deskComfort, ensureDesks, ownerOf, spareDesks } from '../../src/sim/systems/desks';
@@ -393,7 +394,7 @@ describe('offices small and large, many people, walls, saving and moving', () =>
 
   it('a campus with fifteen people: everyone has a desk, every seat is reachable, and it all survives a save', () => {
     const g = game(10_000_000);
-    for (let i = 0; i < 3; i++) expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
+    for (let i = 0; i < 3; i++) { readyToMove(g.state); expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true); }
     expect(g.state.office.size).toBe('campus');
     let n = 0;
     try { for (; n < 15; n++) buy(g, 'desk_basic'); } catch { /* full */ }
@@ -422,6 +423,7 @@ describe('offices small and large, many people, walls, saving and moving', () =>
     const map = JSON.stringify(desks(g.state).map((d) => [d.uid, d.assignedTo ?? null, d.personal ?? null, d.x, d.z, d.rot]));
     const fd = founderDesk(g.state.office)!.uid;
     for (const how of ['store', 'sell', 'keep'] as const) {
+      readyToMove(g.state);
       expect(g.dispatch({ type: 'move_office', furniture: how }).ok).toBe(true);
       expect(JSON.stringify(desks(g.state).map((d) => [d.uid, d.assignedTo ?? null, d.personal ?? null, d.x, d.z, d.rot]))).toBe(map);
       expect(founderDesk(g.state.office)!.uid).toBe(fd);
@@ -433,7 +435,7 @@ describe('offices small and large, many people, walls, saving and moving', () =>
 
   it('owners stay consistent through a long, busy edit session with many people', () => {
     const g = game(10_000_000);
-    for (let i = 0; i < 3; i++) g.dispatch({ type: 'move_office', furniture: 'keep' });
+    for (let i = 0; i < 3; i++) { readyToMove(g.state); g.dispatch({ type: 'move_office', furniture: 'keep' }); }
     for (let i = 0; i < 10; i++) buy(g, 'desk_basic');
     staff(g.state, 9);
     ensureDesks(g.state);

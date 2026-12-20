@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { readyToMove } from '../helpers/moves';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { OFFICE_SIZES } from '../../src/content/officeSizes';
 import { getItemDef } from '../../src/content/officeItems';
 import { SIM_CONFIG } from '../../src/sim/config';
-import { movable, moveReason, movesDay } from '../../src/sim/systems/moves';
+import { movable, moveReason, movesDay, moveStatus } from '../../src/sim/systems/moves';
+import { dailyCosts } from '../../src/sim/systems/funds';
 import { unlockAll } from '../../src/sim/systems/progress';
 import { SELL_REFUND } from '../../src/sim/systems/office';
 import { deserialize, serialize } from '../../src/sim/save/save';
@@ -139,7 +141,118 @@ describe('moving', () => {
     expect([back.office.w, back.office.d]).toEqual([10, 8]);
     const g = new Game(back);
     g.state.company.money = 100000;
+    readyToMove(g.state);
     expect(g.dispatch({ type: 'expand_office' }).ok).toBe(true);
     expect([g.state.office.w, g.state.office.d]).toEqual([OFFICE_SIZES.studio.w, OFFICE_SIZES.studio.d]);
+  });
+});
+
+/** D-141: moves have visible requirements and a pause, but never a permanent block. */
+describe('move requirements (D-141)', () => {
+  const fresh = (money = 0) => {
+    const g = new Game(createNewGame(1));
+    g.dispatch({ type: 'setup_founder', name: 'A', companyName: 'A', appearance: DEFAULT_APPEARANCE });
+    g.dispatch({ type: 'tutorial', action: 'skip' });
+    g.state.company.money = money;
+    return g;
+  };
+  const enough = (s: GameState, to: keyof typeof OFFICE_SIZES) => OFFICE_SIZES[to].price + dailyCosts(s) * SIM_CONFIG.funds.reserveDays + 1;
+
+  it('lists the milestone, the games, the money (with its reserve) and the pause', () => {
+    const g = fresh();
+    const st = moveStatus(g.state)!;
+    expect(st.to).toBe('studio');
+    expect(st.reqs.map((r) => r.id)).toEqual(['milestone', 'games', 'money', 'cooldown']);
+    expect(st.ok).toBe(false);
+    expect(st.reqs.find((r) => r.id === 'milestone')!.ok).toBe(false);
+    expect(st.reqs.find((r) => r.id === 'money')!.need).toBe(OFFICE_SIZES.studio.price + dailyCosts(g.state) * SIM_CONFIG.funds.reserveDays);
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' })).toEqual({ ok: false, error: 'move_milestone' });
+  });
+
+  it('the headquarters and the campus need own games out; commissions do not count', () => {
+    const g = fresh();
+    unlockAll(g.state);
+    g.state.company.money = 10_000_000;
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
+    g.state.office.lastMoveDay = -1000;
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' })).toEqual({ ok: false, error: 'move_games' });
+    releases(g.state, SIM_CONFIG.moves.minGames.hq! - 1);
+    for (let i = 0; i < 5; i++) g.state.projects.push({ id: `C${i}`, result: { averageScore: 7 }, commission: { client: 'x' } } as never);
+    expect(moveStatus(g.state)!.reqs.find((r) => r.id === 'games')).toMatchObject({ ok: false, have: SIM_CONFIG.moves.minGames.hq! - 1 });
+    g.state.projects.push({ id: 'P-last', result: { averageScore: 7 } } as never);
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' })).toEqual({ ok: true });
+    expect(g.state.office.size).toBe('hq');
+  });
+
+  it('a pause after each move — no chaining — that simply runs out', () => {
+    const g = fresh();
+    unlockAll(g.state);
+    releases(g.state, SIM_CONFIG.moves.minGames.campus!);
+    g.state.company.money = 10_000_000;
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
+    expect(g.state.office.lastMoveDay).toBe(g.state.day);
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' })).toEqual({ ok: false, error: 'move_cooldown' });
+    const cd = moveStatus(g.state)!.reqs.find((r) => r.id === 'cooldown')!;
+    expect(cd.need - cd.have).toBe(SIM_CONFIG.moves.cooldownDays);
+    g.state.day += SIM_CONFIG.moves.cooldownDays - 1;
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' })).toEqual({ ok: false, error: 'move_cooldown' });
+    g.state.day += 1;
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
+  });
+
+  it('never a permanent block: every stage can be reached by playing on, even after declining it', () => {
+    const g = fresh();
+    unlockAll(g.state);
+    g.state.office.moveDeclined = ['studio', 'hq', 'campus'];
+    for (const to of ['studio', 'hq', 'campus'] as const) {
+      releases(g.state, SIM_CONFIG.moves.minGames[to]!);
+      g.state.company.money = enough(g.state, to);
+      g.state.day += SIM_CONFIG.moves.cooldownDays;
+      expect(moveStatus(g.state)!.ok, to).toBe(true);
+      expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok, to).toBe(true);
+      expect(g.state.office.size).toBe(to);
+    }
+    expect(moveStatus(g.state)).toBeNull();
+  });
+
+  it('says once per stage when the next building is within reach', () => {
+    const g = fresh();
+    unlockAll(g.state);
+    expect(day(g.state).some((e) => e.type === 'move_available')).toBe(false); // no money yet
+    g.state.company.money = enough(g.state, 'studio');
+    expect(day(g.state).filter((e) => e.type === 'move_available')).toEqual([{ type: 'move_available', to: 'studio', severity: 'info' }]);
+    expect(day(g.state).some((e) => e.type === 'move_available')).toBe(false);
+    g.state.company.money = 0; g.state.company.money = enough(g.state, 'studio');
+    expect(day(g.state).some((e) => e.type === 'move_available')).toBe(false);
+    expect(g.state.office.moveHinted).toEqual(['studio']);
+  });
+
+  it('the studio does not propose a move it could not make', () => {
+    const g = fresh();
+    unlockAll(g.state);
+    releases(g.state, SIM_CONFIG.moves.successGames.room + 1);
+    staff(g.state, OFFICE_SIZES.room.maxEmployees);
+    g.state.company.money = comfy('studio') * 10;
+    expect(moveReason(g.state)).toBe('team');
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
+    staff(g.state, OFFICE_SIZES.studio.maxEmployees);
+    g.state.company.money = comfy('hq') * 10;
+    expect(moveReason(g.state)).toBeNull(); // the pause after the move
+    g.state.day += SIM_CONFIG.moves.cooldownDays;
+    expect(moveReason(g.state)).toBe('team');
+  });
+
+  it('a move keeps everything and survives a save with its pause', () => {
+    const g = fresh();
+    unlockAll(g.state);
+    g.state.company.money = 10_000_000;
+    const items = JSON.stringify(g.state.office.items);
+    const people = JSON.stringify(g.state.empirians);
+    expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
+    expect(JSON.stringify(g.state.office.items)).toBe(items);
+    expect(JSON.stringify(g.state.empirians)).toBe(people);
+    const back = deserialize(serialize(g.state, { gameVersion: 't', savedAt: 'x' }));
+    expect(back.office.lastMoveDay).toBe(g.state.office.lastMoveDay);
+    expect(moveStatus(back)!.reqs.find((r) => r.id === 'cooldown')!.ok).toBe(false);
   });
 });

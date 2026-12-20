@@ -591,6 +591,9 @@ export interface Office {
   founderDesk?: string;
   /** Prerelease 1: moves to a new building done so far. Missing = none. */
   moves?: number;
+  /** D-141: the day of the last move (a pause before the next), and the stages already announced as possible. */
+  lastMoveDay?: number;
+  moveHinted?: string[];
   /** Prerelease 1 (D-132): a move the studio proposes, until answered. */
   moveOffer?: { to: 'studio' | 'hq' | 'campus'; day: number; reason: 'team' | 'success' };
   /** «Later»: no proposal before this day. */

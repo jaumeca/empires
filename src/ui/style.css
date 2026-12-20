@@ -816,3 +816,18 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 @media (pointer: coarse) { .tcats .chip { min-height: 44px; } }
 /* The chips row must not widen its column (its content does not count towards the column's width). */
 .tcats { width: 0; min-width: 100%; }
+
+/* D-141: the move — labelled in the decor bar (a dot when ready) and its requirements in the dialog. */
+.decor-top .move-btn { display: inline-flex; align-items: center; gap: 6px; position: relative; white-space: nowrap; }
+.decor-top .move-btn.ready { background: var(--mint); }
+.decor-top .move-btn .dot { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--coral, #f07a5a); border: 2px solid #fff; }
+@media (max-width: 420px) { .decor-top .move-btn { flex-direction: column; gap: 0; padding: 2px 5px !important; font-size: 11px !important; line-height: 1.1; } }
+.move-reqs { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: var(--paper-2); }
+.move-reqs > .t { font-weight: 900; margin-bottom: 4px; }
+.move-reqs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 14px; font-weight: 700; }
+.move-reqs li { display: flex; gap: 6px; align-items: baseline; }
+.move-reqs li b { width: 16px; flex: none; text-align: center; }
+.move-reqs li.ok b { color: #2f9e6a; }
+.move-reqs li.no { color: var(--ink-soft); }
+.move-reqs li.no b { color: #c8553d; }
+.move-reqs .hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-soft); font-weight: 600; }

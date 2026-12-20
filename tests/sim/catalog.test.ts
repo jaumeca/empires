@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readyToMove } from '../helpers/moves';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll } from '../../src/sim/systems/progress';
@@ -86,9 +87,11 @@ describe('a larger catalogue (D-134)', () => {
     const g = game();
     expect(buy(g, 'espresso_bar')).toEqual({ ok: false, error: 'needs_bigger_office' });
     expect(buy(g, 'idea_wall')).toEqual({ ok: false, error: 'needs_bigger_office' });
+    readyToMove(g.state);
     g.dispatch({ type: 'move_office', furniture: 'keep' });
     expect(buy(g, 'espresso_bar').ok).toBe(true);
     expect(buy(g, 'nap_pod')).toEqual({ ok: false, error: 'needs_bigger_office' });
+    readyToMove(g.state);
     g.dispatch({ type: 'move_office', furniture: 'keep' });
     expect(buy(g, 'nap_pod').ok).toBe(true);
   });

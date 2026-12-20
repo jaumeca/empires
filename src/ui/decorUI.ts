@@ -1,5 +1,6 @@
 import { ITEMS, type ItemCategory, type ItemDef } from '../content/officeItems';
 import { unlocked } from '../sim/systems/progress';
+import { moveStatus } from '../sim/systems/moves';
 import type { Command, CommandResult } from '../sim/commands';
 import type { GameState, PlacedItem, Rot } from '../sim/model/state';
 import { canPlace, founderDesk, getItemDef, officeEffects, rotatedSize, SELL_REFUND } from '../sim/systems/office';
@@ -418,7 +419,12 @@ export class DecorUI {
       iconBtn('decor-undo', 'undo', `${t('decor.undo')} (Ctrl+Z)`, () => this.undo(), !canUndo(s)),
       iconBtn('decor-redo', 'redo', `${t('decor.redo')} (Ctrl+Y)`, () => this.redo(), !canRedo(s)),
       iconBtn('decor-grid', 'grid', t('decor.grid'), () => { this.gridOn = !this.gridOn; this.scene.setGridVisible(this.gridOn); this.render(); }, false, this.gridOn),
-      NEXT_SIZE[s.office.size ?? 'room'] && unlocked(s, 'expansion') ? iconBtn('decor-expand', 'home', t('expand.button'), () => { this.close(); this.host.expand(); }) : null,
+      // D-141: the move, labelled and always in sight while there is a bigger building (the dialog says what it takes).
+      NEXT_SIZE[s.office.size ?? 'room'] ? (() => {
+        const ready = !!moveStatus(s)?.ok;
+        return h(`button.big-btn.ghost.move-btn${ready ? '.ready' : ''}`, { id: 'decor-expand', title: ready ? t('move.decor_ready') : t('expand.button'), 'aria-label': ready ? `${t('move.decor_button')} · ${t('move.decor_ready')}` : t('move.decor_button'), onclick: () => { this.close(); this.host.expand(); } },
+          icon('home', 18), h('span', null, t('move.decor_button')), ready ? h('i.dot', { 'aria-hidden': 'true' }) : null);
+      })() : null,
       h('button.big-btn.mint', { id: 'decor-done', onclick: () => this.close() }, t('decor.done')),
     );
   }
