@@ -99,13 +99,17 @@ describe('bigger studio (AW.E.1)', () => {
     expect(connected(big.state.office)).toBe(true);
   });
 
-  it('charges the rent every day', () => {
+  it('charges the rent of every day, on the weekly payday (M5)', () => {
     const a = game(), b = game();
     for (const g of [a, b]) g.state.company.money = 50000;
     b.dispatch({ type: 'expand_office' });
     const ma = a.state.company.money, mb = b.state.company.money;
-    for (let i = 0; i < 8 * 10; i++) { a.tick(); b.tick(); }
-    expect((ma - a.state.company.money) - (mb - b.state.company.money)).toBeCloseTo(-OFFICE_SIZES.studio.rent * 10, 5);
+    // Days 2–8: seven days of rent, paid on day 8 (the first payday).
+    while (a.state.day < 8) { a.tick(); b.tick(); }
+    expect((ma - a.state.company.money) - (mb - b.state.company.money)).toBeCloseTo(-OFFICE_SIZES.studio.rent * 7, 5);
+    // Days 9–10: on the next week's bill, not paid twice nor skipped.
+    while (a.state.day < 10) { a.tick(); b.tick(); }
+    expect(b.state.company.accrued!.rent - a.state.company.accrued!.rent).toBe(OFFICE_SIZES.studio.rent * 2);
   });
 
   it('survives save/load; older saves are the starting room', () => {

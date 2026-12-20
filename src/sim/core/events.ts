@@ -24,6 +24,10 @@ export type SimEvent =
   | { type: 'computers_available'; ids: string[]; severity: 'info' }
   | { type: 'open_ended'; projectId: string; days: number; severity: 'info' }
   | { type: 'loan'; what: 'taken' | 'repaid'; amount: number; severity: 'info' }
+  /** M5: the weekly bills were paid (salaries, office, living, loans). */
+  | { type: 'bills_paid'; salaries: number; office: number; living: number; loans: number; total: number; severity: 'info' }
+  /** M5: the next payday is close and the money will not cover it. */
+  | { type: 'bills_warning'; day: number; total: number; short: number; severity: 'important' }
   | { type: 'red_numbers'; what: 'in' | 'still' | 'out'; days: number; severity: 'important' | 'info' }
   | { type: 'office_changed'; severity: 'info' }
   | { type: 'contract_done'; contractId: string; pay: number; lateDays: number; severity: 'important' }

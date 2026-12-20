@@ -40,7 +40,8 @@ describe('long games: history and saves', () => {
     // 0.38.0 (D-115): rivals keep their strategy and last 6 changes (bounded, ~0.7 KB): budget 9 KB.
     expect(industry).toBeLessThan(9216); // measured 4.1 KB (0.25.0) → 6.15 KB (0.27.0: + the yearly Expo, ~0.35 KB a year) in this 30-game career; memories are capped globally too
     // 0.42.0 (M3): the computer models already announced — bounded by the catalogue, not per product.
-    const fixed = JSON.stringify(s.company.pcSeen ?? []).length;
+    // M5: the weekly bill, the bank's memory and the last weeks of income — bounded too.
+    const fixed = JSON.stringify(s.company.pcSeen ?? []).length + JSON.stringify(s.company.accrued ?? {}).length + JSON.stringify(s.company.incomeWeeks ?? []).length + JSON.stringify(s.company.credit ?? {}).length + 40;
     expect((text.length - industry - fixed) / s.projects.length).toBeLessThan(5120); // < 5 KB per product (more decisions per game since F3.4/D-058)
     expect(deserialize(text)).toEqual(s);
   });

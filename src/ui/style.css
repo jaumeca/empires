@@ -893,3 +893,20 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .desk-pick .desk-choice { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 120px; text-align: left; }
 .desk-pick .desk-choice small { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
 .emp-pc .stars { margin-left: 6px; }
+
+/* M5 (0.42.0): weekly bills and the bank */
+.week-bill .fin-total { margin-top: 4px; }
+.week-bill .warn, .loan .warn { color: var(--bad, #c0503c); font-weight: 700; font-size: 13px; }
+.loan .loans { display: grid; gap: 8px; margin-bottom: 8px; }
+.loan .loans .label { font-weight: 700; font-size: 13px; }
+.loan-row { border: 2px solid rgba(0, 0, 0, 0.06); border-radius: 12px; padding: 8px 10px; display: grid; gap: 4px; }
+.loan-row .big-btn { justify-self: start; }
+.loan-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 8px 0; }
+.loan-offer { border: 2px solid rgba(0, 0, 0, 0.08); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; background: rgba(255, 255, 255, 0.55); }
+.loan-offer.closed { opacity: 0.7; }
+.loan-offer .loan-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.loan-offer .why { font-weight: 600; }
+.loan-amount { display: grid; gap: 2px; font-size: 13px; }
+.loan-amount input[type=range] { width: 100%; min-height: 32px; }
+.loan-preview { font-size: 13px; margin: 0; }
+.week-bill .fin-total:not(.neg) { color: inherit; }

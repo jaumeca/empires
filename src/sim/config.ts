@@ -249,6 +249,38 @@ export const SIM_CONFIG = {
     loanWeeks: 12,
     /** Days after paying a loan back before the next one. */
     loanCooldown: 30,
+    /**
+     * M5 (0.42.0): the bank. Three loans, each with its own term and yearly interest,
+     * paid in equal weekly instalments (capital + interest on what is still owed).
+     * Larger ones need a track record (games released, reputation), never money alone.
+     */
+    bank: {
+      products: {
+        micro: { weeks: 12, rate: 0.12, min: 1500, max: 8000, games: 0, rep: 0 },
+        growth: { weeks: 26, rate: 0.1, min: 5000, max: 40000, games: 3, rep: 20 },
+        expansion: { weeks: 52, rate: 0.08, min: 20000, max: 150000, games: 8, rep: 45 },
+      },
+      /** Loans at the same time. */
+      maxLoans: 3,
+      /** All instalments together may take this share of the weekly income (average of the last weeks)… */
+      capacityShare: 0.35,
+      /** …plus this much a week (the founder's own guarantee: a new studio can borrow a little). */
+      capacityBase: 650,
+      /** Weeks of income the bank looks at. */
+      incomeWeeks: 12,
+      /** Interest adjustments (yearly): in the red, no game released yet, a good name, a history. */
+      riskRed: 0.04,
+      riskNoGames: 0.02,
+      goodRepAt: 60,
+      goodRep: -0.02,
+      perRepaid: -0.005,
+      maxHistory: -0.02,
+      perMissed: 0.02,
+      maxMissed: 0.06,
+      minRate: 0.04,
+      /** Days before a payday when the player is warned if the money will not cover it. */
+      warnDays: 2,
+    },
     /** Morale lost per day in the red, and how often the player is reminded. */
     redMorale: 0.3,
     redReminderDays: 30,

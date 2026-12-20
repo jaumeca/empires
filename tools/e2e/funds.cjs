@@ -51,16 +51,28 @@ async function run(browser, label, ctxOpts) {
   await page.screenshot({ path: path.join(out, `${label}-red.png`) });
   await page.click('#red-finance');
   await page.waitForTimeout(400);
-  const bank = await page.evaluate(() => ({ text: document.querySelector('#fin-loan')?.textContent || '', btn: !!document.querySelector('#loan-take') }));
-  check(`${label}: Finances shows the bank's offer with its terms before signing`, bank.btn && /%/.test(bank.text), bank.text.slice(0, 160));
+  // M5: the weekly bill (when, how much, line by line) and the bank's three loans, with their terms before signing.
+  const week = await page.evaluate(() => ({ lines: document.querySelectorAll('#fin-week [data-bill]').length, total: document.querySelector('#week-total')?.textContent || '', short: !!document.querySelector('#week-short') }));
+  check(`${label}: Finances shows the next payday with its parts and that the money will not cover it`, week.lines >= 1 && /€/.test(week.total) && week.short, JSON.stringify(week));
+  const bank = await page.evaluate(() => ({ offers: document.querySelectorAll('#fin-loan [data-offer]').length, open: document.querySelectorAll('#fin-loan [data-take]').length, text: document.querySelector('#fin-loan [data-offer="micro"]')?.textContent || '' }));
+  check(`${label}: the bank shows three loans; the small one is open with its interest, term and instalment`, bank.offers === 3 && bank.open >= 1 && /%/.test(bank.text) && /semana/.test(bank.text), bank.text.slice(0, 200));
+  const closed = await page.evaluate(() => document.querySelector('#fin-loan [data-offer="expansion"] .why')?.textContent || '');
+  check(`${label}: a bigger loan says what track record it needs`, /juegos publicados/.test(closed), closed);
+  // Choose an amount: the preview follows (instalment and total before signing).
+  const prev0 = await page.evaluate(() => document.querySelector('[data-preview="micro"]').textContent);
+  await page.evaluate(() => { const r = document.querySelector('[data-amount="micro"]'); r.value = r.min; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  const prev1 = await page.evaluate(() => ({ p: document.querySelector('[data-preview="micro"]').textContent, b: document.querySelector('[data-take="micro"]').textContent, v: Number(document.querySelector('[data-amount="micro"]').value) }));
+  check(`${label}: moving the amount updates the instalment and the total`, prev1.p !== prev0 && /\d/.test(prev1.b), JSON.stringify(prev1));
   const before = await page.evaluate(() => window.__empires.game.state.company.money);
-  await page.click('#loan-take');
+  await page.click('[data-take="micro"]');
   await page.waitForTimeout(400);
-  const after = await page.evaluate(() => ({ money: window.__empires.game.state.company.money, loan: window.__empires.game.state.company.loan, repay: !!document.querySelector('#loan-repay') }));
-  check(`${label}: taking the loan pays it in and shows what is still owed`, after.money > before && !!after.loan && after.repay, JSON.stringify(after));
-  await page.screenshot({ path: path.join(out, `${label}-bank.png`) });
-  const tap = await page.evaluate(() => { const b = document.querySelector('#loan-repay').getBoundingClientRect(); return b.height >= 44; });
-  check(`${label}: the bank's button is easy to tap`, tap);
+  const after = await page.evaluate(() => ({ money: window.__empires.game.state.company.money, loans: (window.__empires.game.state.company.loans || []).length, row: document.querySelector('#fin-loans [data-loan]')?.textContent || '', repay: !!document.querySelector('#fin-loans [data-repay]') }));
+  check(`${label}: taking the loan pays in the chosen amount and lists it with what is still owed`, after.money === before + prev1.v && after.loans === 1 && after.repay && /Pendiente/.test(after.row), JSON.stringify(after));
+  await page.screenshot({ path: path.join(out, `${label}-bank.png`), fullPage: true });
+  const tap = await page.evaluate(() => { const b = document.querySelector('#fin-loans [data-repay]').getBoundingClientRect(); const t = document.querySelector('#fin-loan [data-take]')?.getBoundingClientRect(); return b.height >= 44 && (!t || t.height >= 44); });
+  check(`${label}: the bank's buttons are easy to tap`, tap);
+  const fits = await page.evaluate(() => { const c = document.querySelector('#finance-card'); return c ? c.scrollWidth <= c.clientWidth + 1 : false; });
+  check(`${label}: the finance window fits without sideways scrolling`, fits);
   check(`${label}: no page errors`, errors.length === 0, errors.join(' | '));
 }
 

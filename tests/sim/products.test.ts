@@ -46,8 +46,9 @@ describe('patches (GT.6)', () => {
     expect(p.result!.averageScore).toBe(score); // nothing erases the launch
     expect(g.state.company.reputation).toBeGreaterThanOrEqual(rep);
     expect(p.result!.support!.patches).toBe(1);
-    // No magic money: the studio kept paying its costs while it worked.
-    expect(g.state.company.money).toBeLessThan(money + p.result!.revenue);
+    // No magic money: the studio kept paying its costs while it worked (M5: office costs go on the week's bill).
+    const a = g.state.company.accrued ?? { rent: 0, upkeep: 0, tools: 0, living: 0 };
+    expect(g.state.company.money - (a.rent + a.upkeep + a.tools + a.living)).toBeLessThan(money + p.result!.revenue);
     expect(err(g.dispatch({ type: 'start_support', projectId: p.id, kind: 'patch' }))).toBe('no_bugs');
   });
 

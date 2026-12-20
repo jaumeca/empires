@@ -11,6 +11,7 @@ import type { GameState } from '../model/state';
 import { createStartingOffice } from '../systems/office';
 import { createWorld } from '../systems/world';
 import { createRngState } from '../core/rng';
+import { migrateLegacyLoan } from '../systems/funds';
 
 type AnyState = Record<string, unknown>;
 
@@ -108,4 +109,12 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
   // v12 (GT.6, D-064): products after launch. No maintenance job yet; the products unlock
   // is announced normally when reached (it is a new feature, not something taken away).
   11: (s) => ({ ...s, schemaVersion: 12, support: null }),
+  // v13 (M5, 0.42.0): several bank loans. An older save's single loan becomes the first of them,
+  // with the same debt and instalment (its interest was already in the debt). Office costs are
+  // paid weekly from now on: the days before loading were already paid day by day.
+  12: (s) => {
+    const next = { ...s, schemaVersion: 13, company: { ...(s.company as AnyState) } } as AnyState;
+    migrateLegacyLoan(next as unknown as GameState);
+    return next;
+  },
 };

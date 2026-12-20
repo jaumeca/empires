@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { autoplay } from '../../src/sim/autoplay';
-import { dailyCosts, fundsCheck, loanOffer } from '../../src/sim/systems/funds';
+import { loanWeek, activeLoans, bankOffers, dailyCosts, debtLeft, fundsCheck, instalment, isPayday, loanRate, loansWeekly, nextPayday, officeDaily, totalRepaid, upcomingBill } from '../../src/sim/systems/funds';
 import { planFunds, type Command } from '../../src/sim/commands';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import { SIM_CONFIG } from '../../src/sim/config';
@@ -23,6 +23,7 @@ function days(g: Game, n: number): SimEvent[] {
   return ev;
 }
 const K = SIM_CONFIG.funds;
+const B = K.bank;
 
 describe('funding a project', () => {
   it('daily costs add living, rent, office, tools and salaries', () => {
@@ -88,70 +89,185 @@ describe('funding a project', () => {
   });
 });
 
-describe('the bank loan', () => {
-  it('only when money is short, one at a time', () => {
+describe('the bank (M5: several loans, interest on what is owed, weekly instalments)', () => {
+  const offer = (g: Game, p: 'micro' | 'growth' | 'expansion') => bankOffers(g.state).find((o) => o.product === p)!;
+  const released = (g: Game, n: number) => { for (let i = 0; i < n; i++) g.state.projects.push({ id: `P${i}`, result: { averageScore: 7 } } as never); };
+
+  it('a new studio can borrow a little; bigger loans need a track record, never money alone', () => {
     const g = studio();
-    expect(loanOffer(g.state)).toEqual({ blocked: 'loan_not_needed' });
-    expect(g.dispatch({ type: 'take_loan' })).toEqual({ ok: false, error: 'loan_not_needed' });
-    g.state.company.money = 500;
-    const o = loanOffer(g.state);
-    expect('amount' in o && o.amount).toBe(K.loanBase);
-    expect(g.dispatch({ type: 'take_loan' }).ok).toBe(true);
-    expect(g.state.company.money).toBe(500 + K.loanBase);
-    expect(g.dispatch({ type: 'take_loan' })).toEqual({ ok: false, error: 'loan_active' });
+    expect(offer(g, 'micro').blocked).toBeNull();
+    expect(offer(g, 'growth').blocked).toBe('loan_requirements');
+    expect(offer(g, 'expansion').blocked).toBe('loan_requirements');
+    g.state.company.money = 10_000_000; // money alone opens nothing
+    expect(offer(g, 'growth').blocked).toBe('loan_requirements');
+    released(g, B.products.growth.games);
+    g.state.company.reputation = B.products.growth.rep;
+    expect(offer(g, 'growth').blocked).toBeNull();
+    expect(g.dispatch({ type: 'take_loan', product: 'expansion', amount: 20000 })).toEqual({ ok: false, error: 'loan_requirements' });
   });
 
-  it('never free money: it is paid back with interest, week by week, then a pause before the next', () => {
+  it('the amount is chosen between the limits; terms shown before signing are the ones signed', () => {
     const g = studio();
-    g.state.company.money = 0;
-    g.dispatch({ type: 'take_loan' });
-    const l = { ...g.state.company.loan! };
-    expect(l.owed).toBe(Math.round(l.amount * (1 + K.loanRate)));
-    g.state.company.money = 100_000; // isolate the instalments
-    const before = g.state.company.money;
-    const ev = days(g, 7 * K.loanWeeks + 7);
-    expect(g.state.company.loan).toBeUndefined();
+    const o = offer(g, 'micro');
+    expect(g.dispatch({ type: 'take_loan', product: 'micro', amount: o.min - 500 })).toEqual({ ok: false, error: 'loan_amount' });
+    expect(g.dispatch({ type: 'take_loan', product: 'micro', amount: o.max + 500 })).toEqual({ ok: false, error: 'loan_amount' });
+    const money = g.state.company.money;
+    expect(g.dispatch({ type: 'take_loan', product: 'micro', amount: 3000 }).ok).toBe(true);
+    const l = g.state.company.loans![0]!;
+    expect(g.state.company.money).toBe(money + 3000);
+    expect(l).toMatchObject({ amount: 3000, rate: o.rate, weeks: o.weeks, weekly: instalment(3000, o.rate, o.weeks), principal: 3000, weeksLeft: o.weeks });
+    expect(totalRepaid(3000, o.rate, o.weeks)).toBeGreaterThan(3000);
+  });
+
+  it('never free money: instalments pay interest on what is owed, then capital, and close the loan', () => {
+    const g = studio();
+    const o = offer(g, 'micro');
+    g.dispatch({ type: 'take_loan', product: 'micro', amount: 6000 });
+    g.state.company.money = 1_000_000; // isolate the instalments
+    const ev = days(g, 7 * o.weeks + 7);
+    expect(g.state.company.loans).toBeUndefined();
     expect(ev.some((e) => e.type === 'loan' && e.what === 'repaid')).toBe(true);
-    const books = g.state.company.books!.reduce((a, y) => a + (y.out.loan ?? 0), 0);
-    expect(books).toBe(l.owed);
-    expect(books).toBeGreaterThan(l.amount);
-    expect(before - g.state.company.money).toBeGreaterThan(l.owed - 1); // (and the usual costs)
-    g.state.company.money = 0;
-    expect(loanOffer(g.state)).toEqual({ blocked: 'loan_cooldown' });
+    const capital = g.state.company.books!.reduce((a, y) => a + (y.out.loan ?? 0), 0);
+    const interest = g.state.company.books!.reduce((a, y) => a + (y.out.interest ?? 0), 0);
+    expect(capital).toBeCloseTo(6000, 0);
+    expect(interest).toBeGreaterThan(0);
+    expect(capital + interest).toBe(totalRepaid(6000, o.rate, o.weeks));
+    // Interest on what is still owed: less than a flat rate on the whole amount for the whole term.
+    expect(interest).toBeLessThan(6000 * o.rate * (o.weeks / 52));
+    expect(g.state.company.credit!.repaid).toBe(1);
   });
 
-  it('it grows with the studio, up to a cap', () => {
+  it('several loans at once while the studio can pay them, up to a limit', () => {
     const g = studio();
-    g.state.company.money = 0;
-    for (let i = 0; i < 40; i++) g.state.projects.push({ id: `P${i}`, result: { averageScore: 7 } } as never);
-    const o = loanOffer(g.state);
-    expect('amount' in o && o.amount).toBe(K.loanMax);
+    released(g, 10);
+    g.state.company.reputation = 70;
+    g.state.company.incomeWeeks = Array(12).fill(40_000); // a studio that sells well
+    expect(g.dispatch({ type: 'take_loan', product: 'micro', amount: 4000 }).ok).toBe(true);
+    expect(g.dispatch({ type: 'take_loan', product: 'growth', amount: 20000 }).ok).toBe(true);
+    expect(g.dispatch({ type: 'take_loan', product: 'expansion', amount: 60000 }).ok).toBe(true);
+    expect(g.state.company.loans).toHaveLength(3);
+    expect(debtLeft(g.state)).toBe(84000);
+    expect(offer(g, 'micro').blocked).toBe('loan_max');
+    // Weekly instalments of all three, together.
+    const before = g.state.company.money;
+    const w = loansWeekly(g.state);
+    loanWeek(g.state, () => {}); // one payday's instalments
+    const paidLoans = g.state.company.books!.reduce((a, y) => a + (y.out.loan ?? 0) + (y.out.interest ?? 0), 0);
+    expect(paidLoans).toBe(w);
+    expect(before - g.state.company.money).toBeGreaterThanOrEqual(w);
   });
 
-  it('can be paid back early (no discount), only with the money', () => {
+  it('what the bank lends depends on what comes in: the instalments must fit', () => {
     const g = studio();
-    g.state.company.money = 0;
-    g.dispatch({ type: 'take_loan' });
-    const owed = g.state.company.loan!.owed;
-    expect(g.dispatch({ type: 'repay_loan' })).toEqual({ ok: false, error: 'not_enough_money' });
-    g.state.company.money = owed + 10;
-    expect(g.dispatch({ type: 'repay_loan' }).ok).toBe(true);
+    const poor = offer(g, 'micro').max;
+    g.state.company.incomeWeeks = Array(12).fill(5000);
+    const richer = offer(g, 'micro').max;
+    expect(richer).toBeGreaterThan(poor);
+    // Its instalment fits the capacity.
+    expect(instalment(poor, offer(g, 'micro').rate, B.products.micro.weeks)).toBeLessThanOrEqual(B.capacityBase + 1);
+    // Debt already taken leaves less room.
+    g.state.company.incomeWeeks = [];
+    g.dispatch({ type: 'take_loan', product: 'micro', amount: offer(g, 'micro').max });
+    expect(offer(g, 'micro').blocked).toBe('loan_capacity');
+  });
+
+  it('terms follow the studio: in the red or with no game it costs more; a good name and record cost less', () => {
+    const g = studio();
+    const base = loanRate(g.state, 'micro');
+    g.state.company.money = -100;
+    expect(loanRate(g.state, 'micro')).toBeCloseTo(base + B.riskRed, 5);
+    g.state.company.money = 1000;
+    released(g, 1);
+    expect(loanRate(g.state, 'micro')).toBeCloseTo(base - B.riskNoGames, 5);
+    g.state.company.reputation = B.goodRepAt;
+    g.state.company.credit = { repaid: 2, missed: 0, next: 3 };
+    expect(loanRate(g.state, 'micro')).toBeLessThan(base - B.riskNoGames);
+    g.state.company.credit = { repaid: 0, missed: 9, next: 3 };
+    expect(loanRate(g.state, 'micro')).toBeCloseTo(B.products.micro.rate + B.goodRep + B.maxMissed, 5); // capped: no spiral
+  });
+
+  it('a payday the money does not cover is paid anyway, remembered, and mended by repaying', () => {
+    const g = studio();
+    g.dispatch({ type: 'take_loan', product: 'micro', amount: 3000 });
+    g.state.company.money = 10;
+    const ev = days(g, 7);
+    expect(ev.some((e) => e.type === 'bills_warning')).toBe(true);
+    expect(g.state.company.money).toBeLessThan(0);
+    expect(g.state.company.credit!.missed).toBe(1);
+    g.state.company.money = 100_000;
+    expect(g.dispatch({ type: 'repay_loan', loanId: g.state.company.loans![0]!.id }).ok).toBe(true);
+    expect(g.state.company.credit).toMatchObject({ repaid: 1, missed: 0 });
+  });
+
+  it('can be paid back early: the capital left, and the interest to come is saved', () => {
+    const g = studio();
+    g.dispatch({ type: 'take_loan', product: 'micro', amount: 4000 });
+    g.state.company.money = 100_000;
+    days(g, 7);
+    const l = g.state.company.loans![0]!;
+    expect(l.principal).toBeLessThan(4000);
+    g.state.company.money = l.principal - 1;
+    expect(g.dispatch({ type: 'repay_loan', loanId: l.id })).toEqual({ ok: false, error: 'not_enough_money' });
+    g.state.company.money = l.principal + 10;
+    expect(g.dispatch({ type: 'repay_loan', loanId: l.id }).ok).toBe(true);
     expect(g.state.company.money).toBe(10);
+    expect(l.paid).toBeLessThan(totalRepaid(4000, l.rate, l.weeks));
     expect(g.dispatch({ type: 'repay_loan' })).toEqual({ ok: false, error: 'no_loan' });
   });
 
   it('a real choice, never free: it helps a broke studio, but costs its interest', () => {
     // Same seeds, same game. A: broke, borrows and spends 3000. B: the same cash of its own. C: broke, no budget.
     const seeds = [21, 22, 23, 24, 25, 26];
+    const amount = 4000;
+    const owed = (s: Game['state']) => (s.company.loans ?? []).reduce((a, l) => a + l.principal, 0);
     const net = (money: number, budget: number, loan: boolean) => seeds.reduce((a, seed) => {
-      const r = autoplay({ seed, money, budget, days: 42, setup: loan ? [{ type: 'take_loan' }] : [] });
-      return a + r.state.company.money - (r.state.company.loan?.owed ?? 0);
+      const r = autoplay({ seed, money, budget, days: 42, setup: loan ? [{ type: 'take_loan', product: 'micro', amount }] : [] });
+      return a + r.state.company.money - owed(r.state);
     }, 0) / seeds.length;
     const borrowed = net(500, 3000, true);
-    const own = net(500 + K.loanBase, 3000, false);
+    const own = net(500 + amount, 3000, false);
     const none = net(500, 0, false);
-    expect(borrowed).toBeLessThan(own - K.loanBase * K.loanRate * 0.9); // the interest is paid
+    expect(borrowed).toBeLessThan(own - 1); // the interest is paid
     expect(borrowed).toBeGreaterThan(none); // and still worth it for a game that needed the money
+  });
+});
+
+describe('weekly bills (M5): salaries, office and living paid once a week', () => {
+  it('every payday pays the past week exactly once, over several weeks and a year change, and across saves', () => {
+    const g = studio();
+    g.state.company.money = 1_000_000;
+    g.state.empirians.push({ ...g.state.empirians[0]!, id: 'E-x', isFounder: false, salary: 700 } as never);
+    const daily = officeDaily(g.state);
+    const perDay = daily.rent + daily.upkeep + daily.tools + daily.living;
+    g.state.day = 351; // two weeks before the end of year 1 (days 358 and 365 are paydays)
+    let paid = 0, paydays = 0, salaries = 0;
+    let game = g;
+    while (game.state.day < 380) {
+      for (let i = 0; i < SIM_CONFIG.ticksPerDay; i++) for (const e of game.tick()) if (e.type === 'bills_paid') { paid += e.office + e.living; salaries += e.salaries; paydays++; }
+      // Save and load every few days: nothing is paid twice or skipped.
+      if (game.state.day % 3 === 0) game = new Game(deserialize(serialize(game.state, { gameVersion: 't', savedAt: 't' })));
+    }
+    expect(paydays).toBe(4); // days 358, 365, 372, 379
+    // 28 days of office and living (days 352–379), and four weeks of the salary (it may have risen meanwhile).
+    expect(paid).toBe(Math.round(perDay * 28));
+    expect(salaries).toBeGreaterThanOrEqual(700 * 4);
+    expect(salaries).toBeLessThan(700 * 4 * 1.2);
+    expect(isPayday(365) && isPayday(372) && !isPayday(366)).toBe(true);
+    expect(nextPayday(366)).toBe(372);
+    expect(nextPayday(365)).toBe(372);
+  });
+
+  it('the next bill is shown with its parts and warned about when the money will not cover it', () => {
+    const g = studio();
+    g.state.empirians.push({ ...g.state.empirians[0]!, id: 'E-x', isFounder: false, salary: 700 } as never);
+    const bill = upcomingBill(g.state);
+    expect(bill.salaries).toBe(700);
+    expect(bill.total).toBe(bill.salaries + bill.rent + bill.upkeep + bill.tools + bill.living + bill.loans);
+    g.state.company.money = 100;
+    const ev = days(g, 7);
+    const warn = ev.filter((e) => e.type === 'bills_warning');
+    expect(warn).toHaveLength(1);
+    expect(warn[0]).toMatchObject({ day: 8 });
   });
 });
 
@@ -181,20 +297,36 @@ describe('in the red', () => {
 });
 
 describe('saves', () => {
-  it('a loan and the red survive a save; an old save without them loads as before', () => {
+  it('loans and the red survive a save; an old save without them loads as before', () => {
     const g = studio();
-    g.state.company.money = 0;
-    g.dispatch({ type: 'take_loan' });
+    g.dispatch({ type: 'take_loan', product: 'micro', amount: 2000 });
     g.state.company.redSince = 4;
     const back = deserialize(serialize(g.state, { gameVersion: 't', savedAt: 'x' }));
-    expect(back.company.loan).toEqual(g.state.company.loan);
+    expect(back.company.loans).toEqual(g.state.company.loans);
     expect(back.company.redSince).toBe(4);
     const old = studio();
     const raw = JSON.parse(serialize(old.state, { gameVersion: 't', savedAt: 'x' }));
     delete raw.state.company.loan; delete raw.state.company.redSince; delete raw.state.company.loanFreeDay;
     const loaded = deserialize(JSON.stringify(raw));
-    expect(loanOffer(loaded)).toEqual({ blocked: 'loan_not_needed' });
+    expect(activeLoans(loaded)).toEqual([]);
     expect(new Game(loaded).dispatch(start(1000)).ok).toBe(true);
+  });
+
+  it('v12 → v13: the single loan of an older save becomes one of the loans, same debt and instalment', () => {
+    const g = studio();
+    const st = JSON.parse(JSON.stringify(g.state));
+    st.schemaVersion = 12;
+    st.company.loan = { amount: 4000, owed: 3200, weekly: 400, day: 2 };
+    const loaded = deserialize(serialize(st, { gameVersion: 't', savedAt: 'x' }));
+    expect(loaded.company.loan).toBeUndefined();
+    expect(loaded.company.loans).toEqual([expect.objectContaining({ product: 'legacy', amount: 4000, principal: 3200, weekly: 400, weeksLeft: 8, rate: 0 })]);
+    // It is paid off in exactly the weeks it had left, for exactly what was owed.
+    const game = new Game(loaded);
+    game.state.company.money = 100_000;
+    days(game, 7 * 8 + 1);
+    expect(game.state.company.loans).toBeUndefined();
+    const capital = game.state.company.books!.reduce((a, y) => a + (y.out.loan ?? 0), 0);
+    expect(capital).toBe(3200);
   });
 });
 

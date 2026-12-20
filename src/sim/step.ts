@@ -20,7 +20,7 @@ import { gainXp } from './systems/progression';
 import { ambianceLevel, officeEffects } from './systems/office';
 import { storyDay } from './systems/story';
 import { movesDay } from './systems/moves';
-import { loanWeek, redDay } from './systems/funds';
+import { accrueDay, billsWarning, closeIncomeWeek, loanWeek, notePayday, payOffice, redDay } from './systems/funds';
 import { ensureDesks } from './systems/desks';
 import { OFFICE_SIZES } from '../content/officeSizes';
 import { onBreak, routinesTick } from './systems/routines';
@@ -128,7 +128,8 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   const project = getActiveProject(state);
 
   state.day += 1;
-  book(state, 'living', -C.economy.dailyLivingCost);
+  // M5 (0.42.0): living costs, rent, upkeep and tools go on the week's bill, paid on payday.
+  accrueDay(state);
   const fx = officeEffects(state.office);
   const resting = !!project && isResting(state, project);
   const working = !!project || !!state.contracts.active || !!state.support;
@@ -147,8 +148,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     }
     e.morale += (target - e.morale) * C.office.moraleDrift;
   }
-  // Running costs of the office (electricity, coffee…) and rent of a bigger studio (AW.E.1).
-  book(state, 'running', -(fx.upkeep + OFFICE_SIZES[state.office.size ?? 'room'].rent + techUpkeep(state))); // 0.30.0: owned tools need looking after
+  // Running costs of the office (electricity, coffee…), rent (AW.E.1) and tools (0.30.0): accrued above, paid weekly (M5).
 
   if (project) {
     if (project.phase !== 'released') gainXp(state, founder, 'management', C.progression.managementPerProjectDay, emit);
@@ -195,10 +195,17 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     afterlifeWeek(state, emit); // 0.38.0 (D-118)
     marketWeek(state, emit);
     productsWeek(state, emit);
+    // M5: payday — salaries, the office's week, living costs and the loans' instalments.
+    notePayday(state);
     const paid = payroll(state);
     if (paid > 0) emit({ type: 'payroll', total: paid, severity: 'info' });
-    loanWeek(state, emit); // D-137
+    const office = payOffice(state);
+    const loans = loanWeek(state, emit); // D-137 → M5: several loans
+    const all = paid + office.office + office.living + loans;
+    if (all > 0) emit({ type: 'bills_paid', salaries: paid, office: office.office, living: office.living, loans, total: all, severity: 'info' });
+    closeIncomeWeek(state);
   }
+  billsWarning(state, emit); // M5: a couple of days before a payday the money will not cover
   redDay(state, emit); // D-137: in the red, never an automatic bankruptcy
   if (state.company.money < 500 && state.company.money + C.economy.dailyLivingCost >= 500) {
     emit({ type: 'money_low', severity: 'important' });

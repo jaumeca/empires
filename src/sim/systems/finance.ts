@@ -11,9 +11,9 @@ import { yearOf } from '../core/calendar';
  */
 export type BookCat =
   | 'sales' | 'contracts' | 'support' | 'events' | 'deals'
-  | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'platforms' | 'tax' | 'label' | 'commissions' | 'distribution' | 'loan' | 'other';
+  | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'platforms' | 'tax' | 'label' | 'commissions' | 'distribution' | 'loan' | 'interest' | 'other';
 export const BOOK_IN: readonly BookCat[] = ['sales', 'distribution', 'contracts', 'commissions', 'deals', 'support', 'label', 'events', 'loan', 'other'];
-export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'marketing', 'editions', 'platforms', 'distribution', 'label', 'commissions', 'events', 'tax', 'loan', 'other'];
+export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'marketing', 'editions', 'platforms', 'distribution', 'label', 'commissions', 'events', 'tax', 'loan', 'interest', 'other'];
 export const BOOK_YEARS = 25;
 export interface BookYear { year: number; in: Partial<Record<BookCat, number>>; out: Partial<Record<BookCat, number>> }
 
@@ -25,6 +25,8 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 export function book(s: GameState, cat: BookCat, delta: number): void {
   if (!delta) return;
   s.company.money += delta;
+  // M5: what comes in this week (a loan is not income: the bank looks at the studio's own money).
+  if (delta > 0 && cat !== 'loan') s.company.weekIncome = (s.company.weekIncome ?? 0) + delta;
   const row = bookYear(s, yearOf(s.day), true)!;
   const side = delta > 0 ? row.in : row.out;
   side[cat] = (side[cat] ?? 0) + Math.abs(delta);

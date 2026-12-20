@@ -17,7 +17,7 @@ import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
 import type { Speed } from '../sim/config';
 import type { SimEvent } from '../sim/core/events';
 import { PROJECT_LIMITS, planFunds } from '../sim/commands';
-import { loanOffer, type FundsCheck } from '../sim/systems/funds';
+import { activeLoans, bankOffers, debtLeft, instalment, loanOffer, loansWeekly, nextPayday, repaymentCapacity, totalRepaid, upcomingBill, type FundsCheck, type WeeklyBill } from '../sim/systems/funds';
 import { SIM_CONFIG } from '../sim/config';
 import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimates';
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
@@ -623,6 +623,9 @@ export class GameUI {
           if (q) this.toast(t(q.phase === 'polish' ? 'toast.open_ended.ready' : 'toast.open_ended', { project: projectName(q), days: e.days }), 'clock');
           break;
         }
+        case 'bills_warning': // M5: before a payday the money will not cover
+          this.toast(t('toast.bills_warning', { day: e.day, total: e.total, short: e.short }), 'alert');
+          break;
         case 'loan': // D-137
           this.sfx('coin');
           this.toast(t(`toast.loan.${e.what}`, { amount: e.amount }), 'coin');
@@ -2972,7 +2975,7 @@ export class GameUI {
     })) : null;
     const monthly = monthlyFixed(s);
     const runway = monthly > 0 ? Math.floor(s.company.money / monthly) : 0;
-    const main = now ? BOOK_IN.filter((c) => (now.in[c] ?? 0) > 0).sort((a, b) => (now.in[b] ?? 0) - (now.in[a] ?? 0))[0] : undefined;
+    const main = now ? BOOK_IN.filter((c) => c !== 'loan' && (now.in[c] ?? 0) > 0).sort((a, b) => (now.in[b] ?? 0) - (now.in[a] ?? 0))[0] : undefined;
     const card = h('div.card.wide.finance', { id: 'finance-card' }, this.closeBtn(),
       h('h2', null, t('fin.title')),
       h('p.sub', null, t('fin.sub')),
@@ -2982,6 +2985,7 @@ export class GameUI {
         monthly > 0 ? h(`span.chip${runway < 3 ? '.bad' : ''}`, null, runway > 120 ? t('fin.runway_long') : t('fin.runway', { n: runway })) : null,
         main ? h('span.chip.good', null, t('fin.main', { cat: t(`fin.cat.${main}`) })) : null,
       ),
+      this.weekSection(),
       this.loanSection(),
       h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
       chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
@@ -3000,34 +3004,76 @@ export class GameUI {
     return `${t('error.no_reserve_detail', { cost: f.cost, reserve: f.reserve, days: f.days, short: f.short })} ${tip}`;
   }
 
-  /** D-137: the bank — the loan being paid, or the one on offer when money is short (terms before signing). */
-  private loanSection(): HTMLElement | null {
+  /** M5 (0.42.0): the next payday — when, what it will cost, line by line, and whether the money covers it. */
+  private weekSection(): HTMLElement {
     const s = this.state;
-    const l = s.company.loan;
-    if (l) {
-      return h('div.section.loan', { id: 'fin-loan' },
-        h('h3', null, t('loan.title')),
-        h('p', null, t('loan.active', { amount: l.amount, owed: l.owed, weekly: l.weekly, weeks: Math.ceil(l.owed / Math.max(1, l.weekly)) })),
-        h('div.actions', null, h('button.big-btn', { id: 'loan-repay', disabled: s.company.money < l.owed, onclick: () => {
-          const r = this.game.dispatch({ type: 'repay_loan' });
-          if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
-          this.showFinance();
-        } }, t('loan.repay', { owed: l.owed }))));
-    }
-    const o = loanOffer(s);
-    const red = s.company.redSince !== undefined;
-    if ('blocked' in o) return red ? h('div.section.loan', { id: 'fin-loan' }, h('h3', null, t('red.title')), h('p', null, t('red.short')), h('p.hint', null, t(`loan.why.${o.blocked}`, { day: s.company.loanFreeDay ?? 0 }))) : null;
-    return h('div.section.loan', { id: 'fin-loan' },
-      h('h3', null, red ? t('red.title') : t('loan.title')),
-      red ? h('p', null, t('red.short')) : null,
-      h('p', null, t('loan.offer', { amount: o.amount, owed: o.owed, weekly: o.weekly, weeks: o.weeks, rate: o.rate })),
-      h('p.hint', null, t('loan.terms')),
-      h('div.actions', null, h('button.big-btn.mint', { id: 'loan-take', onclick: () => {
-        const r = this.game.dispatch({ type: 'take_loan' });
+    const bill = upcomingBill(s);
+    const pay = nextPayday(s.day);
+    const short = s.company.money < bill.total;
+    const line = (k: keyof WeeklyBill, v: number) => (v > 0 ? h('div.fin-line', { dataset: { bill: k } }, h('span', null, t(`week.${k}`)), h('span.v.neg', null, t('fin.amount', { n: -v }))) : null);
+    return h('div.section.week-bill', { id: 'fin-week' },
+      h('h3', null, icon('calendar', 16), ` ${t('week.title')}`),
+      h('p.hint', null, t('week.next', { day: pay, n: pay - s.day })),
+      line('salaries', bill.salaries), line('rent', bill.rent), line('upkeep', bill.upkeep), line('tools', bill.tools), line('living', bill.living), line('loans', bill.loans),
+      h(`div.fin-total${short ? '.neg' : ''}`, { id: 'week-total' }, h('span', null, t('week.total')), h('span.v', null, t('fin.amount', { n: -bill.total }))),
+      short ? h('p.warn', { id: 'week-short' }, t('week.short', { n: Math.round(bill.total - s.company.money) })) : null);
+  }
+
+  /**
+   * M5 (0.42.0): the bank — loans being paid (capital left, what has been paid, pay
+   * back now) and the three loans on offer, each with today's terms: choose an
+   * amount and see the instalment, the term, the interest and the total before signing.
+   */
+  private loanSection(): HTMLElement {
+    const s = this.state;
+    const loans = activeLoans(s);
+    const pct = (r: number) => (r * 100).toLocaleString(undefined, { maximumFractionDigits: 1 });
+    const active = loans.map((l) => h('div.loan-row', { dataset: { loan: l.id } },
+      h('div.fin-line', null, h('strong', null, t(`loan.p.${l.product}`)), h('span.v', null, t('loan.left', { n: Math.round(l.principal) }))),
+      h('div.hint', null, t('loan.row', { amount: l.amount, weekly: l.weekly, weeks: l.weeksLeft, paid: Math.round(l.paid), interest: Math.round(l.interest), rate: pct(l.rate) })),
+      h('button.big-btn', { dataset: { repay: l.id }, disabled: s.company.money < l.principal, onclick: () => {
+        const r = this.game.dispatch({ type: 'repay_loan', loanId: l.id });
         if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
         this.services.save();
         this.showFinance();
-      } }, t('loan.take', { amount: o.amount }))));
+      } }, t('loan.repay2', { n: Math.round(l.principal) }))));
+    const offers = bankOffers(s).map((o) => {
+      const head = h('div.loan-head', null, h('strong', null, t(`loan.p.${o.product}`)), h('span.chip', null, t('loan.terms2', { rate: pct(o.rate), weeks: o.weeks })));
+      if (o.blocked) {
+        const why = o.blocked === 'loan_requirements' ? t('loan.why.loan_requirements', { games: o.needs!.games, rep: o.needs!.rep }) : t(`loan.why.${o.blocked}`, { day: s.company.loanFreeDay ?? 0, max: 3 });
+        return h('div.loan-offer.closed', { dataset: { offer: o.product } }, head, h('p.hint', null, t(`loan.d.${o.product}`)), h('p.hint.why', null, why));
+      }
+      let amount = Math.max(o.min, Math.min(o.max, Math.round(o.max / 2 / 500) * 500));
+      const preview = h('p.loan-preview', { dataset: { preview: o.product } });
+      const take = h('button.big-btn.mint', { dataset: { take: o.product } });
+      const show = () => {
+        const weekly = instalment(amount, o.rate, o.weeks);
+        const total = totalRepaid(amount, o.rate, o.weeks);
+        preview.textContent = t('loan.preview', { weekly, weeks: o.weeks, total, interest: total - amount });
+        take.textContent = t('loan.take', { amount });
+      };
+      const slider = h('input', { type: 'range', min: String(o.min), max: String(o.max), step: '500', value: String(amount), dataset: { amount: o.product }, 'aria-label': t('loan.amount'), oninput: (ev: Event) => { amount = Number((ev.target as HTMLInputElement).value); show(); } });
+      take.onclick = () => {
+        const r = this.game.dispatch({ type: 'take_loan', product: o.product, amount });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.services.save();
+        this.showFinance();
+      };
+      show();
+      return h('div.loan-offer', { dataset: { offer: o.product } }, head, h('p.hint', null, t(`loan.d.${o.product}`)),
+        h('label.loan-amount', null, h('span', null, t('loan.amount')), slider, h('span.hint', null, t('loan.range', { min: o.min, max: o.max }))),
+        preview, h('div.actions', null, take));
+    });
+    const red = s.company.redSince !== undefined;
+    const c = s.company.credit;
+    return h('div.section.loan', { id: 'fin-loan' },
+      h('h3', null, icon('coin', 16), ` ${red ? t('red.title') : t('loan.title')}`),
+      red ? h('p', null, t('red.short')) : null,
+      loans.length ? h('div.loans', { id: 'fin-loans' }, h('div.label', null, t('loan.active_title', { n: Math.round(debtLeft(s)), weekly: loansWeekly(s) })), ...active) : null,
+      h('p.hint', null, t('loan.capacity', { n: repaymentCapacity(s) })),
+      c && (c.repaid || c.missed) ? h('p.hint', { id: 'loan-record' }, t('loan.record', { repaid: c.repaid, missed: c.missed })) : null,
+      h('div.loan-offers', null, ...offers),
+      h('p.hint', null, t('loan.terms')));
   }
 
   /** D-137: entering the red — what it means and what can be done (no automatic bankruptcy). */

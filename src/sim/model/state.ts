@@ -639,8 +639,19 @@ export interface GameState {
     awards?: { year: number; cat: 'goty' | 'innovation' | 'indie'; projectId: string }[];
     lastIdeaDay?: number;
     /** D-137: the bank loan being paid back, when the next one may be asked for, and since when the studio is in the red. */
-    loan?: import('../systems/funds').Loan;
+    loan?: import('../systems/funds').LegacyLoan;
     loanFreeDay?: number;
+    /** M5 (0.42.0): loans being paid back (several at once; the old single loan moves here on load). */
+    loans?: import('../systems/funds').Loan[];
+    /** M5: the bank's memory: loans repaid, paydays the studio could not cover, last id. */
+    credit?: { repaid: number; missed: number; next: number };
+    /** M5: office costs of the days since the last payday (rent, upkeep, tools, living), paid weekly. */
+    accrued?: { rent: number; upkeep: number; tools: number; living: number };
+    /** M5: money that came in during the current week, and the last weeks (the bank looks at it). */
+    weekIncome?: number;
+    incomeWeeks?: number[];
+    /** M5: the payday already warned about (once per week). */
+    billWarned?: number;
     /** M3: computer models already announced as on sale (absent = none announced yet: set silently on load). */
     pcSeen?: string[];
     /** D-140: the newer topics already opened (and announced). */

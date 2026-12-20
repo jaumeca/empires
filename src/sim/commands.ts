@@ -90,8 +90,10 @@ export type Command =
   | { type: 'adjust_project'; projectId?: string; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
   | { type: 'choose_option'; decisionId: string; optionId: string }
   | { type: 'release'; projectId?: string }
-  | { type: 'take_loan' }
-  | { type: 'repay_loan' }
+  /** M5: one of the bank's loans (micro by default), for an amount between its min and max (max by default). */
+  | { type: 'take_loan'; product?: import('./systems/funds').LoanProduct; amount?: number }
+  /** M5: pay back a loan's remaining capital now (the oldest by default). */
+  | { type: 'repay_loan'; loanId?: string }
   | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot }
   | { type: 'mount_item'; defId: string; deskUid: string }
   | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot }
@@ -708,11 +710,11 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
     }
 
     case 'take_loan': {
-      const err = takeLoan(state, emit);
+      const err = takeLoan(state, emit, cmd.product ?? 'micro', cmd.amount);
       return err ? fail(err) : { ok: true };
     }
     case 'repay_loan': {
-      const err = repayLoan(state, emit);
+      const err = repayLoan(state, emit, cmd.loanId);
       return err ? fail(err) : { ok: true };
     }
     case 'release': {
