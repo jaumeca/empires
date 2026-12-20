@@ -1,3 +1,5 @@
+import { answerRequest, giveBonus, holdMeeting, promote, setSalary } from './systems/hr';
+import { hrLog } from './systems/hrLog';
 import { computerOpen } from './systems/computers';
 import { applyLayout, LAYOUTS, type LayoutId } from './systems/layouts';
 import { crewStart } from './systems/crew';
@@ -115,6 +117,12 @@ export type Command =
   /** 0.33.0 (D-096): a fan meetup, once a year. */
   | { type: 'community_meetup' }
   | { type: 'fire'; empirianId: string }
+  // M7: people management.
+  | { type: 'set_salary'; empirianId: string; salary: number }
+  | { type: 'answer_request'; empirianId: string; answer: 'accept' | 'negotiate' | 'reject' }
+  | { type: 'give_bonus'; empirianId: string; weeks: number }
+  | { type: 'promote'; empirianId: string }
+  | { type: 'team_meeting'; kind: 'lunch' | 'one_on_one' | 'retro' }
   | { type: 'tutorial'; action: 'mark' | 'skip' | 'restart' | 'finish'; step?: string }
   | { type: 'edit_empirian'; empirianId: string; name?: string; nickname?: string; appearance?: Appearance }
   | { type: 'set_office_style'; wall?: string; floor?: string }
@@ -598,7 +606,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const who = state.empirians.find((x) => x.id === cmd.empirianId);
       const from = who?.team === 'side' ? 'side' : 'main';
       const err = setTeam(state, cmd.empirianId, cmd.team);
-      if (!err && who && from !== cmd.team) teamMoved(state, who, from, cmd.team, emit); // 0.37.0 (D-110)
+      if (!err && who && from !== cmd.team) { teamMoved(state, who, from, cmd.team, emit); hrLog(who, state.day, `hr.log.team.${cmd.team}`); } // 0.37.0 (D-110), M7
       return err ? fail(err) : { ok: true };
     }
 
@@ -682,6 +690,11 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const err = fire(state, cmd.empirianId, emit);
       return err ? fail(err) : { ok: true };
     }
+    case 'set_salary': { const err = setSalary(state, cmd.empirianId, cmd.salary); return err ? fail(err) : { ok: true }; }
+    case 'answer_request': { const err = answerRequest(state, cmd.empirianId, cmd.answer, emit); return err ? fail(err) : { ok: true }; }
+    case 'give_bonus': { const err = giveBonus(state, cmd.empirianId, cmd.weeks); return err ? fail(err) : { ok: true }; }
+    case 'promote': { const err = promote(state, cmd.empirianId, emit); return err ? fail(err) : { ok: true }; }
+    case 'team_meeting': { const err = holdMeeting(state, cmd.kind, emit); return err ? fail(err) : { ok: true }; }
     case 'cancel_contract': {
       const err = cancelContract(state);
       return err ? fail(err) : { ok: true };

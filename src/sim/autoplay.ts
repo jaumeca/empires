@@ -124,6 +124,7 @@ export function autoplay(plan: AutoplayPlan): AutoplayResult {
       if (plan.restBelowEnergy && (e < plan.restBelowEnergy || (p.pace === 'relaxed' && e < plan.restBelowEnergy + 25))) want = 'relaxed';
       if (want !== p.pace) game.dispatch({ type: 'adjust_project', pace: want });
     }
+    hrAuto(game);
     game.tick();
   }
   const releaseDay = game.state.day;
@@ -147,7 +148,7 @@ export function autoplay(plan: AutoplayPlan): AutoplayResult {
 function answerOrTick(game: Game, plan: Omit<AutoplayPlan, 'seed'>): void {
   const d = game.state.pendingDecision;
   if (d) must(game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: answerFor(d.kind, plan, 2) }));
-  else game.tick();
+  else { hrAuto(game); game.tick(); }
 }
 
 function must(res: { ok: boolean; error?: string }): void {
@@ -189,6 +190,7 @@ export function autoplayCareer(
         must(game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: opt }));
         continue;
       }
+      hrAuto(game);
       game.tick();
     }
     for (let k = 0; k < restDaysBetween * 8; k++) answerOrTick(game, plan);
@@ -196,4 +198,9 @@ export function autoplayCareer(
     moneyAfter.push(game.state.company.money);
   }
   return { game, scores, moneyAfter };
+}
+
+/** M7: an automated player says yes to raise and promotion requests (a fair boss). */
+function hrAuto(game: Game): void {
+  for (const e of game.state.empirians) if (e.hr?.ask) game.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'accept' });
 }

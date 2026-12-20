@@ -28,6 +28,10 @@ export type SimEvent =
   | { type: 'bills_paid'; salaries: number; office: number; living: number; loans: number; total: number; severity: 'info' }
   /** M5: the next payday is close and the money will not cover it. */
   | { type: 'bills_warning'; day: number; total: number; short: number; severity: 'important' }
+  | { type: 'hr_request'; empirianId: string; kind: 'raise' | 'promotion'; severity: 'important' }
+  | { type: 'hr_unhappy'; empirianId: string; severity: 'important' }
+  | { type: 'resigned'; empirianId: string; severity: 'important' }
+  | { type: 'meeting_held'; kind: 'lunch' | 'one_on_one' | 'retro'; severity: 'info' }
   | { type: 'red_numbers'; what: 'in' | 'still' | 'out'; days: number; severity: 'important' | 'info' }
   | { type: 'office_changed'; severity: 'info' }
   | { type: 'contract_done'; contractId: string; pay: number; lateDays: number; severity: 'important' }

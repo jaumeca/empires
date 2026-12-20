@@ -68,6 +68,9 @@ export const NO_LEAD_FOUNDER = 0.97;
 
 /** The second team's lead: its most experienced organiser, if anyone is experienced enough. */
 export function sideLead(s: GameState): Empirian | null {
+  // M7: someone promoted to lead leads the second team, even before LEAD_MANAGEMENT.
+  const named = sideTeam(s).filter((e) => e.hr?.title === 'lead');
+  if (named.length) return named.reduce((a, b) => (b.skills.management > a.skills.management ? b : a));
   const crew = sideTeam(s).filter((e) => e.skills.management >= LEAD_MANAGEMENT);
   return crew.length ? crew.reduce((a, b) => (b.skills.management > a.skills.management ? b : a)) : null;
 }

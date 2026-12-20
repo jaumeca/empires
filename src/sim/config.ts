@@ -342,6 +342,74 @@ export const SIM_CONFIG = {
     },
   },
 
+  /**
+   * M7 (0.42.0): people management, light. Pay against what someone is worth moves
+   * their mood slowly; they ask for raises and promotions; unhappy people warn first
+   * and may leave; bonuses, promotions and team meetings are the tools.
+   */
+  hr: {
+    /** Salary slider range, as a share of what they are worth. */
+    salaryMin: 0.6,
+    salaryMax: 2,
+    /** Days between two salary changes for the same person. */
+    salaryEveryDays: 7,
+    /** Morale target shift per unit of (pay − 1), beyond a ±deadZone, capped. */
+    payMorale: 40,
+    payDeadZone: 0.05,
+    payMoraleCap: 12,
+    /** One-off morale on a change: per share cut / per share raised (capped). */
+    cutMorale: 60,
+    raiseMorale: 30,
+    raiseMoraleCap: 10,
+    /** Raise requests: worth this much more than they earn, after this many days in, at most every askEveryDays. */
+    askGap: 0.08,
+    askAfterDays: 60,
+    askEveryDays: 120,
+    askDays: 14,
+    /** Promotion requests: eligible this long without one. */
+    promoAskDays: 90,
+    acceptMorale: 6,
+    rejectMorale: 10,
+    ignoreMorale: 6,
+    snubDays: 60,
+    snubTarget: 8,
+    negotiateOk: 0.95,
+    negotiateGood: 2,
+    negotiateBad: 3,
+    /** Bonuses, in weeks of salary: morale per week given (capped), half again within bonusRepeatDays. */
+    bonusWeeks: [0.5, 1, 2] as readonly number[],
+    bonusMorale: 6,
+    bonusMoraleCap: 14,
+    bonusRepeatDays: 90,
+    bonusEveryDays: 30,
+    /** Promotions: salary rise and morale; no thought of leaving for a while. */
+    promoRaise: { senior: 0.12, lead: 0.15 } as Record<string, number>,
+    promoMorale: 10,
+    promoSafeDays: 180,
+    leadManagement: 4,
+    /** Leaving: unhappy (morale below quitMorale, or paid below quitPay of what is fair) warns, then may go. */
+    quitMorale: 30,
+    quitPay: 0.85,
+    quitWarnDays: 14,
+    quitChance: 0.4,
+    resignMorale: 4,
+    /** People talk: a studio people leave is less attractive (firing costs 2). */
+    resignReputation: 1,
+    /** Team meetings: one every meetingEveryDays. */
+    meetingEveryDays: 30,
+    lunchCost: 35,
+    lunchMorale: 7,
+    oneOnOneLow: 50,
+    oneOnOneLowMorale: 10,
+    oneOnOneMorale: 3,
+    oneOnOneEnergy: 8,
+    retroDays: 60,
+    retroXp: 60,
+    retroGoodMorale: 4,
+    /** Per-person history kept. */
+    logMax: 24,
+  },
+
   /** Roles (AW.E.2): specialists are faster at their part; the game still needs the right mix. */
   roles: {
     specialistSpeed: 1.12,

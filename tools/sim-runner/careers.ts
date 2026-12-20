@@ -18,6 +18,7 @@ import type { SimEvent } from '../../src/sim/core/events';
 import { editionBlock, editionCost, patchBlock, updateBlock } from '../../src/sim/systems/products';
 import { canStartSide } from '../../src/sim/systems/teams';
 import { researchBlock, techUnlock } from '../../src/sim/systems/research';
+import { salaryRange } from '../../src/sim/systems/hr';
 import { getTech } from '../../src/content/tech';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
@@ -67,6 +68,8 @@ export interface Strategy {
   distribution?: 'partner' | 'self';
   /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
   hire?: number;
+  /** M7: keep every salary at this share of what is fair (the slider), within its range. */
+  pay?: number;
 }
 interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
@@ -122,6 +125,8 @@ export const STRATEGIES: Strategy[] = [
   { name: 'I growth + office (no contracts)', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
   { name: 'J realistic + hire 1', hire: 1, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
   { name: 'K realistic + hire 2', hire: 2, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
+  { name: 'KH K, the team paid 1.4× what is fair (M7)', hire: 2, pay: 1.4, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
+  { name: 'KL K, the team paid 0.75× what is fair (M7)', hire: 2, pay: 0.75, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
   { name: 'L small games + hire 1', hire: 1, next: () => kart() },
   // GT.6: between games, patch a buggy hit and give good games new content when they can.
   { name: 'M games + look after products', next: (s) => careFor(s) ?? kart() },
@@ -239,6 +244,11 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   let idleUntil = 0;
   while (g.state.day < horizon) {
     const s = g.state;
+    for (const e of s.empirians) if (e.hr?.ask) g.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'accept' }); // M7: a fair boss
+    if (st.pay) for (const e of employees(s)) {
+      const r = salaryRange(s, e), want = Math.max(r.min, Math.min(r.max, Math.round((r.fair * st.pay) / 10) * 10));
+      if (Math.abs((e.salary ?? 0) - want) >= 10 && (e.hr?.salaryDay === undefined || s.day - e.hr.salaryDay >= 7)) g.dispatch({ type: 'set_salary', empirianId: e.id, salary: want });
+    }
     const d = s.pendingDecision;
     if (d) {
       const opt = d.kind === 'deadline' ? 'release' : d.kind === 'big_idea' ? 'keep' : d.kind === 'exhausted' ? 'rest' : d.kind === 'rival_similar' ? 'differentiate' : d.kind === 'critical_bug' ? 'patch_now' : d.kind === 'unexpected_idea' ? 'save'

@@ -83,7 +83,29 @@ export interface Empirian {
   chatWith?: string;
   /** Assigned role (AW.E.2). Missing or 'auto' = they do what the project needs. */
   role?: Role;
+  /** M7: people management (requests, warnings, last changes, title). Absent = nothing yet. */
+  hr?: EmpirianHr;
+  /** M7: their own history in the studio (last few entries). */
+  log?: EmpirianLogEntry[];
 }
+
+export type JobTitle = 'senior' | 'lead';
+export interface EmpirianHr {
+  title?: JobTitle;
+  /** Salary ÷ worth when they last agreed on it (hiring; the yearly review sets 1). */
+  deal?: number;
+  /** What they asked for and when (raise: the salary asked). */
+  ask?: { kind: 'raise' | 'promotion'; day: number; amount?: number; title?: JobTitle };
+  askedDay?: number;
+  /** Since when they could be promoted to the next title (for promotion requests). */
+  eligibleSince?: number;
+  warnDay?: number;
+  snubUntil?: number;
+  safeUntil?: number;
+  bonusDay?: number;
+  salaryDay?: number;
+}
+export interface EmpirianLogEntry { day: number; key: string; params?: Record<string, string | number> }
 
 export type Role = 'auto' | 'design' | 'code' | 'test';
 
@@ -638,6 +660,8 @@ export interface GameState {
     /** 0.24.0 (D-075): Empires Awards won. */
     awards?: { year: number; cat: 'goty' | 'innovation' | 'indie'; projectId: string }[];
     lastIdeaDay?: number;
+    /** M7: day of the last team meeting. */
+    meetingDay?: number;
     /** D-137: the bank loan being paid back, when the next one may be asked for, and since when the studio is in the red. */
     loan?: import('../systems/funds').LegacyLoan;
     loanFreeDay?: number;

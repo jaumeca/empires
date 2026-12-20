@@ -49,12 +49,13 @@ import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE
 import { TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
+import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, payRatio, salaryRange, teamGaps, type MeetingKind } from '../sim/systems/hr';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
 import type { Game } from '../sim/game';
-import type { Appearance, GameState, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId } from '../sim/model/state';
+import type { Appearance, Empirian, GameState, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId } from '../sim/model/state';
 import { progressToNext, SKILLS, specializations } from '../sim/systems/progression';
 import { getActiveProject, getFounder, getProject, getSecondProject } from '../sim/state';
 import { mixPenalty, productionProgress } from '../sim/systems/project';
@@ -682,6 +683,27 @@ export class GameUI {
         case 'fired':
           this.toast(t('toast.fired'), 'alert');
           this.services.save();
+          break;
+        // M7: people management.
+        case 'hr_request': {
+          const who = this.state.empirians.find((x) => x.id === e.empirianId);
+          if (who) this.toast(t(e.kind === 'raise' ? 'toast.hr_raise' : 'toast.hr_promo', { name: who.name }), 'team');
+          break;
+        }
+        case 'hr_unhappy': {
+          const who = this.state.empirians.find((x) => x.id === e.empirianId);
+          if (who) this.toast(t('toast.hr_unhappy', { name: who.name }), 'alert');
+          break;
+        }
+        case 'resigned': {
+          const name = this.state.ledger.at(-1)?.text.params?.name;
+          this.toast(t('toast.resigned', { name: String(name ?? '') }), 'alert');
+          this.services.save();
+          break;
+        }
+        case 'meeting_held':
+          this.sfx('confirm');
+          this.toast(t(`toast.meeting.${e.kind}`), 'team');
           break;
         case 'skill_up': {
           const who = this.state.empirians.find((x) => x.id === e.empirianId);
@@ -2196,6 +2218,8 @@ export class GameUI {
         icon(skillIcon[k], 18),
         h('span.skill-name', null, t(`skill.${k}`)),
         h('span.skill-lvl', null, String(Math.floor(e.skills[k]))),
+        // M7: how much they have grown here.
+        e.skills[k] - e.baseSkills[k] >= 0.1 ? h('span.skill-grow', { title: t('hr.grown_hint') }, `+${fmtNum1(e.skills[k] - e.baseSkills[k])}`) : null,
         h('div.bar.skill-bar', null, h('i', { style: { width: `${Math.round(progressToNext(e, k) * 100)}%` } })),
       );
     const specs = specializations(e);
@@ -2233,6 +2257,7 @@ export class GameUI {
       // 0.37.0 (D-108): the games they really made.
       ((games) => h('div.section', { id: 'emp-games' }, h('div.label', null, t('emp.games')),
         games.length ? h('div.row', null, ...games.slice(0, 6).map((g) => h(`span.chip.${g.result!.averageScore >= 8 ? 'good' : g.result!.averageScore < 5 ? 'bad' : ''}`, { title: projectName(g) }, `${projectName(g)} · ${fmtNum1(g.result!.averageScore)}`))) : h('div.hint', null, t('emp.no_games'))))(gamesOf(s, e)),
+      this.hrSection(e),
       s.empirians.length >= 2 ? this.relationsSection(e.id) : null,
       h('div.section', null, h('div.label', null, t('emp.story')),
         mems.length ? h('ul.memories', null, ...mems.map((m) => this.memoryRow(m))) : h('div.hint', null, t('emp.no_memories'))),
@@ -2244,7 +2269,8 @@ export class GameUI {
           h('button.big-btn.ghost.small', { id: 'cam-follow', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id, true); this.toast(t('cam.following', { name: e.name }), 'heart'); } }, t('cam.follow')),
           h('button.big-btn.ghost.small', { id: 'edit-empirian', onclick: () => this.showEditor(e.id) }, t('emp.edit')),
           e.salary !== undefined ? h('button.big-btn.coral.small', { id: 'fire-btn', onclick: () => {
-            void this.askConfirm(t('team.fire_confirm', { name: e.name, severance: e.salary! * SIM_CONFIG.team.severanceWeeks }), t('team.fire')).then((yes) => {
+            const fi = fireImpact(s, e); // M7: what letting them go really costs and saves
+            void this.askConfirm(t('hr.fire_confirm', { name: e.name, severance: fi.severance, weekly: fi.weekly, morale: fi.morale, rep: fi.reputation }), t('team.fire')).then((yes) => {
               if (!yes) return;
               const r = this.game.dispatch({ type: 'fire', empirianId: e.id });
               if (!r.ok) this.toast(t(`error.${r.error}`), 'alert');
@@ -2254,6 +2280,100 @@ export class GameUI {
       ),
     );
     this.openModal('empirian', card, { pause: false, cls: 'desk-side' });
+  }
+
+  /** M7: an open request (raise or promotion) with its three answers. */
+  private requestRow(e: Empirian, after: () => void): HTMLElement | null {
+    const ask = e.hr?.ask;
+    if (!ask) return null;
+    const answer = (a: 'accept' | 'negotiate' | 'reject') => {
+      const r = this.game.dispatch({ type: 'answer_request', empirianId: e.id, answer: a });
+      if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+      after();
+    };
+    return h('div.hr-request', { dataset: { request: e.id } },
+      h('div', null, h('b', null, e.name), ' ', ask.kind === 'raise' ? t('hr.asks_raise', { from: e.salary ?? 0, to: ask.amount ?? 0 }) : t('hr.asks_promo', { title: t(`hr.title.${ask.title ?? 'senior'}`) })),
+      h('div.hint', null, t('hr.ask_expires', { day: ask.day + SIM_CONFIG.hr.askDays })),
+      h('div.row', null,
+        h('button.big-btn.mint.small', { dataset: { answer: 'accept' }, onclick: () => answer('accept') }, t('hr.accept')),
+        ask.kind === 'raise' ? h('button.big-btn.ghost.small', { dataset: { answer: 'negotiate' }, title: t('hr.negotiate_hint'), onclick: () => answer('negotiate') }, t('hr.negotiate')) : null,
+        h('button.big-btn.coral.small', { dataset: { answer: 'reject' }, onclick: () => answer('reject') }, t('hr.reject'))));
+  }
+
+  /** M7: pay, requests, bonuses, promotion and their own history, on their card. */
+  private hrSection(e: Empirian): HTMLElement | null {
+    const s = this.state;
+    if (e.id === s.founderId || e.salary === undefined) return null;
+    const K = SIM_CONFIG.hr;
+    const r = salaryRange(s, e);
+    let draft = e.salary;
+    const payLabel = (v: number) => { const q = v / Math.max(1, r.fair); return t(q < K.quitPay ? 'hr.pay.low' : q < 0.95 ? 'hr.pay.bit_low' : q <= 1.05 ? 'hr.pay.fair' : 'hr.pay.high'); };
+    const val = h('b', { id: 'hr-salary-val' }, t('team.salary_week', { salary: draft }));
+    const mood = h('span.hint', { id: 'hr-pay-mood' }, payLabel(draft));
+    const apply = h('button.big-btn.mint.small', { id: 'hr-salary-apply', disabled: true, onclick: () => {
+      const res = this.game.dispatch({ type: 'set_salary', empirianId: e.id, salary: draft });
+      if (!res.ok) return this.toast(t(`error.${res.error}`), 'alert');
+      this.showEmpirian(e.id);
+    } }, t('hr.apply'));
+    const range = h('input', { type: 'range', id: 'hr-salary', min: r.min, max: r.max, step: 10, value: e.salary, 'aria-label': t('hr.salary'), oninput: (ev: Event) => {
+      draft = Number((ev.target as HTMLInputElement).value);
+      val.textContent = t('team.salary_week', { salary: draft });
+      mood.textContent = payLabel(draft);
+      (apply as HTMLButtonElement).disabled = draft === e.salary;
+    } });
+    const recentBonus = e.hr?.bonusDay !== undefined && s.day - e.hr.bonusDay < K.bonusEveryDays;
+    const nt = nextTitle(s, e);
+    const log = [...(e.log ?? [])].reverse();
+    return h('div.section.emp-hr', { id: 'emp-hr' },
+      h('div.label', null, t('hr.title'), e.hr?.title ? h('span.chip.small.good', { id: 'hr-title', style: { marginLeft: '6px' } }, t(`hr.title.${e.hr.title}`)) : null),
+      isUnhappy(s, e) ? h('p.hint.warn', { id: 'hr-unhappy' }, t(payRatio(s, e) < K.quitPay ? 'hr.unhappy_pay' : 'hr.unhappy_mood', { name: e.name })) : null,
+      this.requestRow(e, () => this.showEmpirian(e.id)),
+      h('div.row.between', null, h('span', null, t('hr.salary'), ': ', val), mood),
+      range,
+      h('div.row.between', null, h('span.hint', null, t('hr.fair', { fair: r.fair })), apply),
+      h('div.label.sub', null, t('hr.bonus')),
+      h('div.row', { id: 'hr-bonus' }, ...K.bonusWeeks.map((w) => h('button.big-btn.ghost.small', { dataset: { bonus: String(w) }, disabled: recentBonus || s.company.money < bonusCost(e, w), title: recentBonus ? t('error.bonus_recent') : '', onclick: () => {
+        const res = this.game.dispatch({ type: 'give_bonus', empirianId: e.id, weeks: w });
+        if (!res.ok) return this.toast(t(`error.${res.error}`), 'alert');
+        this.toast(t('toast.bonus', { name: e.name, amount: bonusCost(e, w) }), 'coin');
+        this.showEmpirian(e.id);
+      } }, t('hr.bonus_btn', { amount: bonusCost(e, w) })))),
+      h('div.row.between', { id: 'hr-promo' },
+        h('span.hint', null, nt ? t(`hr.promo_ready.${nt}`, { raise: Math.round((K.promoRaise[nt] ?? 0) * 100) }) : t('hr.promo_not_yet')),
+        nt ? h('button.big-btn.mint.small', { id: 'hr-promote', onclick: () => {
+          const res = this.game.dispatch({ type: 'promote', empirianId: e.id });
+          if (!res.ok) return this.toast(t(`error.${res.error}`), 'alert');
+          this.showEmpirian(e.id);
+        } }, t(`hr.promote.${nt}`)) : null),
+      h('div.label.sub', null, t('hr.history')),
+      log.length ? h('ul.hr-log', { id: 'hr-log' }, ...log.slice(0, 8).map((l) => h('li', null, h('span.d', null, t('common.day', { day: l.day })), ' ', t(l.key, l.params)))) : h('div.hint', null, t('hr.no_history')),
+    );
+  }
+
+  /** M7: the team's gaps, open requests and the next meeting, at the top of the team panel. */
+  private teamHrSection(): HTMLElement | null {
+    const s = this.state;
+    if (!employees(s).length) return null;
+    const lead = sideLead(s);
+    const gaps = teamGaps(s, freeWorkstations(s).length, lead ? lead.name : null);
+    const asks = s.empirians.filter((e) => e.hr?.ask);
+    const meeting = (k: MeetingKind) => {
+      const err = meetingBlock(s, k);
+      return h('button.big-btn.ghost.small.meeting', { dataset: { meeting: k }, disabled: !!err, title: err ? t(`error.${err}`) : t(`hr.meeting.${k}.desc`, { cost: SIM_CONFIG.hr.lunchCost * s.empirians.length }), onclick: () => {
+        const r = this.game.dispatch({ type: 'team_meeting', kind: k });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.showTeam();
+      } }, t(`hr.meeting.${k}`));
+    };
+    const last = s.company.meetingDay;
+    return h('div.section.team-hr', { id: 'team-hr' },
+      h('div.label', null, t('hr.gaps')),
+      gaps.length ? h('div.row', { id: 'team-gaps' }, ...gaps.map((g) => h(`span.chip.small${g === 'unhappy' || g === 'requests' ? '.bad' : ''}`, { dataset: { gap: g }, title: t(`hr.gap.${g}.desc`) }, t(`hr.gap.${g}`)))) : h('p.hint', { id: 'team-gaps' }, t('hr.no_gaps')),
+      asks.length ? h('div.hr-requests', { id: 'team-requests' }, h('div.label.sub', null, t('hr.requests')), ...asks.map((e) => this.requestRow(e, () => this.showTeam()))) : null,
+      h('div.label.sub', null, t('hr.meetings')),
+      h('div.row', { id: 'team-meetings' }, meeting('lunch'), meeting('one_on_one'), meeting('retro')),
+      h('p.hint', null, last !== undefined && s.day - last < SIM_CONFIG.hr.meetingEveryDays ? t('hr.meeting_next', { day: last + SIM_CONFIG.hr.meetingEveryDays }) : t('hr.meeting_hint')),
+    );
   }
 
   /** Who does what (AW.E.2): a role per person, or let the project decide. */
@@ -2300,8 +2420,10 @@ export class GameUI {
       h('div.team-row', null, ...s.empirians.map((e) => h('button.member', { dataset: { member: e.id }, onclick: () => this.showEmpirian(e.id) },
         this.portraitOf(e.appearance, e.morale >= 60 ? 'happy' : 'neutral'),
         h('div.t', null, e.name),
-        h('div.d', null, e.id === s.founderId ? t('team.founder') : t(`trait.${e.trait}`)),
+        h('div.d', null, e.id === s.founderId ? t('team.founder') : e.hr?.title ? t(`hr.title.${e.hr.title}`) : t(`trait.${e.trait}`)),
+        isUnhappy(s, e) ? h('span.badge.warn', { title: t('hr.gap.unhappy') }, '!') : e.hr?.ask ? h('span.badge', { title: t('hr.requests') }, '?') : null,
       ))),
+      this.teamHrSection(),
       s.empirians.length >= 2 ? this.rolesSection() : null,
       this.teamsSection(),
       h('div.section', null, h('div.label', null, t('team.candidates')),
@@ -2317,6 +2439,11 @@ export class GameUI {
               h('span.chip', null, icon('coin', 16), t('team.salary_week', { salary: c.salary })),
             ),
             h('div.hint', null, t(`trait.${c.trait}.desc`)),
+            // M7: compared with the team, and what it does to the weekly payroll.
+            ((hi) => h('div.hint.compare', { dataset: { compare: c.id } },
+              t('hr.payroll_after', { now: hi.payrollNow, after: hi.payrollAfter }), ' · ',
+              ...(['tech', 'design'] as SkillId[]).map((k) => h(`span.${hi.skills[k] >= 0 ? 'up' : 'down'}`, null, `${t(`skill.${k}`)} ${hi.skills[k] >= 0 ? '+' : ''}${fmtNum1(hi.skills[k])} `))))(hireImpact(s, c)),
+            ((fills) => fills.length ? h('div.row', null, ...fills.map((g) => h('span.chip.small.good', { dataset: { fills: g } }, t('hr.fills', { gap: t(`hr.gap.${g}`) })))) : null)(candidateFills(s, c, teamGaps(s, free, sideLead(s)?.name ?? null))),
             h('div.row.between', null,
               h('span.hint', null, t('team.expires', { day: c.expiresDay })),
               h('button.big-btn.mint.small', { dataset: { hire: c.id }, disabled: !!reason, title: reason ? t(`error.${reason}`) : '', onclick: () => {

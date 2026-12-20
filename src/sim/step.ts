@@ -4,6 +4,7 @@ import { book, closeYear } from './systems/finance';
 import { record } from './core/ledger';
 import { researchTick, techUpkeep, topicsDay } from './systems/research';
 import { careerDay, favouriteDay } from './systems/careerPath';
+import { hrWeek, payMoodShift } from './systems/hr';
 import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
 import { legacyDay } from './systems/legacy';
 import { goalsDay } from './systems/goals';
@@ -146,7 +147,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
       e.energy = Math.min(C.energy.max, e.energy + fx.coffee);
       emit({ type: 'coffee', empirianId: e.id, severity: 'info' });
     }
-    e.morale += (target - e.morale) * C.office.moraleDrift;
+    e.morale += (target + payMoodShift(state, e) - e.morale) * C.office.moraleDrift; // M7: pay against worth
   }
   // Running costs of the office (electricity, coffee…), rent (AW.E.1) and tools (0.30.0): accrued above, paid weekly (M5).
 
@@ -204,6 +205,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
     const all = paid + office.office + office.living + loans;
     if (all > 0) emit({ type: 'bills_paid', salaries: paid, office: office.office, living: office.living, loans, total: all, severity: 'info' });
     closeIncomeWeek(state);
+    hrWeek(state, emit); // M7: requests, warnings, people leaving
   }
   billsWarning(state, emit); // M5: a couple of days before a payday the money will not cover
   redDay(state, emit); // D-137: in the red, never an automatic bankruptcy

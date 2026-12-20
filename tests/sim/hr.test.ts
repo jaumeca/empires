@@ -1,0 +1,302 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from '../../src/sim/game';
+import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
+import { SIM_CONFIG } from '../../src/sim/config';
+import type { Candidate, Empirian, GameState } from '../../src/sim/model/state';
+import type { SimEvent } from '../../src/sim/core/events';
+import { candidateFills, dealOf, fairSalary, fireImpact, hireImpact, hrWeek, isUnhappy, nextTitle, payMoodShift, payRatio, salaryRange, teamGaps } from '../../src/sim/systems/hr';
+import { marketSalary } from '../../src/sim/systems/team';
+import { sideLead } from '../../src/sim/systems/teams';
+import { grantUnlock } from '../../src/sim/systems/progress';
+import { deserialize, serialize } from '../../src/sim/save/save';
+
+/** M7 — people management. Headless and deterministic. */
+const K = SIM_CONFIG.hr;
+function newGame(seed = 1) {
+  const g = new Game(createNewGame(seed));
+  g.dispatch({ type: 'setup_founder', name: 'A', companyName: 'A', appearance: DEFAULT_APPEARANCE });
+  g.state.company.money = 1e6;
+  return g;
+}
+let n = 0;
+/** An employee added straight to the state (hired `daysAgo` days ago). */
+function addEmp(s: GameState, opts: { salary?: number; tech?: number; design?: number; management?: number; daysAgo?: number; morale?: number } = {}): Empirian {
+  const f = s.empirians[0]!;
+  const skills = { tech: opts.tech ?? 5, design: opts.design ?? 4, creativity: 4, management: opts.management ?? 3 };
+  const e: Empirian = { ...structuredClone(f), id: `E-hr${++n}`, name: `P${n}`, skills: { ...skills }, baseSkills: { ...skills }, xp: { tech: 0, design: 0, creativity: 0, management: 0 }, topicXp: {}, morale: opts.morale ?? 70, energy: 100, activity: 'idle', trait: 'curious', hiredDay: s.day - (opts.daysAgo ?? 0), salary: 0 };
+  e.salary = opts.salary ?? marketSalary(s, e);
+  s.empirians.push(e);
+  return e;
+}
+const sink = () => { const ev: SimEvent[] = []; return { ev, emit: (e: SimEvent) => { ev.push(e); } }; };
+/** Advances to (and through) the next payday. */
+function toPayday(g: Game) {
+  const d0 = g.state.day;
+  while (g.state.day === d0 || (g.state.day - 1) % 7 !== 0) g.tick();
+}
+
+describe('pay against worth (A)', () => {
+  it('a fair salary is neutral; underpaid people drift down, overpaid up — capped, never a cliff', () => {
+    const g = newGame();
+    const fair = addEmp(g.state), low = addEmp(g.state), high = addEmp(g.state);
+    low.salary = Math.round(fairSalary(g.state, low) * 0.7);
+    high.salary = Math.round(fairSalary(g.state, high) * 1.5);
+    expect(payMoodShift(g.state, fair)).toBe(0);
+    expect(payMoodShift(g.state, low)).toBeLessThan(0);
+    expect(payMoodShift(g.state, high)).toBeGreaterThan(0);
+    expect(Math.abs(payMoodShift(g.state, low))).toBeLessThanOrEqual(K.payMoraleCap);
+    expect(payMoodShift(g.state, g.state.empirians[0]!)).toBe(0); // the founder
+    for (let i = 0; i < 8 * 30; i++) g.tick();
+    expect(low.morale).toBeLessThan(fair.morale);
+    expect(high.morale).toBeGreaterThan(fair.morale);
+  });
+  it('the slider: a cut hurts at once, a raise pleases a little; the range and a week between changes', () => {
+    const g = newGame();
+    const e = addEmp(g.state);
+    const { min, max } = salaryRange(g.state, e);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max + 100 })).toEqual({ ok: false, error: 'salary_out_of_range' });
+    expect(g.dispatch({ type: 'set_salary', empirianId: g.state.founderId, salary: 500 })).toEqual({ ok: false, error: 'founder_no_salary' });
+    const m0 = e.morale;
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: min }).ok).toBe(true);
+    expect(e.morale).toBeLessThan(m0 - 10);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max })).toEqual({ ok: false, error: 'salary_recent' });
+    for (let i = 0; i < 8 * 7; i++) g.tick();
+    const m1 = e.morale;
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max }).ok).toBe(true);
+    expect(e.morale - m1).toBeGreaterThan(0);
+    expect(e.morale - m1).toBeLessThanOrEqual(K.raiseMoraleCap + 1e-9);
+    expect(e.log!.map((l) => l.key).filter((k) => k.startsWith('hr.log.salary'))).toEqual(['hr.log.salary_down', 'hr.log.salary_up']);
+    expect(e.log!.some((l) => l.key === 'hr.log.unhappy')).toBe(true); // paid at the bottom of the range for a week: they said so
+  });
+  it('older saves: nobody feels underpaid just by loading (the deal takes today’s share, capped at 1)', () => {
+    const g = newGame();
+    g.state.company.reputation = 60; // a famous studio: the market pays more than they earn
+    const e = addEmp(g.state);
+    e.salary = Math.round(marketSalary(g.state, e) * 0.7);
+    delete e.hr;
+    expect(payRatio(g.state, e)).toBeCloseTo(1, 2);
+    expect(dealOf(g.state, e)).toBeLessThan(1);
+    expect(payMoodShift(g.state, e)).toBe(0);
+  });
+});
+
+describe('raise and promotion requests (B, F)', () => {
+  it('worth clearly more than they earn → they ask; accept, negotiate or say no', () => {
+    for (const answer of ['accept', 'negotiate', 'reject'] as const) {
+      const g = newGame();
+      const e = addEmp(g.state, { daysAgo: 100 });
+      dealOf(g.state, e);
+      e.skills.tech += 2; // they grew
+      const { ev, emit } = sink();
+      hrWeek(g.state, emit);
+      expect(ev.some((x) => x.type === 'hr_request' && x.empirianId === e.id)).toBe(true);
+      const ask = e.hr!.ask!;
+      expect(ask.kind).toBe('raise');
+      expect(ask.amount).toBe(fairSalary(g.state, e));
+      const before = e.salary!, m0 = e.morale;
+      expect(g.dispatch({ type: 'answer_request', empirianId: e.id, answer }).ok).toBe(true);
+      expect(e.hr!.ask).toBeUndefined();
+      if (answer === 'accept') { expect(e.salary).toBe(ask.amount); expect(e.morale).toBeGreaterThan(m0); }
+      if (answer === 'negotiate') { expect(e.salary).toBeGreaterThan(before); expect(e.salary).toBeLessThan(ask.amount!); }
+      if (answer === 'reject') { expect(e.salary).toBe(before); expect(e.morale).toBeLessThan(m0); expect(payMoodShift(g.state, e)).toBeLessThan(payMoodShift(g.state, { ...e, hr: { ...e.hr, snubUntil: 0 } })); }
+    }
+  });
+  it('a request left unanswered expires and they feel ignored; no new request for a while', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { daysAgo: 100 });
+    dealOf(g.state, e);
+    e.skills.tech += 2;
+    hrWeek(g.state, () => {});
+    const m0 = e.morale;
+    g.state.day += K.askDays;
+    hrWeek(g.state, () => {});
+    expect(e.hr!.ask).toBeUndefined();
+    expect(e.morale).toBe(m0 - K.ignoreMorale);
+    expect(e.log!.at(-1)!.key).toBe('hr.log.ignored');
+  });
+  it('promotions: senior with experience, lead with management; a raise, morale and no thought of leaving', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { daysAgo: 400, tech: 6.5, management: 4 });
+    const fresh = addEmp(g.state);
+    expect(g.dispatch({ type: 'promote', empirianId: fresh.id })).toEqual({ ok: false, error: 'not_ready_for_promotion' });
+    expect(nextTitle(g.state, e)).toBe('senior');
+    const s0 = e.salary!;
+    expect(g.dispatch({ type: 'promote', empirianId: e.id }).ok).toBe(true);
+    expect(e.hr!.title).toBe('senior');
+    expect(e.salary).toBe(Math.round((s0 * (1 + K.promoRaise.senior!)) / 10) * 10);
+    expect(e.hr!.safeUntil).toBe(g.state.day + K.promoSafeDays);
+    expect(nextTitle(g.state, e)).toBe('lead');
+    expect(g.dispatch({ type: 'promote', empirianId: e.id }).ok).toBe(true);
+    // A named lead leads the second team even below the old management bar (5).
+    e.team = 'side';
+    expect(sideLead(g.state)?.id).toBe(e.id);
+  });
+  it('eligible for a long time without a promotion → they ask for one (yes or no, not negotiated)', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { daysAgo: 400, tech: 6.5 });
+    dealOf(g.state, e);
+    hrWeek(g.state, () => {});
+    expect(e.hr!.ask).toBeUndefined();
+    g.state.day += K.promoAskDays;
+    hrWeek(g.state, () => {});
+    expect(e.hr!.ask?.kind).toBe('promotion');
+    expect(g.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'negotiate' })).toEqual({ ok: false, error: 'cannot_negotiate' });
+    expect(g.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'accept' }).ok).toBe(true);
+    expect(e.hr!.title).toBe('senior');
+  });
+});
+
+describe('bonuses (C)', () => {
+  it('paid from the books, a lift in morale, half again if repeated soon, at most one a month', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { morale: 50 });
+    const money = g.state.company.money;
+    expect(g.dispatch({ type: 'give_bonus', empirianId: e.id, weeks: 3 })).toEqual({ ok: false, error: 'bad_bonus' });
+    expect(g.dispatch({ type: 'give_bonus', empirianId: e.id, weeks: 1 }).ok).toBe(true);
+    expect(g.state.company.money).toBe(money - Math.round(e.salary! / 10) * 10);
+    expect(e.morale).toBe(50 + K.bonusMorale);
+    expect(g.dispatch({ type: 'give_bonus', empirianId: e.id, weeks: 1 })).toEqual({ ok: false, error: 'bonus_recent' });
+    g.state.day += K.bonusEveryDays;
+    const m = e.morale;
+    expect(g.dispatch({ type: 'give_bonus', empirianId: e.id, weeks: 1 }).ok).toBe(true);
+    expect(e.morale).toBe(m + K.bonusMorale / 2);
+  });
+});
+
+describe('unhappy people warn, then may leave (A)', () => {
+  it('a warning first; weeks later they quit, with no severance; a promotion buys time', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { morale: 10 });
+    dealOf(g.state, e);
+    const safe = addEmp(g.state, { morale: 10, daysAgo: 400, tech: 6.5 });
+    g.dispatch({ type: 'promote', empirianId: safe.id });
+    safe.morale = 10;
+    expect(isUnhappy(g.state, e)).toBe(true);
+    const ev: SimEvent[] = [];
+    let weeks = 0;
+    for (; weeks < 30 && g.state.empirians.includes(e); weeks++) { hrWeek(g.state, (x) => ev.push(x)); g.state.day += 7; e.morale = 10; safe.morale = 10; }
+    const warn = ev.findIndex((x) => x.type === 'hr_unhappy' && x.empirianId === e.id);
+    const gone = ev.findIndex((x) => x.type === 'resigned' && x.empirianId === e.id);
+    expect(warn).toBeGreaterThanOrEqual(0);
+    expect(gone).toBeGreaterThan(warn);
+    expect(g.state.empirians.some((x) => x.id === safe.id)).toBe(true); // still inside the promotion's calm
+    expect(g.state.ledger.some((l) => l.text.key === 'ledger.hr.resigned')).toBe(true);
+  });
+  it('happy people never warn', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { morale: 80 });
+    const ev: SimEvent[] = [];
+    for (let w = 0; w < 10; w++) { hrWeek(g.state, (x) => ev.push(x)); g.state.day += 7; }
+    expect(ev.some((x) => x.type === 'hr_unhappy' || x.type === 'resigned')).toBe(false);
+    expect(g.state.empirians).toContain(e);
+  });
+});
+
+describe('team meetings (H)', () => {
+  it('one a month; a lunch costs and lifts everyone, one-on-ones help the low, a retro teaches', () => {
+    const g = newGame();
+    expect(g.dispatch({ type: 'team_meeting', kind: 'lunch' })).toEqual({ ok: false, error: 'meeting_alone' });
+    const a = addEmp(g.state, { morale: 40 }), b = addEmp(g.state, { morale: 80 });
+    const money = g.state.company.money;
+    expect(g.dispatch({ type: 'team_meeting', kind: 'lunch' }).ok).toBe(true);
+    expect(g.state.company.money).toBe(money - K.lunchCost * 3);
+    expect(a.morale).toBe(40 + K.lunchMorale);
+    expect(g.dispatch({ type: 'team_meeting', kind: 'one_on_one' })).toEqual({ ok: false, error: 'meeting_recent' });
+    g.state.day += K.meetingEveryDays;
+    const a0 = a.morale, b0 = b.morale;
+    expect(g.dispatch({ type: 'team_meeting', kind: 'one_on_one' }).ok).toBe(true);
+    expect(a.morale - a0).toBe(K.oneOnOneLowMorale);
+    expect(b.morale - b0).toBeLessThanOrEqual(K.oneOnOneMorale);
+    g.state.day += K.meetingEveryDays;
+    expect(g.dispatch({ type: 'team_meeting', kind: 'retro' })).toEqual({ ok: false, error: 'retro_nothing' });
+  });
+  it('a retro after a recent game: everyone learns in their best skill', () => {
+    const g = newGame();
+    const a = addEmp(g.state);
+    g.dispatch({ type: 'start_project', name: 'R', topicId: 'kart', size: 'small', focus: 0.6, budget: 500, days: 35, price: 9.99 });
+    for (let i = 0; i < 30000 && g.state.activeProjectId; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[d.options.length - 1]!.id }); else g.tick(); }
+    g.state.company.meetingDay = undefined;
+    const xp0 = a.xp.tech;
+    expect(g.dispatch({ type: 'team_meeting', kind: 'retro' }).ok).toBe(true);
+    expect(a.xp.tech).toBeGreaterThan(xp0);
+  });
+});
+
+describe('hiring and firing compared (E), gaps, history (G) and saves (I)', () => {
+  it('the weekly payroll before and after, the skills against the team, what letting go costs', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { salary: 500 });
+    const c = { id: 'C1', name: 'X', appearance: e.appearance, baseSkills: { tech: 7, design: 3, creativity: 4, management: 5 }, trait: 'perfectionist', salary: 600, expiresDay: 99 } as Candidate;
+    const hi = hireImpact(g.state, c);
+    expect(hi.payrollNow).toBe(500);
+    expect(hi.payrollAfter).toBe(1100);
+    expect(hi.skills.tech).toBeGreaterThan(0);
+    const fi = fireImpact(g.state, e);
+    expect(fi.severance).toBe(500 * SIM_CONFIG.team.severanceWeeks);
+    expect(fi.weekly).toBe(500);
+    grantUnlock(g.state, 'teams');
+    addEmp(g.state, { tech: 6, design: 2 });
+    g.state.empirians[0]!.skills.design = 2;
+    const gaps = teamGaps(g.state, 1, null);
+    expect(gaps).toContain('no_tester');
+    expect(gaps).toContain('free_desk');
+    expect(gaps).toContain('design_short');
+    expect(candidateFills(g.state, { ...c, baseSkills: { tech: 2, design: 7, creativity: 4, management: 2 } }, gaps)).toContain('design_short');
+  });
+  it('every change is written to their own history, capped; all of it survives a save', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { daysAgo: 400, tech: 6.5 });
+    g.dispatch({ type: 'promote', empirianId: e.id });
+    g.dispatch({ type: 'give_bonus', empirianId: e.id, weeks: 1 });
+    g.dispatch({ type: 'team_meeting', kind: 'lunch' });
+    expect(e.log!.map((l) => l.key)).toEqual(['hr.log.promoted.senior', 'hr.log.bonus', 'hr.log.meeting.lunch']);
+    for (let i = 0; i < 40; i++) { g.state.day += 8; g.dispatch({ type: 'set_salary', empirianId: e.id, salary: e.salary! + (i % 2 ? -10 : 10) }); }
+    expect(e.log!.length).toBe(K.logMax);
+    const back = deserialize(serialize(g.state, { gameVersion: 't', savedAt: 't' }));
+    expect(back).toEqual(g.state);
+    expect(back.empirians.find((x) => x.id === e.id)!.hr!.title).toBe('senior');
+  });
+  it('a real hire starts their history and their deal', () => {
+    const g = newGame();
+    toPayday(g);
+    g.state.hiring.candidates.push({ id: 'C9', name: 'Nueva', appearance: g.state.empirians[0]!.appearance, baseSkills: { tech: 5, design: 5, creativity: 4, management: 3 }, trait: 'curious', salary: 400, expiresDay: g.state.day + 20 } as Candidate);
+    grantUnlock(g.state, 'team');
+    const r = g.dispatch({ type: 'hire', candidateId: 'C9' });
+    if (!r.ok) expect(r.error).toBe('no_free_desk'); // the first room may have no spare desk: then nothing to check
+    else {
+      const e = g.state.empirians.at(-1)!;
+      expect(e.log![0]!.key).toBe('hr.log.hired');
+      expect(e.hr!.deal).toBeGreaterThan(0);
+      expect(payRatio(g.state, e)).toBeCloseTo(Math.max(1, 400 / marketSalary(g.state, e)), 1);
+    }
+  });
+});
+
+describe('a question raised by someone who then leaves', () => {
+  it('is still answered (by the founder): the game never gets stuck', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { morale: 10 });
+    g.state.pendingDecision = { id: 'D-x', kind: 'training_request', speakerId: e.id, text: { key: 'event.training_request.text', params: {} }, options: [{ id: 'books', label: { key: 'x', params: {} }, hints: [] }, { id: 'not_now', label: { key: 'x', params: {} }, hints: [] }], context: { empirianId: e.id, skill: 'tech' } } as never;
+    g.state.empirians = g.state.empirians.filter((x) => x.id !== e.id);
+    expect(g.dispatch({ type: 'choose_option', decisionId: 'D-x', optionId: 'not_now' }).ok).toBe(true);
+    expect(g.state.pendingDecision).toBeNull();
+  });
+});
+
+describe('non-dominance (M7, measured with the career simulator)', () => {
+  it('neither paying much more nor much less than what is fair is always better', async () => {
+    const { career, STRATEGIES } = await import('../../tools/sim-runner/careers');
+    const pick = (pre: string) => STRATEGIES.find((s) => s.name.startsWith(`${pre} `))!;
+    const rel = { H: [] as number[], L: [] as number[] };
+    for (let sd = 700; sd < 710; sd++) {
+      const k = career(sd, pick('K'), 1095).money;
+      rel.H.push(career(sd, pick('KH'), 1095).money / k - 1);
+      rel.L.push(career(sd, pick('KL'), 1095).money / k - 1);
+    }
+    for (const r of [rel.H, rel.L]) {
+      expect(r.filter((x) => x < 0).length).toBeGreaterThanOrEqual(5); // loses in most careers
+      expect(r.reduce((a, b) => a + b, 0) / r.length).toBeLessThan(0.02); // and on average
+      expect(r.some((x) => x > 0.03)).toBe(true); // yet not hollow: sometimes it pays
+    }
+  }, 900000);
+});

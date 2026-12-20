@@ -87,7 +87,8 @@ export function resolveDecision(
   const d = state.pendingDecision;
   if (!d || d.id !== decisionId) return { ok: false, error: 'no_pending_decision' };
   if (!d.options.some((o) => o.id === optionId)) return { ok: false, error: 'invalid_option' };
-  const founder = state.empirians.find((e) => e.id === d.speakerId);
+  // M7: whoever raised it may have left the studio since; the founder answers then (never a stuck decision).
+  const founder = state.empirians.find((e) => e.id === d.speakerId) ?? state.empirians.find((e) => e.id === state.founderId);
   if (founder && EVENT_KINDS.includes(d.kind)) {
     // Dynamic events (LS.7) may not involve an active project.
     state.pendingDecision = null;

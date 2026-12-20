@@ -14,6 +14,7 @@ import { forgetRelations } from './relations';
 import { OFFICE_SIZES } from '../../content/officeSizes';
 import { unlocked } from './progress';
 import { specialtyProfile } from './research';
+import { hrLog } from './hrLog';
 
 /**
  * Team growth (GT.1–GT.3): applicants, hiring and firing, weekly salaries,
@@ -183,6 +184,8 @@ export function hire(state: GameState, candidateId: string, emit: EventSink): st
   desk.assignedTo = id;
   state.hiring.candidates = state.hiring.candidates.filter((x) => x.id !== c.id);
   state.hiring.hired += 1;
+  hrLog(e, state.day, 'hr.log.hired', { salary: e.salary! }); // M7
+  e.hr = { deal: Math.round(Math.min(1, e.salary! / Math.max(1, marketSalary(state, e))) * 1000) / 1000 };
   record(state, { kind: 'team', text: { key: 'ledger.team.hired', params: { name: e.name, salary: e.salary!, trait: e.trait! } }, causes: [], tone: 0 });
   rememberHire(state, e, emit);
   e.activity = 'celebrating';
@@ -229,6 +232,9 @@ export function salaryReview(state: GameState, e: Empirian, emit: EventSink): vo
   const from = e.salary;
   e.salary = worth;
   e.morale = Math.min(100, e.morale + 4);
+  if (e.hr?.ask?.kind === 'raise') delete e.hr.ask; // M7: the yearly review answers it
+  (e.hr ??= {}).deal = 1; // paid what they are worth now
+  hrLog(e, state.day, 'hr.log.review', { from, to: worth });
   record(state, { kind: 'team', text: { key: 'ledger.team.raise', params: { name: e.name, from, salary: worth } }, causes: [], tone: 0 });
   emit({ type: 'salary_raise', empirianId: e.id, salary: worth, severity: 'info' });
 }
