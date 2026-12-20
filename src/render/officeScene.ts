@@ -17,6 +17,7 @@ import type { SimEvent } from '../sim/core/events';
 import type { Activity, Appearance, Empirian, GameState, Office, PlacedItem, Project, Rot } from '../sim/model/state';
 import { blockedCells, founderDesk, getItemDef, rotatedSize, useSpot } from '../sim/systems/office';
 import { OFFICE_GRID } from '../content/officeItems';
+import { findPath, IDLE_COST, MAX_ROUTE_FAILS, nearestStandingCell, reachableCells, retryDelay, SEAT_COST } from './navigation';
 import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } from './models/catalogModels';
 import { EmpirianView, VOXEL_MATERIAL, type Pose } from './empirianView';
 import { BubbleSystem } from './bubbles';
@@ -57,40 +58,8 @@ const FIXED_POIS: Record<string, Poi> = {
   center: { x: 30, z: 31, heading: Math.PI * 0.25, pose: 'stand' },
 };
 
-/**
- * BFS over the office grid (1 cell = 6 voxels). The target cell may be blocked
- * (sofas, armchairs: you sit *in* them). Returns waypoints in floor voxels.
- */
-export function findPath(from: [number, number], to: [number, number], blocked: Uint8Array, w: number, d: number): [number, number][] {
-  const cell = (v: number, max: number) => Math.max(0, Math.min(max - 1, Math.floor(v / CELL)));
-  const sx = cell(from[0], w), sz = cell(from[1], d), tx = cell(to[0], w), tz = cell(to[1], d);
-  const idx = (x: number, z: number) => x + z * w;
-  const prev = new Int32Array(w * d).fill(-2);
-  prev[idx(sx, sz)] = -1;
-  const queue = [idx(sx, sz)];
-  for (let qi = 0; qi < queue.length; qi++) {
-    const c = queue[qi]!;
-    const x = c % w, z = Math.floor(c / w);
-    if (x === tx && z === tz) break;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const nx = x + dx, nz = z + dz;
-      if (nx < 0 || nz < 0 || nx >= w || nz >= d) continue;
-      const k = idx(nx, nz);
-      if (prev[k] !== -2) continue;
-      if (blocked[k] && !(nx === tx && nz === tz)) continue;
-      prev[k] = c;
-      queue.push(k);
-    }
-  }
-  // Unreachable: no path at all (never walk through furniture or walls). Callers fall back safely.
-  if (prev[idx(tx, tz)] === -2) return [];
-  const path: [number, number][] = [];
-  for (let c = idx(tx, tz); c !== -1; c = prev[c]!) path.unshift([(c % w) * CELL + CELL / 2, Math.floor(c / w) * CELL + CELL / 2]);
-  path.shift(); // drop the starting cell center
-  path.pop(); // replace the last cell center by the exact target
-  path.push(to);
-  return path;
-}
+/** M2: routes live in ./navigation (pure, unit-tested); re-exported for older callers and tests. */
+export { findPath } from './navigation';
 
 /** Small stable number from an id (to spread habits in time without randomness). */
 export function hashId(id: string): number {
@@ -145,21 +114,42 @@ export class EmpirianActor {
     this.view.heading = start.heading;
   }
 
-  goTo(name: string, pois: Record<string, Poi>, blocked: Uint8Array, w: number, d: number, force = false): void {
+  /** M2: failed routes in a row to the current wish, and when to try again (world time). */
+  routeFails = 0;
+  retryAt = 0;
+  /** M2: the place the failures were about (a new wish starts counting from zero). */
+  failName = '';
+  /** M2: next world time a morning coffee may be shown as a walk (not every person every day). */
+  nextCoffee = 0;
+  /** M2: next world time a short break may be shown as a walk (else: a bubble at the desk). */
+  nextBreak = 0;
+  /** M2: chats keep their own rhythm (two people, the most visible moment of a break). */
+  nextChat = 0;
+  /** M2: a visit to the whiteboard lasts until this world time; the next one waits until nextBoard. */
+  boardUntil = 0;
+  nextBoard = 0;
+
+  /**
+   * Walks to a point of interest. No route → stays where it is, standing, and tries
+   * again later (with growing waits); the caller decides what to do after a few tries.
+   * Returns false when there was no route.
+   */
+  goTo(name: string, pois: Record<string, Poi>, blocked: Uint8Array, w: number, d: number, force = false, cost?: Uint8Array): boolean {
     const poi = pois[name];
-    if (!poi || (name === this.targetName && !force)) return;
-    const path = findPath(this.pos, [poi.x, poi.z], blocked, w, d);
+    if (!poi || (name === this.targetName && !force)) return true;
+    const path = findPath(this.pos, [poi.x, poi.z], blocked, w, d, cost);
     const here = Math.hypot(poi.x - this.pos[0], poi.z - this.pos[1]) < 1;
     if (!path.length && !here) {
       // Safe fallback: no route → stay where we are, standing, and try again later.
       this.targetName = `stay:${name}`;
       this.target = { x: this.pos[0], z: this.pos[1], heading: this.view.heading, pose: 'stand' };
       this.path = [];
-      return;
+      return false;
     }
     this.targetName = name;
     this.target = poi;
     this.path = path;
+    return true;
   }
 
   /**
@@ -248,6 +238,10 @@ export class OfficeScene {
   private lastState: GameState | null = null;
   private pois: Record<string, Poi> = { ...FIXED_POIS };
   private blocked: Uint8Array = new Uint8Array(OFFICE_GRID.w * OFFICE_GRID.d);
+  /** M2: desk chair cells (1) — places to sit, never to stand or wait on. */
+  private seatMask: Uint8Array = new Uint8Array(OFFICE_GRID.w * OFFICE_GRID.d);
+  /** M2: world time of the last update (route retries are timed on it). */
+  private now = 0;
   private officeW: number = OFFICE_GRID.w;
   private officeD: number = OFFICE_GRID.d;
   private officeKey = '';
@@ -602,41 +596,103 @@ export class OfficeScene {
       .filter((i) => getItemDef(i.defId).layer === 'floor')
       .map((i) => { const rs = rotatedSize(getItemDef(i.defId), i.rot); return [i.x * CELL, i.z * CELL, (i.x + rs.w) * CELL, (i.z + rs.d) * CELL]; });
     this.computePois(office);
-    for (const [id, a] of this.actors) this.sendTo(a, id, a.targetName.replace(/^stay:/, '').replace(/@.*$/, ''), true);
+    for (const [id, a] of this.actors) this.sendTo(a, id, a.targetName.replace(/^(stay|near):/, '').replace(/@.*$/, ''), true);
   }
 
   /**
-   * Prerelease 1 (D-133): sends an Empirian to a place without ever standing on
-   * someone else — each person's destination cell is theirs. When the spot
-   * (the window, the coffee, the whiteboard, a celebration in the middle…) is
-   * already somebody's, they take the nearest free floor cell next to it,
-   * facing the same thing, standing.
+   * Prerelease 1 (D-133) + M2 (0.42.0): sends an Empirian to a place without ever
+   * standing on someone else.
+   *  - A seat is its owner's: nobody else stands there, and its owner is never sent
+   *    to a spot next to it instead (that left people standing beside their desk).
+   *  - Any other spot already chosen by someone (the window, the dispenser, the
+   *    board…) gives way to the nearest free floor cell next to it — never a chair.
+   *  - Routes go around other people's chairs and around people standing still when
+   *    they can (weighted path), so narrow aisles do not stop anyone.
+   *  - No route: wait and retry with growing pauses; after a few tries, the closest
+   *    reachable cell to the place (nobody stays frozen waiting for ever).
    */
   private sendTo(actor: EmpirianActor, id: string, name: string, force = false): void {
     const poi = this.pois[name];
-    if (!poi) { actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD, force); return; }
+    const W = this.officeW, D = this.officeD;
+    const go = (key: string, f: boolean): boolean => {
+      const ok = actor.goTo(key, this.pois, this.blocked, W, D, f, this.costFor(id));
+      if (ok) { if (actor.failName === name) actor.routeFails = 0; return true; }
+      if (actor.failName !== name) { actor.failName = name; actor.routeFails = 0; }
+      actor.routeFails++;
+      actor.retryAt = this.now + retryDelay(actor.routeFails);
+      return false;
+    };
+    // Waiting before trying the same unreachable place again (not every frame).
+    if (!force && actor.failName === name && this.now < actor.retryAt && (actor.targetName === `stay:${name}` || actor.targetName.startsWith(`near:${name}@`))) return;
+    if (!poi) { go(name, force); return; }
+    const own = this.isOwnSeat(id, name);
+    if (own) {
+      if (actor.targetName === name && !force) return;
+      if (go(name, force) || actor.routeFails < MAX_ROUTE_FAILS) return;
+      this.closestReachable(actor, id, name, poi);
+      return;
+    }
     // Someone else's destination closer than this (voxels; a cell is 6) is taken.
     const others: [number, number][] = [];
     for (const [oid, o] of this.actors) if (oid !== id && o.view.root.visible) others.push([o.target.x, o.target.z]);
     const free = (x: number, z: number) => others.every(([ox, oz]) => Math.hypot(ox - x, oz - z) >= 4.5);
-    if (free(poi.x, poi.z)) { actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD, force); return; }
+    const onSeat = (x: number, z: number) => !!this.seatMask[Math.floor(x / CELL) + Math.floor(z / CELL) * W] && !name.startsWith('seat');
+    if (free(poi.x, poi.z) && !onSeat(poi.x, poi.z)) {
+      if (actor.targetName === name && !force) return;
+      if (go(name, force) || actor.routeFails < MAX_ROUTE_FAILS) return;
+      this.closestReachable(actor, id, name, poi);
+      return;
+    }
     const key = `${name}@${id}`;
     const mine = this.pois[key];
     if (!force && actor.targetName === key && mine && free(mine.x, mine.z)) return;
-    let best: [number, number] | null = null;
-    let bestD = Infinity;
-    for (let z = 0; z < this.officeD; z++) for (let x = 0; x < this.officeW; x++) {
-      if (this.blocked[x + z * this.officeW]) continue;
-      const cx = x * CELL + CELL / 2, cz = z * CELL + CELL / 2;
-      if (!free(cx, cz)) continue;
-      const dd = (cx - poi.x) ** 2 + (cz - poi.z) ** 2;
-      if (dd < bestD) { bestD = dd; best = [cx, cz]; }
-    }
-    if (!best) { actor.goTo(name, this.pois, this.blocked, this.officeW, this.officeD, force); return; }
+    const best = nearestStandingCell(poi.x, poi.z, this.blocked, W, D, { avoid: this.seatMask, taken: others, reach: reachableCells(actor.pos, this.blocked, W, D) });
+    if (!best) { if (!go(name, force) && actor.routeFails >= MAX_ROUTE_FAILS) this.closestReachable(actor, id, name, poi); return; }
     // Facing what the spot was about (the window, the board, the people celebrating).
     const look = Math.hypot(poi.x - best[0], poi.z - best[1]) > 1 ? Math.atan2(poi.x - best[0], poi.z - best[1]) : poi.heading;
     this.pois[key] = { x: best[0], z: best[1], heading: name === 'center' || name === 'window' ? poi.heading : look, pose: poi.pose === 'sit' || poi.pose === 'lounge' ? 'stand' : poi.pose };
-    actor.goTo(key, this.pois, this.blocked, this.officeW, this.officeD, true);
+    go(key, true);
+  }
+
+  /** Is this point of interest the seat that belongs to this person? */
+  private isOwnSeat(id: string, name: string): boolean {
+    if (name === `seat:${id}`) return true;
+    return name === 'seat' && id === this.lastState?.founderId;
+  }
+
+  /**
+   * M2: the place cannot be reached (furniture closed it off). Instead of waiting for
+   * ever, go to the reachable free cell closest to it and carry on from there.
+   */
+  private closestReachable(actor: EmpirianActor, id: string, name: string, poi: Poi): void {
+    const others: [number, number][] = [];
+    for (const [oid, o] of this.actors) if (oid !== id && o.view.root.visible) others.push([o.target.x, o.target.z]);
+    const reach = reachableCells(actor.pos, this.blocked, this.officeW, this.officeD);
+    const best = nearestStandingCell(poi.x, poi.z, this.blocked, this.officeW, this.officeD, { avoid: this.seatMask, taken: others, reach })
+      ?? nearestStandingCell(poi.x, poi.z, this.blocked, this.officeW, this.officeD, { reach });
+    if (!best) return;
+    const key = `near:${name}@${id}`;
+    this.pois[key] = { x: best[0], z: best[1], heading: Math.atan2(poi.x - best[0], poi.z - best[1]), pose: 'stand' };
+    actor.goTo(key, this.pois, this.blocked, this.officeW, this.officeD, true, this.costFor(id));
+    actor.retryAt = this.now + retryDelay(actor.routeFails + 1);
+  }
+
+  /**
+   * M2: per-cell extra cost for this person's route — other people's chairs, and
+   * cells where someone is standing still (walk around them when there is room).
+   */
+  private costFor(id: string): Uint8Array {
+    const W = this.officeW, D = this.officeD;
+    const c = new Uint8Array(W * D);
+    const ownSeat = this.pois[id === this.lastState?.founderId ? 'seat' : `seat:${id}`];
+    const ownCell = ownSeat ? Math.floor(ownSeat.x / CELL) + Math.floor(ownSeat.z / CELL) * W : -1;
+    for (let k = 0; k < c.length; k++) if (this.seatMask[k] && k !== ownCell) c[k] = SEAT_COST;
+    for (const [oid, o] of this.actors) {
+      if (oid === id || !o.view.root.visible || o.path.length) continue;
+      const k = Math.floor(o.pos[0] / CELL) + Math.floor(o.pos[1] / CELL) * W;
+      if (k >= 0 && k < c.length) c[k] = Math.max(c[k]!, IDLE_COST);
+    }
+    return c;
   }
 
   private removeItemGroup(uid: string): void {
@@ -659,7 +715,7 @@ export class OfficeScene {
     let bestD = Infinity;
     for (let z = 0; z < this.officeD; z++)
       for (let x = 0; x < this.officeW; x++) {
-        if (this.blocked[x + z * this.officeW]) continue;
+        if (this.blocked[x + z * this.officeW] || this.seatMask[x + z * this.officeW]) continue;
         const cx = x * CELL + CELL / 2, cz = z * CELL + CELL / 2;
         if (exclude && Math.abs(cx - exclude[0]) < CELL && Math.abs(cz - exclude[1]) < CELL) continue;
         const dd = (cx - vx) ** 2 + (cz - vz) ** 2;
@@ -670,6 +726,15 @@ export class OfficeScene {
 
   private computePois(office: Office): void {
     const pois: Record<string, Poi> = {};
+    // M2: every desk chair is somebody's place (or will be): never a spot to stand on.
+    this.seatMask = new Uint8Array(this.officeW * this.officeD);
+    for (const it of office.items) {
+      if (getItemDef(it.defId).category !== 'desk') continue;
+      const sp = useSpot(it);
+      if (!sp) continue;
+      const k = Math.floor(sp.vx / CELL) + Math.floor(sp.vz / CELL) * this.officeW;
+      if (k >= 0 && k < this.seatMask.length) this.seatMask[k] = 1;
+    }
     const center = this.nearestFreeCell(30, 31);
     pois.center = { x: center[0], z: center[1], heading: Math.PI * 0.25, pose: 'stand' };
     const win = this.nearestFreeCell(46, 15);
@@ -1089,6 +1154,19 @@ export class OfficeScene {
           break;
         }
         case 'routine': {
+          // M2: the sim allows one short break a day, and a day lasts seconds on screen.
+          // Walking to every one of them kept people off their desks: now and then a
+          // visible walk; the other breaks show as a bubble where they are.
+          const partner = e.partnerId ? this.actors.get(e.partnerId) : undefined;
+          const chat = e.kind === 'chat';
+          const due = (a: EmpirianActor) => now >= (chat ? a.nextChat : a.nextBreak);
+          if (!due(actor) || (partner && !due(partner) && !partner.breakVisual)) {
+            this.bubbles.spawn(head, off, e.kind === 'drink' ? 'cup' : e.kind === 'rest' ? 'zzz' : 'chat', now, { cooldown: 3, life: 1.6 });
+            break;
+          }
+          const next = now + 45 + (hashId(actor.view.id) % 30);
+          if (chat) actor.nextChat = next; else actor.nextBreak = next;
+          if (partner) { if (chat) partner.nextChat = Math.max(partner.nextChat, next); partner.breakVisual = { kind: e.kind, until: now + 4.5 }; }
           actor.breakVisual = { kind: e.kind, until: now + 4.5 };
           if (e.kind === 'chat' && e.partnerId && e.empirianId < e.partnerId && this.pois['meet:a'] && this.pois['meet:b']) {
             // 0.22.0: with a meeting table, chats happen around it.
@@ -1202,7 +1280,11 @@ export class OfficeScene {
           this.bubbles.spawn(head, off, 'coin', now, { cooldown: 0.5 });
           break;
         case 'coffee':
-          if (this.pois.coffee) {
+          // M2: the sim pours everyone a coffee each working morning, but a day lasts a
+          // few seconds on screen: walking there every time kept people away from their
+          // desks all day. A walk to the machine now and then, one person at a time.
+          if (this.pois.coffee && now >= actor.nextCoffee && ![...this.actors.values()].some((o) => o !== actor && now < o.coffeeUntil)) {
+            actor.nextCoffee = now + 45 + (hashId(actor.view.id) % 30);
             this.sendTo(actor, actor.view.id, 'coffee');
             actor.coffeeUntil = now + 4;
           }
@@ -1484,6 +1566,7 @@ export class OfficeScene {
   }
 
   update(dt: number, t: number, speedFactor: number, render = true): void {
+    this.now = t;
     if (dt > 0) { this.runReactions(t); this.deskLife(dt, t); }
     const state = this.lastState;
     if (state && (dt > 0 || this.dayLight < 0)) this.tickDayLight(state.tick, dt);
@@ -1513,13 +1596,25 @@ export class OfficeScene {
         // Short breaks (AW.B): drink, rest, chat — each at its real place, visible for a few world seconds.
         if (actor.breakVisual && t >= actor.breakVisual.until) actor.breakVisual = null;
         const shown = actor.breakVisual ? ({ drink: 'drinking', rest: 'lounging', chat: 'chatting' } as const)[actor.breakVisual.kind] : activity;
-        if (shown === 'drinking') wanted = this.pois.drink ? 'drink' : this.pois.coffee ? 'coffee' : 'window';
+        // M2: a break the sim counts but the screen does not walk to (see 'routine'): at the desk.
+        const ownSeat = id === state?.founderId ? 'seat' : this.pois[`seat:${id}`] ? `seat:${id}` : null;
+        const quietBreak = !actor.breakVisual && (activity === 'drinking' || activity === 'lounging' || activity === 'chatting') && !!ownSeat && !!(state?.activeProjectId || state?.secondProjectId || state?.contracts.active);
+        if (quietBreak) wanted = ownSeat;
+        else if (shown === 'drinking') wanted = this.pois.drink ? 'drink' : this.pois.coffee ? 'coffee' : 'window';
         else if (shown === 'lounging') wanted = this.pois.beanbag ? 'beanbag' : 'window';
         else if (shown === 'chatting') wanted = this.pois[`chat:${id}`] ? `chat:${id}` : 'center';
         // Curious Empirians go and look at something new when they're free (render only, world time).
         else if (!wanted && t < actor.inspectUntil && actor.inspectPoi) { this.pois[`inspect:${id}`] = actor.inspectPoi; wanted = `inspect:${id}`; }
         // Concept work at the whiteboard when there is one (visible effect of the item).
-        if (activity === 'thinking' && this.pois.whiteboard) wanted = 'whiteboard';
+        // M2: a visit now and then, one person at a time; the rest of the thinking happens at the desk.
+        if (activity === 'thinking' && this.pois.whiteboard) {
+          if (t < actor.boardUntil) wanted = 'whiteboard';
+          else if (t >= actor.nextBoard && ![...this.actors.values()].some((o) => o !== actor && t < o.boardUntil)) {
+            actor.boardUntil = t + 6;
+            actor.nextBoard = t + 40 + (hashId(id) % 20);
+            wanted = 'whiteboard';
+          }
+        }
         if (wanted) go(wanted);
         else if (t > actor.nextWander) {
           // Free time with a purpose (AW.B): what they do depends on how they feel and who they are.
