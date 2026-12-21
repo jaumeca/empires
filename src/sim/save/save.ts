@@ -47,9 +47,13 @@ export function serialize(state: GameState, meta: { gameVersion: string; savedAt
 
 /** Parses, validates, migrates. Throws SaveError with a clear message on failure. */
 export function deserialize(text: string): GameState {
+  // 0.43.0: files moved between devices may gain a byte-order mark or surrounding blank lines
+  // (some editors, mail and cloud apps add them): they are not part of the save.
+  const clean = typeof text === 'string' ? text.replace(/^\uFEFF/, '').trim() : '';
+  if (!clean) throw new SaveError('empty');
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(clean);
   } catch {
     throw new SaveError('not_json');
   }

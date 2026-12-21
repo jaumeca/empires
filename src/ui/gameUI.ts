@@ -142,6 +142,8 @@ export class GameUI {
   /** The in-game menu's tab last used. */
   private menuTab: MenuTab = 'game';
   private modalKind = '';
+  /** 0.43.0: where the games window was opened from (a declined import goes back to it). */
+  private loadFrom: 'title' | 'menu' = 'menu';
   private speechEl: HTMLElement | null = null;
   private resumeSpeed: Speed = 1;
   private lastHudKey = '';
@@ -165,6 +167,7 @@ export class GameUI {
       dispatch: (c) => this.game.dispatch(c),
       modalKind: () => this.modalKind,
       decorActive: () => this.decor.active,
+      inTitle: () => this.titleMode,
       toast: (text, ic) => this.toast(text, ic),
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
@@ -985,6 +988,7 @@ export class GameUI {
    * holds; load, save here, delete — overwriting and deleting ask first.
    */
   showLoad(from: 'title' | 'menu' = 'menu'): void {
+    this.loadFrom = from;
     const list = this.services.slots?.() ?? [];
     const s = this.state;
     const reopen = () => this.showLoad(from);
@@ -2934,7 +2938,10 @@ export class GameUI {
   askConfirm(text: string, yes = t('common.yes'), no = t('common.no')): Promise<boolean> {
     return new Promise((resolve) => {
       let done = false;
-      const finish = (v: boolean) => { if (done) return; done = true; this.closeModal(true); resolve(v); };
+      // 0.43.0: «No» from the games window (e.g. a declined import) goes back to that window, instead of
+      // leaving the player on a bare main menu with nothing to tap.
+      const backToLoad = this.modalKind === 'load' ? this.loadFrom : null;
+      const finish = (v: boolean) => { if (done) return; done = true; this.closeModal(true); if (!v && backToLoad) this.showLoad(backToLoad); resolve(v); };
       const card = h('div.card.narrow.confirm', { role: 'alertdialog', 'aria-modal': 'true' },
         h('button.close', { 'aria-label': t('common.close'), onclick: () => finish(false) }, '×'),
         h('p.confirm-text', null, text),

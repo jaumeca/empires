@@ -21,6 +21,8 @@ export interface TutorialHost {
   dispatch(cmd: Command): CommandResult;
   modalKind(): string;
   decorActive(): boolean;
+  /** 0.43.0: the main menu is on screen (the guide waits until the player is in the game). */
+  inTitle?(): boolean;
   toast(text: string, ic?: IconName): void;
 }
 
@@ -94,7 +96,7 @@ export class TutorialUI {
       this.host.toast(t('tut.finished'), 'star');
     }
     const modal = this.host.modalKind();
-    const show = step && !s.pendingDecision && this.allowedWith(step, modal) && (!this.host.decorActive() || step === 'decorate');
+    const show = step && !s.pendingDecision && !this.host.inTitle?.() && this.allowedWith(step, modal) && (!this.host.decorActive() || step === 'decorate');
     const v = show && step ? this.viewFor(step, s, modal) : null;
     const key = v ? `${step}|${v.text}|${v.target ?? ''}|${modal}` : '';
     // A window rebuilt its content (or closed): place the guide again.

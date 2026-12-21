@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { IndexedDBMirror, NO_MIRROR, type DurableMirror } from './durable';
-import { downloadText } from './storage';
+import { downloadText, shareTextFile } from './storage';
 
 /**
  * 0.39.0 (D-121): the only place that knows whether EMPIRES runs as a web page
@@ -97,7 +97,12 @@ export function createPlatform(): Platform {
       void import('@capacitor/haptics').then(({ Haptics, ImpactStyle, NotificationType }) => (kind === 'success' ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Light }))).catch(() => {});
     },
     async exportFile(name, text) {
-      if (!native) { downloadText(name, text); return true; }
+      if (!native) {
+        // 0.43.0: on a phone or tablet, the share sheet first (Save to Files, AirDrop, Drive…); a download otherwise.
+        const shared = await shareTextFile(name, text);
+        if (shared === 'unavailable') downloadText(name, text);
+        return shared !== 'cancelled';
+      }
       try {
         const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
         const { Share } = await import('@capacitor/share');

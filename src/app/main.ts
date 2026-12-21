@@ -160,15 +160,22 @@ const services: import('../ui/gameUI').UIServices = {
     };
   },
   exportSave(): void {
-    const name = game.state.company.name.replace(/[^\w-]+/g, '_') || 'partida';
-    // 0.39.0: a download on the web; the system's share sheet in the iOS / Android app.
-    void platform.exportFile(`${name}-dia${game.state.day}.empires`, serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }));
+    // 0.43.0: a file name every system accepts (accents become plain letters: «Ñandú» → «Nandu»).
+    const name = game.state.company.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'partida';
+    const file = `${name}-dia${game.state.day}.empires`;
+    // 0.39.0: a download on the web; the system's share sheet in the iOS / Android app (0.43.0: and on phone browsers).
+    // The whole game travels in the file: nothing stays behind in this browser or device.
+    void platform.exportFile(file, serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }))
+      .then((ok) => { if (ok) ui.toast(t('toast.exported', { file }), 'check'); });
   },
   async importSave(): Promise<void> {
-    const text = await pickTextFile();
-    if (!text) return;
+    const picked = await pickTextFile();
+    if (!picked) return; // cancelled: nothing changes
+    if ('error' in picked) { ui.toast(t(`save.error.${picked.error}`), 'alert'); return; }
+    const text = picked.text;
     try {
-      // 0.39.0: validated first, then the player confirms replacing the game in progress (which stays in a backup).
+      // Validated first (nothing is written yet), then the player confirms replacing the game in progress
+      // (which stays in a backup). A file that fails leaves the current game exactly as it was.
       const incoming = deserialize(text);
       if (game.state.setupComplete && !(await ui.askConfirm(t('menu.import_confirm', { company: incoming.company.name || '—', day: incoming.day, current: game.state.company.name, currentDay: game.state.day })))) return;
       saves.importText(text); // validated + previous game kept as backup
@@ -218,6 +225,8 @@ ui.start();
 try {
   const notice = startupNotice ?? sessionStorage.getItem('empires.notice');
   sessionStorage.removeItem('empires.notice');
+  // 0.43.0: a game just imported or loaded opens paused, so the player can check it before time moves on.
+  if (notice === 'toast.imported' || notice === 'toast.loaded') { game.clock.setSpeed(0); ui.renderHud(true); }
   if (notice) setTimeout(() => ui.toast(t(notice), notice === 'toast.imported' || notice === 'toast.loaded' ? 'check' : 'alert'), 600);
 } catch { /* ignore */ }
 

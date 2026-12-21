@@ -114,8 +114,21 @@ export class SaveManager {
   /** Validates an imported file; on success it becomes the current save (old one rotates to backup). */
   importText(text: string): GameState {
     const state = deserialize(text); // throws SaveError with a code
-    if (!this.save(state)) throw new SaveError('write_failed');
-    return state;
+    if (this.save(state)) return state;
+    // 0.43.0: the browser's quick storage is full (Safari keeps it small): make room by dropping the
+    // oldest backup, then the other one, and try again. The game in progress is never touched until
+    // the new one is written and verified.
+    const kept: [string, string][] = [];
+    for (const slot of ['auto.bak2', 'auto.bak1'] as const) {
+      const old = this.storage.read(slot);
+      if (old === null) continue;
+      kept.push([slot, old]);
+      this.storage.remove(slot);
+      if (this.save(state)) return state;
+    }
+    // Still no room: put the backups back — a failed import leaves everything as it was.
+    for (const [slot, old] of kept.reverse()) this.storage.write(slot, old);
+    throw new SaveError('write_failed');
   }
 
   /** New game: keep the previous game as a backup instead of deleting it. */
