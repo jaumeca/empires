@@ -3235,4 +3235,6 @@ export const en: Record<string, string> = {
   "decor.surface_chip": "Holds objects on top",
   "decor.place_top_hint_mouse": "Hover over a table and click to set it down · R to turn.",
   "decor.place_top_hint_touch": "Tap the spot on the table where you want it · tap it again to turn it.",
+  "item.nico_statue.name": "Estatua de Nico",
+  "item.nico_statue.desc": "Nico, a caramel toy poodle made of curls, sitting and looking at you from his plinth.",
 };

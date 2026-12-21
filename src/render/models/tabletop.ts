@@ -135,3 +135,47 @@ export function topGlobe(): VoxelGrid {
   g.set(2, 9, 2, P.mustard);
   return g;
 }
+
+/**
+ * 0.43.0: «Estatua de Nico» — Nico as the owner showed him: a caramel (apricot)
+ * toy poodle in a teddy cut, curly all over, sitting and looking at you. A round
+ * fluffy head with no separate topknot, big curly ears that blend into it, small
+ * dark eyes, a black nose on a short muzzle hidden in the curls, fluffy front
+ * paws. A painted figure on a wooden plinth with a brass plaque. 2×1 cells,
+ * facing +z (the room). An original model.
+ */
+export function nicoStatue(): VoxelGrid {
+  const g = new VoxelGrid(12, 20, 6);
+  // Plinth with a brass plaque on the front.
+  g.box(0, 0, 0, 12, 3, 6, P.woodDeep);
+  g.box(0, 2, 0, 12, 3, 6, P.woodMid);
+  g.box(3, 0, 5, 9, 2, 6, P.mustard);
+  for (const x of [4, 5, 7]) g.set(x, 1, 5, P.terracottaDark); // the engraved name
+  // Curls in three caramel tones: light tips, the coat, darker between curls.
+  const curl = (x: number, y: number, z: number) => { const k = (x * 7 + y * 3 + z * 5) % 5; return k === 0 ? P.poodleDark : k < 3 ? P.poodle : P.poodleLight; };
+  const ear = (x: number, y: number, z: number) => ((x + y * 2 + z) % 3 === 0 ? P.poodleDark : P.poodle);
+  const y0 = 3;
+  // Sitting: round haunches behind, a curly chest, two fluffy front legs.
+  g.box(2, y0, 0, 10, y0 + 4, 4, curl);
+  g.box(3, y0 + 3, 1, 9, y0 + 9, 5, curl);
+  for (const x of [3, 7]) {
+    g.box(x, y0, 3, x + 2, y0 + 5, 5, curl);
+    g.box(x, y0, 5, x + 2, y0 + 1, 6, P.poodleLight); // paws resting forward
+  }
+  // A round, fluffy head (no separate topknot: teddy cut).
+  g.box(3, y0 + 9, 1, 9, y0 + 15, 5, curl);
+  g.box(4, y0 + 15, 1, 8, y0 + 16, 5, curl);
+  for (const [x, y] of [[3, y0 + 9], [8, y0 + 9], [3, y0 + 14], [8, y0 + 14]]) for (const z of [1, 4]) g.set(x!, y!, z, 0); // rounded corners
+  // Big curly ears hanging down both sides, merging with the head.
+  g.box(1, y0 + 7, 1, 3, y0 + 14, 5, ear);
+  g.box(9, y0 + 7, 1, 11, y0 + 14, 5, ear);
+  g.set(1, y0 + 7, 1, 0); g.set(10, y0 + 7, 1, 0);
+  // A short muzzle in the curls, a black nose, and small dark eyes under the fringe.
+  g.box(5, y0 + 10, 5, 7, y0 + 12, 6, P.poodleLight);
+  g.set(5, y0 + 11, 5, P.ink); g.set(6, y0 + 11, 5, P.ink);
+  g.set(4, y0 + 12, 4, P.ink); g.set(7, y0 + 12, 4, P.ink);
+  g.box(4, y0 + 13, 4, 8, y0 + 14, 5, P.poodleLight); // the fringe above the eyes
+  // A little tail pom-pom behind.
+  g.box(5, y0 + 2, 0, 7, y0 + 4, 1, P.poodleLight);
+  return g;
+}

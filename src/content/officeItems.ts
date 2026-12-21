@@ -211,6 +211,8 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'top_frame', category: 'table', price: 40, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 1 }, rotatable: true, model: 'top_frame', effects: { ambiance: 0.4 } },
   { id: 'top_books', category: 'table', price: 45, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 1 }, rotatable: true, model: 'top_books', effects: { ambiance: 0.4 } },
   { id: 'top_globe', category: 'table', price: 110, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 2 }, rotatable: true, model: 'top_globe', effects: { ambiance: 0.8 } },
+  // 0.43.0: «Estatua de Nico» — a caramel curly toy poodle, as in the owner's photo (decoration, not a character; see the pet Nico).
+  { id: 'nico_statue', category: 'decor', price: 380, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'nico_statue', effects: { ambiance: 1.1 } },
   // --- Later
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', minStage: 'hq', effects: { testing: 1.2 } }, // M6: no longer a «later» teaser — a compact test bench for the HQ (weaker than the lab, a third of its floor)
 ];

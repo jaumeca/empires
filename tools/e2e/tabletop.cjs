@@ -182,6 +182,36 @@ async function run(browser, label, ctxOpts, touch) {
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({ storage: (window.__empires.game.state.office.storage || []).map((x) => x.defId).sort(), onTables: window.__empires.game.state.office.items.filter((i) => i.on).length, toasts: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ') }));
   check(`${label}: selling the table keeps its objects in the storeroom (told so)`, after.storage.join() === 'top_lamp,top_trophy' && after.onTables === 0 && /guardado/i.test(after.toasts), JSON.stringify(after));
+  // «Estatua de Nico»: in Decoration, bought, turned and moved like any piece, and kept on reload.
+  await page.evaluate(() => { const d = window.__empires.ui.decor; d.selected = null; d.render(); });
+  await page.click('[data-cat="decor"]');
+  await page.waitForTimeout(300);
+  const card = await page.evaluate(() => document.querySelector('.decor-item[data-item="nico_statue"] .t')?.textContent || '');
+  check(`${label}: the Decoration tab offers «Estatua de Nico» (exact name)`, card === 'Estatua de Nico', card);
+  await page.click('[data-buy="nico_statue"]');
+  await page.waitForTimeout(300);
+  if (await page.$('#decor-rotate')) await page.click('#decor-rotate');
+  await page.waitForTimeout(200);
+  await page.click('#decor-confirm');
+  await page.waitForTimeout(400);
+  let statue = await page.evaluate(() => window.__empires.game.state.office.items.find((i) => i.defId === 'nico_statue') || null);
+  check(`${label}: the statue is bought, turned and placed`, !!statue && statue.rot === 1, JSON.stringify(statue));
+  await page.evaluate((uid) => { const d = window.__empires.ui.decor; d.selected = uid; d.render(); }, statue.uid);
+  await page.waitForTimeout(200);
+  await page.click('#decor-rotate-item');
+  await page.waitForTimeout(300);
+  const turned = await page.evaluate(() => window.__empires.game.state.office.items.find((i) => i.defId === 'nico_statue'));
+  check(`${label}: turned again from its sheet`, turned.rot !== 1, `rot ${turned.rot}`);
+  await page.click('#decor-done');
+  await page.waitForTimeout(400);
+  await page.goto(`${base}/?debug&seed=52`);
+  await page.waitForTimeout(1800);
+  if (await page.$('#title-continue')) { await page.click('#title-continue'); await page.waitForTimeout(1200); }
+  const kept = await page.evaluate(() => window.__empires.game.state.office.items.find((i) => i.defId === 'nico_statue') || null);
+  check(`${label}: the statue is still there after reloading`, !!kept && kept.uid === turned.uid && kept.rot === turned.rot && kept.x === turned.x, JSON.stringify(kept));
+  await page.evaluate(() => window.__empires.scene.rig.lookAt(0, 0, 1.4));
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(out, `${label}-statue.png`) });
   check(`${label}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

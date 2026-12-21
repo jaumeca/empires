@@ -55,6 +55,10 @@ export const P = {
   rugC: add('rugC', 0x9fb8e0),
   fabricBlue: add('fabricBlue', 0x6f8fcf),
   fabricBlueDark: add('fabricBlueDark', 0x55729f),
+  // 0.43.0: Nico's curls — an apricot / caramel toy poodle (from the owner's photo).
+  poodle: add('poodle', 0xb8743a),
+  poodleLight: add('poodleLight', 0xd69a5c),
+  poodleDark: add('poodleDark', 0x8f5426),
 };
 
 /** Wall and floor finishes (AW.C.3): [back wall, wainscot, side wall] and floor colors. */

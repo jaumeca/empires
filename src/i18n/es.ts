@@ -3254,4 +3254,6 @@ export const es: Record<string, string> = {
   "decor.surface_chip": "Admite objetos encima",
   "decor.place_top_hint_mouse": "Pasa el ratón por encima de una mesa y haz clic para dejarlo · R para girar.",
   "decor.place_top_hint_touch": "Toca el sitio de la mesa donde lo quieres · tócalo otra vez para girarlo.",
+  "item.nico_statue.name": "Estatua de Nico",
+  "item.nico_statue.desc": "Nico, un caniche toy color caramelo, todo rizos, sentado y mirándote desde su pedestal.",
 };

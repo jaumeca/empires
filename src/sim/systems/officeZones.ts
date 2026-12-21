@@ -21,7 +21,7 @@ const ZONE_ITEMS: Record<ZoneKind, readonly string[]> = {
   garden: ['plant_small', 'plant_tall', 'monstera', 'bonsai', 'lucky_cactus', 'cactus_pot', 'plant_slim', 'top_plant', 'top_vase'],
   work: ['desk_basic', 'desk_wide', 'desk_oak', 'desk_white', 'server_rack', 'printer'],
   // D-142: the studio's showcase — trophies, awards and the collection.
-  exhibition: ['trophy_cabinet', 'trophy_gold', 'plaque_five', 'award_statue', 'framed_cover', 'gold_cartridge', 'fan_board', 'landmark_plinth', 'specialty_plaque', 'studio_museum', 'glass_display', 'neon_sign', 'team_photo', 'fountain', 'game_cabinet', 'top_trophy', 'display_table'],
+  exhibition: ['trophy_cabinet', 'trophy_gold', 'plaque_five', 'award_statue', 'framed_cover', 'gold_cartridge', 'fan_board', 'landmark_plinth', 'specialty_plaque', 'studio_museum', 'glass_display', 'neon_sign', 'team_photo', 'fountain', 'game_cabinet', 'top_trophy', 'display_table', 'nico_statue'],
 };
 /** How many things of a kind, close together, make a zone. */
 const ZONE_MIN: Record<ZoneKind, number> = { games: 2, meeting: 2, library: 2, rest: 2, kitchen: 2, garden: 3, work: 3, exhibition: 2 };

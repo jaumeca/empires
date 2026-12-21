@@ -1,7 +1,7 @@
 import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, filingCabinet, foosball, fridge, giantController, glassDisplay, hifi, ideaWall, kitchenTable, lampGlobe, laptop, lockers, loveseat, napPod, painting, pinball, plantSlim, posterPixel, printer, rugRunner, rugSquare, cactusPot, standingClock, wasteBin } from './catalogP1';
 import { P } from '../palette';
-import { coffeeTable, consoleTable, displayTable, topBooks, topFigure, topFrame, topGlobe, topLamp, topPlant, topTrophy, topVase } from './tabletop';
+import { coffeeTable, consoleTable, displayTable, nicoStatue, topBooks, topFigure, topFrame, topGlobe, topLamp, topPlant, topTrophy, topVase } from './tabletop';
 import { computerLook } from './computers';
 import { VoxelGrid } from '../voxel';
 import {
@@ -487,6 +487,7 @@ export function itemModel(model: string): ItemModel {
     case 'top_frame': return { parts: [{ grid: topFrame(), at: [0, 0, 0] }] };
     case 'top_books': return { parts: [{ grid: topBooks(), at: [0, 0, 0] }] };
     case 'top_globe': return { parts: [{ grid: topGlobe(), at: [0, 0, 0] }] };
+    case 'nico_statue': return { parts: [{ grid: nicoStatue(), at: [0, 0, 0] }] };
     default:
       return { parts: [] };
   }
