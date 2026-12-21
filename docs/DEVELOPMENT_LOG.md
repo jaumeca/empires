@@ -4,6 +4,26 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-21 — iPhone: texto agrandado y maquetación (iPhone 16 Pro Max; rama de desarrollo, sin publicar)
+
+El propietario probó 0.42.0 en un iPhone 16 Pro Max: letras demasiado grandes y detalles de maquetación que rompen el estilo; en escritorio, todo bien.
+
+### Causas y arreglos
+- **Zoom al escribir** (`src/ui/style.css`): en horizontal el campo de texto bajaba a 15 px; iOS amplía la página entera al enfocar un campo de menos de 16 px y la deja ampliada. Arreglo: campos a 16 px como mínimo **solo en el WebKit de iOS** (`@supports (-webkit-touch-callout: none)`) y `maximum-scale=1` en el `viewport` (`index.html`; los navegadores de escritorio lo ignoran).
+- **Ajuste automático del texto de iOS**: faltaba `-webkit-text-size-adjust: 100%` (iOS agranda bloques de texto, sobre todo en horizontal). Los navegadores de escritorio lo ignoran.
+- **Ventanas bajo la Dynamic Island y la barra de inicio**: `.backdrop` tenía 12 px de margen fijo. Ahora 12 px + `env(safe-area-inset-*)` (en escritorio, 0: igual que antes).
+- **Barra de decoración más ancha que la pantalla** en vertical (440 px): el arreglo de 0.40 solo llegaba a 400 px. Ahora hasta 480 px en pantallas táctiles, con botones de 44 px.
+- **Avisos en horizontal** tapaban los botones de la derecha: van a la izquierda, bajo día, dinero y objetivo, dos a la vez (solo táctil).
+- Sin `100vh`, `vw` tipográficos, `clamp()` sin tope ni tamaños de letra calculados en JS que lo causaran (revisados).
+
+### Verificación
+- `tools/e2e/audit.cjs` con dos tamaños nuevos (`ip16P` 440×956 e `ip16L` 956×440) que simulan las zonas seguras del iPhone (62/34 px en vertical; 62/21 px en horizontal): antes 1 problema (`#decor-done` cortado), después **12 tamaños × 17 pantallas: 0 problemas, 0 errores**.
+- **Escritorio idéntico:** estilos calculados de todos los elementos (pantalla inicial, HUD y ventana de equipo) a 1440×900 y 1280×720, versión anterior frente a la nueva: 0 diferencias en 157 elementos.
+- e2e: play 21/21, menu 54/54, persistence 11/11, decor 10/10, tutorial 20/20, webprod 13/13.
+- **Límite:** Chromium no reproduce el ajuste de texto ni el zoom de iOS; queda comprobarlo en el iPhone real.
+
+---
+
 ## 2026-12-21 — 0.42.0: herramientas sin uso (D-151, respuesta a D-150)
 
 El propietario eligió «Penalizar herramientas» para la prueba de investigación que fallaba.

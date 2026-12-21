@@ -11,7 +11,7 @@
  * Emulation only (Chromium, software GPU): it says nothing about a real
  * phone's speed or its browser quirks — see the physical checklist in docs.
  * Usage: node tools/e2e/audit.cjs http://localhost:4173 <outDir> [sizes]
- *   sizes (optional, comma-separated ids): desktop,laptop,tabletL,tabletP,phoneL,phoneP,smallL,smallP
+ *   sizes (optional, comma-separated ids): desktop,laptop,tabletL,tabletP,phoneL,phoneP,smallL,smallP,ipadP,tallP,ip16P,ip16L
  */
 const { chromium } = require('playwright');
 const { npAware } = require('./np.cjs');
@@ -36,6 +36,10 @@ const SIZES = [
   // 0.39.0: an iPad in portrait and a tall Android phone (20:9).
   { id: 'ipadP', w: 1024, h: 1366, touch: true },
   { id: 'tallP', w: 412, h: 915, touch: true },
+  // 0.42.x: the owner's iPhone 16 Pro Max (CSS pixels), portrait and landscape.
+  // Its safe areas (Dynamic Island, home indicator), which a desktop browser does not apply: [top, right, bottom, left].
+  { id: 'ip16P', w: 440, h: 956, touch: true, mobile: true, safe: [62, 0, 34, 0] },
+  { id: 'ip16L', w: 956, h: 440, touch: true, mobile: true, safe: [0, 62, 21, 62] },
 ].filter((s) => !only.length || only.includes(s.id));
 
 /** Everything measured inside the page for the current screen. */
@@ -96,7 +100,7 @@ function measure(arg) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const report = {};
   for (const size of SIZES) {
-    const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, hasTouch: size.touch, isMobile: size.touch && size.w < 900, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, hasTouch: size.touch, isMobile: size.mobile ?? (size.touch && size.w < 900), deviceScaleFactor: 1 });
     const page = npAware(await ctx.newPage());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -104,6 +108,7 @@ function measure(arg) {
     const snap = async (name, wait = 350) => {
       await page.waitForTimeout(wait);
       await page.addStyleTag({ content: '.diag{display:none!important}' });
+      if (size.safe) await page.addStyleTag({ content: `:root{--safe-top:${size.safe[0]}px;--safe-right:${size.safe[1]}px;--safe-bottom:${size.safe[2]}px;--safe-left:${size.safe[3]}px}` });
       const m = await page.evaluate(measure, { touch: size.touch, tap: TAP });
       rows.screens[name] = m;
       await page.screenshot({ path: path.join(out, `${size.id}-${name}.jpg`), type: 'jpeg', quality: 70 });
