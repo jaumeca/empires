@@ -13,4 +13,4 @@ it('platforms', () => {
       console.log(`${years}y ${code.padEnd(3)} money=${Math.round(r.m).toString().padStart(8)} vsRef=${ref ? ((r.m / ref.m - 1) * 100).toFixed(1) : '-'}% min=${Math.round(r.min)} score=${r.s.toFixed(2)} games=${r.g.toFixed(1)} multi=${r.pg.toFixed(1)} ports=${r.ports.toFixed(1)}`);
     }
   }
-});
+}, 1_800_000); // a report (prints, asserts nothing): longer than the default test timeout

@@ -3,7 +3,7 @@
  */
 import { it } from 'vitest';
 import { autoplay, autoplayCareer, type AutoplayPlan } from '../../src/sim/autoplay';
-import { TOPICS } from '../../src/content/topics';
+import { BASE_TOPICS } from '../../src/content/topics';
 import { SIM_CONFIG, msPerTickAt1x } from '../../src/sim/config';
 
 const N = Number(process.env.EMPIRES_SEEDS ?? 30);
@@ -66,7 +66,7 @@ it('gameplay review', () => {
 
   // 4. Project similarity across topics (ideal focus each)
   console.log('\n== 4. PROJECT SIMILARITY (each topic at its ideal focus / at 0.5)');
-  for (const t of TOPICS) {
+  for (const t of BASE_TOPICS) { // D-140: a new studio has only these (the rest open with experience)
     const a = run({ topicId: t.id, focus: t.idealFocus }), b = run({ topicId: t.id, focus: 0.5 });
     console.log(t.id.padEnd(12), `ideal: score ${mean(a.map((x) => x.score)).toFixed(2)} profit ${mean(a.map((x) => x.profit)).toFixed(0)} | focus 0.5: score ${mean(b.map((x) => x.score)).toFixed(2)} profit ${mean(b.map((x) => x.profit)).toFixed(0)}`);
   }
@@ -77,4 +77,4 @@ it('gameplay review', () => {
   for (let i = 0; i < 8; i++) console.log(`project ${i + 1}: score ${mean(careers.map((c) => c.scores[i]!)).toFixed(2)}  money after ${mean(careers.map((c) => c.moneyAfter[i]!)).toFixed(0)}`);
   const f = careers[0]!.game.state;
   console.log(`after 8 projects: reputation ${f.company.reputation.toFixed(0)}, founder skills ${JSON.stringify(f.empirians[0]!.skills)}, day ${f.day}`);
-});
+}, 1_800_000); // a report (prints, asserts nothing): longer than the default test timeout

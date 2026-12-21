@@ -29,6 +29,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     s.contracts.completed = 1;
     s.hiring.candidates.push({ id: 'H-e2e', name: 'Iris', appearance: { skin: 3, hairStyle: 4, hairColor: 8, top: 3, topColor: 2, pantsColor: 4, accessory: 0 }, baseSkills: { tech: 5, design: 5, creativity: 5, management: 5 }, trait: 'sociable', salary: 400, expiresDay: 99 });
     ok.push(g.dispatch({ type: 'hire', candidateId: 'H-e2e' }).ok);
+    // M6: medium games open with the third release; this test is about the office, not the milestone.
+    s.progress ??= { seen: [], days: {} }; if (!s.progress.seen.includes('studio')) s.progress.seen.push('studio');
     g.dispatch({ type: 'start_project', name: 'P', topicId: 'kart', size: 'medium', focus: 0.7, budget: 3000, days: 98, price: 14.99 });
     for (const e of s.empirians) e.energy = 45;
     return ok;

@@ -4,6 +4,46 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-20 — 0.42.0 «Oficinas, progresión, equipos y economía» (M1–M8, rama de desarrollo, sin publicar)
+
+Encargo del titular: «EMPIRES — Mejoras de oficinas, progresión, equipos y economía» (12 puntos), sin publicar, sin tocar `production-web`, sin rama `main`, con compatibilidad de partidas.
+
+### Hecho (un commit por fase)
+- **M1/M3** `c1e6800` — ordenadores: corregido mejorar el ordenador desde el escritorio; 20 modelos con estrellas, desbloqueo progresivo y aspecto propio (A-043, D-144).
+- **M2** `d7e83cf` — navegación: los Empirians llegan a su escritorio y se quedan trabajando (D-145).
+- **M4** `e16d4a9` — calendario «Año N — Día D» en toda la interfaz (D-146).
+- **M5** `32ffea5` — gastos semanales (sueldos + oficina) con desglose y avisos; banco con varios préstamos (D-147).
+- **M6** `7863f43` — progresión más lenta por hitos (juegos, notas, tamaños), nunca solo por dinero; requisitos con texto natural, sin mensajes de desbloqueo artificiales; servidor en la sede (D-148).
+- **M7** `9277934` — RR. HH.: sueldo con deslizador y efecto en el ánimo, peticiones de aumento y ascenso, primas, crecimiento de habilidades visible, comparación al contratar/despedir, ascensos (sénior, líder), historial por persona, reuniones (comida, uno a uno, retrospectiva), dimisiones con aviso previo; todo guardado (D-149).
+- **M8** — versión 0.42.0 (`package.json`, iOS), documentación, verificación completa.
+
+### Corregido por el camino
+- Una decisión pendiente cuyo portavoz había dimitido bloqueaba la partida (bucle infinito en las carreras simuladas): ahora habla el fundador. Prueba de regresión en `hr.test.ts`.
+- Desbordamiento horizontal de los roles del equipo en móvil (≤ 480 px).
+- `review.report.ts` usaba temas bloqueados desde D-140 (`topic_locked`): ahora usa `BASE_TOPICS`.
+
+### Verificación
+- `tsc` limpio. **Pruebas unitarias 847/848** (105 archivos). Falla 1: `research.test.ts` «the wrong tools cost money» (mide +0,037 cuando espera < 0). Con semillas distintas el valor oscila alrededor de 0 (+0,034 / −0,026 / +0,029 / −0,027): con la progresión más lenta (M6) la diferencia es ruido. **No se ha cambiado la expectativa**; queda como `[PREGUNTA]` en D-150.
+- Nuevas: `hr.test.ts` (17, incluida la no-dominancia del sueldo: pagar 0,75× pierde 8/10 semillas a 3 años, −5,4 % de media; pagar 1,4× pierde 7/10, −1,3 %).
+- **e2e completa** (`run-all.sh`): 55 scripts a la primera (810/810); fallaron 5 por expectativas antiguas de M4/M6 (`routines`, `menu`, `moves`, `movereq`) y `navigation` (1/51, 37 % sentados con la máquina cargada). Corregidos y repetidos uno a uno: routines 9/9, moves 30/30, menu 54/54, movereq 22/22, navigation 51/51, hr 41/41 (nuevo). Auditoría limpia, web de producción local 13/13, primeros minutos sin errores.
+- **`npm run sim`**: 17/17 informes tras las correcciones (14 a la primera; `platforms` y `economy` agotaban el tiempo, `review` el error de temas). Resultado en `docs/balance/r024-reports-0.42.txt`.
+
+### Cambios en pruebas existentes (con motivo)
+- `history.test.ts`: presupuesto por producto 5120 → 5200 B; el historial creció de 5126 a 5148 B por la nueva ruta de carrera, sin campos nuevos por producto (comprobado clave a clave).
+- `office.test.ts`: el rack de servidores ya no está «para más adelante», pide la sede (`needs_bigger_office`).
+- `routines.cjs` concede el hito `studio` antes del proyecto mediano; `moves.cjs` usa `readyToMove()` en vez de 6/15 juegos; `menu.cjs` acepta «Día» con mayúscula; `movereq.cjs` busca el texto natural nuevo («Cuando se cumpla todo»), que pidió el titular.
+- Pruebas que comprueban una mecánica y no un hito usan `grantUnlock`.
+- Informes `platforms`/`economy`/`review`: tiempo máximo de 30 min (solo informes).
+
+### No hecho / límites
+- Nada publicado ni desplegado; `production-web` intacta; sin fusiones.
+- `research.test.ts` sigue fallando (D-150, decisión del titular).
+- `navigation.cjs` es sensible a la carga de la máquina (umbral ~40 % sentados).
+- A 1 año, pagar poco aún sale barato (informe de economía); el castigo llega a los 2–3 años con las dimisiones.
+- Emulación solamente: sin móviles reales.
+
+---
+
 ## 2026-12-20 — 0.41.0 «Actualización de mejoras y correcciones» (U1–U8, rama de desarrollo, sin publicar)
 
 Encargo del titular: «EMPIRES — Nueva actualización de mejoras y correcciones», por fases, sin publicar ni desplegar, sin tocar `production-web` ni fusionar.

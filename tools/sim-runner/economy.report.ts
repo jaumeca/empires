@@ -30,4 +30,4 @@ it('economy review', () => {
       ` kinds:${all.size}`,
     );
   }
-});
+}, 1_800_000); // a report (prints, asserts nothing): longer than the default test timeout

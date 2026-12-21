@@ -85,9 +85,9 @@ async function run(browser, label, ctxOpts) {
   for (const to of ['hq', 'campus']) {
     await page.evaluate(() => { const E = window.__empires, g = E.game; g.state.company.money = 900000;
       // D-141: meet the next building's requirements (own games out, no recent move) — this e2e is about its look.
-      const need = { hq: 6, campus: 15 }[g.state.office.size === 'studio' ? 'hq' : 'campus'];
-      for (let i = g.state.projects.filter((p) => p.result && !p.commission).length; i < need; i++) g.state.projects.push({ id: `P-mv${i}`, name: `MV${i}`, topicId: 'kart', size: 'small', phase: 'released', focus: 0.5, features: [], crew: {}, decisionsTaken: [], bugs: { hidden: 0, known: 0, fixed: 0 }, result: { releasedDay: 1, price: 9.99, reviews: [], averageScore: 6, weeklySales: [100], totalUnits: 100, revenue: 1000, explanation: [], salesEnded: true } });
+      // M6: the debug helper reads the thresholds from the game's own config (8 / 18 since M6).
       g.state.day += 60;
+      E.readyToMove();
       g.dispatch({ type: 'move_office', furniture: 'keep' }); E.advance(8); E.ui.closeModal?.(true); });
     await page.waitForTimeout(1200);
     s = await st();

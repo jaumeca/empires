@@ -880,6 +880,27 @@ Pestaña «Distribución» con tres disposiciones (por zonas, planta abierta, es
 ### 34.7 Crear el juego por pantallas `[IMPLEMENTADO]` (D-143)
 El plan se recorre por pasos (juego, producción, contenido, lanzamiento, resumen) con Atrás y Siguiente, la línea del plan y la estimación siempre a la vista y un resumen final con «Cambiar» en cada parte.
 
+## 35. «Oficinas, progresión, equipos y economía» (0.42.0)
+Encargo del titular tras jugar a 0.41.0. Todo provisional hasta que lo pruebe (D-144 a D-150).
+
+### 35.1 Ordenadores con estrellas y mejora desde el escritorio `[IMPLEMENTADO]` (D-144)
+Veinte modelos de 1 a 5 estrellas, cada uno con su aspecto, que salen a la venta con la experiencia del estudio. Desde un escritorio o desde la ficha de un Empirian se cambia su ordenador; lo viejo se recupera a medias.
+
+### 35.2 Los Empirians trabajan en su sitio `[IMPLEMENTADO]` (D-145)
+Caminos que respetan las sillas ajenas, reintentos con espera y paseos (café, descanso, pizarra) con calma: durante el trabajo, la mayoría están sentados en su mesa.
+
+### 35.3 Calendario «Año N — Día D» `[IMPLEMENTADO]` (D-146)
+Todas las fechas se leen por año y día del año.
+
+### 35.4 Factura semanal y banco `[IMPLEMENTADO]` (D-147)
+Un día de pago por semana con sueldos, oficina, vida y préstamos, desglosado en Finanzas y avisado si no llega. Tres préstamos distintos, hasta tres a la vez, con interés según el historial y devolución anticipada.
+
+### 35.5 Progresión por hitos `[IMPLEMENTADO]` (D-148)
+Varios juegos pequeños antes de los medianos, varios medianos (uno bueno) antes de una gran producción; ordenadores, mudanzas, plataformas y dirección también más espaciados. Los requisitos se dicen con cifras concretas, sin mensajes artificiales.
+
+### 35.6 Gestión de equipo y recursos humanos `[IMPLEMENTADO]` (D-149)
+Sueldo con deslizador (lo justo según el trato de cada uno), peticiones de subida y de ascenso (aceptar, negociar, rechazar), primas, ascensos a sénior y líder, avisos antes de que alguien se vaya, reuniones mensuales (comida, charlas, repaso), huecos del equipo con el candidato que los cubre, comparación al contratar y al despedir, crecimiento de habilidades e historia de cada persona. Ligero a propósito: cada herramienta cuesta algo y ninguna domina.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

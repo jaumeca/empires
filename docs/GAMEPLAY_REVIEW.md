@@ -227,6 +227,14 @@ Mide interrupciones por mes, ventanas repetidas, rachas sin novedades, objetivos
   - la decisión de plazo aparece en cada juego (es central);
   - el objetivo «Mejora tu ordenador» vuelve periódicamente si el jugador nunca lo cumple.
 
+## 15. Equilibrio de 0.42.0 (progresión más lenta y recursos humanos)
+Medido con el simulador de carreras (`tools/sim-runner/careers.ts`).
+- **Grandes producciones (P frente a K, 8 carreras):** con los hitos nuevos, P ganaba en 7 de 8. Causa: el listón de «fenómeno» era fijo y un estudio maduro lo superaba casi siempre. Ahora debe superar la media reciente del estudio en 0,1 (`big.recordMargin`); barrido: 0 → 3 pérdidas, 0,1 → 4 pérdidas y media +2,7 %, 0,2 → 6, 0,3 → 7. Elegido 0,1.
+- **Secuelas (S frente a A, semillas 900–909):** quedaron huecas (máximo +1,7 %). Reutilizar el 25 % del trabajo del original: pierden en 7 de 10, media −1,5 %, máximo +5,1 %.
+- **Investigación:** a los 6 juegos, la pausa para investigar se pagaba sola (RS ganaba en 5 de 6). Se queda a los 5. Aun así, investigar herramientas que no se necesitan sale **neutro** con la economía actual (de +3,7 % a −2,7 % según el grupo de semillas; incluso con las herramientas sin efecto, +2,5 %: la pausa espacia los lanzamientos). La prueba «the wrong tools cost money» falla; queda como pregunta para el propietario (D-150).
+- **Sueldos (K, KH = 1,4× lo justo, KL = 0,75×; 10 carreras de 3 años):** al principio, pagar poco ganaba en 7 de 8 porque nadie se iba con el ánimo por encima de 50. Ahora quien cobra menos del 85 % de lo justo busca trabajo, y cada marcha resta 1 de reputación: KL pierde en 8 de 10 (media −5,4 %, rota unas 50 personas), KH pierde en 7 de 10 (media −1,3 %). Prueba en `hr.test.ts`.
+- **Fallo de bloqueo encontrado por el simulador:** una decisión planteada por alguien que se había ido no se podía responder y la carrera se quedaba parada. Corregido (responde el fundador) y con prueba.
+
 ## Datos completos
 
 - Antes de D-030: sección "2026-11-15" de `DEVELOPMENT_LOG.md` y tabla de arriba.

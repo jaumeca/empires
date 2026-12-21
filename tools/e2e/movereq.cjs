@@ -61,7 +61,8 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(500);
   const after = await page.evaluate(() => ({ reqs: [...document.querySelectorAll('#move-reqs li')].map((li) => `${li.dataset.req}:${li.classList.contains('ok') ? 'ok' : 'no'}`), cd: document.querySelector('#move-reqs li[data-req="cooldown"]')?.textContent || '', disabled: document.querySelector('#expand-confirm')?.disabled, hint: document.querySelector('#move-reqs .hint')?.textContent || '' }));
   check(`${label}: after a move, the games and the pause are shown as pending`, after.reqs.includes('games:no') && after.reqs.includes('cooldown:no') && /\d+ días/.test(after.cd) && after.disabled === true, JSON.stringify(after));
-  check(`${label}: it says nothing is blocked forever`, /para siempre/.test(after.hint), after.hint);
+  // M6: no meta «nothing is blocked forever» text any more (the owner asked for natural requirements): it says what happens when they are met.
+  check(`${label}: it says plainly what happens once everything is met`, /Cuando se cumpla todo/.test(after.hint) && !/para siempre|jugando/.test(after.hint), after.hint);
   await page.screenshot({ path: path.join(out, `${label}-after.png`) });
   check(`${label}: no page errors`, errors.length === 0, errors.join(' | '));
 }

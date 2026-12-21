@@ -85,7 +85,7 @@ async function run(label, ctxOpts) {
   check(`${label}: overwriting a slot asks first`, await page.waitForSelector('#confirm-yes', { timeout: 3000 }).then(() => true, () => false));
   await page.click('#confirm-no');
   await page.waitForSelector('#load');
-  check(`${label}: …saying no keeps the old save`, new RegExp(`(día|day) ${day1}\\b`).test(await page.textContent('[data-slot="slot.1"]')), await page.textContent('[data-slot="slot.1"]'));
+  check(`${label}: …saying no keeps the old save`, new RegExp(`(día|day) ${day1}\\b`, 'i').test(await page.textContent('[data-slot="slot.1"]')), await page.textContent('[data-slot="slot.1"]'));
   await page.click('[data-slot-save="slot.2"]');
   await shot('05-load');
   await page.click('#back-to');
