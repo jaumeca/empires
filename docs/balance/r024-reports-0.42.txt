@@ -1,31 +1,6 @@
 > empires@0.42.0 sim
 > EMPIRES_REPORT=1 vitest run --reporter=verbose --silent=false
  RUN  v5.0.5 /home/user/empires
-stdout | tools/sim-runner/platforms.report.ts > platforms
-3y Z   money= 1621700 vsRef=0.0% min=-3481 score=7.84 games=11.7 multi=0.0 ports=0.0
-3y PM  money= 1843501 vsRef=13.7% min=-3481 score=7.73 games=11.7 multi=7.5 ports=0.0
-3y PA  money= 1539304 vsRef=-5.1% min=-3481 score=7.65 games=11.7 multi=7.7 ports=0.0
-3y PX  money= 1430020 vsRef=-11.8% min=-3481 score=7.84 games=11.7 multi=7.7 ports=0.0
-3y PP  money= 1638423 vsRef=1.0% min=-3481 score=7.81 games=11.0 multi=8.5 ports=15.3
-3y PZ  money= 1319902 vsRef=-18.6% min=664 score=8.09 games=11.3 multi=0.0 ports=0.0
-3y PB  money= 1357546 vsRef=2.9% min=664 score=8.03 games=11.3 multi=7.3 ports=0.0
-6y Z   money= 4029541 vsRef=0.0% min=-3481 score=8.29 games=22.2 multi=0.0 ports=0.0
-6y PM  money= 4486097 vsRef=11.3% min=-3481 score=8.16 games=22.2 multi=18.0 ports=0.0
-6y PA  money= 3912723 vsRef=-2.9% min=-3481 score=8.04 games=22.0 multi=18.0 ports=0.0
-6y PX  money= 3470009 vsRef=-13.9% min=-3481 score=8.28 games=22.2 multi=18.2 ports=0.0
-6y PP  money= 3968174 vsRef=-1.5% min=-3481 score=8.28 games=20.2 multi=18.2 ports=44.0
-6y PZ  money= 2755441 vsRef=-31.6% min=664 score=8.55 games=22.0 multi=0.0 ports=0.0
-6y PB  money= 2707583 vsRef=-1.7% min=664 score=8.45 games=22.0 multi=18.0 ports=0.0
-10y Z   money= 6760391 vsRef=0.0% min=-3481 score=8.46 games=36.7 multi=0.0 ports=0.0
-10y PM  money= 7848304 vsRef=16.1% min=-3481 score=8.31 games=36.7 multi=32.5 ports=0.0
-10y PA  money= 7068603 vsRef=4.6% min=-3481 score=8.20 games=36.5 multi=32.5 ports=0.0
-10y PX  money= 6318526 vsRef=-6.5% min=-3481 score=8.45 games=36.7 multi=32.7 ports=0.0
-10y PP  money= 7015999 vsRef=3.8% min=-3481 score=8.46 games=31.7 multi=29.2 ports=104.7
-10y PZ  money= 4422057 vsRef=-34.6% min=664 score=8.72 games=36.3 multi=0.0 ports=0.0
-10y PB  money= 4659748 vsRef=5.4% min=664 score=8.62 games=36.3 multi=32.3 ports=0.0
- × tools/sim-runner/platforms.report.ts > platforms 326295ms
-   → Test timed out in 120000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
 stdout | tools/sim-runner/economy.report.ts > economy review
 == LS.9 ECONOMY REVIEW — 20 seeds × 365 days
 strategy                                   money(mean)  p10      min(mean)  games  score  contracts(late)  office€  rep  skill t/d/c/m (seed 0)
@@ -56,9 +31,9 @@ X classics and special editions               292904    246356      4784    7.0 
 Y two teams (games + contracts at once)       225603    161197      4784    4.0   6.55    24.6(359)      1590    44  6.8/5.5/5.5/6.2  team 4.0 salaries 72634  kinds:18
 Z same team, one activity at a time           134157     77334      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71947  kinds:18
 Y2 two teams, two games at once               236027    141256      4578    4.1   6.73       0.0(0)      1590    98  6.8/5.5/5.5/5.9  team 3.9 salaries 70747  kinds:18
-RS research (test suite, optimisation) + K team    218526    115321      1106    4.3   6.81       0.0(0)      1590    65  6.8/5.4/5.6/5.7  team 4.0 salaries 71249  kinds:20
+RS research (test suite, optimisation) + K team    218274    115321      1106    4.3   6.81       0.0(0)      1590    65  6.8/5.4/5.6/5.7  team 4.0 salaries 71249  kinds:20
 RN no research, same games as RS              224311    115641      1106    4.3   6.81       0.0(0)      1590    65  6.8/5.4/5.6/5.7  team 4.0 salaries 71252  kinds:20
-RP measurement: RN with the tools already owned    260835    142381      -608    4.5   7.00       0.0(0)      1590    69  6.7/5.4/5.5/5.9  team 4.0 salaries 71285  kinds:20
+RP measurement: RN with the tools already owned    174278     91869    -15278    4.7   7.00       0.0(0)      1590    70  6.7/5.5/5.5/5.8  team 4.0 salaries 68962  kinds:19
 CM Z + a fan meetup every year                131009     74137      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71937  kinds:18
 CL Z, listening to the community (the topic it asks for)    134157     77334      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.5/5.6/5.7  team 4.0 salaries 71947  kinds:18
 CO Z + games made to order whenever a client asks (rights bought back when offered)    126106     33097      1016    4.7   6.75       0.0(0)      1590    66  6.7/5.6/5.6/5.7  team 4.0 salaries 72147  kinds:18
@@ -70,7 +45,7 @@ DL Z, every game with Lumen (advance, 30 %)    117269     73695      1132    4.3
 DO Z, medium games with Orbit (big advance, 45 %)    104763     70773      1132    4.3   6.65       0.0(0)      1590    61  6.8/5.4/5.6/5.7  team 4.0 salaries 72335  kinds:18
 DE Z, a publisher only while money is short (<40 000 €)    114347     72242      1132    4.3   6.68       0.0(0)      1590    62  6.8/5.4/5.6/5.7  team 4.0 salaries 72109  kinds:18
 FN ambitious features, no tools               127596     14096       551    4.3   6.61       0.0(0)      1590    62  6.5/5.5/5.4/5.6  team 4.0 salaries 70106  kinds:19
-FP measurement: FN with netcode + AI toolkit owned    144293     17624     -1295    4.8   6.71       0.0(0)      1590    67  6.6/5.5/5.5/5.6  team 4.0 salaries 70641  kinds:20
+FP measurement: FN with netcode + AI toolkit owned    133282     27560    -14289    5.4   6.77       0.0(0)      1590    72  6.7/5.6/5.6/5.8  team 4.0 salaries 67386  kinds:20
 FR ambitious features, researching its tools    121348     14096       551    4.3   6.61       0.0(0)      1590    62  6.5/5.5/5.4/5.6  team 4.0 salaries 70110  kinds:19
 PM Z, multiplatform where the players like the game    123237     63846      1016    4.5   6.72       0.0(0)      1590    64  6.7/5.4/5.6/5.7  team 4.0 salaries 71954  kinds:18
 PA Z, every platform always (3)               102895     55506      1016    4.2   6.63       0.0(0)      1590    60  6.8/5.4/5.6/5.7  team 4.0 salaries 72152  kinds:18
@@ -81,21 +56,42 @@ PZ Z on cat puzzles (PC only, reference for PB)    120949     46978     -1484   
 PP Z + ports of its games when they pay back    131333     79150      1016    4.5   6.73       0.0(0)      1590    64  6.8/5.4/5.5/5.7  team 4.0 salaries 71968  kinds:18
 TG tree: graphics specialist (showcase looks)     68670     40657     -8446    5.0   6.82       0.0(0)      5150    68  6.6/5.3/5.5/5.7  team 6.0 salaries 104977  kinds:20
 TA tree: AI specialist (living cities)         85529     18108     -7538    4.8   6.79       0.0(0)      7650    67  6.4/5.4/5.4/5.6  team 6.0 salaries 103270  kinds:20
-TD tree: design + sound (mysteries with a soundtrack)    145814     36544     -6438    4.7   7.17       0.0(0)      5150    74  6.4/6.0/5.6/5.7  team 6.0 salaries 105814  kinds:19
-TT tree: tools (own engine)                    96060     42362     -8446    5.0   6.82       0.0(0)      5150    68  6.6/5.3/5.5/5.7  team 6.0 salaries 104954  kinds:20
+TD tree: design + sound (mysteries with a soundtrack)    145211     33664     -6438    4.7   7.17       0.0(0)      5150    74  6.4/6.0/5.6/5.7  team 6.0 salaries 105814  kinds:19
+TT tree: tools (own engine)                    94602     32642     -8446    5.0   6.82       0.0(0)      5150    68  6.6/5.3/5.5/5.7  team 6.0 salaries 104954  kinds:20
 TAN no tree, same games as TA on kart (smart AI)    113433     18108     -7538    4.8   6.80       0.0(0)      7650    67  6.4/5.4/5.4/5.6  team 6.0 salaries 103296  kinds:20
 TDN no tree, same games as TD on pirates (story)    165824    104737     -6438    4.7   7.17       0.0(0)      5150    74  6.4/6.0/5.6/5.7  team 5.9 salaries 105872  kinds:20
 TN no tree, same team as the T strategies     111740     43918     -8446    5.0   6.82       0.0(0)      5150    68  6.7/5.4/5.5/5.7  team 6.0 salaries 105020  kinds:20
 LB TN + indie label, every pitch              111740     43918     -8446    5.0   6.82       0.0(0)      5150    68  6.7/5.4/5.5/5.7  team 6.0 salaries 105020  kinds:20
 LE TN + indie label, only promising pitches    111740     43918     -8446    5.0   6.82       0.0(0)      5150    68  6.7/5.4/5.5/5.7  team 6.0 salaries 105020  kinds:20
-SP superproductions (300 000 €, polish at the crossroads)     85081     37701    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
-SB superproductions all-in (up to 1.2 M, hype at the crossroads)     85081     37701    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
-SH superproductions (300 000 €, staying the course at the crossroads)     85081     37701    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
+SP superproductions (300 000 €, polish at the crossroads)     80916     25692    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
+SB superproductions all-in (up to 1.2 M, hype at the crossroads)     80916     25692    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
+SH superproductions (300 000 €, staying the course at the crossroads)     80916     25692    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
 SN same team as SP, big productions only (no superproductions)     97551     42788    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.5 salaries 115095  kinds:20
 G early trends + growth                       185021    100420      4784    4.0   6.44       0.0(0)         0    59  6.4/6.3/5.7/5.7  team 1.0 salaries 0  kinds:14
- × tools/sim-runner/economy.report.ts > economy review 410119ms
-   → Test timed out in 120000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ✓ tools/sim-runner/economy.report.ts > economy review 368688ms
+stdout | tools/sim-runner/community.report.ts > 0.33 options vs Z
+y3 Z   money=1547975 vsZ=0.0% minMoney=-619 worst=1282869 members=5769 mood=74 fulfilled=0.3 meetups=0.0 score=7.80
+y3 CM  money=1542385 vsZ=-0.4% minMoney=-619 worst=1280011 members=5848 mood=76 fulfilled=0.3 meetups=3.0 score=7.79
+y3 CL  money=1371299 vsZ=-11.4% minMoney=-619 worst=1130390 members=5427 mood=77 fulfilled=1.4 meetups=0.0 score=7.77
+y3 DP  money=1477700 vsZ=-4.5% minMoney=-619 worst=1281115 members=5872 mood=75 fulfilled=0.4 meetups=0.0 score=7.77
+y3 DL  money=1285213 vsZ=-17.0% minMoney=-619 worst=947422 members=5774 mood=74 fulfilled=0.3 meetups=0.0 score=7.76
+y3 DO  money=1130414 vsZ=-27.0% minMoney=-619 worst=889714 members=5589 mood=73 fulfilled=0.1 meetups=0.0 score=7.75
+y3 DE  money=1545006 vsZ=-0.2% minMoney=-619 worst=1204863 members=5702 mood=74 fulfilled=0.3 meetups=0.0 score=7.76
+y6 Z   money=3903558 vsZ=0.0% minMoney=-619 worst=3403319 members=12006 mood=71 fulfilled=0.4 meetups=0.0 score=8.24
+y6 CM  money=3924870 vsZ=0.5% minMoney=-619 worst=3412802 members=12843 mood=73 fulfilled=0.4 meetups=6.0 score=8.25
+y6 CL  money=3574941 vsZ=-8.4% minMoney=-619 worst=2894172 members=12310 mood=77 fulfilled=2.9 meetups=0.0 score=8.22
+y6 DP  money=3489243 vsZ=-10.6% minMoney=-619 worst=3090719 members=12031 mood=74 fulfilled=0.6 meetups=0.0 score=8.25
+y6 DL  money=3123905 vsZ=-20.0% minMoney=-619 worst=2701094 members=12331 mood=73 fulfilled=0.5 meetups=0.0 score=8.27
+y6 DO  money=2673822 vsZ=-31.5% minMoney=-619 worst=2332315 members=11988 mood=72 fulfilled=0.3 meetups=0.0 score=8.24
+y6 DE  money=3767396 vsZ=-3.5% minMoney=-619 worst=3360975 members=11907 mood=73 fulfilled=0.5 meetups=0.0 score=8.25
+y10 Z   money=6558891 vsZ=0.0% minMoney=-619 worst=6033161 members=16877 mood=77 fulfilled=1.5 meetups=0.0 score=8.42
+y10 CM  money=6707827 vsZ=2.3% minMoney=-619 worst=6286353 members=18920 mood=79 fulfilled=1.5 meetups=10.0 score=8.43
+y10 CL  money=6272127 vsZ=-4.4% minMoney=-619 worst=5481132 members=18116 mood=77 fulfilled=5.8 meetups=0.0 score=8.39
+y10 DP  money=5807960 vsZ=-11.4% minMoney=-619 worst=5363436 members=16296 mood=76 fulfilled=1.8 meetups=0.0 score=8.41
+y10 DL  money=5138844 vsZ=-21.7% minMoney=-619 worst=4635729 members=16270 mood=75 fulfilled=1.3 meetups=0.0 score=8.43
+y10 DO  money=4280558 vsZ=-34.7% minMoney=-619 worst=3768101 members=16905 mood=76 fulfilled=1.3 meetups=0.0 score=8.43
+y10 DE  money=6415886 vsZ=-2.2% minMoney=-619 worst=5759635 members=16226 mood=75 fulfilled=1.3 meetups=0.0 score=8.43
+ ✓ tools/sim-runner/community.report.ts > 0.33 options vs Z 400687ms
 stdout | tools/sim-runner/review.report.ts > gameplay review
 == 1. STRATEGY GRID (648 plans x 30 seeds) — top 8 / bottom 3 by profit
 d84 b4000 approve normal t0.2 release        score 7.96  profit 45469  €/day 479
@@ -136,8 +132,39 @@ cat-puzzle   ideal: score 6.50 profit 20664 | focus 0.5: score 5.85 profit 13764
 pirates      ideal: score 6.45 profit 25114 | focus 0.5: score 6.33 profit 23409
 cooking      ideal: score 6.47 profit 20900 | focus 0.5: score 6.21 profit 17805
 robots       ideal: score 6.38 profit 20221 | focus 0.5: score 5.85 profit 14519
- × tools/sim-runner/review.report.ts > gameplay review 498692ms
-   → Command failed: topic_locked
+== 5. PROGRESSION (8 consecutive projects, default plan, 10 seeds)
+project 1: score 7.27  money after 15651
+project 2: score 7.54  money after 57553
+project 3: score 7.56  money after 110153
+project 4: score 7.46  money after 159961
+project 5: score 7.64  money after 217116
+project 6: score 8.16  money after 284443
+project 7: score 8.49  money after 366638
+project 8: score 8.42  money after 447768
+after 8 projects: reputation 100, founder skills {"tech":6.231092209392051,"design":6.656237655066083,"creativity":5.498438676227168,"management":5.842030260585129}, day 441
+ ✓ tools/sim-runner/review.report.ts > gameplay review 453471ms
+stdout | tools/sim-runner/economy20.report.ts > economy over 20 years
+A  1y score 6.48 awards 0.7 office r money   272446 sales   293606 lastYr   293606 perGame    37014 salaries        0 budgets    11750 office        0 team 1.0 games 7
+A  3y score 7.73 awards 4.0 office r money  1995234 sales  2226969 lastYr   996070 perGame   136644 salaries        0 budgets    34964 office        0 team 1.0 games 23
+A  5y score 8.01 awards 7.0 office r money  3743924 sales  4443723 lastYr   917580 perGame   142783 salaries        0 budgets    58357 office        0 team 1.0 games 38
+A 10y score 8.18 awards 12.0 office r money  7932347 sales  9788883 lastYr   910209 perGame   113060 salaries        0 budgets   116571 office        0 team 1.0 games 77
+A 20y score 8.29 awards 21.7 office r money 16465704 sales 20587876 lastYr   980112 perGame   133168 salaries        0 budgets   233000 office        0 team 1.0 games 155
+J  1y score 6.54 awards 0.5 office r money   229474 sales   270629 lastYr   270629 perGame    42691 salaries    22033 budgets    10689 office     4200 team 2.0 games 4
+J  3y score 7.72 awards 1.5 office s money  2045237 sales  2472626 lastYr  1088070 perGame   384244 salaries   139123 budgets    31964 office     4200 team 2.0 games 11
+J  5y score 8.13 awards 3.0 office h money  3841674 sales  5204853 lastYr  1072566 perGame   376351 salaries   296457 budgets    53240 office     4200 team 2.0 games 18
+J 10y score 8.39 awards 5.2 office c money  8208181 sales 12159603 lastYr  1363938 perGame   349971 salaries   719177 budgets   106352 office     4200 team 2.0 games 36
+J 20y score 8.55 awards 6.7 office c money 17144546 sales 25795461 lastYr  1119246 perGame   373063 salaries  1587072 budgets   212730 office     4200 team 2.0 games 71
+D  1y score 6.43 awards 0.5 office r money   248388 sales   252155 lastYr   252155 perGame    36292 salaries        0 budgets    10577 office        0 team 1.0 games 7
+D  3y score 7.68 awards 4.0 office r money  1847493 sales  2052577 lastYr   888827 perGame   125478 salaries        0 budgets    33911 office        0 team 1.0 games 22
+D  5y score 7.99 awards 7.3 office r money  3639745 sales  4281493 lastYr  1068183 perGame   150876 salaries        0 budgets    57167 office        0 team 1.0 games 38
+D 10y score 8.20 awards 13.3 office r money  7936004 sales  9777637 lastYr   875245 perGame   121192 salaries        0 budgets   115429 office        0 team 1.0 games 77
+D 20y score 8.29 awards 23.0 office r money 16465509 sales 20572888 lastYr   950803 perGame   137127 salaries        0 budgets   231946 office        0 team 1.0 games 154
+B  1y score 6.42 awards 0.2 office r money   218748 sales   239067 lastYr   239067 perGame    42002 salaries        0 budgets    10959 office        0 team 1.0 games 4
+B  3y score 7.47 awards 1.0 office r money  1853890 sales  2066738 lastYr   918043 perGame   321367 salaries        0 budgets    32235 office        0 team 1.0 games 11
+B  5y score 7.88 awards 1.8 office r money  3755315 sales  4455253 lastYr   972834 perGame   322887 salaries        0 budgets    53510 office        0 team 1.0 games 18
+B 10y score 8.12 awards 2.5 office r money  8597907 sales 10583114 lastYr   883360 perGame   300625 salaries        0 budgets   106622 office        0 team 1.0 games 36
+B 20y score 8.22 awards 2.5 office r money 17657696 sales 22078481 lastYr   936958 perGame   312319 salaries        0 budgets   213000 office        0 team 1.0 games 71
+ ✓ tools/sim-runner/economy20.report.ts > economy over 20 years 292630ms
 stdout | tools/sim-runner/longgame.report.ts > long game
 A  1y money    248933 games   7.0 (last yr 7.0) score 6.35 awards 0.6 legacy 0.6/8 identity indie | -
 A  3y money   1841763 games  23.0 (last yr 8.0) score 7.66 awards 4.1 legacy 3.0/8 identity genre+quality
@@ -163,64 +190,39 @@ N  1y money    236698 games   7.0 (last yr 7.0) score 6.75 awards 0.8 legacy 0.8
 N  3y money   1473014 games  21.0 (last yr 7.0) score 7.85 awards 4.0 legacy 3.0/8 identity genre+quality | quality+genre
 N  5y money   2740111 games  35.0 (last yr 7.0) score 8.17 awards 7.5 legacy 3.6/8 identity genre+quality
 N 10y money   6181506 games  70.0 (last yr 7.0) score 8.39 awards 13.8 legacy 4.9/8 identity genre+quality
- ✓ tools/sim-runner/longgame.report.ts > long game 220732ms
-stdout | tools/sim-runner/economy20.report.ts > economy over 20 years
-A  1y score 6.48 awards 0.7 office r money   272446 sales   293606 lastYr   293606 perGame    37014 salaries        0 budgets    11750 office        0 team 1.0 games 7
-A  3y score 7.73 awards 4.0 office r money  1995234 sales  2226969 lastYr   996070 perGame   136644 salaries        0 budgets    34964 office        0 team 1.0 games 23
-A  5y score 8.01 awards 7.0 office r money  3743924 sales  4443723 lastYr   917580 perGame   142783 salaries        0 budgets    58357 office        0 team 1.0 games 38
-A 10y score 8.18 awards 12.0 office r money  7932347 sales  9788883 lastYr   910209 perGame   113060 salaries        0 budgets   116571 office        0 team 1.0 games 77
-A 20y score 8.29 awards 21.7 office r money 16465704 sales 20587876 lastYr   980112 perGame   133168 salaries        0 budgets   233000 office        0 team 1.0 games 155
-J  1y score 6.54 awards 0.5 office r money   229474 sales   270629 lastYr   270629 perGame    42691 salaries    22033 budgets    10689 office     4200 team 2.0 games 4
-J  3y score 7.72 awards 1.5 office s money  2045237 sales  2472626 lastYr  1088070 perGame   384244 salaries   139123 budgets    31964 office     4200 team 2.0 games 11
-J  5y score 8.13 awards 3.0 office h money  3841674 sales  5204853 lastYr  1072566 perGame   376351 salaries   296457 budgets    53240 office     4200 team 2.0 games 18
-J 10y score 8.39 awards 5.2 office c money  8208181 sales 12159603 lastYr  1363938 perGame   349971 salaries   719177 budgets   106352 office     4200 team 2.0 games 36
-J 20y score 8.55 awards 6.7 office c money 17144546 sales 25795461 lastYr  1119246 perGame   373063 salaries  1587072 budgets   212730 office     4200 team 2.0 games 71
-D  1y score 6.43 awards 0.5 office r money   248388 sales   252155 lastYr   252155 perGame    36292 salaries        0 budgets    10577 office        0 team 1.0 games 7
-D  3y score 7.68 awards 4.0 office r money  1847493 sales  2052577 lastYr   888827 perGame   125478 salaries        0 budgets    33911 office        0 team 1.0 games 22
-D  5y score 7.99 awards 7.3 office r money  3639745 sales  4281493 lastYr  1068183 perGame   150876 salaries        0 budgets    57167 office        0 team 1.0 games 38
-D 10y score 8.20 awards 13.3 office r money  7936004 sales  9777637 lastYr   875245 perGame   121192 salaries        0 budgets   115429 office        0 team 1.0 games 77
-D 20y score 8.29 awards 23.0 office r money 16465509 sales 20572888 lastYr   950803 perGame   137127 salaries        0 budgets   231946 office        0 team 1.0 games 154
-B  1y score 6.42 awards 0.2 office r money   218748 sales   239067 lastYr   239067 perGame    42002 salaries        0 budgets    10959 office        0 team 1.0 games 4
-B  3y score 7.47 awards 1.0 office r money  1853890 sales  2066738 lastYr   918043 perGame   321367 salaries        0 budgets    32235 office        0 team 1.0 games 11
-B  5y score 7.88 awards 1.8 office r money  3755315 sales  4455253 lastYr   972834 perGame   322887 salaries        0 budgets    53510 office        0 team 1.0 games 18
-B 10y score 8.12 awards 2.5 office r money  8597907 sales 10583114 lastYr   883360 perGame   300625 salaries        0 budgets   106622 office        0 team 1.0 games 36
-B 20y score 8.22 awards 2.5 office r money 17657696 sales 22078481 lastYr   936958 perGame   312319 salaries        0 budgets   213000 office        0 team 1.0 games 71
- ✓ tools/sim-runner/economy20.report.ts > economy over 20 years 312060ms
-stdout | tools/sim-runner/community.report.ts > 0.33 options vs Z
-y3 Z   money=1547975 vsZ=0.0% minMoney=-619 worst=1282869 members=5769 mood=74 fulfilled=0.3 meetups=0.0 score=7.80
-y3 CM  money=1542385 vsZ=-0.4% minMoney=-619 worst=1280011 members=5848 mood=76 fulfilled=0.3 meetups=3.0 score=7.79
-y3 CL  money=1371299 vsZ=-11.4% minMoney=-619 worst=1130390 members=5427 mood=77 fulfilled=1.4 meetups=0.0 score=7.77
-y3 DP  money=1477700 vsZ=-4.5% minMoney=-619 worst=1281115 members=5872 mood=75 fulfilled=0.4 meetups=0.0 score=7.77
-y3 DL  money=1285213 vsZ=-17.0% minMoney=-619 worst=947422 members=5774 mood=74 fulfilled=0.3 meetups=0.0 score=7.76
-y3 DO  money=1130414 vsZ=-27.0% minMoney=-619 worst=889714 members=5589 mood=73 fulfilled=0.1 meetups=0.0 score=7.75
-y3 DE  money=1545006 vsZ=-0.2% minMoney=-619 worst=1204863 members=5702 mood=74 fulfilled=0.3 meetups=0.0 score=7.76
-y6 Z   money=3903558 vsZ=0.0% minMoney=-619 worst=3403319 members=12006 mood=71 fulfilled=0.4 meetups=0.0 score=8.24
-y6 CM  money=3924870 vsZ=0.5% minMoney=-619 worst=3412802 members=12843 mood=73 fulfilled=0.4 meetups=6.0 score=8.25
-y6 CL  money=3574941 vsZ=-8.4% minMoney=-619 worst=2894172 members=12310 mood=77 fulfilled=2.9 meetups=0.0 score=8.22
-y6 DP  money=3489243 vsZ=-10.6% minMoney=-619 worst=3090719 members=12031 mood=74 fulfilled=0.6 meetups=0.0 score=8.25
-y6 DL  money=3123905 vsZ=-20.0% minMoney=-619 worst=2701094 members=12331 mood=73 fulfilled=0.5 meetups=0.0 score=8.27
-y6 DO  money=2673822 vsZ=-31.5% minMoney=-619 worst=2332315 members=11988 mood=72 fulfilled=0.3 meetups=0.0 score=8.24
-y6 DE  money=3767396 vsZ=-3.5% minMoney=-619 worst=3360975 members=11907 mood=73 fulfilled=0.5 meetups=0.0 score=8.25
-y10 Z   money=6558891 vsZ=0.0% minMoney=-619 worst=6033161 members=16877 mood=77 fulfilled=1.5 meetups=0.0 score=8.42
-y10 CM  money=6707827 vsZ=2.3% minMoney=-619 worst=6286353 members=18920 mood=79 fulfilled=1.5 meetups=10.0 score=8.43
-y10 CL  money=6272127 vsZ=-4.4% minMoney=-619 worst=5481132 members=18116 mood=77 fulfilled=5.8 meetups=0.0 score=8.39
-y10 DP  money=5807960 vsZ=-11.4% minMoney=-619 worst=5363436 members=16296 mood=76 fulfilled=1.8 meetups=0.0 score=8.41
-y10 DL  money=5138844 vsZ=-21.7% minMoney=-619 worst=4635729 members=16270 mood=75 fulfilled=1.3 meetups=0.0 score=8.43
-y10 DO  money=4280558 vsZ=-34.7% minMoney=-619 worst=3768101 members=16905 mood=76 fulfilled=1.3 meetups=0.0 score=8.43
-y10 DE  money=6415886 vsZ=-2.2% minMoney=-619 worst=5759635 members=16226 mood=75 fulfilled=1.3 meetups=0.0 score=8.43
- ✓ tools/sim-runner/community.report.ts > 0.33 options vs Z 435362ms
-stdout | tools/sim-runner/beyond.report.ts > beyond limits: second game and research
-Z   3y money  1494063 min    -492 games 11.7 score 7.79 bugs 0.2 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
-Z   6y money  3824947 min    -492 games 22.3 score 8.24 bugs 0.1 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
-Y   3y money  1832819 min    4784 games 11.0 score 7.52 bugs 0.3 contracts 107.5 2nd 0.0 research 0.0 tech {} rep 96 team 4.0
-Y   6y money  4669080 min    4784 games 22.0 score 8.07 bugs 0.2 contracts 251.3 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
-Y2  3y money  1297051 min    4784 games 34.0 score 7.89 bugs 0.1 contracts 0.0 2nd 24.0 research 0.0 tech {} rep 100 team 4.0
-Y2  6y money  3761095 min    4784 games 71.0 score 8.24 bugs 0.0 contracts 0.0 2nd 50.0 research 0.0 tech {} rep 100 team 4.0
-RN  3y money  2473920 min    -552 games 11.5 score 8.01 bugs 0.2 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
-RN  6y money  5738869 min    -552 games 22.0 score 8.46 bugs 0.1 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
-RS  3y money  2395129 min    -552 games 11.3 score 7.93 bugs 0.2 contracts 0.0 2nd 0.0 research 3.0 tech {"test_suite":2,"optimization":0.5} rep 100 team 4.0
-RS  6y money  5950883 min    -552 games 22.0 score 8.41 bugs 0.1 contracts 0.0 2nd 0.0 research 3.0 tech {"test_suite":2,"optimization":0.5} rep 100 team 4.0
- ✓ tools/sim-runner/beyond.report.ts > beyond limits: second game and research 104184ms
+ ✓ tools/sim-runner/longgame.report.ts > long game 219265ms
+stdout | tools/sim-runner/platforms.report.ts > platforms
+3y Z   money= 1621700 vsRef=0.0% min=-3481 score=7.84 games=11.7 multi=0.0 ports=0.0
+3y PM  money= 1843501 vsRef=13.7% min=-3481 score=7.73 games=11.7 multi=7.5 ports=0.0
+3y PA  money= 1539304 vsRef=-5.1% min=-3481 score=7.65 games=11.7 multi=7.7 ports=0.0
+3y PX  money= 1430020 vsRef=-11.8% min=-3481 score=7.84 games=11.7 multi=7.7 ports=0.0
+3y PP  money= 1638423 vsRef=1.0% min=-3481 score=7.81 games=11.0 multi=8.5 ports=15.3
+3y PZ  money= 1319902 vsRef=-18.6% min=664 score=8.09 games=11.3 multi=0.0 ports=0.0
+3y PB  money= 1357546 vsRef=2.9% min=664 score=8.03 games=11.3 multi=7.3 ports=0.0
+6y Z   money= 4029541 vsRef=0.0% min=-3481 score=8.29 games=22.2 multi=0.0 ports=0.0
+6y PM  money= 4486097 vsRef=11.3% min=-3481 score=8.16 games=22.2 multi=18.0 ports=0.0
+6y PA  money= 3912723 vsRef=-2.9% min=-3481 score=8.04 games=22.0 multi=18.0 ports=0.0
+6y PX  money= 3470009 vsRef=-13.9% min=-3481 score=8.28 games=22.2 multi=18.2 ports=0.0
+6y PP  money= 3968174 vsRef=-1.5% min=-3481 score=8.28 games=20.2 multi=18.2 ports=44.0
+6y PZ  money= 2755441 vsRef=-31.6% min=664 score=8.55 games=22.0 multi=0.0 ports=0.0
+6y PB  money= 2707583 vsRef=-1.7% min=664 score=8.45 games=22.0 multi=18.0 ports=0.0
+10y Z   money= 6760391 vsRef=0.0% min=-3481 score=8.46 games=36.7 multi=0.0 ports=0.0
+10y PM  money= 7848304 vsRef=16.1% min=-3481 score=8.31 games=36.7 multi=32.5 ports=0.0
+10y PA  money= 7068603 vsRef=4.6% min=-3481 score=8.20 games=36.5 multi=32.5 ports=0.0
+10y PX  money= 6318526 vsRef=-6.5% min=-3481 score=8.45 games=36.7 multi=32.7 ports=0.0
+10y PP  money= 7015999 vsRef=3.8% min=-3481 score=8.46 games=31.7 multi=29.2 ports=104.7
+10y PZ  money= 4422057 vsRef=-34.6% min=664 score=8.72 games=36.3 multi=0.0 ports=0.0
+10y PB  money= 4659748 vsRef=5.4% min=664 score=8.62 games=36.3 multi=32.3 ports=0.0
+ ✓ tools/sim-runner/platforms.report.ts > platforms 304990ms
+stdout | tools/sim-runner/r017.report.ts > R-017 components
+Z money=3824947 score=8.24
+Z+one, fits      money=5738869 vsZ=50.0% score=8.46
+Z+two, fit       money=7126292 vsZ=86.3% score=8.64
+Z+three, bad fit money=3821161 vsZ=-0.1% score=8.05
+Z medium 84 d    money=4268532 vsZ=11.6% score=8.29 games=25.3
+Z medium 70 d    money=5546437 vsZ=45.0% score=8.30 games=29.3
+Z medium 56 d    money=6951813 vsZ=81.7% score=8.25 games=36.0
+ ✓ tools/sim-runner/r017.report.ts > R-017 components 90925ms
 stdout | tools/sim-runner/invest.report.ts > investments
 TN no tree, same team as the T strategies
   money 11.68M (min -11k) team 6.0 games 72.5 score 8.56 rep 100 awards 7.3
@@ -230,7 +232,7 @@ TG tree: graphics specialist (showcase looks)
   money 14.11M (min -11k) team 6.0 games 71.8 score 8.92 rep 100 awards 12.8
   income/yr y3 1340k y10 1528k y20 1575k | spent: research 106k budgets 211k marketing 45k salaries 8844k
   specialty graphics,graphics,graphics,graphics,graphics,graphics | tree graphics4 graphics4 graphics4 graphics4 graphics3 graphics4
- ✓ tools/sim-runner/invest.report.ts > investments 171372ms
+ ✓ tools/sim-runner/invest.report.ts > investments 163123ms
 stdout | tools/sim-runner/books.report.ts > books by strategy
 economy: tax 0.2, salary review true
 A games only (small): money 7751976 (min 4784) team 1.0 games 77.0 score 8.18
@@ -275,7 +277,7 @@ Q empire (team, facilities, big productions): money 5312603 (min 2880) team 5.0 
   y3: in 1443k [sales 1443k] | out 669k [living 15k, salaries 301k, running 47k, budgets 99k, marketing 27k, events 0k, tax 181k] | margin 54%
   y5: in 1289k [sales 1289k] | out 775k [living 15k, salaries 385k, running 90k, budgets 96k, office 50k, marketing 23k, events 0k, tax 116k] | margin 40%
   y10: in 1246k [sales 1246k] | out 1102k [living 15k, salaries 396k, running 120k, budgets 97k, office 420k, marketing 23k, events 0k, tax 33k] | margin 11%
- ✓ tools/sim-runner/books.report.ts > books by strategy 196909ms
+ ✓ tools/sim-runner/books.report.ts > books by strategy 186995ms
 stdout | tools/sim-runner/pace.report.ts > pace levers with contextual moments
 @28d normal 16511€/5.51/b5.7 | crunch+rest 17116€/5.59/b5.1 | crunch+push 10834€/4.96/b11.1 | crunch+relaxed 14768€/5.37/b7.0 | crunchLast7 17621€/5.62/b5.0 | relaxed 6378€/4.42/b10.7
    late: carry_on 16511€/5.51/b5.7 cut 16511€/5.51/b5.7 sprint 16511€/5.51/b5.7 delay 16511€/5.51/b5.7 | polish: test 18170€/5.66/b4.2 bal 16511€/5.51/b5.7 improve 13628€/5.25/b8.8
@@ -284,7 +286,38 @@ stdout | tools/sim-runner/pace.report.ts > pace levers with contextual moments
 @84d normal 28675€/6.94/b0.0 | crunch+rest 27754€/6.87/b0.0 | crunch+push 27474€/6.86/b0.0 | crunch+relaxed 28094€/6.90/b0.0 | crunchLast7 28675€/6.94/b0.0 | relaxed 27753€/6.87/b0.0
    late: carry_on 28675€/6.94/b0.0 cut 28675€/6.94/b0.0 sprint 28675€/6.94/b0.0 delay 28675€/6.94/b0.0 | polish: test 23145€/6.55/b0.0 bal 28675€/6.94/b0.0 improve 30832€/7.07/b0.3
 medium 119d: normal 65727€/6.81/b0.0 rest-policy 67331€/6.86/b0.0 crunch 62757€/6.71/b0.0 | 84d: normal 56669€/6.33/b0.9 cut 56669€/6.33/b0.9 sprint 56669€/6.33/b0.9 delay 56669€/6.33/b0.9
- ✓ tools/sim-runner/pace.report.ts > pace levers with contextual moments 43928ms
+ ✓ tools/sim-runner/pace.report.ts > pace levers with contextual moments 37271ms
+stdout | tools/sim-runner/sequels.report.ts > sequels vs other strategies
+A games only (small)                       365d money  278139 min  237883 score 6.49 games 7.0
+A games only (small)                       730d money 1089331 min  931689 score 7.38 games 15.0
+S sequels of the games people liked        365d money  296562 min  228833 score 6.59 games 7.0
+S sequels of the games people liked        730d money 1071602 min  912090 score 7.50 games 15.0
+N games following the team's ideas         365d money  238231 min  175570 score 6.80 games 7.0
+N games following the team's ideas         730d money  857271 min  725860 score 7.54 games 14.0
+M games + look after products              365d money  279957 min  243265 score 6.49 games 7.0
+M games + look after products              730d money  972561 min  823867 score 7.21 games 12.9
+D mixed (contract after a flop/low cash)   365d money  256913 min  204063 score 6.38 games 6.4
+D mixed (contract after a flop/low cash)   730d money 1027776 min  874028 score 7.34 games 14.3
+G early trends + growth                    365d money  248016 min  145984 score 6.63 games 4.0
+G early trends + growth                    730d money  948086 min  702289 score 7.24 games 8.0
+ ✓ tools/sim-runner/sequels.report.ts > sequels vs other strategies 25515ms
+stdout | tools/sim-runner/identity.report.ts > identity
+ID U vs A -1.6% per seed -2 2 -5 2 -1 2 -2 0 -2 1 -0 -15 | score 7.17 vs 7.35 awards 1.8 vs 2.7
+ID V vs A -25.0% per seed -29 -30 -33 -29 -24 -22 -25 -23 -22 -19 -19 -24 | score 7.36 vs 7.35 awards 2.7 vs 2.7
+ID W vs A -21.9% per seed -17 -30 -25 -21 -20 -23 -15 -14 -28 -28 -24 -17 | score 7.22 vs 7.35 awards 3.3 vs 2.7
+ ✓ tools/sim-runner/identity.report.ts > identity 12244ms
+stdout | tools/sim-runner/beyond.report.ts > beyond limits: second game and research
+Z   3y money  1494063 min    -492 games 11.7 score 7.79 bugs 0.2 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
+Z   6y money  3824947 min    -492 games 22.3 score 8.24 bugs 0.1 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
+Y   3y money  1832819 min    4784 games 11.0 score 7.52 bugs 0.3 contracts 107.5 2nd 0.0 research 0.0 tech {} rep 96 team 4.0
+Y   6y money  4669080 min    4784 games 22.0 score 8.07 bugs 0.2 contracts 251.3 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
+Y2  3y money  1297051 min    4784 games 34.0 score 7.89 bugs 0.1 contracts 0.0 2nd 24.0 research 0.0 tech {} rep 100 team 4.0
+Y2  6y money  3761095 min    4784 games 71.0 score 8.24 bugs 0.0 contracts 0.0 2nd 50.0 research 0.0 tech {} rep 100 team 4.0
+RN  3y money  2473920 min    -552 games 11.5 score 8.01 bugs 0.2 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
+RN  6y money  5738869 min    -552 games 22.0 score 8.46 bugs 0.1 contracts 0.0 2nd 0.0 research 0.0 tech {} rep 100 team 4.0
+RS  3y money  2210612 min    -552 games 11.3 score 7.91 bugs 0.2 contracts 0.0 2nd 0.0 research 3.0 tech {"test_suite":2,"optimization":0.5} rep 100 team 4.0
+RS  6y money  5655484 min    -552 games 22.0 score 8.41 bugs 0.1 contracts 0.0 2nd 0.0 research 3.0 tech {"test_suite":2,"optimization":0.5} rep 100 team 4.0
+ ✓ tools/sim-runner/beyond.report.ts > beyond limits: second game and research 99548ms
 stdout | tools/sim-runner/balance.report.ts > balance report
 --- duration (budget 1200), 40 seeds
 days 14                            score 1.77   bugs 6.7    units 126     profit -3682   day 15
@@ -323,305 +356,22 @@ price 4.99                         score 6.60   bugs 0.3    units 8335    profit
 price 9.99                         score 6.60   bugs 0.3    units 5259    profit 30767   day 43
 price 14.99                        score 6.60   bugs 0.3    units 3319    profit 28814   day 43
 price 19.99                        score 6.60   bugs 0.3    units 2095    profit 23302   day 43
- ✓ tools/sim-runner/balance.report.ts > balance report 27055ms
+ ✓ tools/sim-runner/balance.report.ts > balance report 23441ms
 stdout | tools/sim-runner/marketing.report.ts > marketing
 R vs A 2y mean -0.5% per seed -5 2 7 -4 8 -6 1 -3 5 -4 -6 -1 | reliability 3.1
 T vs A 2y mean -4.2% per seed -9 10 -5 -6 -2 -7 -0 -5 2 -13 -12 -3 | reliability 4.8
- ✓ tools/sim-runner/marketing.report.ts > marketing 14690ms
-stdout | tools/sim-runner/sequels.report.ts > sequels vs other strategies
-A games only (small)                       365d money  278139 min  237883 score 6.49 games 7.0
-A games only (small)                       730d money 1089331 min  931689 score 7.38 games 15.0
-S sequels of the games people liked        365d money  296562 min  228833 score 6.59 games 7.0
-S sequels of the games people liked        730d money 1071602 min  912090 score 7.50 games 15.0
-N games following the team's ideas         365d money  238231 min  175570 score 6.80 games 7.0
-N games following the team's ideas         730d money  857271 min  725860 score 7.54 games 14.0
-M games + look after products              365d money  279957 min  243265 score 6.49 games 7.0
-M games + look after products              730d money  972561 min  823867 score 7.21 games 12.9
-D mixed (contract after a flop/low cash)   365d money  256913 min  204063 score 6.38 games 6.4
-D mixed (contract after a flop/low cash)   730d money 1027776 min  874028 score 7.34 games 14.3
-G early trends + growth                    365d money  248016 min  145984 score 6.63 games 4.0
-G early trends + growth                    730d money  948086 min  702289 score 7.24 games 8.0
- ✓ tools/sim-runner/sequels.report.ts > sequels vs other strategies 31823ms
-stdout | tools/sim-runner/r017.report.ts > R-017 components
-Z money=3824947 score=8.24
-Z+one, fits      money=5738869 vsZ=50.0% score=8.46
-Z+two, fit       money=7126292 vsZ=86.3% score=8.64
-Z+three, bad fit money=3821161 vsZ=-0.1% score=8.05
-Z medium 84 d    money=4268532 vsZ=11.6% score=8.29 games=25.3
-Z medium 70 d    money=5546437 vsZ=45.0% score=8.30 games=29.3
-Z medium 56 d    money=6951813 vsZ=81.7% score=8.25 games=36.0
- ✓ tools/sim-runner/r017.report.ts > R-017 components 104220ms
-stdout | tools/sim-runner/identity.report.ts > identity
-ID U vs A -1.6% per seed -2 2 -5 2 -1 2 -2 0 -2 1 -0 -15 | score 7.17 vs 7.35 awards 1.8 vs 2.7
-ID V vs A -25.0% per seed -29 -30 -33 -29 -24 -22 -25 -23 -22 -19 -19 -24 | score 7.36 vs 7.35 awards 2.7 vs 2.7
-ID W vs A -21.9% per seed -17 -30 -25 -21 -20 -23 -15 -14 -28 -28 -24 -17 | score 7.22 vs 7.35 awards 3.3 vs 2.7
- ✓ tools/sim-runner/identity.report.ts > identity 15178ms
+ ✓ tools/sim-runner/marketing.report.ts > marketing 12089ms
 stdout | tools/sim-runner/growth.report.ts > history growth over a long career
 projects=60 days=3958 years=10.8 ledger=718 commands=488 save=304.0KB perProject=5.07KB
- ✓ tools/sim-runner/growth.report.ts > history growth over a long career 3516ms
+ ✓ tools/sim-runner/growth.report.ts > history growth over a long career 2853ms
 stdout | tools/sim-runner/trends.report.ts > trend strategies
 A chase any trend money after 8 games 245200 avg score 7.11 | news in seed0: 40 trends 3
 B stay on kart    money after 8 games 374526 avg score 7.18 | news in seed0: 40 trends 3
 C early trends    money after 8 games 361586 avg score 7.14 | news in seed0: 40 trends 3
 D avoid crowded   money after 8 games 378673 avg score 7.14 | news in seed0: 40 trends 3
 news kinds (last 40) seed 700: {"competitor_release":15,"rival_growing":4,"indie_pitch":1,"trend_peak":4,"trend_over":4,"revival":1,"award_won":1,"award_nominee":1,"rival_focus":3,"trend_rising":3,"rival_stalling":3} day 392
- ✓ tools/sim-runner/trends.report.ts > trend strategies 10259ms
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
- FAIL  tools/sim-runner/economy.report.ts > economy review
-Error: Test timed out in 120000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
- ❯ tools/sim-runner/economy.report.ts:12:1
-     10| const HORIZON = Number(process.env.EMPIRES_DAYS ?? 365);
-     11| const seeds = Array.from({ length: N }, (_, i) => 4200 + i);
-     12| it('economy review', () => {
-       | ^
-     13|   console.log(`\n== LS.9 ECONOMY REVIEW — ${N} seeds × ${HORIZON} days…
-     14|   console.log('strategy'.padEnd(42), 'money(mean)  p10      min(mean) …
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
- FAIL  tools/sim-runner/platforms.report.ts > platforms
-Error: Test timed out in 120000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
- ❯ tools/sim-runner/platforms.report.ts:4:1
-      2| import { it } from 'vitest';
-      3| import { career, mean, STRATEGIES } from './careers';
-      4| it('platforms', () => {
-       | ^
-      5|   const seeds = (process.env.P_SEEDS ?? '1600,1601,1602,1603,1604,1605…
-      6|   for (const years of (process.env.P_YEARS ?? '3,6,10').split(',').map…
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
- FAIL  tools/sim-runner/review.report.ts > gameplay review
-Error: Command failed: topic_locked
- ❯ must src/sim/autoplay.ts:155:22
-    153|
-    154| function must(res: { ok: boolean; error?: string }): void {
-    155|   if (!res.ok) throw new Error(`Command failed: ${res.error}`);
-       |                      ^
-    156| }
-    157|
- ❯ autoplay src/sim/autoplay.ts:80:3
- ❯ tools/sim-runner/review.report.ts:14:49
- ❯ run tools/sim-runner/review.report.ts:14:35
- ❯ tools/sim-runner/review.report.ts:70:15
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
- Test Files  3 failed | 14 passed (17)
-      Tests  3 failed | 14 passed (17)
-   Start at  03:58:24
-   Duration  981.46s (tests 100%)
-exit 1
- RUN  v5.0.5 /home/user/empires
-stdout | tools/sim-runner/platforms.report.ts > platforms
-3y Z   money= 1621700 vsRef=0.0% min=-3481 score=7.84 games=11.7 multi=0.0 ports=0.0
-3y PM  money= 1843501 vsRef=13.7% min=-3481 score=7.73 games=11.7 multi=7.5 ports=0.0
-3y PA  money= 1539304 vsRef=-5.1% min=-3481 score=7.65 games=11.7 multi=7.7 ports=0.0
-3y PX  money= 1430020 vsRef=-11.8% min=-3481 score=7.84 games=11.7 multi=7.7 ports=0.0
-3y PP  money= 1638423 vsRef=1.0% min=-3481 score=7.81 games=11.0 multi=8.5 ports=15.3
-3y PZ  money= 1319902 vsRef=-18.6% min=664 score=8.09 games=11.3 multi=0.0 ports=0.0
-3y PB  money= 1357546 vsRef=2.9% min=664 score=8.03 games=11.3 multi=7.3 ports=0.0
-6y Z   money= 4029541 vsRef=0.0% min=-3481 score=8.29 games=22.2 multi=0.0 ports=0.0
-6y PM  money= 4486097 vsRef=11.3% min=-3481 score=8.16 games=22.2 multi=18.0 ports=0.0
-6y PA  money= 3912723 vsRef=-2.9% min=-3481 score=8.04 games=22.0 multi=18.0 ports=0.0
-6y PX  money= 3470009 vsRef=-13.9% min=-3481 score=8.28 games=22.2 multi=18.2 ports=0.0
-6y PP  money= 3968174 vsRef=-1.5% min=-3481 score=8.28 games=20.2 multi=18.2 ports=44.0
-6y PZ  money= 2755441 vsRef=-31.6% min=664 score=8.55 games=22.0 multi=0.0 ports=0.0
-6y PB  money= 2707583 vsRef=-1.7% min=664 score=8.45 games=22.0 multi=18.0 ports=0.0
-10y Z   money= 6760391 vsRef=0.0% min=-3481 score=8.46 games=36.7 multi=0.0 ports=0.0
-10y PM  money= 7848304 vsRef=16.1% min=-3481 score=8.31 games=36.7 multi=32.5 ports=0.0
-10y PA  money= 7068603 vsRef=4.6% min=-3481 score=8.20 games=36.5 multi=32.5 ports=0.0
-10y PX  money= 6318526 vsRef=-6.5% min=-3481 score=8.45 games=36.7 multi=32.7 ports=0.0
-10y PP  money= 7015999 vsRef=3.8% min=-3481 score=8.46 games=31.7 multi=29.2 ports=104.7
-10y PZ  money= 4422057 vsRef=-34.6% min=664 score=8.72 games=36.3 multi=0.0 ports=0.0
-10y PB  money= 4659748 vsRef=5.4% min=664 score=8.62 games=36.3 multi=32.3 ports=0.0
- ✓ tools/sim-runner/platforms.report.ts > platforms 297393ms
-stdout | tools/sim-runner/economy.report.ts > economy review
-== LS.9 ECONOMY REVIEW — 20 seeds × 365 days
-strategy                                   money(mean)  p10      min(mean)  games  score  contracts(late)  office€  rep  skill t/d/c/m (seed 0)
-A games only (small)                          258056    218323      4784    7.0   6.44       0.0(0)         0    80  6.8/5.7/5.5/5.8  team 1.0 salaries 0  kinds:15
-B growth (medium when rich)                   210518    162175      4784    4.0   6.46       0.0(0)         0    59  6.8/5.6/5.6/5.7  team 1.0 salaries 0  kinds:14
-C contracts only (after a first game)         174472    161062      4820    1.0   5.76      22.9(0)         0    75  6.7/6.4/5.1/5.8  team 1.0 salaries 0  kinds:7
-D mixed (contract after a flop/low cash)      252022    206776      4784    6.8   6.49       2.5(0)         0    86  6.8/5.7/5.5/5.8  team 1.0 salaries 0  kinds:15
-E games + office investment                   283276    215241      4784    7.0   6.63       0.0(0)      2610    86  6.8/5.6/5.6/5.8  team 1.0 salaries 0  kinds:15
-F games + big spend office                    280886    226645      4784    7.0   6.63       0.0(0)      7090    86  6.8/5.6/5.6/5.7  team 1.0 salaries 0  kinds:14
-H realistic: mixed + office + growth          222395    175541      4784    4.0   6.50       0.9(0)      3670    61  6.8/5.7/5.6/5.7  team 1.0 salaries 0  kinds:13
-I growth + office (no contracts)              213222    157503      4784    4.0   6.50       0.0(0)      3670    60  6.8/5.6/5.6/5.7  team 1.0 salaries 0  kinds:13
-J realistic + hire 1                          215726    180107      4784    4.0   6.61       0.9(0)      4200    62  6.8/5.5/5.6/5.8  team 2.0 salaries 24331  kinds:18
-K realistic + hire 2                          214778    180107      4784    4.0   6.61       0.9(0)      4200    62  6.8/5.5/5.6/5.8  team 2.0 salaries 25388  kinds:18
-KH K, the team paid 1.4× what is fair (M7)    200627    158494      4784    4.0   6.61       0.9(0)      4200    63  6.8/5.5/5.7/5.7  team 2.0 salaries 39429  kinds:17
-KL K, the team paid 0.75× what is fair (M7)    205635    164111      4784    4.0   6.54       0.9(0)      4200    54  6.8/5.5/5.5/5.7  team 1.9 salaries 16676  kinds:17
-L small games + hire 1                        301034    235462      4784    7.0   6.97       0.0(0)       530    93  6.7/5.5/5.6/5.8  team 2.0 salaries 23895  kinds:19
-M games + look after products                 264923    218323      4784    7.0   6.44       0.0(0)         0    80  6.8/5.7/5.5/5.7  team 1.0 salaries 0  kinds:15
-N games following the team's ideas            239690    199868      4787    7.0   6.76       0.0(0)         0    89  6.5/6.1/5.6/5.8  team 1.0 salaries 0  kinds:14
-S sequels of the games people liked           289383    237379      4784    7.0   6.59       0.0(0)         0    85  6.8/5.6/5.6/5.8  team 1.0 salaries 0  kinds:15
-P big productions                             184773    132219      4784    4.0   6.61       0.0(0)      1060    60  6.7/5.4/5.7/5.7  team 3.0 salaries 51279  kinds:17
-Q empire (team, facilities, big productions)    203309    115928      3089    5.3   6.73       0.0(0)     53501    72  6.9/6.4/5.5/6.0  team 4.8 salaries 47233  kinds:19
-R games, announced with a polish promise and a modest campaign    276210    217757      2784    7.0   6.44       0.0(0)         0    80  6.8/5.6/5.5/5.8  team 1.0 salaries 0  kinds:14
-T games, announced with a date and a big campaign    249810    185206      4784    7.0   6.43       0.0(0)         0    79  6.8/5.7/5.5/5.8  team 1.0 salaries 0  kinds:15
-U family, accessible                          257614    208009      4784    7.0   6.34       0.0(0)         0    77  6.8/5.6/5.5/5.8  team 1.0 salaries 0  kinds:15
-V demanding players, deep                     198068    158079      4784    7.0   6.33       0.0(0)         0    77  6.8/5.7/5.5/5.8  team 1.0 salaries 0  kinds:15
-W experimental                                232334    195078      4784    7.0   6.37       0.0(0)         0    78  6.8/5.7/5.5/5.8  team 1.0 salaries 0  kinds:15
-X classics and special editions               292904    246356      4784    7.0   6.58       0.0(0)         0    85  6.8/5.7/5.5/5.7  team 1.0 salaries 0  kinds:15
-Y two teams (games + contracts at once)       225603    161197      4784    4.0   6.55    24.6(359)      1590    44  6.8/5.5/5.5/6.2  team 4.0 salaries 72634  kinds:18
-Z same team, one activity at a time           134157     77334      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71947  kinds:18
-Y2 two teams, two games at once               236027    141256      4578    4.1   6.73       0.0(0)      1590    98  6.8/5.5/5.5/5.9  team 3.9 salaries 70747  kinds:18
-RS research (test suite, optimisation) + K team    218526    115321      1106    4.3   6.81       0.0(0)      1590    65  6.8/5.4/5.6/5.7  team 4.0 salaries 71249  kinds:20
-RN no research, same games as RS              224311    115641      1106    4.3   6.81       0.0(0)      1590    65  6.8/5.4/5.6/5.7  team 4.0 salaries 71252  kinds:20
-RP measurement: RN with the tools already owned    260835    142381      -608    4.5   7.00       0.0(0)      1590    69  6.7/5.4/5.5/5.9  team 4.0 salaries 71285  kinds:20
-CM Z + a fan meetup every year                131009     74137      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71937  kinds:18
-CL Z, listening to the community (the topic it asks for)    134157     77334      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.5/5.6/5.7  team 4.0 salaries 71947  kinds:18
-CO Z + games made to order whenever a client asks (rights bought back when offered)    126106     33097      1016    4.7   6.75       0.0(0)      1590    66  6.7/5.6/5.6/5.7  team 4.0 salaries 72147  kinds:18
-CS Z + games made to order only while money is short (<40 000 €)    121060     39888      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.6/5.6/5.7  team 4.0 salaries 72135  kinds:18
-DT Z + every game abroad with the distributor    147738     81958      1016    4.5   6.73       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71614  kinds:18
-DS Z + every game abroad on its own (paying the costs)    145749     81410      1016    4.5   6.74       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71610  kinds:18
-DP Z, every game with Pebble (small advance, 15 %)    129363     72285      1132    4.3   6.69       0.0(0)      1590    63  6.8/5.4/5.6/5.7  team 4.0 salaries 72107  kinds:19
-DL Z, every game with Lumen (advance, 30 %)    117269     73695      1132    4.3   6.68       0.0(0)      1590    62  6.8/5.4/5.6/5.7  team 4.0 salaries 72109  kinds:18
-DO Z, medium games with Orbit (big advance, 45 %)    104763     70773      1132    4.3   6.65       0.0(0)      1590    61  6.8/5.4/5.6/5.7  team 4.0 salaries 72335  kinds:18
-DE Z, a publisher only while money is short (<40 000 €)    114347     72242      1132    4.3   6.68       0.0(0)      1590    62  6.8/5.4/5.6/5.7  team 4.0 salaries 72109  kinds:18
-FN ambitious features, no tools               127596     14096       551    4.3   6.61       0.0(0)      1590    62  6.5/5.5/5.4/5.6  team 4.0 salaries 70106  kinds:19
-FP measurement: FN with netcode + AI toolkit owned    144293     17624     -1295    4.8   6.71       0.0(0)      1590    67  6.6/5.5/5.5/5.6  team 4.0 salaries 70641  kinds:20
-FR ambitious features, researching its tools    121348     14096       551    4.3   6.61       0.0(0)      1590    62  6.5/5.5/5.4/5.6  team 4.0 salaries 70110  kinds:19
-PM Z, multiplatform where the players like the game    123237     63846      1016    4.5   6.72       0.0(0)      1590    64  6.7/5.4/5.6/5.7  team 4.0 salaries 71954  kinds:18
-PA Z, every platform always (3)               102895     55506      1016    4.2   6.63       0.0(0)      1590    60  6.8/5.4/5.6/5.7  team 4.0 salaries 72152  kinds:18
-PX Z, console exclusives                      134901     76459      1016    4.5   6.72       0.0(0)      1590    64  6.7/5.4/5.5/5.7  team 4.0 salaries 71958  kinds:18
-PS Z, a console exclusive when its players love the game (else like PM)    123237     63846      1016    4.5   6.72       0.0(0)      1590    64  6.7/5.4/5.6/5.7  team 4.0 salaries 71954  kinds:18
-PB Z, multiplatform cat puzzles (bad fit for consoles)    100109     19209     -1484    4.5   7.03       0.0(0)      1590    70  6.0/6.4/5.6/5.7  team 4.0 salaries 70245  kinds:18
-PZ Z on cat puzzles (PC only, reference for PB)    120949     46978     -1484    4.8   7.12       0.0(0)      1590    74  6.0/6.4/5.6/5.7  team 4.0 salaries 70458  kinds:18
-PP Z + ports of its games when they pay back    131333     79150      1016    4.5   6.73       0.0(0)      1590    64  6.8/5.4/5.5/5.7  team 4.0 salaries 71968  kinds:18
-TG tree: graphics specialist (showcase looks)     68670     40657     -8446    5.0   6.82       0.0(0)      5150    68  6.6/5.3/5.5/5.7  team 6.0 salaries 104977  kinds:20
-TA tree: AI specialist (living cities)         85529     18108     -7538    4.8   6.79       0.0(0)      7650    67  6.4/5.4/5.4/5.6  team 6.0 salaries 103270  kinds:20
-TD tree: design + sound (mysteries with a soundtrack)    145814     36544     -6438    4.7   7.17       0.0(0)      5150    74  6.4/6.0/5.6/5.7  team 6.0 salaries 105814  kinds:19
-TT tree: tools (own engine)                    96060     42362     -8446    5.0   6.82       0.0(0)      5150    68  6.6/5.3/5.5/5.7  team 6.0 salaries 104954  kinds:20
-TAN no tree, same games as TA on kart (smart AI)    113433     18108     -7538    4.8   6.80       0.0(0)      7650    67  6.4/5.4/5.4/5.6  team 6.0 salaries 103296  kinds:20
-TDN no tree, same games as TD on pirates (story)    165824    104737     -6438    4.7   7.17       0.0(0)      5150    74  6.4/6.0/5.6/5.7  team 5.9 salaries 105872  kinds:20
-TN no tree, same team as the T strategies     111740     43918     -8446    5.0   6.82       0.0(0)      5150    68  6.7/5.4/5.5/5.7  team 6.0 salaries 105020  kinds:20
-LB TN + indie label, every pitch              111740     43918     -8446    5.0   6.82       0.0(0)      5150    68  6.7/5.4/5.5/5.7  team 6.0 salaries 105020  kinds:20
-LE TN + indie label, only promising pitches    111740     43918     -8446    5.0   6.82       0.0(0)      5150    68  6.7/5.4/5.5/5.7  team 6.0 salaries 105020  kinds:20
-SP superproductions (300 000 €, polish at the crossroads)     85081     37701    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
-SB superproductions all-in (up to 1.2 M, hype at the crossroads)     85081     37701    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
-SH superproductions (300 000 €, staying the course at the crossroads)     85081     37701    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.6 salaries 115414  kinds:20
-SN same team as SP, big productions only (no superproductions)     97551     42788    -11708    5.0   6.83       0.0(0)      6131    68  6.7/5.4/5.5/5.8  team 6.5 salaries 115095  kinds:20
-G early trends + growth                       185021    100420      4784    4.0   6.44       0.0(0)         0    59  6.4/6.3/5.7/5.7  team 1.0 salaries 0  kinds:14
- ✓ tools/sim-runner/economy.report.ts > economy review 366880ms
-stdout | tools/sim-runner/review.report.ts > gameplay review
-== 1. STRATEGY GRID (648 plans x 30 seeds) — top 8 / bottom 3 by profit
-d84 b4000 approve normal t0.2 release        score 7.96  profit 45469  €/day 479
-d84 b4000 approve normal t0.2 extend7        score 8.02  profit 43389  €/day 398
-d84 b4000 approve relaxed t0.2 release       score 7.84  profit 43186  €/day 455
-d84 b1500 approve normal t0.2 release        score 7.92  profit 42707  €/day 450
-d84 b4000 approve relaxed t0.2 extend7       score 7.96  profit 42494  €/day 390
-d84 b4000 approve normal t0.6 release        score 7.80  profit 42305  €/day 445
-d84 b1500 approve normal t0.2 extend7        score 8.01  profit 42034  €/day 386
-d56 b4000 approve normal t0.6 release        score 7.50  profit 41782  €/day 624
-d28 b0 keep relaxed t0.2 release             score 3.96  profit 3956  €/day 136
-d28 b0 keep relaxed t0.6 release             score 3.96  profit 3956  €/day 136
-d28 b0 keep relaxed t0.9 release             score 3.96  profit 3956  €/day 136
-plans within 5% of best profit: 2/648
-  of those: approve 2, simple 0, keep 0 | relaxed 0, normal 2, crunch 0 | b0 0, b1500 0, b4000 2 | d28 0, d42 0, d56 0, d84 2
-top 3 by profit per day:
-  d28 b4000 simple crunch t0.9 release         €/day 970 score 6.54
-  d28 b4000 simple normal t0.9 release         €/day 962 score 6.53
-  d28 b4000 simple crunch t0.6 release         €/day 865 score 6.34
-== lever effects (profit/score, others default: 42d, 1500€, keep, normal, t0.6)
-bigIdea: approve=38122€/7.26  simple=36056€/6.96  postpone=28558€/6.49  keep=28510€/6.49
-pace: relaxed=24249€/6.20  normal=28510€/6.49  crunch=27426€/6.41
-pace@28d: relaxed=6362€/4.41  normal=16594€/5.51  crunch=17171€/5.58
-test: 0.05=17506€/5.67  0.2=23533€/6.14  0.6=28510€/6.49  0.9=26423€/6.36
-size: small=30259€/6.84  medium=65262€/6.80
-medium days: 70=57733€/6.63  98=58679€/6.79  119=62850€/6.92
-== 2. PREDICTABILITY (same plan, different seeds)
-default    score 6.49 ± 0.25 (min 6 max 7)  profit 28510 ± 9781
-28 days    score 5.51 ± 0.34 (min 4.8 max 6.2)  profit 16594 ± 5859
-crunch     score 6.41 ± 0.27 (min 5.6 max 6.8)  profit 27426 ± 10085
-== 3. INTERACTION DENSITY (default plan)
-tick 375ms; day=3s at 1x. start→big idea: 11 days (33s @1x, 8s @4x); big idea→production done: 13 days; production done→deadline: 18 days (54s @1x) with NO mandatory interaction
-mandatory decisions per project: 3; whole project 42 days = 126s @1x
-== 4. PROJECT SIMILARITY (each topic at its ideal focus / at 0.5)
-space-farm   ideal: score 6.49 profit 28510 | focus 0.5: score 6.10 profit 22815
-kart         ideal: score 6.42 profit 30205 | focus 0.5: score 5.96 profit 23099
-cat-puzzle   ideal: score 6.50 profit 20664 | focus 0.5: score 5.85 profit 13764
-pirates      ideal: score 6.45 profit 25114 | focus 0.5: score 6.33 profit 23409
-cooking      ideal: score 6.47 profit 20900 | focus 0.5: score 6.21 profit 17805
-robots       ideal: score 6.38 profit 20221 | focus 0.5: score 5.85 profit 14519
-== 5. PROGRESSION (8 consecutive projects, default plan, 10 seeds)
-project 1: score 7.27  money after 15651
-project 2: score 7.54  money after 57553
-project 3: score 7.56  money after 110153
-project 4: score 7.46  money after 159961
-project 5: score 7.64  money after 217116
-project 6: score 8.16  money after 284443
-project 7: score 8.49  money after 366638
-project 8: score 8.42  money after 447768
-after 8 projects: reputation 100, founder skills {"tech":6.231092209392051,"design":6.656237655066083,"creativity":5.498438676227168,"management":5.842030260585129}, day 441
- × tools/sim-runner/review.report.ts > gameplay review 438244ms
-   → Test timed out in 120000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
- FAIL  tools/sim-runner/review.report.ts > gameplay review
-Error: Test timed out in 120000ms.
-If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
- ❯ tools/sim-runner/review.report.ts:16:1
-     14| const run = (plan: Plan) => seeds.map((seed) => autoplay({ ...plan, se…
-     15|
-     16| it('gameplay review', () => {
-       | ^
-     17|   // 1. Dominant strategy: full grid
-     18|   const grid: { label: string; score: number; profit: number; perDay: …
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
- Test Files  1 failed | 2 passed (3)
-      Tests  1 failed | 2 passed (3)
-   Start at  04:24:11
-   Duration  438.68s (tests 100%)
- RUN  v5.0.5 /home/user/empires
-stdout | tools/sim-runner/review.report.ts > gameplay review
-== 1. STRATEGY GRID (648 plans x 30 seeds) — top 8 / bottom 3 by profit
-d84 b4000 approve normal t0.2 release        score 7.96  profit 45469  €/day 479
-d84 b4000 approve normal t0.2 extend7        score 8.02  profit 43389  €/day 398
-d84 b4000 approve relaxed t0.2 release       score 7.84  profit 43186  €/day 455
-d84 b1500 approve normal t0.2 release        score 7.92  profit 42707  €/day 450
-d84 b4000 approve relaxed t0.2 extend7       score 7.96  profit 42494  €/day 390
-d84 b4000 approve normal t0.6 release        score 7.80  profit 42305  €/day 445
-d84 b1500 approve normal t0.2 extend7        score 8.01  profit 42034  €/day 386
-d56 b4000 approve normal t0.6 release        score 7.50  profit 41782  €/day 624
-d28 b0 keep relaxed t0.2 release             score 3.96  profit 3956  €/day 136
-d28 b0 keep relaxed t0.6 release             score 3.96  profit 3956  €/day 136
-d28 b0 keep relaxed t0.9 release             score 3.96  profit 3956  €/day 136
-plans within 5% of best profit: 2/648
-  of those: approve 2, simple 0, keep 0 | relaxed 0, normal 2, crunch 0 | b0 0, b1500 0, b4000 2 | d28 0, d42 0, d56 0, d84 2
-top 3 by profit per day:
-  d28 b4000 simple crunch t0.9 release         €/day 970 score 6.54
-  d28 b4000 simple normal t0.9 release         €/day 962 score 6.53
-  d28 b4000 simple crunch t0.6 release         €/day 865 score 6.34
-== lever effects (profit/score, others default: 42d, 1500€, keep, normal, t0.6)
-bigIdea: approve=38122€/7.26  simple=36056€/6.96  postpone=28558€/6.49  keep=28510€/6.49
-pace: relaxed=24249€/6.20  normal=28510€/6.49  crunch=27426€/6.41
-pace@28d: relaxed=6362€/4.41  normal=16594€/5.51  crunch=17171€/5.58
-test: 0.05=17506€/5.67  0.2=23533€/6.14  0.6=28510€/6.49  0.9=26423€/6.36
-size: small=30259€/6.84  medium=65262€/6.80
-medium days: 70=57733€/6.63  98=58679€/6.79  119=62850€/6.92
-== 2. PREDICTABILITY (same plan, different seeds)
-default    score 6.49 ± 0.25 (min 6 max 7)  profit 28510 ± 9781
-28 days    score 5.51 ± 0.34 (min 4.8 max 6.2)  profit 16594 ± 5859
-crunch     score 6.41 ± 0.27 (min 5.6 max 6.8)  profit 27426 ± 10085
-== 3. INTERACTION DENSITY (default plan)
-tick 375ms; day=3s at 1x. start→big idea: 11 days (33s @1x, 8s @4x); big idea→production done: 13 days; production done→deadline: 18 days (54s @1x) with NO mandatory interaction
-mandatory decisions per project: 3; whole project 42 days = 126s @1x
-== 4. PROJECT SIMILARITY (each topic at its ideal focus / at 0.5)
-space-farm   ideal: score 6.49 profit 28510 | focus 0.5: score 6.10 profit 22815
-kart         ideal: score 6.42 profit 30205 | focus 0.5: score 5.96 profit 23099
-cat-puzzle   ideal: score 6.50 profit 20664 | focus 0.5: score 5.85 profit 13764
-pirates      ideal: score 6.45 profit 25114 | focus 0.5: score 6.33 profit 23409
-cooking      ideal: score 6.47 profit 20900 | focus 0.5: score 6.21 profit 17805
-robots       ideal: score 6.38 profit 20221 | focus 0.5: score 5.85 profit 14519
-== 5. PROGRESSION (8 consecutive projects, default plan, 10 seeds)
-project 1: score 7.27  money after 15651
-project 2: score 7.54  money after 57553
-project 3: score 7.56  money after 110153
-project 4: score 7.46  money after 159961
-project 5: score 7.64  money after 217116
-project 6: score 8.16  money after 284443
-project 7: score 8.49  money after 366638
-project 8: score 8.42  money after 447768
-after 8 projects: reputation 100, founder skills {"tech":6.231092209392051,"design":6.656237655066083,"creativity":5.498438676227168,"management":5.842030260585129}, day 441
- ✓ tools/sim-runner/review.report.ts > gameplay review 435796ms
- Test Files  1 passed (1)
-      Tests  1 passed (1)
-   Start at  04:31:36
-   Duration  436.14s (tests 100%)
+ ✓ tools/sim-runner/trends.report.ts > trend strategies 8198ms
+ Test Files  17 passed (17)
+      Tests  17 passed (17)
+   Start at  06:41:59
+   Duration  905.51s (tests 100%)

@@ -1344,7 +1344,7 @@ export const es: Record<string, string> = {
   "tl.award_us": "{cat:award}: «{game}» (nuestro)",
   "tl.award_rival": "{cat:award}: «{game:rgame}», de {company:company}",
   "research.title": "Investigación y tecnología propia",
-  "research.sub": "Herramientas propias del estudio: cada una resuelve un problema concreto. Cuestan dinero y trabajo, y tienen un pequeño mantenimiento diario.",
+  "research.sub": "Herramientas propias del estudio: cada una resuelve un problema concreto. Cuestan dinero y trabajo, y tienen un pequeño mantenimiento diario. Si ninguno de vuestros últimos juegos la aprovecha, además pagáis licencias para todo el equipo sin sacarle partido.",
   "research.level.0": "Sin desarrollar",
   "research.level.0.5": "A medias: se puede pulir",
   "research.level.1": "En uso",
@@ -3209,4 +3209,8 @@ export const es: Record<string, string> = {
   "hr.meeting_next": "La próxima reunión, a partir del {day:when}.",
   "hr.payroll_after": "Sueldos: {now:money} → {after:money} a la semana",
   "hr.fills": "Cubre: {gap}",
+  "research.idle": "Sin uso: +{cost:money}/día",
+  "research.idle_why": "Ninguno de vuestros últimos {games} juegos aprovecha esta herramienta: pagáis licencias para {people} personas sin sacarle partido. Haced juegos que la usen y deja de costar de más.",
+  "research.idle_total": "Herramientas sin uso: {n} · {cost:money}/día en licencias que no aprovecháis.",
+  "week.idle_tools": "Incluye {cost:money}/día por herramientas que vuestros últimos juegos no usan.",
 };

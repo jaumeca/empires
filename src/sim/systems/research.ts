@@ -43,7 +43,43 @@ export function techFeatureRisk(s: GameState, featureId: string): number {
 }
 
 export function techUpkeep(s: GameState): number {
-  return TECHS.reduce((a, t) => a + (techLevel(s, t.id) ? t.upkeep : 0), 0);
+  return TECHS.reduce((a, t) => a + (techLevel(s, t.id) ? t.upkeep : 0), 0) + idleToolsCost(s);
+}
+
+/** D-151: the studio's latest games (started or released), most recent first. */
+function recentGames(s: GameState): Project[] {
+  return s.projects.slice(-SIM_CONFIG.tree.idleGames).reverse();
+}
+
+/** D-151: does this game make use of what the tool does? (Tools that only open possibilities always count.) */
+function toolUsedBy(t: (typeof TECHS)[number], p: Project): boolean {
+  const e = t.effect;
+  const feats = p.features ?? [];
+  const complex = feats.length >= 2 || p.size === 'large' || p.profile === 'blockbuster';
+  let any = false;
+  const hit = (ok: boolean): void => { any = any || ok; };
+  if (e.featureRisk) hit(e.featureRisk.some((f) => feats.includes(f)));
+  if (e.testing || e.featureBugs || e.integration || e.prototypeCost) hit(complex);
+  if (e.deepCeiling) hit(p.direction === 'deep');
+  if (e.familyComplexity) hit(p.audience === 'family');
+  if (e.bigCoordination) hit(p.profile === 'blockbuster');
+  const keys = Object.keys(e).filter((k) => (e as Record<string, unknown>)[k] !== undefined);
+  return keys.length === 0 || any;
+}
+
+/**
+ * D-151: owned tools none of the studio's latest games used. They keep their
+ * effects, but the studio pays licences for every person for nothing: research
+ * pays only for the tools a studio needs.
+ */
+export function idleTools(s: GameState): string[] {
+  const games = recentGames(s);
+  if (!games.length) return [];
+  return TECHS.filter((t) => techLevel(s, t.id) && !games.some((p) => toolUsedBy(t, p))).map((t) => t.id);
+}
+
+export function idleToolsCost(s: GameState): number {
+  return idleTools(s).length * SIM_CONFIG.tree.idleSeat * s.empirians.length;
 }
 
 /** Why a research project can't start now (null = it can). */

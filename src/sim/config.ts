@@ -731,6 +731,9 @@ export const SIM_CONFIG = {
   /** Big productions (0.26.0, D-080). Measured with tools/sim-runner/economy20.report.ts (strategy L). */
   /** 0.36.0 (D-102): what the research tree's possibilities cost and do. */
   tree: {
+    /** D-151: an owned tool none of the last idleGames games used costs idleSeat a day per person (licences for nothing). */
+    idleGames: 3,
+    idleSeat: 30,
     /** "High" visuals on a medium game (shader lab): as a big production's. */
     showcaseCeiling: 0.5,
     showcaseWork: 0.5,

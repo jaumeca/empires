@@ -3,10 +3,11 @@ import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll, unlocked } from '../../src/sim/systems/progress';
 import { effectiveRisk } from '../../src/sim/systems/features';
-import { researchBlock, techEffect, techLevel, techUpkeep, PARTIAL_CHANCE } from '../../src/sim/systems/research';
+import { idleTools, idleToolsCost, researchBlock, techEffect, techLevel, techUpkeep, PARTIAL_CHANCE } from '../../src/sim/systems/research';
+import { SIM_CONFIG } from '../../src/sim/config';
 import { getFeature } from '../../src/content/features';
 import { getTech, TECHS } from '../../src/content/tech';
-import type { Empirian } from '../../src/sim/model/state';
+import type { Empirian, Project } from '../../src/sim/model/state';
 
 /** 0.30.0 (D-091): research and the studio's own technology — real work, real effects, sometimes only half. */
 function studio(people = 3, seed = 161) {
@@ -85,6 +86,27 @@ describe('research (D-091)', () => {
 
 describe('non-dominance (D-090/D-091, measured with the career simulator)', () => {
   const pick = async (pre: string) => { const { STRATEGIES } = await import('../../tools/sim-runner/careers'); return STRATEGIES.find((s) => s.name.startsWith(pre))!; };
+  it('D-151: a tool none of the latest games used costs licences for every person; using it again stops the cost', () => {
+    const g = studio(4);
+    const s = g.state;
+    const game = (features: string[], size = 'medium') => ({ id: `P-${s.projects.length}`, features, size } as unknown as Project);
+    s.company.tech = { netcode: 1, test_suite: 1, build_pipeline: 1 };
+    expect(idleTools(s)).toEqual([]); // no games yet: nothing to judge
+    const base = TECHS.reduce((a, t) => a + (techLevel(s, t.id) ? t.upkeep : 0), 0);
+    s.projects.push(game([]), game(['story']), game([]));
+    // Simple games without online play: the network code and the test suite go unused; a tool that only opens options never counts.
+    expect(idleTools(s).sort()).toEqual(['netcode', 'test_suite']);
+    expect(idleToolsCost(s)).toBe(2 * SIM_CONFIG.tree.idleSeat * 4);
+    expect(techUpkeep(s)).toBe(base + idleToolsCost(s));
+    // One of the last games with online play and several features: both tools in use again.
+    s.projects.push(game(['multiplayer', 'story']));
+    expect(idleTools(s)).toEqual([]);
+    expect(techUpkeep(s)).toBe(base);
+    // A large game uses the test suite even with one feature; old games no longer count.
+    s.projects.push(game([], 'large'), game([]), game([]));
+    expect(idleTools(s)).toEqual(['netcode']);
+  });
+
   it('research pays only for the tools a studio needs; the wrong tools cost money', async () => {
     const { career } = await import('../../tools/sim-runner/careers');
     const [FN, FR, RN, RS] = await Promise.all(['FN', 'FR', 'RN', 'RS'].map(pick));

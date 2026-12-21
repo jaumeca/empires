@@ -43,7 +43,7 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { idleTools, idleToolsCost, openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { TECH_BRANCHES, TECHS } from '../content/tech';
@@ -3154,6 +3154,7 @@ export class GameUI {
       h('h3', null, icon('calendar', 16), ` ${t('week.title')}`),
       h('p.hint', null, t('week.next', { day: pay, n: pay - s.day })),
       line('salaries', bill.salaries), line('rent', bill.rent), line('upkeep', bill.upkeep), line('tools', bill.tools), line('living', bill.living), line('loans', bill.loans),
+      idleToolsCost(s) > 0 ? h('p.hint', { id: 'week-idle-tools' }, t('week.idle_tools', { cost: idleToolsCost(s) })) : null,
       h(`div.fin-total${short ? '.neg' : ''}`, { id: 'week-total' }, h('span', null, t('week.total')), h('span.v', null, t('fin.amount', { n: -bill.total }))),
       short ? h('p.warn', { id: 'week-short' }, t('week.short', { n: Math.round(bill.total - s.company.money) })) : null);
   }
@@ -3302,11 +3303,14 @@ export class GameUI {
   showResearch(): void {
     const s = this.state;
     const r = s.research;
+    const idle = idleTools(s);
     const days = (work: number) => Math.max(1, Math.round(work / (SIM_CONFIG.work.basePointsPerTick * SIM_CONFIG.ticksPerDay * Math.max(1, (s.activeProjectId ? sideTeam(s).length : s.empirians.length)))));
     const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(),
       h('h2', null, t('research.title')),
       h('p.sub', null, t('research.sub')),
       s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
+      // D-151: tools none of the latest games used cost licences for nothing.
+      idleTools(s).length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idleTools(s).length, cost: idleToolsCost(s) })) : null,
       r ? h('div.section', null, h('p', null, icon('idea', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
       // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
       (() => { const sp = studioSpecialty(s); return sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')); })(),
@@ -3321,7 +3325,9 @@ export class GameUI {
             h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
             h('div.d', null, t(`tech.${tech.id}.desc`)),
             tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
-            h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null),
+            h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null,
+              idle.includes(tech.id) ? h('span.chip.warn', { dataset: { idle: tech.id }, title: t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length }) }, t('research.idle', { cost: SIM_CONFIG.tree.idleSeat * s.empirians.length })) : null),
+            idle.includes(tech.id) ? h('div.hint', null, t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length })) : null,
             need ? h('div.hint', { dataset: { need: block! } }, need) : null,
             lvl >= 2 || need ? null : h('button.big-btn.mint.small', { dataset: { research: tech.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
               const res = this.game.dispatch({ type: 'start_research', techId: tech.id });

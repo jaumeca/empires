@@ -4,6 +4,22 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-21 — 0.42.0: herramientas sin uso (D-151, respuesta a D-150)
+
+El propietario eligió «Penalizar herramientas» para la prueba de investigación que fallaba.
+
+### Hecho
+- Una herramienta que ninguno de los últimos 3 juegos aprovecha cuesta 30 €/día por persona además de su mantenimiento (`idleTools`, `idleToolsCost` en `research.ts`; `tree.idleGames`, `tree.idleSeat`). Sin campos nuevos en el guardado.
+- Interfaz: etiqueta «Sin uso: +X €/día» con explicación en cada herramienta (`[data-idle]`), resumen `#research-idle` en Investigación y nota `#week-idle-tools` en la factura semanal. 5 claves nuevas o reescritas en `es.ts`/`en.ts`.
+- Medición previa: cobrar por persona a todas las herramientas castigaba más a las necesarias (descartado). Con la regla elegida, 3 grupos de 6 carreras de 6 años: necesarias +0,7 % / +6,7 % / +6,9 %; innecesarias −1,5 % / −8,3 % / −5,3 %.
+
+### Verificación
+- `tsc` limpio. **Pruebas unitarias 849/849** (105 archivos), incluida «the wrong tools cost money», que ahora pasa **sin haber cambiado su expectativa**. Nueva: «D-151: a tool none of the latest games used…».
+- e2e: `research` 13/13 (2 comprobaciones nuevas), `tree` 12/12, `funds` 24/24, `finance` 8/8, `business` 36/36.
+- `npm run sim`: 17/17 informes; las estrategias que no investigan dan las mismas cifras que antes (`docs/balance/r024-reports-0.42.txt`, ahora una única pasada limpia).
+
+---
+
 ## 2026-12-20 — 0.42.0 «Oficinas, progresión, equipos y economía» (M1–M8, rama de desarrollo, sin publicar)
 
 Encargo del titular: «EMPIRES — Mejoras de oficinas, progresión, equipos y economía» (12 puntos), sin publicar, sin tocar `production-web`, sin rama `main`, con compatibilidad de partidas.

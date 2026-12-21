@@ -901,6 +901,9 @@ Varios juegos pequeños antes de los medianos, varios medianos (uno bueno) antes
 ### 35.6 Gestión de equipo y recursos humanos `[IMPLEMENTADO]` (D-149)
 Sueldo con deslizador (lo justo según el trato de cada uno), peticiones de subida y de ascenso (aceptar, negociar, rechazar), primas, ascensos a sénior y líder, avisos antes de que alguien se vaya, reuniones mensuales (comida, charlas, repaso), huecos del equipo con el candidato que los cubre, comparación al contratar y al despedir, crecimiento de habilidades e historia de cada persona. Ligero a propósito: cada herramienta cuesta algo y ninguna domina.
 
+### 35.7 Herramientas sin uso `[IMPLEMENTADO]` (D-151)
+Una herramienta propia que ninguno de los últimos 3 juegos aprovecha cuesta 30 € al día por persona en licencias, además de su mantenimiento. La investigación solo compensa para las herramientas que el estudio necesita. El panel de Investigación y la factura semanal dicen qué herramienta está sin uso y cuánto cuesta.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

@@ -1325,7 +1325,7 @@ export const en: Record<string, string> = {
   "tl.award_us": "{cat:award}: “{game}” (ours)",
   "tl.award_rival": "{cat:award}: “{game:rgame}”, by {company:company}",
   "research.title": "Research and in-house technology",
-  "research.sub": "The studio's own tools: each one solves a concrete problem. They cost money and work, and have a small daily upkeep.",
+  "research.sub": "The studio's own tools: each one solves a specific problem. They cost money and work, and a small daily upkeep. If none of your latest games makes use of one, you also pay licences for the whole team for nothing.",
   "research.level.0": "Not developed",
   "research.level.0.5": "Half working: can be refined",
   "research.level.1": "In use",
@@ -3190,4 +3190,8 @@ export const en: Record<string, string> = {
   "hr.meeting_next": "Next meeting from {day:when}.",
   "hr.payroll_after": "Salaries: {now:money} → {after:money} a week",
   "hr.fills": "Covers: {gap}",
+  "research.idle": "Unused: +{cost:money}/day",
+  "research.idle_why": "None of your last {games} games makes use of this tool: you pay licences for {people} people for nothing. Make games that use it and the extra cost goes away.",
+  "research.idle_total": "Unused tools: {n} · {cost:money}/day in licences you don't make use of.",
+  "week.idle_tools": "Includes {cost:money}/day for tools your latest games don't use.",
 };
