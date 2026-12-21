@@ -10,7 +10,7 @@
  *  - inspiration (whiteboard), rest, coffee: only the best item of each kind counts.
  *  - ambiance: decoration adds up with strong diminishing returns.
  */
-export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'tech' | 'awards' | 'facility' | 'prestige';
+export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige';
 
 export interface ItemEffects {
   /** Multiplier on technical work at this workstation (computer). */
@@ -45,8 +45,20 @@ export interface ItemDef {
   upkeep?: number;
   /** Footprint in grid cells at rot 0 (computers/chairs mount on a desk: no footprint). */
   size: { w: number; d: number };
-  /** 'floor' items (rugs) can be walked on and lie under furniture. */
-  layer: 'solid' | 'floor' | 'mount';
+  /**
+   * 'floor' items (rugs) can be walked on and lie under furniture. 'top' items
+   * (0.43.0, D-152) stand on a table's surface (`top` gives their size there) and
+   * have no footprint of their own.
+   */
+  layer: 'solid' | 'floor' | 'mount' | 'top';
+  /**
+   * 0.43.0 (D-152): a table whose top can hold 'top' items. Measured in slots of
+   * half a cell (3 voxels) at rot 0 from the footprint corner; `h` is the height of
+   * the top in voxels (where the objects stand).
+   */
+  surface?: { x: number; z: number; w: number; d: number; h: number };
+  /** 0.43.0 (D-152): a 'top' item's size on a surface, in slots (half cells) at rot 0. */
+  top?: { w: number; d: number };
   /** Cells in front of the item (at rot 0, +z side) that must stay free to use it. */
   reserve?: { w: number; d: number; x?: number };
   /** Where the Empirian stands/sits to use it, in voxels relative to the footprint corner (rot 0). */
@@ -186,6 +198,19 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'giant_controller', category: 'decor', price: 500, size: { w: 2, d: 2 }, layer: 'solid', rotatable: true, model: 'giant_controller', effects: { ambiance: 1.3 } },
   { id: 'hifi', category: 'tech', price: 600, upkeep: 1, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'hifi', effects: { rest: 1, ambiance: 1.3 } },
   { id: 'glass_display', category: 'storage', price: 1200, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 11, pose: 'stand' }, rotatable: true, model: 'glass_display', use: 'browse', minStage: 'studio', effects: { ambiance: 1.5 } },
+  // --- 0.43.0 (D-152): tables with a usable top, and objects to put on them (they need no floor of
+  // their own; small atmosphere, never more per coin than a plant: the table takes the floor).
+  { id: 'display_table', category: 'table', price: 150, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'display_table', surface: { x: 0, z: 0, w: 4, d: 2, h: 8 }, effects: { ambiance: 0.3 } },
+  { id: 'console_table', category: 'table', price: 240, size: { w: 3, d: 1 }, layer: 'solid', rotatable: true, model: 'console_table', surface: { x: 0, z: 0, w: 6, d: 2, h: 9 }, effects: { ambiance: 0.4 } },
+  { id: 'coffee_table', category: 'table', price: 210, size: { w: 2, d: 2 }, layer: 'solid', rotatable: true, model: 'coffee_table', surface: { x: 0, z: 0, w: 4, d: 4, h: 5 }, effects: { ambiance: 0.3 } },
+  { id: 'top_trophy', category: 'table', price: 90, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 2 }, rotatable: false, model: 'top_trophy', effects: { ambiance: 0.8 } },
+  { id: 'top_lamp', category: 'table', price: 70, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 2 }, rotatable: false, model: 'top_lamp', effects: { ambiance: 0.6 } },
+  { id: 'top_plant', category: 'table', price: 30, size: { w: 0, d: 0 }, layer: 'top', top: { w: 1, d: 1 }, rotatable: false, model: 'top_plant', effects: { ambiance: 0.3 } },
+  { id: 'top_vase', category: 'table', price: 50, size: { w: 0, d: 0 }, layer: 'top', top: { w: 1, d: 1 }, rotatable: false, model: 'top_vase', effects: { ambiance: 0.5 } },
+  { id: 'top_figure', category: 'table', price: 60, size: { w: 0, d: 0 }, layer: 'top', top: { w: 1, d: 1 }, rotatable: true, model: 'top_figure', effects: { ambiance: 0.5 } },
+  { id: 'top_frame', category: 'table', price: 40, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 1 }, rotatable: true, model: 'top_frame', effects: { ambiance: 0.4 } },
+  { id: 'top_books', category: 'table', price: 45, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 1 }, rotatable: true, model: 'top_books', effects: { ambiance: 0.4 } },
+  { id: 'top_globe', category: 'table', price: 110, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 2 }, rotatable: true, model: 'top_globe', effects: { ambiance: 0.8 } },
   // --- Later
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', minStage: 'hq', effects: { testing: 1.2 } }, // M6: no longer a «later» teaser — a compact test bench for the HQ (weaker than the lab, a third of its floor)
 ];

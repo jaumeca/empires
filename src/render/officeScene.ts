@@ -15,7 +15,7 @@ import {
 } from 'three';
 import type { SimEvent } from '../sim/core/events';
 import type { Activity, Appearance, Empirian, GameState, Office, PlacedItem, Project, Rot } from '../sim/model/state';
-import { blockedCells, founderDesk, getItemDef, rotatedSize, useSpot } from '../sim/systems/office';
+import { blockedCells, founderDesk, fromOffice, getItemDef, rotatedSize, topPlacement, topSize, useSpot } from '../sim/systems/office';
 import { OFFICE_GRID } from '../content/officeItems';
 import { findPath, IDLE_COST, MAX_ROUTE_FAILS, nearestStandingCell, reachableCells, retryDelay, SEAT_COST } from './navigation';
 import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } from './models/catalogModels';
@@ -32,10 +32,13 @@ export type GraphicsQuality = 'high' | 'medium' | 'low';
 export type TapTarget =
   | { kind: 'empirian'; id: string }
   | { kind: 'computer' | 'shelf' | 'poster' | 'plant' | 'window' | 'beanbag' | 'news' }
-  | { kind: 'floor'; cell?: [number, number] }
-  | { kind: 'item'; uid: string; cell?: [number, number] }
+  | { kind: 'floor'; cell?: [number, number]; surface?: SurfacePoint }
+  | { kind: 'item'; uid: string; cell?: [number, number]; surface?: SurfacePoint }
   | { kind: 'product'; id: string }
   | { kind: 'museum'; id: string };
+
+/** 0.43.0 (D-152): a point on a table's top — the table and where, in slots of its own frame (fractional). */
+export interface SurfacePoint { host: string; sx: number; sz: number }
 
 const CELL = OFFICE_GRID.cellVoxels;
 const TMP_COLOR_A = new Color();
@@ -207,7 +210,7 @@ export class OfficeScene {
   private focusId: string | null = null;
   onTap: (t: TapTarget) => void = () => {};
   /** Mouse hover over the floor (decoration mode only): the cell under the cursor. */
-  onHover: (cell: [number, number] | null) => void = () => {};
+  onHover: (cell: [number, number] | null, surface?: SurfacePoint | null) => void = () => {};
   /** Type of the pointer that produced the last tap ('mouse', 'touch', 'pen'). */
   lastPointerType = 'mouse';
   private actors = new Map<string, EmpirianActor>();
@@ -463,12 +466,19 @@ export class OfficeScene {
     const outer = new Group();
     const inner = new Group();
     outer.add(inner);
-    const size = def.size;
+    // 0.43.0 (D-152): an object on a table stands on its top, turned with it.
+    const onTop = item.on && this.lastState ? topPlacement(this.lastState.office, item) : null;
+    const size = onTop ? { w: (def.top?.w ?? 1) / 2, d: (def.top?.d ?? 1) / 2 } : def.size;
     // Rotate around the footprint centre: inner holds the model at rot 0 centred on the origin.
     inner.position.set((-size.w * CELL * VOXEL) / 2, 0, (-size.d * CELL * VOXEL) / 2);
-    const rs = rotatedSize(def, item.rot);
-    outer.position.copy(this.cellToWorld(item.x + rs.w / 2, item.z + rs.d / 2));
-    outer.rotation.y = (item.rot * Math.PI) / 2;
+    if (onTop) {
+      outer.position.copy(this.cellToWorld(onTop.cx, onTop.cz, onTop.y));
+      outer.rotation.y = (onTop.rot * Math.PI) / 2;
+    } else {
+      const rs = rotatedSize(def, item.rot);
+      outer.position.copy(this.cellToWorld(item.x + rs.w / 2, item.z + rs.d / 2));
+      outer.rotation.y = (item.rot * Math.PI) / 2;
+    }
     const pick: Object3D[] = [];
     const material = opts.ghost ? GHOST_MATERIAL : VOXEL_MATERIAL;
     // 0.31.0 (block 21): every voxel part of a piece of furniture shares one material, so they
@@ -560,7 +570,8 @@ export class OfficeScene {
       const ownerId = desk?.uid === item.uid ? this.lastState?.founderId : item.assignedTo;
       const owner = ownerId ? this.lastState?.empirians.find((x) => x.id === ownerId) : undefined;
       const k = JSON.stringify(item) + (desk?.uid === item.uid ? '*' : '') + (owner?.trait ?? (owner ? '-' : '')) + (owner?.team === 'side' ? '#side' : '');
-      const kk = item.defId === 'framed_cover' ? k + JSON.stringify(this.firstGameArt()) : k;
+      const host = item.on ? office.items.find((i) => i.uid === item.on!.host) : undefined;
+      const kk = (item.defId === 'framed_cover' ? k + JSON.stringify(this.firstGameArt()) : k) + (host ? `@${host.x},${host.z},${host.rot}` : '');
       const old = this.itemGroups.get(item.uid);
       if (old && old.key === kk) continue;
       if (old) this.removeItemGroup(item.uid);
@@ -846,8 +857,8 @@ export class OfficeScene {
   }
 
   /** Shows a translucent preview of an item; tinted by validity. */
-  setGhost(g: { defId: string; x: number; z: number; rot: Rot; valid: boolean; hideUid?: string } | null): void {
-    const key = g ? `${g.defId}|${g.x}|${g.z}|${g.rot}|${g.valid}|${g.hideUid ?? ''}` : '';
+  setGhost(g: { defId: string; x: number; z: number; rot: Rot; valid: boolean; hideUid?: string; on?: { host: string; sx: number; sz: number } } | null): void {
+    const key = g ? `${g.defId}|${g.x}|${g.z}|${g.rot}|${g.valid}|${g.hideUid ?? ''}|${g.on ? `${g.on.host}:${g.on.sx},${g.on.sz}` : ''}` : '';
     if (key === this.ghostKey) return;
     this.ghostKey = key;
     if (this.ghost) {
@@ -855,13 +866,31 @@ export class OfficeScene {
       this.ghost.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); });
       this.ghost = null;
     }
-    for (const [uid, v] of this.itemGroups) v.group.visible = !(g?.hideUid && uid === g.hideUid);
+    // A table being moved takes what stands on it along (hidden with it until it lands).
+    const onHidden = new Set((this.lastState?.office.items ?? []).filter((i) => g?.hideUid && i.on?.host === g.hideUid).map((i) => i.uid));
+    for (const [uid, v] of this.itemGroups) v.group.visible = !(g?.hideUid && (uid === g.hideUid || onHidden.has(uid)));
     this.ghostRect = null;
     if (!g) return;
     const def = getItemDef(g.defId);
+    GHOST_MATERIAL.color.setHex(g.valid ? 0x9ff0c8 : 0xff8a7a);
+    if (def.layer === 'top') {
+      // 0.43.0 (D-152): an object for a table — its outline on the table top (or nothing yet: no table).
+      if (!g.on) return;
+      const ghostItem: PlacedItem = { uid: '__ghost', defId: g.defId, x: g.x, z: g.z, rot: g.rot, on: g.on };
+      const at = this.lastState ? topPlacement(this.lastState.office, ghostItem) : null;
+      if (!at) return;
+      const built = this.buildItemGroup(ghostItem, { ghost: true });
+      const ts = topSize(def, at.rot);
+      const tile = new Mesh(new PlaneGeometry((ts.w / 2) * CELL * VOXEL, (ts.d / 2) * CELL * VOXEL), new MeshBasicMaterial({ color: g.valid ? 0x4fae95 : 0xe2675a, transparent: true, opacity: 0.55, depthWrite: false }));
+      tile.rotation.x = -Math.PI / 2;
+      tile.position.copy(this.cellToWorld(at.cx, at.cz, at.y + 0.1));
+      this.ghost = new Group();
+      this.ghost.add(built.group, tile);
+      this.scene.add(this.ghost);
+      return;
+    }
     { const r = rotatedSize(def, g.rot); this.ghostRect = { x: g.x, z: g.z, w: r.w, d: r.d }; this.stepAside(this.ghostRect); }
     const built = this.buildItemGroup({ uid: '__ghost', defId: g.defId, x: g.x, z: g.z, rot: g.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) }, { ghost: true });
-    GHOST_MATERIAL.color.setHex(g.valid ? 0x9ff0c8 : 0xff8a7a);
     // Footprint tile under the ghost.
     const rs = rotatedSize(def, g.rot);
     const tile = new Mesh(new PlaneGeometry(rs.w * CELL * VOXEL, rs.d * CELL * VOXEL), new MeshBasicMaterial({ color: g.valid ? 0x4fae95 : 0xe2675a, transparent: true, opacity: 0.45, depthWrite: false }));
@@ -888,6 +917,34 @@ export class OfficeScene {
     const cx = Math.floor(vx / CELL), cz = Math.floor(vz / CELL);
     if (cx < 0 || cz < 0 || cx >= this.officeW || cz >= this.officeD) return null;
     return [cx, cz];
+  }
+
+  /**
+   * 0.43.0 (D-152): the table top under a screen point, if any (the nearest one to
+   * the camera), with the point in slots of the table's own frame.
+   */
+  surfaceAt(clientX: number, clientY: number): SurfacePoint | null {
+    const office = this.lastState?.office;
+    if (!office) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    let best: SurfacePoint | null = null;
+    let bestDist = Infinity;
+    const hit = new Vector3();
+    for (const it of office.items) {
+      const def = getItemDef(it.defId);
+      const surf = def.surface;
+      if (!surf || it.on) continue;
+      if (!this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -(FLOOR_Y + surf.h) * VOXEL), hit)) continue;
+      const ox = (hit.x / VOXEL - WALL) / CELL, oz = (hit.z / VOXEL - WALL) / CELL;
+      const [lx, lz] = fromOffice(def, it.x, it.z, it.rot, ox, oz);
+      const sx = lx * 2, sz = lz * 2;
+      if (sx < surf.x || sz < surf.z || sx > surf.x + surf.w || sz > surf.z + surf.d) continue;
+      const dist = hit.distanceTo(this.raycaster.ray.origin);
+      if (dist < bestDist) { bestDist = dist; best = { host: it.uid, sx, sz }; }
+    }
+    return best;
   }
 
   // ------------------------------------------------------------------ camera
@@ -1732,14 +1789,14 @@ export class OfficeScene {
     el.addEventListener('pointermove', (ev) => {
       // Desktop: in decoration mode the ghost follows the mouse (one pick per frame at most).
       if (ev.pointerType === 'mouse' && this.decorMode && ev.buttons === 0) {
-        if (!hoverQueued) requestAnimationFrame(() => { const e = hoverQueued; hoverQueued = null; if (e) this.onHover(this.floorCellAt(e.clientX, e.clientY)); });
+        if (!hoverQueued) requestAnimationFrame(() => { const e = hoverQueued; hoverQueued = null; if (e) this.onHover(this.floorCellAt(e.clientX, e.clientY), this.surfaceAt(e.clientX, e.clientY)); });
         hoverQueued = ev;
       }
       if (!pointers.has(ev.pointerId)) return;
       const prev = pointers.get(ev.pointerId)!;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (ghostDrag && pointers.size === 1) {
-        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 8) { dragging = true; this.onHover(this.floorCellAt(ev.clientX, ev.clientY)); }
+        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 8) { dragging = true; this.onHover(this.floorCellAt(ev.clientX, ev.clientY), this.surfaceAt(ev.clientX, ev.clientY)); }
         return;
       }
       // One pointer dragging (past the tap threshold): pan; right button or Shift: orbit (0.21.0).
@@ -1853,7 +1910,8 @@ export class OfficeScene {
       // Decoration: furniture is selectable; everything else means "this floor cell".
       const item = hits.find((h) => h.object.userData.itemUid);
       const cell = this.floorCellAt(clientX, clientY) ?? undefined;
-      target = item ? { kind: 'item', uid: item.object.userData.itemUid as string, cell } : { kind: 'floor', cell };
+      const surface = this.surfaceAt(clientX, clientY) ?? undefined;
+      target = item ? { kind: 'item', uid: item.object.userData.itemUid as string, cell, surface } : { kind: 'floor', cell, surface };
       this.onTap(target);
       return target;
     }

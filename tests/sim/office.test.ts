@@ -31,7 +31,8 @@ describe('office catalog data (LS.2)', () => {
       ids.add(d.id);
       expect(d.price).toBeGreaterThan(0);
       expect(d.model.length).toBeGreaterThan(0);
-      if (d.layer !== 'mount') expect(d.size.w * d.size.d).toBeGreaterThan(0);
+      if (d.layer === 'top') expect(d.top!.w * d.top!.d).toBeGreaterThan(0); // 0.43.0 (D-152): its size is on a table
+      else if (d.layer !== 'mount') expect(d.size.w * d.size.d).toBeGreaterThan(0);
     }
     expect(ITEMS.length).toBeGreaterThanOrEqual(10);
     // A curated catalog (ML.4: "a small, beautiful, complete set before dozens of items").

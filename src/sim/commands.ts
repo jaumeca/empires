@@ -12,7 +12,7 @@ import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
 import type { Appearance, GameState, Project, ProjectSize, Role, Rot } from './model/state';
-import { canPlace, founderDesk, getItemDef, SELL_REFUND } from './systems/office';
+import { canPlace, canPlaceTop, founderDesk, getItemDef, SELL_REFUND, syncTops, type PlaceError, type TopSpot } from './systems/office';
 import { atLeast, type OfficeSize } from '../content/officeSizes';
 import { DESK_MAT_PRICE, deskDecorDef } from '../content/deskDecor';
 import { useSavedIdeas } from './systems/events';
@@ -96,9 +96,12 @@ export type Command =
   | { type: 'take_loan'; product?: import('./systems/funds').LoanProduct; amount?: number }
   /** M5: pay back a loan's remaining capital now (the oldest by default). */
   | { type: 'repay_loan'; loanId?: string }
-  | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot }
+  /** 0.43.0 (D-152): `on` puts an object on a table (required for 'top' items; x/z are then ignored). */
+  | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot; on?: TopSpot }
   | { type: 'mount_item'; defId: string; deskUid: string }
-  | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot }
+  | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot; on?: TopSpot }
+  /** 0.43.0 (D-152): takes an object off its table into the storeroom (placed again for free). */
+  | { type: 'store_item'; uid: string }
   | { type: 'apply_layout'; layout: LayoutId }
   | { type: 'sell_item'; uid: string }
   | { type: 'mark_news_read' }
@@ -107,7 +110,7 @@ export type Command =
   | { type: 'undo_decor' }
   /** Prerelease 1 (D-133): the office editor's history, duplicates and personal desks. */
   | { type: 'redo_decor' }
-  | { type: 'duplicate_item'; uid: string; x: number; z: number; rot: Rot }
+  | { type: 'duplicate_item'; uid: string; x: number; z: number; rot: Rot; on?: TopSpot }
   | { type: 'replace_desk'; uid: string; defId: string }
   | { type: 'assign_desk'; empirianId: string; deskUid: string }
   | { type: 'personalize_desk'; deskUid: string; items: string[]; mat?: number }
@@ -129,7 +132,7 @@ export type Command =
   | { type: 'expand_office' }
   | { type: 'move_office'; furniture: 'keep' | 'store' | 'sell' }
   | { type: 'answer_move'; answer: 'postpone' | 'decline' }
-  | { type: 'place_stored'; defId: string; x: number; z: number; rot: Rot }
+  | { type: 'place_stored'; defId: string; x: number; z: number; rot: Rot; on?: TopSpot }
   | { type: 'set_team'; empirianId: string; team: 'main' | 'side' }
   | { type: 'start_research'; techId: string }
   /** 0.37.0 (D-109): the indie label. */
@@ -172,13 +175,34 @@ export const PROJECT_LIMITS = {
 } as const;
 
 /** Office edits recorded in the editor's history (D-133); after each one, every desk keeps a valid owner. */
-const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'assign_desk', 'personalize_desk']);
+const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'assign_desk', 'personalize_desk', 'store_item']);
+
+/**
+ * 0.43.0 (D-152): where a piece may go — an object for tables on a table (`on`),
+ * everything else on the floor. The same rules the editor's preview uses.
+ */
+function placeError(state: GameState, defId: string, x: number, z: number, rot: Rot, on: TopSpot | undefined, ignoreUid?: string): PlaceError | null {
+  const def = getItemDef(defId);
+  if (def.layer === 'top') {
+    if (!on || typeof on.host !== 'string') return 'needs_table';
+    return canPlaceTop(state.office, defId, on, rot, ignoreUid);
+  }
+  return canPlace(state.office, defId, x, z, rot, ignoreUid);
+}
+
+/** Position fields of a new or moved piece: on a table it shares the table's cell. */
+function placeAt(state: GameState, defId: string, x: number, z: number, on: TopSpot | undefined): { x: number; z: number; on?: TopSpot } {
+  if (getItemDef(defId).layer !== 'top' || !on) return { x, z };
+  const host = state.office.items.find((i) => i.uid === on.host)!;
+  return { x: host.x, z: host.z, on: { host: on.host, sx: on.sx, sz: on.sz } };
+}
 
 export function applyCommand(state: GameState, cmd: Command, emit: EventSink): CommandResult {
   if (!OFFICE_EDITS.has(cmd.type)) return applyOne(state, cmd, emit);
   const before = snapshot(state);
   const r = applyOne(state, cmd, emit);
   if (r.ok) {
+    syncTops(state.office); // objects follow their tables; a table gone sends them to the storeroom
     ensureDesks(state);
     recordStep(state, before);
   }
@@ -400,11 +424,11 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
       // A new desk comes with the basic computer and chair: the money must cover all of it.
       if (state.company.money < def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)) return fail('not_enough_money');
-      const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot);
+      const err = placeError(state, def.id, cmd.x, cmd.z, cmd.rot, cmd.on);
       if (err) return fail(`place_${err}`);
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
       const uid = newId(state, 'I');
-      state.office.items.push({ uid, defId: def.id, x: cmd.x, z: cmd.z, rot: cmd.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
+      state.office.items.push({ uid, defId: def.id, ...placeAt(state, def.id, cmd.x, cmd.z, cmd.on), rot: cmd.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
       // A new desk comes with the basic computer and chair (their price is included).
       const paid = def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0);
       book(state, 'office', -paid);
@@ -450,11 +474,13 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (!it) return fail('unknown_item');
       const def = getItemDef(it.defId);
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
-      const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot, it.uid);
+      const err = placeError(state, def.id, cmd.x, cmd.z, cmd.rot, cmd.on, it.uid);
       if (err) return fail(`place_${err}`);
-      it.x = cmd.x;
-      it.z = cmd.z;
+      const at = placeAt(state, def.id, cmd.x, cmd.z, cmd.on);
+      it.x = at.x;
+      it.z = at.z;
       it.rot = cmd.rot;
+      if (at.on) it.on = at.on;
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
     }
@@ -483,6 +509,18 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       return { ok: true };
     }
 
+    case 'store_item': {
+      // 0.43.0 (D-152): an object off its table, kept for later (nothing is sold or lost).
+      const idx = state.office.items.findIndex((i) => i.uid === cmd.uid);
+      const it = state.office.items[idx];
+      if (!it) return fail('unknown_item');
+      if (!it.on) return fail('not_storable');
+      state.office.items.splice(idx, 1);
+      state.office.storage = [...(state.office.storage ?? []), { defId: it.defId }];
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+
     case 'undo_decor': {
       const err = undoDecor(state);
       if (err) return fail(err);
@@ -505,13 +543,13 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
       if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
-      const err = canPlace(state.office, def.id, cmd.x, cmd.z, cmd.rot);
+      const err = placeError(state, def.id, cmd.x, cmd.z, cmd.rot, cmd.on);
       if (err) return fail(`place_${err}`);
       const extras = [src.mounts?.computer, src.mounts?.chair].filter((m): m is string => !!m).reduce((a, m) => a + getItemDef(m).price, 0)
         + (src.personal?.items ?? []).reduce((a, id) => a + (deskDecorDef(id)?.price ?? 0), 0) + (src.personal?.mat ? DESK_MAT_PRICE : 0);
       const price = def.price + extras;
       if (state.company.money < price) return fail('not_enough_money');
-      state.office.items.push({ uid: newId(state, 'I'), defId: def.id, x: cmd.x, z: cmd.z, rot: cmd.rot, ...(src.mounts ? { mounts: { ...src.mounts } } : {}), ...(src.personal ? { personal: JSON.parse(JSON.stringify(src.personal)) } : {}) });
+      state.office.items.push({ uid: newId(state, 'I'), defId: def.id, ...placeAt(state, def.id, cmd.x, cmd.z, cmd.on), rot: cmd.rot, ...(src.mounts ? { mounts: { ...src.mounts } } : {}), ...(src.personal ? { personal: JSON.parse(JSON.stringify(src.personal)) } : {}) });
       book(state, 'office', -price);
       record(state, { kind: 'office', text: { key: 'ledger.office.duplicated', params: { item: def.id, price } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
@@ -631,11 +669,12 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       // Furniture brought from the old office (D-132): placed again for free.
       const i = storedIndex(state, cmd.defId);
       if (i < 0) return fail('not_stored');
-      const err = canPlace(state.office, cmd.defId, cmd.x, cmd.z, cmd.rot);
-      if (err) return fail(err);
+      if (!getItemDef(cmd.defId).rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
+      const err = placeError(state, cmd.defId, cmd.x, cmd.z, cmd.rot, cmd.on);
+      if (err) return fail(`place_${err}`); // 0.43.0: was the bare code (no message in the editor)
       state.office.storage!.splice(i, 1);
       if (!state.office.storage!.length) delete state.office.storage;
-      state.office.items.push({ uid: newId(state, 'I'), defId: cmd.defId, x: cmd.x, z: cmd.z, rot: cmd.rot });
+      state.office.items.push({ uid: newId(state, 'I'), defId: cmd.defId, ...placeAt(state, cmd.defId, cmd.x, cmd.z, cmd.on), rot: cmd.rot });
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
     }

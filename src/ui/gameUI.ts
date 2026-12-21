@@ -161,7 +161,7 @@ export class GameUI {
       root.append(this.diag);
     }
     scene.onTap = (target) => (this.decor.active ? this.decor.onTap(target) : this.onTap(target));
-    scene.onHover = (cell) => this.decor.onHover(cell);
+    scene.onHover = (cell, surface) => this.decor.onHover(cell, surface);
     this.tutorial = new TutorialUI(root, scene, {
       state: () => this.state,
       dispatch: (c) => this.game.dispatch(c),

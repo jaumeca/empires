@@ -42,6 +42,18 @@ export function toOffice(def: ItemDef, x: number, z: number, rot: Rot, lx: numbe
   }
 }
 
+/** Inverse of `toOffice`: an office point (cell units) in the item's own frame at rot 0. */
+export function fromOffice(def: ItemDef, x: number, z: number, rot: Rot, ox: number, oz: number): [number, number] {
+  const { w, d } = def.size;
+  const dx = ox - x, dz = oz - z;
+  switch (rot) {
+    case 0: return [dx, dz];
+    case 1: return [w - dz, dx];
+    case 2: return [w - dx, d - dz];
+    default: return [dz, d - dx];
+  }
+}
+
 /** Office cells (integer coords) covered by a local rectangle [lx0, lx0+w) × [lz0, lz0+d). */
 function rectCells(def: ItemDef, x: number, z: number, rot: Rot, lx0: number, lz0: number, w: number, d: number): [number, number][] {
   const out: [number, number][] = [];
@@ -54,7 +66,7 @@ function rectCells(def: ItemDef, x: number, z: number, rot: Rot, lx0: number, lz
 }
 
 export function footprintCells(def: ItemDef, x: number, z: number, rot: Rot): [number, number][] {
-  if (def.layer === 'mount') return [];
+  if (def.layer === 'mount' || def.layer === 'top') return [];
   return rectCells(def, x, z, rot, 0, 0, def.size.w, def.size.d);
 }
 
@@ -76,7 +88,7 @@ export function useSpot(item: PlacedItem): { vx: number; vz: number; heading: nu
 
 // ---------------------------------------------------------------- validation
 
-export type PlaceError = 'out_of_bounds' | 'overlap' | 'blocks_access' | 'unreachable' | 'locked' | 'not_placeable';
+export type PlaceError = 'out_of_bounds' | 'overlap' | 'blocks_access' | 'unreachable' | 'locked' | 'not_placeable' | 'no_surface' | 'off_surface' | 'needs_table';
 
 interface Grid {
   solid: Uint8Array; // 1 = solid furniture
@@ -131,6 +143,7 @@ export function canPlace(office: Office, defId: string, x: number, z: number, ro
   const def = getItemDef(defId);
   if (def.locked) return 'locked';
   if (def.layer === 'mount') return 'not_placeable';
+  if (def.layer === 'top') return 'needs_table';
   const g = buildGrid(office, ignoreUid);
   const inside = ([cx, cz]: [number, number]) => cx >= 0 && cz >= 0 && cx < office.w && cz < office.d;
   const cells = footprintCells(def, x, z, rot);
@@ -157,6 +170,104 @@ export function canPlace(office: Office, defId: string, x: number, z: number, ro
   let count = 0;
   for (let k = 0; k < seen.length; k++) if (seen[k]) count++;
   return count === walkable ? null : 'unreachable';
+}
+
+// ---------------------------------------------------------------- tables (0.43.0, D-152)
+
+/** Where an object stands on a table. */
+export interface TopSpot { host: string; sx: number; sz: number }
+
+/** Size of a 'top' item on the surface (slots) after turning it `rot` on the table. */
+export function topSize(def: ItemDef, rot: Rot): { w: number; d: number } {
+  const t = def.top ?? { w: 1, d: 1 };
+  return rot % 2 === 0 ? { w: t.w, d: t.d } : { w: t.d, d: t.w };
+}
+
+/** The objects standing on a table. */
+export function topsOn(office: Office, hostUid: string): PlacedItem[] {
+  return office.items.filter((i) => i.on?.host === hostUid);
+}
+
+/**
+ * Can a 'top' item stand on `spot.host` with its corner at slot (sx, sz), turned
+ * `rot` on the table? It must be a table with a surface, fit inside it, and not
+ * overlap another object there. `ignoreUid` lets an object move on its own table.
+ */
+export function canPlaceTop(office: Office, defId: string, spot: TopSpot, rot: Rot, ignoreUid?: string): PlaceError | null {
+  const def = getItemDef(defId);
+  if (def.locked) return 'locked';
+  if (def.layer !== 'top') return 'not_placeable';
+  const host = office.items.find((i) => i.uid === spot.host);
+  const surf = host ? getItemDef(host.defId).surface : undefined;
+  if (!host || !surf || host.on) return 'no_surface';
+  if (!Number.isInteger(spot.sx) || !Number.isInteger(spot.sz)) return 'off_surface';
+  const ts = topSize(def, rot);
+  if (spot.sx < surf.x || spot.sz < surf.z || spot.sx + ts.w > surf.x + surf.w || spot.sz + ts.d > surf.z + surf.d) return 'off_surface';
+  for (const o of topsOn(office, host.uid)) {
+    if (o.uid === ignoreUid) continue;
+    const os = topSize(getItemDef(o.defId), o.rot);
+    const a = o.on!;
+    if (spot.sx < a.sx + os.w && a.sx < spot.sx + ts.w && spot.sz < a.sz + os.d && a.sz < spot.sz + ts.d) return 'overlap';
+  }
+  return null;
+}
+
+/** First free place for `defId` on a table (row by row from its back corner), or null. */
+export function freeTopSpot(office: Office, defId: string, hostUid: string, rot: Rot = 0, ignoreUid?: string): TopSpot | null {
+  const host = office.items.find((i) => i.uid === hostUid);
+  const surf = host ? getItemDef(host.defId).surface : undefined;
+  if (!surf) return null;
+  for (let sz = surf.z; sz < surf.z + surf.d; sz++)
+    for (let sx = surf.x; sx < surf.x + surf.w; sx++) {
+      const spot = { host: hostUid, sx, sz };
+      if (canPlaceTop(office, defId, spot, rot, ignoreUid) === null) return spot;
+    }
+  return null;
+}
+
+/**
+ * Office position of an object on a table: the centre of its patch (fractional
+ * cells), the height it stands at (voxels) and its turn in the room.
+ */
+export function topPlacement(office: Office, it: PlacedItem): { cx: number; cz: number; y: number; rot: Rot } | null {
+  if (!it.on) return null;
+  const host = office.items.find((i) => i.uid === it.on!.host);
+  if (!host) return null;
+  const hd = getItemDef(host.defId);
+  if (!hd.surface) return null;
+  const ts = topSize(getItemDef(it.defId), it.rot);
+  const [cx, cz] = toOffice(hd, host.x, host.z, host.rot, (it.on.sx + ts.w / 2) / 2, (it.on.sz + ts.d / 2) / 2);
+  return { cx, cz, y: hd.surface.h, rot: ((host.rot + it.rot) % 4) as Rot };
+}
+
+/**
+ * Keeps objects with their tables: they share the table's cell (zones and lists
+ * see them there), and one whose table is gone, or no longer fits there, goes to
+ * the storeroom — never lost. Returns how many went to storage.
+ */
+export function syncTops(office: Office): number {
+  let stored = 0;
+  const keep: PlacedItem[] = [];
+  const placed = new Set<string>();
+  for (const it of office.items) {
+    if (!it.on) { keep.push(it); continue; }
+    const host = office.items.find((i) => i.uid === it.on!.host);
+    // Checked against the objects already kept on that table (the first one wins a clash).
+    const err = host ? canPlaceTop({ ...office, items: office.items.filter((o) => !o.on || placed.has(o.uid)) }, it.defId, it.on, it.rot, it.uid) : 'no_surface';
+    if (err) { office.storage = [...(office.storage ?? []), { defId: it.defId }]; stored++; continue; }
+    it.x = host!.x;
+    it.z = host!.z;
+    placed.add(it.uid);
+    keep.push(it);
+  }
+  if (stored) office.items = keep;
+  return stored;
+}
+
+/** Is a placed item where it may be (a table's object on its table, the rest on the floor)? */
+export function itemFits(office: Office, it: PlacedItem): boolean {
+  if (it.on) return canPlaceTop(office, it.defId, it.on, it.rot, it.uid) === null;
+  return canPlace(office, it.defId, it.x, it.z, it.rot, it.uid) === null;
 }
 
 /** Walkable map for the renderer's path finding (1 = blocked). */

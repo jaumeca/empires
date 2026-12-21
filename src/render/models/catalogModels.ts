@@ -1,6 +1,7 @@
 import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, filingCabinet, foosball, fridge, giantController, glassDisplay, hifi, ideaWall, kitchenTable, lampGlobe, laptop, lockers, loveseat, napPod, painting, pinball, plantSlim, posterPixel, printer, rugRunner, rugSquare, cactusPot, standingClock, wasteBin } from './catalogP1';
 import { P } from '../palette';
+import { coffeeTable, consoleTable, displayTable, topBooks, topFigure, topFrame, topGlobe, topLamp, topPlant, topTrophy, topVase } from './tabletop';
 import { computerLook } from './computers';
 import { VoxelGrid } from '../voxel';
 import {
@@ -474,6 +475,18 @@ export function itemModel(model: string): ItemModel {
       return { parts: [{ grid: waterCooler(), at: [0, 0, 0] }] };
     case 'lucky_cactus':
       return { parts: [{ grid: luckyCactus(), at: [0, 0, 0] }] };
+    // 0.43.0 (D-152): tables with a usable top and what stands on them.
+    case 'display_table': return { parts: [{ grid: displayTable(), at: [0, 0, 0] }] };
+    case 'console_table': return { parts: [{ grid: consoleTable(), at: [0, 0, 0] }] };
+    case 'coffee_table': return { parts: [{ grid: coffeeTable(), at: [0, 0, 0] }] };
+    case 'top_trophy': return { parts: [{ grid: topTrophy(), at: [0, 0, 0] }] };
+    case 'top_lamp': return { parts: [{ grid: topLamp(), at: [0, 0, 0] }], light: [3, 8, 3] };
+    case 'top_plant': return { parts: [{ grid: topPlant(), at: [0, 0, 0] }] };
+    case 'top_vase': return { parts: [{ grid: topVase(), at: [0, 0, 0] }] };
+    case 'top_figure': return { parts: [{ grid: topFigure(), at: [0, 0, 0] }] };
+    case 'top_frame': return { parts: [{ grid: topFrame(), at: [0, 0, 0] }] };
+    case 'top_books': return { parts: [{ grid: topBooks(), at: [0, 0, 0] }] };
+    case 'top_globe': return { parts: [{ grid: topGlobe(), at: [0, 0, 0] }] };
     default:
       return { parts: [] };
   }

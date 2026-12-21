@@ -3,7 +3,7 @@ import { NEXT_SIZE, type OfficeSize } from '../content/officeSizes';
 import type { Project } from '../sim/model/state';
 import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
-import { canPlace } from '../sim/systems/office';
+import { getItemDef, itemFits } from '../sim/systems/office';
 import { createNewGame } from '../sim/state';
 import { deserialize, SaveError, serialize } from '../sim/save/save';
 import { SaveManager, type ManualSlot } from '../platform/saveManager';
@@ -383,6 +383,8 @@ if (debug) {
       delete s.office.lastMoveDay;
     },
     /** True when every piece of furniture is validly placed (no overlaps, nothing blocked) (test helper, D-133). */
-    officeValid() { const o = game.state.office; return o.items.every((it) => canPlace(o, it.defId, it.x, it.z, it.rot, it.uid) === null); },
+    officeValid() { const o = game.state.office; return o.items.every((it) => itemFits(o, it)); },
+    /** A catalogue entry (test helper, 0.43.0). */
+    itemDef(id: string) { return getItemDef(id); },
   };
 }

@@ -31,7 +31,7 @@ export function movable(it: PlacedItem): boolean {
   const d = getItemDef(it.defId);
   if (d.showcase) return false; // the shelves with the studio's games and trophies always come along
   const c = d.category;
-  return c === 'plant' || c === 'light' || c === 'comfort' || c === 'creative' || c === 'storage' || c === 'decor';
+  return c === 'plant' || c === 'light' || c === 'comfort' || c === 'creative' || c === 'storage' || c === 'decor' || c === 'table';
 }
 
 const released = (s: GameState) => s.projects.filter((p) => p.result && !p.commission).length;

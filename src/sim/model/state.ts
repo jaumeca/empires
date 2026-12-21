@@ -585,6 +585,12 @@ export interface PlacedItem {
   assignedTo?: string;
   /** Prerelease 1 (D-133): a desk made personal — small objects (DESK_DECOR ids, ≤ 2) and a mat colour. */
   personal?: { items: string[]; mat?: number };
+  /**
+   * 0.43.0 (D-152): an object standing on a table — the table's uid and the slot of
+   * its corner on the table's surface (half cells, in the table's own frame at rot 0).
+   * Then `rot` turns it on the table (relative to the table) and x/z copy the table's.
+   */
+  on?: { host: string; sx: number; sz: number };
 }
 
 /** Prerelease 1 (D-133): one undoable office change — what each touched item was and became, and the money. */

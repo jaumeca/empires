@@ -28,7 +28,7 @@ export const LAYOUT_PLANS: Record<LayoutId, Record<Exclude<LayoutGroup, 'fill'>,
 
 const MEETING = new Set(['meeting_table', 'whiteboard', 'corkboard', 'idea_wall', 'training_room']);
 const FUN = new Set(['arcade', 'retro_console', 'tv_corner', 'pinball', 'foosball', 'console_kiosk', 'giant_controller', 'hifi', 'beanbag']);
-const REST = new Set(['sofa', 'armchair', 'loveseat', 'nap_pod', 'coffee_machine', 'water_cooler', 'fridge', 'espresso_bar', 'kitchen_table', 'side_table', 'lamp_arc', 'fountain']);
+const REST = new Set(['sofa', 'armchair', 'loveseat', 'nap_pod', 'coffee_machine', 'water_cooler', 'fridge', 'espresso_bar', 'kitchen_table', 'side_table', 'coffee_table', 'lamp_arc', 'fountain']);
 
 /** Which zone a piece of furniture belongs to in a layout. */
 export function layoutGroup(def: ItemDef): LayoutGroup {
