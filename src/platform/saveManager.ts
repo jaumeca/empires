@@ -1,6 +1,7 @@
 import type { GameState } from '../sim/model/state';
 import { deserialize, SaveError, serialize } from '../sim/save/save';
-import type { SaveStorage } from './storage';
+import { CompressedStorage, type SaveStorage } from './storage';
+import { compress, decompress, isCompressed } from './saveCodec';
 
 /**
  * Save policy (D-012, D-029):
@@ -63,16 +64,48 @@ export class SaveManager {
     private meta: SaveMeta,
   ) {}
 
+  /**
+   * 0.45.0 (E3): why the last save failed (null after a good one), so a failure is never silent:
+   * 'serialize' (the state could not be written), 'verify' (it did not read back the same),
+   * 'write' (storage full or blocked, even after making room).
+   */
+  lastError: 'serialize' | 'verify' | 'write' | null = null;
+  /** 0.45.0 (E3): set when the oldest backup had to go to make room for the current game. */
+  droppedBackup = false;
+
   /** Returns true if the save was written and verified. */
   save(state: GameState): boolean {
     let text: string;
     try {
       text = serialize(state, { gameVersion: this.meta.gameVersion, savedAt: this.meta.now() });
       // Verify the round trip before touching storage.
-      if (JSON.stringify(deserialize(text)) !== JSON.stringify(state)) return false;
+      if (JSON.stringify(deserialize(text)) !== JSON.stringify(state)) { this.lastError = 'verify'; return false; }
     } catch {
+      this.lastError = 'serialize';
       return false;
     }
+    if (this.commit(text, true)) return this.ok(text);
+    // 0.45.0 (E3): no room (a long game in a small quota). The current game matters more than the
+    // oldest backup: drop that one (only that one) and try again; if it still fails, put it back.
+    const b2 = this.storage.read('auto.bak2');
+    if (b2 !== null) {
+      this.storage.remove('auto.bak2');
+      if (this.commit(text, false)) { this.droppedBackup = true; return this.ok(text); }
+      this.storage.write('auto.bak2', b2);
+    }
+    this.lastError = 'write';
+    return false;
+  }
+
+  private ok(text: string): true {
+    this.lastText = text;
+    this.lastSavedAt = Date.now();
+    this.lastError = null;
+    return true;
+  }
+
+  /** Writes `text` as the current save: temp copy verified first, then backups rotate, then the slot. */
+  private commit(text: string, twoBackups: boolean): boolean {
     if (!this.storage.write('auto.tmp', text) || this.storage.read('auto.tmp') !== text) {
       this.storage.remove('auto.tmp');
       return false;
@@ -81,13 +114,47 @@ export class SaveManager {
     // Only rotate backups when the current save is different (avoid filling backups with duplicates).
     if (current && current !== text && this.isValid(current)) {
       const b1 = this.storage.read('auto.bak1');
-      if (b1) this.storage.write('auto.bak2', b1);
+      if (b1 && twoBackups) this.storage.write('auto.bak2', b1);
       this.storage.write('auto.bak1', current);
     }
     const ok = this.storage.write('auto', text) && this.storage.read('auto') === text;
     this.storage.remove('auto.tmp');
-    if (ok) { this.lastText = text; this.lastSavedAt = Date.now(); }
     return ok;
+  }
+
+  /**
+   * 0.45.0 (E3): rewrites saves stored before 0.45 (plain JSON) in the compact format, one by one,
+   * each verified: the compact copy must read back exactly as the original, or the original stays.
+   * Quarantined copies are left exactly as they were (support may need them). Returns how many changed.
+   */
+  compactLegacy(): number {
+    const st = this.storage;
+    if (!(st instanceof CompressedStorage)) return 0;
+    let n = 0;
+    for (const slot of [...SLOTS, 'auto.bak', ...MANUAL_SLOTS, ...MANUAL_SLOTS.map((m) => `deleted.${m}`)]) {
+      const raw = st.inner.read(slot);
+      if (raw === null || isCompressed(raw)) continue;
+      const packed = compress(raw);
+      if (decompress(packed) !== raw) continue;
+      if (!st.inner.write(slot, packed) || st.inner.read(slot) !== packed || st.read(slot) !== raw) {
+        st.inner.write(slot, raw); // never leave a slot worse than it was
+        continue;
+      }
+      n++;
+    }
+    return n;
+  }
+
+  /** 0.45.0 (E3): what each slot really takes in storage (characters), for the menu and diagnostics. */
+  usage(): { slot: string; chars: number; compressed: boolean }[] {
+    const st = this.storage;
+    const names = [...SLOTS, 'auto.bak', ...MANUAL_SLOTS, ...MANUAL_SLOTS.map((m) => `deleted.${m}`), ...SLOTS.map((x) => `quarantine.${x}`)];
+    const out: { slot: string; chars: number; compressed: boolean }[] = [];
+    for (const slot of names) {
+      const raw = st instanceof CompressedStorage ? st.inner.read(slot) : st.read(slot);
+      if (raw !== null) out.push({ slot, chars: raw.length, compressed: isCompressed(raw) });
+    }
+    return out;
   }
 
   load(): LoadResult {

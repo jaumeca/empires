@@ -3,6 +3,8 @@
  * web uses localStorage (saves are small JSON), tests use memory. A Capacitor
  * Filesystem adapter will be added when the native builds exist (F1.11).
  */
+import { compress, decompress, isCompressed } from './saveCodec';
+
 export interface SaveStorage {
   read(slot: string): string | null;
   /** Returns false if the write failed (e.g. storage quota exceeded). */
@@ -15,13 +17,56 @@ export class MemoryStorage implements SaveStorage {
   readonly m = new Map<string, string>();
   /** Simulate quota errors / truncated writes. */
   fault: 'none' | 'fail' | 'truncate' = 'none';
+  /** 0.45.0: a total size limit in characters, like a browser's quota (writes beyond it fail). */
+  quota = Infinity;
   read(slot: string) { return this.m.get(slot) ?? null; }
   write(slot: string, data: string) {
     if (this.fault === 'fail') return false;
+    const used = [...this.m].reduce((a, [k, v]) => a + (k === slot ? 0 : v.length), 0);
+    if (used + data.length > this.quota) return false;
     this.m.set(slot, this.fault === 'truncate' ? data.slice(0, Math.floor(data.length / 2)) : data);
     return true;
   }
   remove(slot: string) { this.m.delete(slot); }
+}
+
+/**
+ * 0.45.0 (E3): stores saves compressed (saveCodec), reads both compressed and
+ * plain (every save written before 0.45 is plain JSON and keeps loading). A
+ * value that does not decode is returned as it is, so the save manager sees a
+ * damaged slot, quarantines it and falls back to a backup — never a crash.
+ */
+export class CompressedStorage implements SaveStorage {
+  constructor(readonly inner: SaveStorage, private readonly enabled = true) {}
+  read(slot: string): string | null {
+    const raw = this.inner.read(slot);
+    if (raw === null || !isCompressed(raw)) return raw;
+    try {
+      return decompress(raw);
+    } catch {
+      return raw;
+    }
+  }
+  write(slot: string, data: string): boolean {
+    let stored = data;
+    if (this.enabled) {
+      try {
+        stored = compress(data);
+      } catch {
+        stored = data;
+      }
+    }
+    return this.inner.write(slot, stored);
+  }
+  remove(slot: string): void { this.inner.remove(slot); }
+  /** Characters the slot really takes in the underlying storage (null = empty). */
+  storedLength(slot: string): number | null {
+    const raw = this.inner.read(slot);
+    return raw === null ? null : raw.length;
+  }
+  isCompressed(slot: string): boolean {
+    return isCompressed(this.inner.read(slot));
+  }
 }
 
 /** Normal saves. Debug/test sessions use a separate prefix so they can never touch real games. */
@@ -37,13 +82,28 @@ export class LocalSaveStorage implements SaveStorage {
       return null;
     }
   }
+  /** 0.45.0 (E3): why the last write failed ('quota' when the browser's storage is full). */
+  lastError: 'quota' | 'blocked' | null = null;
   write(slot: string, data: string): boolean {
     try {
       localStorage.setItem(this.prefix + slot, data);
+      this.lastError = null;
       return true;
     } catch (e) {
+      const name = (e as { name?: string })?.name ?? '';
+      this.lastError = /quota/i.test(name) || (e as { code?: number })?.code === 22 ? 'quota' : 'blocked';
       console.warn('Save failed', e);
       return false;
+    }
+  }
+  /** Slots stored under this prefix (to measure what the game uses). */
+  keys(): string[] {
+    try {
+      const out: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(this.prefix)) out.push(k.slice(this.prefix.length)); }
+      return out;
+    } catch {
+      return [];
     }
   }
   remove(slot: string): void {
