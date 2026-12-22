@@ -645,7 +645,7 @@ export interface Pet {
   id: 'nico' | 'lucky' | 'bigotes' | 'garfield';
   x: number;
   z: number;
-  act: 'wander' | 'explore' | 'visit' | 'play' | 'rest' | 'sleep' | 'stretch';
+  act: 'wander' | 'explore' | 'visit' | 'play' | 'rest' | 'sleep' | 'stretch' | 'toy' | 'eat' | 'watch';
   joy: number;
   energy: number;
   adoptedDay: number;
@@ -654,6 +654,19 @@ export interface Pet {
   lastPetDay?: number;
   /** Tick when it was last called by name (the renderer brings it over). */
   calledAt?: number;
+  /**
+   * 0.44.0 (D-155): how fond it is of each person (Empirian id → 0–100). It grows
+   * slowly from time spent near them (visits, naps by their desk) and fades a little
+   * every day; the highest, past a threshold, is its favourite. Never assigned.
+   */
+  bonds?: Record<string, number>;
+  /** 0.44.0: times it used each kind of toy, bed or bowl (catalog id) — its favourites. */
+  uses?: Record<string, number>;
+  /** 0.44.0: treats given (one counts a day). */
+  treats?: number;
+  lastTreatDay?: number;
+  /** 0.44.0: tick when someone asked it to play (the renderer takes it to a toy). */
+  playAt?: number;
 }
 
 export type DecorChange =

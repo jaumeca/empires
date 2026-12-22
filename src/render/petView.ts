@@ -21,7 +21,8 @@ import { VOXEL_MATERIAL } from './empirianView';
 /** Pets are shown smaller than the set (a toy poodle is knee-high to an Empirian). */
 export const PET_SCALE = 0.55;
 
-export type PetPose = 'stand' | 'walk' | 'run' | 'sit' | 'rest' | 'sleep' | 'stretch';
+/** 0.44.0 (D-155): play (a dog's pounce, a cat's swipe), tug (a rope), eat (at a bowl or a treat), beg (for a treat). */
+export type PetPose = 'stand' | 'walk' | 'run' | 'sit' | 'rest' | 'sleep' | 'stretch' | 'play' | 'tug' | 'eat' | 'beg';
 
 interface Targets { rigY: number; torsoX: number; headX: number; headY: number; headZ: number; legF: number; legB: number; tailX: number; tailY: number }
 
@@ -50,6 +51,9 @@ export class PetView {
   stretchAt = 0;
   /** Where the root is on the office floor (voxels), to aim the head. */
   at: [number, number] = [0, 0];
+  /** 0.44.0: a treat — begging until `begUntil`, then munching until `munchUntil` (world time). */
+  begUntil = 0;
+  munchUntil = 0;
 
   constructor(readonly id: PetId) {
     this.def = petDef(id)!;
@@ -108,6 +112,28 @@ export class PetView {
       case 'sleep':
         Object.assign(tg, { rigY: -(L - 0.4) * V, legF: -1.5, legB: 1.5, headX: 0.45, headY: dog ? 0.35 : 0.8, headZ: dog ? 0 : 0.3, tailX: 1.3, tailY: dog ? 0.4 : 1.4 });
         break;
+      case 'play':
+        if (dog) {
+          // A play bow and a pounce, again and again: chest down, rear up, a hop.
+          const k = (Math.sin(t * 5) + 1) / 2;
+          Object.assign(tg, { rigY: -0.7 * k * V, torsoX: 0.3 * k, legF: -1.0 * k, legB: 0.15 * k, headX: -0.25 * k, tailX: -0.8 });
+        } else {
+          // Crouched, rear wiggling, tail swishing — and a paw that bats.
+          Object.assign(tg, { rigY: -1.1 * V, torsoX: 0.12, legF: -0.35, legB: 0.35, headX: 0.15, tailX: 0.2 });
+        }
+        break;
+      case 'tug':
+        // Leaning back, paws braced, head down and shaking the rope.
+        Object.assign(tg, { rigY: -0.4 * V, torsoX: -0.18, legF: -0.45, legB: 0.35, headX: 0.35, headY: Math.sin(t * 11) * 0.35, tailX: -0.7 });
+        break;
+      case 'eat':
+        // Head down in the bowl, nodding as it eats.
+        Object.assign(tg, { rigY: dog ? -0.2 * V : -0.5 * V, torsoX: 0.12, legF: dog ? -0.1 : -0.2, headX: 0.75 + Math.sin(t * 9) * 0.12, tailX: dog ? -0.4 : 0.5 });
+        break;
+      case 'beg':
+        // A dog sits up on its hind legs, front paws up; a cat sits tall and looks up.
+        Object.assign(tg, dog ? { rigY: -1.0 * V, torsoX: -1.0, headX: 0.8, legF: 0.4, legB: -1.4, tailX: 0.4 } : { rigY: -1.2 * V, torsoX: -0.5, headX: -0.1, legF: 0.15, legB: -1.35, tailX: -1.3 });
+        break;
       case 'stretch': {
         // Front paws reach forward, chest low, rear up — and back.
         const k = Math.sin(Math.min(1, Math.max(0, (t - this.stretchAt) / 2.4)) * Math.PI);
@@ -142,7 +168,9 @@ export class PetView {
       tg.headX -= 0.12;
     }
     // Tail: dogs wag (much faster when happy or moving), cats sway slowly.
-    const wag = dog ? Math.sin(t * (joy ? 22 : moving ? 14 : 6)) * (joy ? 0.75 : this.pose === 'sleep' ? 0.05 : 0.35) : Math.sin(t * (joy ? 3 : 1.4)) * (this.pose === 'sleep' ? 0.05 : 0.25);
+    const lively = joy || this.pose === 'play' || this.pose === 'beg' || this.pose === 'tug';
+    const wag = dog ? Math.sin(t * (lively ? 22 : moving ? 14 : 6)) * (lively ? 0.75 : this.pose === 'sleep' ? 0.05 : 0.35)
+      : Math.sin(t * (this.pose === 'play' ? 6 : joy ? 3 : 1.4)) * (this.pose === 'sleep' ? 0.05 : this.pose === 'play' ? 0.6 : 0.25);
     // Ease towards the pose (world time: nothing moves while paused).
     const e = dt > 0 ? Math.min(1, dt * 8) : 0;
     const c = this.cur;
@@ -154,7 +182,10 @@ export class PetView {
     for (const g of this.legs) {
       const front = g.userData.front as boolean, side = g.userData.side as number;
       const base = front ? c.legF : c.legB;
-      const sw = moving ? (front ? swingF : swingB) * (run ? 1 : side) : 0;
+      let sw = moving ? (front ? swingF : swingB) * (run ? 1 : side) : 0;
+      // 0.44.0: a cat bats the toy with one front paw; a dog paws at it, both feet in turn.
+      if (this.pose === 'play' && front) sw += dog ? -Math.max(0, Math.sin(t * 10 + (side > 0 ? 0 : Math.PI))) * 0.6 : side > 0 ? -Math.max(0, Math.sin(t * 7)) * 1.3 : 0;
+      if (this.pose === 'beg' && front && dog) sw += Math.sin(t * 8 + side) * 0.25; // paws waving
       g.rotation.x = base + sw;
     }
     // Breathing while still.
@@ -199,14 +230,22 @@ export class PetActor {
   /** The last `calledAt` seen (a new one means: come). */
   lastCalled: number | undefined;
   callPending = false;
+  /** 0.44.0: the last `playAt` seen (a new one means: go and play). */
+  lastPlay: number | undefined;
+  playPending = false;
+  /** 0.44.0: voxels it is raised by, lying on a bed's cushion (0 on the floor). */
+  bedLift = 0;
+  /** 0.44.0: what it did last (most recent first), for its routine. */
+  recent: PetAct[] = [];
   nextCheck = 0;
   private rng: RngState;
 
-  constructor(id: PetId, cell: [number, number], act: PetAct, cellVoxels: number, calledAt?: number) {
+  constructor(id: PetId, cell: [number, number], act: PetAct, cellVoxels: number, calledAt?: number, playAt?: number) {
     this.view = new PetView(id);
     this.pos = [cell[0] * cellVoxels + cellVoxels / 2, cell[1] * cellVoxels + cellVoxels / 2];
     this.committed = { x: cell[0], z: cell[1], act };
     this.lastCalled = calledAt;
+    this.lastPlay = playAt;
     this.rng = createRngState(seedOf(id), 'pet-view');
     this.view.heading = (seedOf(id) % 628) / 100;
     this.view.snapHeading();
@@ -214,6 +253,8 @@ export class PetActor {
   }
 
   roll = (): number => nextFloat(this.rng);
+  /** 0.44.0: what kind of toy it is playing with now (set by the scene). */
+  toyKind: string | null = null;
 
   get id(): PetId { return this.view.id; }
 
@@ -237,9 +278,14 @@ export class PetActor {
   }
 
   /** The pose for what it is doing now. */
-  poseFor(moving: boolean): PetPose {
+  poseFor(moving: boolean, t = 0): PetPose {
     if (moving) return this.plan?.gait === 'run' ? 'run' : 'walk';
+    if (t < this.view.begUntil) return 'beg';
+    if (t < this.view.munchUntil) return 'eat';
     switch (this.plan?.act) {
+      case 'toy': return this.plan.with || this.toyKind === 'rope' ? 'tug' : 'play';
+      case 'eat': return 'eat';
+      case 'watch': return 'sit';
       case 'sleep': return 'sleep';
       case 'rest': return this.view.def.kind === 'cat' || (this.plan.secs ?? 0) > 4.5 ? 'rest' : 'sit'; // a dog sits for a short rest, lies down for a longer one
       case 'stretch': return 'stretch';

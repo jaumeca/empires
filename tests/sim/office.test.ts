@@ -37,7 +37,7 @@ describe('office catalog data (LS.2)', () => {
     expect(ITEMS.length).toBeGreaterThanOrEqual(10);
     // A curated catalog (ML.4: "a small, beautiful, complete set before dozens of items").
     // Prerelease 1 (D-134): the owner asked for a considerably larger catalogue; still a curated one.
-    expect(ITEMS.length).toBeLessThanOrEqual(110); // M3: the owner asked for many more computer models // 0.22.0: functional furniture (D-072); 0.36.0: two earned keepsakes (D-106)
+    expect(ITEMS.length).toBeLessThanOrEqual(120); // 0.44.0 (D-155): nine things for the pets // M3: the owner asked for many more computer models // 0.22.0: functional furniture (D-072); 0.36.0: two earned keepsakes (D-106)
   });
   it('the starting office is a valid layout (same furniture as the v0.1 bedroom)', () => {
     const s = createNewGame(1);

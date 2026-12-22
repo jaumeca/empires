@@ -6,7 +6,7 @@ import type { GameState, PlacedItem } from '../model/state';
 import { NEXT_SIZE, OFFICE_SIZES, STAGE_STYLE, type OfficeSize } from '../../content/officeSizes';
 import { getItemDef } from '../../content/officeItems';
 import { book } from './finance';
-import { SELL_REFUND } from './office';
+import { SELL_REFUND, syncPetItems } from './office';
 import { unlocked } from './progress';
 import { remember } from './story';
 import { ensureDesks } from './desks';
@@ -32,7 +32,7 @@ export function movable(it: PlacedItem): boolean {
   const d = getItemDef(it.defId);
   if (d.showcase) return false; // the shelves with the studio's games and trophies always come along
   const c = d.category;
-  return c === 'plant' || c === 'light' || c === 'comfort' || c === 'creative' || c === 'storage' || c === 'decor' || c === 'table';
+  return c === 'plant' || c === 'light' || c === 'comfort' || c === 'creative' || c === 'storage' || c === 'decor' || c === 'table' || c === 'pet';
 }
 
 const released = (s: GameState) => s.projects.filter((p) => p.result && !p.commission).length;
@@ -150,6 +150,7 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   delete s.office.moveOffer;
   delete s.office.history; // nothing to undo across a move
   ensureDesks(s); // desks (and who sits at each) come along: D-133
+  syncPetItems(s.office); // 0.44.0: their toys, beds and bowls too (on free floor)
   ensurePets(s.office); // the pets come along too, to free floor in the new room (D-153)
   record(s, { kind: 'office', text: { key: `ledger.office.moved.${furniture}`, params: { price: spec.price, rent: spec.rent, to: next, n: handled, refund } }, causes: [], tone: 1 });
   remember(s, `office:${next}`, 'office_moved', { key: 'memory.office_moved', params: { company: s.company.name } }, { tone: 1, empirianIds: s.empirians.map((e) => e.id) }, emit);

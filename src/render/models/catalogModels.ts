@@ -3,6 +3,7 @@ import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, 
 import { P } from '../palette';
 import { coffeeTable, consoleTable, displayTable, nicoStatue, topBooks, topFigure, topFrame, topGlobe, topLamp, topPlant, topTrophy, topVase } from './tabletop';
 import { computerLook } from './computers';
+import { PET_ITEM_MODELS } from './petItems';
 import { VoxelGrid } from '../voxel';
 import {
   buildArmchair, buildBookshelf, buildChair, buildDesk, buildDeskLamp, buildKeyboard, buildMonitor, buildMug, buildPlant,
@@ -488,6 +489,11 @@ export function itemModel(model: string): ItemModel {
     case 'top_books': return { parts: [{ grid: topBooks(), at: [0, 0, 0] }] };
     case 'top_globe': return { parts: [{ grid: topGlobe(), at: [0, 0, 0] }] };
     case 'nico_statue': return { parts: [{ grid: nicoStatue(), at: [0, 0, 0] }] };
+    // 0.44.0 (D-155): toys, beds and bowls for the pets.
+    case 'pet_ball': case 'pet_rope': case 'pet_mouse': case 'pet_yarn': case 'pet_bed_small': case 'pet_bed_large': case 'pet_bed_cat': case 'pet_bowl_food': case 'pet_bowl_water': {
+      const m = PET_ITEM_MODELS[model]!;
+      return { parts: [{ grid: m.build(), at: m.at }] };
+    }
     default:
       return { parts: [] };
   }

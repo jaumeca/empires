@@ -4,6 +4,56 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-22 — 0.44.0 «Cuidado de mascotas» (P1–P5, rama de desarrollo)
+
+Encargo del titular: «EMPIRES 0.44.0 — Actualización de mascotas y cierre de versión» y, después, la publicación en Hostinger autorizada expresamente.
+
+### Hecho
+- **P1 Simulación** (D-155):
+  - nueve objetos en una capa nueva `pet`, que se pisa y nunca corta caminos ni queda encajonada;
+  - `syncPetItems` recoloca o guarda los que dejan de caber tras una distribución, una mudanza o al cargar;
+  - planificación con juguetes, cuencos y camas por especie y tamaño, horas, rutinas, costumbre y repetición penalizada;
+  - premios (uno por semana), «Jugar», cariño gradual hacia una persona con decaimiento y limpieza, y caracteres nuevos;
+  - ánimo que tiende a un nivel cómodo en lugar de caer a cero;
+  - esquema 15.
+- **P2 Render:**
+  - modelos voxel (`src/render/models/petItems.ts`);
+  - poses de jugar, tirar de la cuerda, comer y pedir; tumbarse sobre el cojín de la cama;
+  - juguetes que botan, ruedan y se mueven mientras juegan; reacciones con hueso y corazón;
+  - iconos de hueso y pelota.
+- **P3 Interfaz:**
+  - ficha con vínculo, favoritos, Premio (con los días que faltan) y Jugar;
+  - Decoración ▸ Mascotas con los objetos y para quién es cada uno.
+- **P4 Cierre:**
+  - e2e nueva `tools/e2e/petcare.cjs`: compra con el flujo normal, uso por iniciativa propia, premio, juego, ficha, distribución, guardar y recargar, exportar e importar en otro contexto, partida 0.43 importada y rendimiento;
+  - ganchos de prueba `saveNow`, `checksum`, `activeToys` y `bed` en la instantánea;
+  - versión 0.44.0 (iOS y Android 4400).
+
+### Problemas encontrados por las pruebas y corregidos
+- Los objetos comprados seguidos quedaban apiñados y encajonaban los juguetes, y entonces «Jugar» no hacía nada. Ahora cada objeto necesita una casilla libre al lado y no puede quitársela a su vecino.
+- Un día de juego dura 3 s reales. La bajada diaria de ánimo de 0.43 exigía atención constante; «un premio al día» permitía un premio cada 3 s y la afinidad se formaba en segundos. Se recalibró: el ánimo tiende a un nivel cómodo, hay un premio por semana y el cariño tarda semanas de juego en formarse y meses en perderse.
+- Bigotes casi nunca usaba sus cosas porque huía de los perros que había junto a ellas. Ahora, al apartarse, tiende a ir a su ratón o a su cuenco.
+
+### Pruebas cambiadas, con su motivo
+- `pets.test.ts`: esquema 14 → 15.
+- `office.test.ts`: tope del catálogo de 110 a 120 (nueve objetos nuevos).
+- `pets.cjs`: caracteres nuevos pedidos por el titular y botones Premio y Jugar en la ficha.
+- `petCare.test.ts`: las suyas (premio semanal, ánimo cómodo, cariño en semanas).
+
+### Verificación (ejecutada)
+- `tsc` limpio.
+- **Pruebas unitarias 939/939** (111 archivos).
+- **Batería e2e completa** (`run-all.sh`, Chromium):
+  - 63 bloques correctos, 1091/1091 comprobaciones; auditoría limpia, `webprod` 13/13, primeros minutos sin errores;
+  - `pets` falló 6/48 por los caracteres antiguos; corregida y repetida sola, 48/48;
+  - `petcare` 52/52 (portátil y teléfono).
+- Rendimiento con 25 Empirians, 4 mascotas y 9 objetos: 1,59 ms por fotograma frente a 1,06 ms sin ellas.
+- Android: `cap sync` + `assembleDebug`, APK de 4,9 MB que lleva 0.44.0.
+- **iOS:** solo se actualizó el número de versión del proyecto; compilarlo necesita macOS y Xcode.
+- **Transferencia:** exportar en un contexto de navegador e importar en otro limpio trae mascotas, objetos y cariño intactos, y una partida 0.43 se abre. **No probado:** transferencia real entre dos dispositivos físicos, ni Safari o Firefox.
+
+---
+
 ## 2026-12-22 — 0.43.0 «Mesas, Estatua de Nico y mascotas» (N1–N5, rama de desarrollo, sin publicar)
 
 Encargo del titular: «EMPIRES — Versión 0.43.0» y «Mascotas funcionales», sin publicar, sin tocar `production-web`, sin rama `main`, con compatibilidad de partidas.

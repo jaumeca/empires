@@ -95,17 +95,19 @@ interface Grid {
   solid: Uint8Array; // 1 = solid furniture
   reserved: Uint8Array; // 1 = must stay walkable
   floor: Uint8Array; // 1 = rug
+  pet: Uint8Array; // 1 = a pet's toy, bed or bowl (0.44.0): walkable, but nothing else goes there
 }
 
 function buildGrid(office: Office, skipUid?: string): Grid {
   const n = office.w * office.d;
-  const g: Grid = { solid: new Uint8Array(n), reserved: new Uint8Array(n), floor: new Uint8Array(n) };
+  const g: Grid = { solid: new Uint8Array(n), reserved: new Uint8Array(n), floor: new Uint8Array(n), pet: new Uint8Array(n) };
   for (const it of office.items) {
     if (it.uid === skipUid) continue;
     const def = getItemDef(it.defId);
     for (const [cx, cz] of footprintCells(def, it.x, it.z, it.rot)) {
       if (cx < 0 || cz < 0 || cx >= office.w || cz >= office.d) continue;
       if (def.layer === 'floor') g.floor[cx + cz * office.w] = 1;
+      else if (def.layer === 'pet') g.pet[cx + cz * office.w] = 1;
       else g.solid[cx + cz * office.w] = 1;
     }
     for (const [cx, cz] of reserveCells(def, it.x, it.z, it.rot)) {
@@ -154,10 +156,31 @@ export function canPlace(office: Office, defId: string, x: number, z: number, ro
     const k = cx + cz * office.w;
     if (def.layer === 'floor') {
       if (g.floor[k]) return 'overlap';
-    } else if (g.solid[k]) return 'overlap';
+    } else if (def.layer === 'pet') {
+      // 0.44.0 (D-155): on free floor only — never on furniture, on a cell kept free to use something, or on another pet thing.
+      if (g.solid[k] || g.pet[k]) return 'overlap';
+      if (g.reserved[k]) return 'blocks_access';
+    } else if (g.solid[k] || g.pet[k]) return 'overlap';
     else if (g.reserved[k]) return 'blocks_access';
   }
-  for (const [cx, cz] of reserve) if (g.solid[cx + cz * office.w]) return 'blocks_access';
+  for (const [cx, cz] of reserve) if (g.solid[cx + cz * office.w] || g.pet[cx + cz * office.w]) return 'blocks_access';
+  if (def.layer === 'pet') {
+    // Walkable: it never cuts the room in two. But a pet must be able to get beside it, and it
+    // must not box in the pet things next to it (a toy packed among bowls and beds is no use).
+    const W = office.w, c = x + z * W;
+    const open = (k: number) => !g.solid[k] && !g.reserved[k] && !g.pet[k] && k !== c;
+    const around = (k: number) => {
+      const kx = k % W, kz = Math.floor(k / W), out: number[] = [];
+      if (kx > 0) out.push(k - 1);
+      if (kx < W - 1) out.push(k + 1);
+      if (kz > 0) out.push(k - W);
+      if (kz < office.d - 1) out.push(k + W);
+      return out;
+    };
+    if (!around(c).some(open)) return 'blocks_access';
+    for (const n of around(c)) if (g.pet[n] && !around(n).some(open)) return 'blocks_access';
+    return null;
+  }
 
   // Connectivity: every walkable cell must stay reachable (no closed-off pockets,
   // every reserved cell usable).
@@ -275,6 +298,46 @@ export function itemFits(office: Office, it: PlacedItem): boolean {
 export function floorMasks(office: Office): { solid: Uint8Array; reserved: Uint8Array } {
   const g = buildGrid(office);
   return { solid: g.solid, reserved: g.reserved };
+}
+
+/** 0.44.0 (D-155): the pet things on the floor, by cell (cell index → placed item). */
+export function petItemCells(office: Office): Map<number, PlacedItem> {
+  const out = new Map<number, PlacedItem>();
+  for (const it of office.items) {
+    if (getItemDef(it.defId).layer !== 'pet') continue;
+    if (it.x < 0 || it.z < 0 || it.x >= office.w || it.z >= office.d) continue;
+    out.set(it.x + it.z * office.w, it);
+  }
+  return out;
+}
+
+/**
+ * 0.44.0 (D-155): keeps the pet things where they may be after anything changed
+ * (a layout, a move, furniture bought on top in an old save): one that no longer
+ * fits goes to the nearest free cell, or to the storeroom when there is none —
+ * never lost. Returns how many moved or were stored.
+ */
+export function syncPetItems(office: Office): number {
+  let changed = 0;
+  const keep: PlacedItem[] = [];
+  const pets = office.items.filter((i) => getItemDef(i.defId).layer === 'pet');
+  if (!pets.length) return 0;
+  const work: Office = { ...office, items: office.items.filter((i) => getItemDef(i.defId).layer !== 'pet') };
+  for (const it of office.items) {
+    if (getItemDef(it.defId).layer !== 'pet') { keep.push(it); continue; }
+    if (canPlace(work, it.defId, it.x, it.z, it.rot) === null) { work.items.push(it); keep.push(it); continue; }
+    // The nearest cell (by steps) where it fits.
+    let best: [number, number] | null = null, bestD = Infinity;
+    for (let z = 0; z < office.d; z++) for (let x = 0; x < office.w; x++) {
+      const d = Math.abs(x - it.x) + Math.abs(z - it.z);
+      if (d < bestD && canPlace(work, it.defId, x, z, it.rot) === null) { best = [x, z]; bestD = d; }
+    }
+    changed++;
+    if (best) { it.x = best[0]; it.z = best[1]; work.items.push(it); keep.push(it); }
+    else office.storage = [...(office.storage ?? []), { defId: it.defId }];
+  }
+  office.items = keep;
+  return changed;
 }
 
 /** Walkable map for the renderer's path finding (1 = blocked). */

@@ -919,7 +919,30 @@ Decoración de exposición: Nico, el caniche toy caramelo del titular, sentado e
 ### 36.4 Mascotas `[IMPLEMENTADO]` (D-153)
 Nico (activo), Lucky (cariñoso), Bigotes (arisco) y Garfield (bueno) viven en la oficina: pasean, exploran, visitan al equipo, juegan entre ellas, se estiran, descansan y duermen en rincones y sofás, cada una a su manera (los perros trotan y galopan; los gatos andan con la cola alta y saltan). Se las acaricia, se las llama por su nombre, se las sigue con la cámara y se las cuida desde el menú «Mascotas». Contentas alegran el ambiente; cuestan un poco de comida al día.
 
-**Funcionalidades futuras de mascotas `[FUTURO]`** (propuestas, pendientes de que el titular elija para no crear decisiones huecas): jugar con una pelota, darles un premio, camas y comederos como muebles, que un Empirian concreto sea su favorito, más mascotas.
+Juguetes, premios, camas, comederos y persona favorita: implementados en 0.44.0 (§37).
+
+**Funcionalidades futuras de mascotas `[FUTURO]`:** más mascotas; un juguete o una cama favoritos que la mascota lleve consigo; paseos fuera de la oficina.
+
+## 37. «Cuidado de mascotas» (0.44.0)
+Encargo del titular. Todo provisional hasta que lo pruebe (D-155, D-156).
+
+### 37.1 Juguetes `[IMPLEMENTADO]` (D-155)
+Pelota y cuerda para los perros (dos perros tiran de la cuerda a la vez), ratón para los gatos, ovillo para todos. Las mascotas van a jugar solas; el botón «Jugar» de la ficha las manda a su juguete favorito. El juguete se mueve mientras juegan.
+
+### 37.2 Premios `[IMPLEMENTADO]` (D-155)
+Uno por semana: piden, se lo comen y se alegran un rato. No es obligación ni castigo, y no da dinero ni productividad.
+
+### 37.3 Camas `[IMPLEMENTADO]` (D-155)
+Pequeña y grande para perros, cama de gato; cada mascota usa la que le cabe y duerme sobre el cojín. Nunca dos en la misma.
+
+### 37.4 Cuencos de comida y agua `[IMPLEMENTADO]` (D-155)
+Decorativos y funcionales: comen y beben a su hora (Garfield, encantado). Sin hambre ni sed.
+
+### 37.5 Persona favorita `[IMPLEMENTADO]` (D-155)
+El cariño crece poco a poco cuando una mascota pasa tiempo cerca de alguien. Después lo busca, descansa a su lado y aparece en su ficha. Bigotes tarda mucho más y sigue sin venir cuando se le llama.
+
+### 37.6 Caracteres y rutinas `[IMPLEMENTADO]` (D-155)
+Nico curioso y juguetón; Lucky muy cariñoso y activo; Bigotes independiente, arisco y observador; Garfield tranquilo, bueno y algo perezoso. Cada uno encadena sus actividades a su manera (Garfield come y se echa la siesta; Bigotes vigila desde una pared).
 
 ## 22. Contradicciones y tensiones identificadas
 

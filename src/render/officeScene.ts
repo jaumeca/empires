@@ -22,6 +22,7 @@ import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } fr
 import { EmpirianView, VOXEL_MATERIAL, type Pose } from './empirianView';
 import { BubbleSystem } from './bubbles';
 import { PetActor } from './petView';
+import { PET_ITEM_MODELS } from './models/petItems';
 import { petFloor, planPet, type PetContext } from '../sim/systems/pets';
 import { petDef, type PetAct, type PetId } from '../content/pets';
 import { buildCorkBoard, buildPoster, buildRoomShell, ROOM, stageWindows, type RoomStage } from './models/furniture';
@@ -222,7 +223,9 @@ export class OfficeScene {
   private pets = new Map<string, PetActor>();
   private petsDirty = false;
   /** A pet got somewhere and is doing something: tell the simulation (so a save finds it there). */
-  onPetSettled: (id: string, x: number, z: number, act: PetAct) => void = () => {};
+  onPetSettled: (id: string, x: number, z: number, act: PetAct, item?: string) => void = () => {};
+  /** 0.44.0 (D-155): toys being played with (item uid → the toy's model and where it rests). */
+  private toyAnims = new Map<string, { obj: Object3D; base: Vector3 }>();
   private pickables: Object3D[] = [];
   /** Block 3.1: one texture per activity, shared by every monitor. */
   private screens = new ScreenDeck();
@@ -1517,13 +1520,14 @@ export class OfficeScene {
     for (const p of list) {
       let a = this.pets.get(p.id);
       if (!a) {
-        a = new PetActor(p.id, [p.x, p.z], p.act, CELL, p.calledAt);
+        a = new PetActor(p.id, [p.x, p.z], p.act, CELL, p.calledAt, p.playAt);
         this.pets.set(p.id, a);
         this.scene.add(a.view.root);
         this.pickables.push(...a.view.pickables);
         this.placePet(a);
       }
       if (p.calledAt !== a.lastCalled) { a.lastCalled = p.calledAt; a.callPending = true; }
+      if (p.playAt !== a.lastPlay) { a.lastPlay = p.playAt; a.playPending = true; }
     }
     for (const [id, a] of this.pets) {
       if (list.some((p) => p.id === id)) continue;
@@ -1537,7 +1541,10 @@ export class OfficeScene {
   private placePet(a: PetActor): void {
     const [px, pz] = a.pos;
     const onRug = this.rugRects.some(([x0, z0, x1, z1]) => px >= x0 && px <= x1 && pz >= z0 && pz <= z1);
-    a.view.root.position.copy(fw(px, onRug ? 1 : 0, pz));
+    // 0.44.0: lying in its bed, it lies on the cushion.
+    const bed = !a.path.length && a.plan?.item ? this.bedHeight(a.plan.item, a.pos) : 0;
+    a.bedLift = bed;
+    a.view.root.position.copy(fw(px, (onRug ? 1 : 0) + bed, pz));
     a.view.at = [px, pz];
   }
 
@@ -1566,9 +1573,63 @@ export class OfficeScene {
     const people: PetContext['people'] = [];
     for (const [id, e] of this.actors) if (e.view.root.visible && !id.startsWith('stress-')) people.push({ id, at: this.cellOfPos(e.pos) });
     const pets: PetContext['pets'] = [];
-    for (const [id, o] of this.pets) if (o !== a) pets.push({ id: id as PetId, at: o.plan && o.path.length ? o.plan.to : this.cellOfPos(o.pos) });
+    for (const [id, o] of this.pets) if (o !== a) pets.push({ id: id as PetId, at: o.plan && o.path.length ? o.plan.to : this.cellOfPos(o.pos), item: o.plan?.item, act: o.plan?.act });
     const sp = this.lastState?.office.pets?.find((p) => p.id === a.id);
-    return { here: this.cellOfPos(a.pos), energy: sp?.energy ?? 70, joy: sp?.joy ?? 60, people, pets };
+    return { here: this.cellOfPos(a.pos), energy: sp?.energy ?? 70, joy: sp?.joy ?? 60, people, pets, bonds: sp?.bonds, uses: sp?.uses, recent: a.recent, hour: (this.lastState?.tick ?? 0) % 8 };
+  }
+
+  /** 0.44.0: the height a pet lies at on a bed (voxels), if `uid` is a bed and it is on it. */
+  private bedHeight(uid: string, pos: [number, number]): number {
+    const it = this.lastState?.office.items.find((i) => i.uid === uid);
+    if (!it) return 0;
+    const m = PET_ITEM_MODELS[getItemDef(it.defId).model];
+    if (!m?.bed) return 0;
+    const [cx, cz] = this.cellOfPos(pos);
+    return cx === it.x && cz === it.z ? m.bed : 0;
+  }
+
+  /**
+   * 0.44.0: the toys move while a pet plays with them — the ball bounces and rolls,
+   * the mouse twitches, the wool rolls, the rope jerks between two dogs. Each goes
+   * back to its place afterwards (its position is the simulation's; this is only
+   * the moment).
+   */
+  private animateToys(t: number, dt: number): void {
+    const active = new Map<string, PetActor[]>();
+    for (const a of this.pets.values()) {
+      if (a.plan?.act === 'toy' && a.plan.item && !a.path.length && t < a.until) active.set(a.plan.item, [...(active.get(a.plan.item) ?? []), a]);
+    }
+    for (const [uid, rec] of this.toyAnims) {
+      const inner = this.itemGroups.get(uid)?.group.children[0];
+      if (active.has(uid) && inner === rec.obj) continue;
+      if (inner === rec.obj) rec.obj.position.copy(rec.base); // done: back in place
+      this.toyAnims.delete(uid);
+    }
+    if (dt <= 0) return;
+    for (const [uid, players] of active) {
+      const inner = this.itemGroups.get(uid)?.group.children[0];
+      if (!inner) continue;
+      let rec = this.toyAnims.get(uid);
+      if (!rec) { rec = { obj: inner, base: inner.position.clone() }; this.toyAnims.set(uid, rec); }
+      const it = this.lastState?.office.items.find((i) => i.uid === uid);
+      if (!it) continue;
+      // Towards the (first) player, in the toy's own turned frame.
+      const p = players[0]!;
+      const toX = p.pos[0] - (it.x * CELL + CELL / 2), toZ = p.pos[1] - (it.z * CELL + CELL / 2);
+      const len = Math.hypot(toX, toZ) || 1;
+      const rot = -(it.rot * Math.PI) / 2;
+      const dx = (toX / len) * Math.cos(rot) - (toZ / len) * Math.sin(rot), dz = (toX / len) * Math.sin(rot) + (toZ / len) * Math.cos(rot);
+      const V = VOXEL;
+      let ox = 0, oy = 0, oz = 0;
+      switch (it.defId) {
+        case 'pet_ball': { const k = Math.sin(t * 4.2); oy = Math.abs(Math.sin(t * 8.4)) * 1.6 * V; ox = dx * k * 1.2 * V; oz = dz * k * 1.2 * V; break; }
+        case 'pet_mouse': { const k = Math.sin(t * 9) > 0.6 ? 1 : 0; ox = -dz * Math.sin(t * 3) * 1.1 * V; oz = dx * Math.sin(t * 3) * 1.1 * V; oy = k * 0.6 * V; break; }
+        case 'pet_yarn': { const k = Math.sin(t * 2.6); ox = dx * k * 1.3 * V; oz = dz * k * 1.3 * V; break; }
+        case 'pet_rope': { const k = players.length > 1 ? Math.sin(t * 6) : Math.sin(t * 9) * 0.6; ox = dx * k * 0.9 * V; oz = dz * k * 0.9 * V; oy = Math.abs(k) * 0.4 * V; break; }
+        default: break;
+      }
+      rec.obj.position.set(rec.base.x + ox, rec.base.y + oy, rec.base.z + oz);
+    }
   }
 
   /** Someone (a person, or a dog for the surly one) within a cell. */
@@ -1579,14 +1640,17 @@ export class OfficeScene {
     return who ?? null;
   }
 
-  private startPlan(a: PetActor, t: number, called?: [number, number]): void {
+  private startPlan(a: PetActor, t: number, called?: [number, number], play = false): void {
     const office = this.lastState?.office;
     if (!office) return;
     const ctx = this.petContext(a);
     if (called) ctx.called = called;
+    if (play) ctx.play = true;
     const shyNear = a.view.def.shy ? this.crowded(a, ctx) : null;
     const plan = planPet(office, a.id, ctx, a.roll);
     a.plan = plan;
+    a.recent = [plan.act, ...a.recent].slice(0, 3);
+    a.toyKind = plan.act === 'toy' && plan.item ? (office.items.find((i) => i.uid === plan.item)?.defId.replace('pet_', '') ?? null) : null;
     const here = this.cellOfPos(a.pos);
     if (plan.to[0] !== here[0] || plan.to[1] !== here[1]) {
       a.path = findPath(a.pos, [plan.to[0] * CELL + CELL / 2, plan.to[1] * CELL + CELL / 2], this.blocked, this.officeW, this.officeD);
@@ -1609,11 +1673,28 @@ export class OfficeScene {
     const plan = a.plan!;
     a.until = t + plan.secs;
     const [cx, cz] = this.cellOfPos(a.pos);
-    if (cx !== a.committed.x || cz !== a.committed.z || plan.act !== a.committed.act) {
+    if (cx !== a.committed.x || cz !== a.committed.z || plan.act !== a.committed.act || plan.item) {
       a.committed = { x: cx, z: cz, act: plan.act };
-      this.onPetSettled(a.id, cx, cz, plan.act);
+      this.onPetSettled(a.id, cx, cz, plan.act, plan.item);
     }
     const top = a.view.headTop() + 0.12;
+    // 0.44.0: it faces what it came for (the toy, the bowl, the person it watches).
+    if (plan.face && (plan.face[0] !== cx || plan.face[1] !== cz)) {
+      const fx = plan.face[0] * CELL + CELL / 2, fz = plan.face[1] * CELL + CELL / 2;
+      a.view.heading = Math.atan2(fx - a.pos[0], fz - a.pos[1]);
+      a.view.look = [fx, fz];
+      a.view.lookUntil = t + plan.secs;
+    }
+    if (plan.act === 'toy') {
+      a.view.joyUntil = t + 1;
+      if (a.view.def.kind === 'dog' || a.id === 'garfield') this.bubbles.spawn(a.view.root, top, 'ball', t, { cooldown: 6 });
+    } else if (plan.act === 'eat') {
+      const it = this.lastState?.office.items.find((i) => i.uid === plan.item);
+      if (it?.defId === 'pet_bowl_food' && (a.id === 'garfield' || a.roll() < 0.3)) this.bubbles.spawn(a.view.root, top, 'heart', t + 1, { cooldown: 8 });
+    } else if (plan.act === 'watch' && plan.with) {
+      const e = this.actors.get(plan.with);
+      if (e) { a.view.look = [e.pos[0], e.pos[1]]; a.view.lookUntil = t + plan.secs; }
+    }
     if (plan.with && plan.act === 'visit') {
       // Visiting someone: it looks up at them, happy; they smile back.
       const e = this.actors.get(plan.with);
@@ -1637,10 +1718,20 @@ export class OfficeScene {
     }
   }
 
-  private petEvent(id: string, kind: 'adopted' | 'petted' | 'called' | 'home', now: number): void {
+  private petEvent(id: string, kind: 'adopted' | 'petted' | 'called' | 'home' | 'treat' | 'play', now: number): void {
     const a = this.pets.get(id);
     if (!a) return;
     const top = a.view.headTop() + 0.12;
+    if (kind === 'treat') {
+      // 0.44.0: a treat — a dog sits up and begs, then munches; a cat just eats it (the surly one, without a fuss).
+      if (a.path.length) { a.path = []; a.plan = { act: 'rest', to: this.cellOfPos(a.pos), gait: 'none', secs: 3 }; } // it stops for it
+      a.view.begUntil = a.view.def.shy ? now : now + (a.view.def.kind === 'dog' ? 1.3 : 0.6);
+      a.view.munchUntil = a.view.begUntil + 1.6;
+      a.until = Math.max(a.until, a.view.munchUntil + 0.4); // it stays put to eat it
+      this.bubbles.spawn(a.view.root, top, 'bone', now, { cooldown: 0.8 });
+      if (!a.view.def.shy) { a.view.joyUntil = a.view.munchUntil + 1.2; this.bubbles.spawn(a.view.root, top, 'heart', a.view.munchUntil, { cooldown: 0.8 }); }
+      return;
+    }
     if (kind === 'petted' || kind === 'adopted') {
       if (a.plan?.act === 'sleep') a.until = now; // woken up gently
       if (a.view.def.shy) { a.view.joyUntil = now + 0.6; return; } // a tail flick, and that's it
@@ -1659,6 +1750,11 @@ export class OfficeScene {
         if (a.callPending) {
           a.callPending = false;
           this.startPlan(a, t, founder ? this.cellOfPos(founder.pos) : [Math.floor(this.officeW / 2), Math.floor(this.officeD / 2)]);
+        } else if (a.playPending) {
+          a.playPending = false; // 0.44.0: asked to play — off to a toy
+          this.startPlan(a, t, undefined, true);
+        } else if (t < a.view.munchUntil) {
+          // eating a treat: it stays where it is
         } else if (!a.plan || (!a.path.length && t >= a.until)) {
           this.startPlan(a, t);
         } else if (!a.path.length && t >= a.nextCheck) {
@@ -1675,20 +1771,24 @@ export class OfficeScene {
       const wasMoving = a.path.length > 0;
       const moving = render ? a.step(dt, speedFactor) : false;
       if (wasMoving && !a.path.length && a.plan && dt > 0) this.arrive(a, t);
-      if (dt > 0) a.view.pose = a.poseFor(moving);
+      if (dt > 0) a.view.pose = a.poseFor(moving, t);
       if (dt > 0 && a.view.pose === 'sleep') this.bubbles.spawn(a.view.root, a.view.headTop() + 0.2, 'zzz', t, { cooldown: 3.2 });
       a.view.animate(t, dt, Math.min(2.5, Math.max(1, speedFactor)));
       this.placePet(a);
     }
+    this.animateToys(t, dt);
   }
 
   /** Debug/tests: where each pet is and what it is doing. */
-  petsSnapshot(): { id: string; cell: [number, number]; pos: [number, number]; pose: string; act: string | null; moving: boolean; screen: { x: number; y: number } }[] {
+  petsSnapshot(): { id: string; cell: [number, number]; pos: [number, number]; pose: string; act: string | null; item: string | null; moving: boolean; bed: number; screen: { x: number; y: number } }[] {
     return [...this.pets.values()].map((a) => ({
-      id: a.id, cell: this.cellOfPos(a.pos), pos: [a.pos[0], a.pos[1]], pose: a.view.pose, act: a.plan?.act ?? null, moving: a.path.length > 0,
+      id: a.id, cell: this.cellOfPos(a.pos), pos: [a.pos[0], a.pos[1]], pose: a.view.pose, act: a.plan?.act ?? null, item: a.plan?.item ?? null, moving: a.path.length > 0, bed: a.bedLift,
       screen: this.project(a.view.root.position.clone().setY(a.view.root.position.y + a.view.headTop() * 0.6)),
     }));
   }
+
+  /** Debug/tests (0.44.0): the toys moving now (being played with). */
+  activeToys(): string[] { return [...this.toyAnims.keys()]; }
 
   settle(): void {
     for (let i = 0; i < 40; i++) this.update(0.25, 0, 1, false);

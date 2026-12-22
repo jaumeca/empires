@@ -9,6 +9,7 @@
  * - saving and reloading keeps every pet where it was; a file exported here and imported in
  *   another browser context (another «device») brings the pets along;
  * - performance: many Empirians plus the four pets (frame cost compared with no pets).
+ * 0.44.0: temperaments as the owner described them (D-155); the cards gain «Premio» and «Jugar».
  * Usage: node tools/e2e/pets.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
@@ -46,7 +47,7 @@ async function run(browser, label, ctxOpts, touch) {
   await page.click('[data-cat="pets"]');
   await page.waitForTimeout(300);
   const listed = await page.evaluate(() => [...document.querySelectorAll('#decor-pets [data-pet]')].map((e) => ({ id: e.dataset.pet, text: e.textContent })));
-  check(`${label}: the Pets tab lists the four, with breed and temperament`, IDS.every((id) => listed.some((l) => l.id === id)) && /Activo/.test(listed.find((l) => l.id === 'nico')?.text ?? '') && /Cariñoso/.test(listed.find((l) => l.id === 'lucky')?.text ?? '') && /Arisco/.test(listed.find((l) => l.id === 'bigotes')?.text ?? '') && /Bueno/.test(listed.find((l) => l.id === 'garfield')?.text ?? ''), listed.map((l) => l.id).join(','));
+  check(`${label}: the Pets tab lists the four, with breed and temperament`, IDS.every((id) => listed.some((l) => l.id === id)) && /Curioso y juguetón/.test(listed.find((l) => l.id === 'nico')?.text ?? '') && /Muy cariñoso/.test(listed.find((l) => l.id === 'lucky')?.text ?? '') && /arisco/i.test(listed.find((l) => l.id === 'bigotes')?.text ?? '') && /Tranquilo y bueno/.test(listed.find((l) => l.id === 'garfield')?.text ?? ''), listed.map((l) => l.id).join(','));
   const m0 = await page.evaluate(() => window.__empires.game.state.company.money);
   for (const id of IDS) { await page.click(`[data-adopt="${id}"]`); await page.waitForTimeout(250); }
   const after = await page.evaluate(() => ({ pets: window.__empires.game.state.office.pets, money: window.__empires.game.state.company.money, disabled: [...document.querySelectorAll('#decor-pets [data-adopt]')].every((b) => b.disabled) }));
@@ -95,7 +96,7 @@ async function run(browser, label, ctxOpts, touch) {
   await tapAt(page, nico1.screen, touch);
   await page.waitForTimeout(500);
   const card = await page.evaluate(() => ({ open: !!document.querySelector('.pets-menu .pet-card[data-pet="nico"]'), text: document.querySelector('.pets-menu .pet-card[data-pet="nico"]')?.textContent ?? '' }));
-  check(`${label}: tapping Nico opens the Pets menu on his card (name, breed, temperament)`, card.open && /Nico/.test(card.text) && /Caniche toy/.test(card.text) && /Activo/.test(card.text), card.text.slice(0, 90));
+  check(`${label}: tapping Nico opens the Pets menu on his card (name, breed, temperament)`, card.open && /Nico/.test(card.text) && /Caniche toy/.test(card.text) && /Curioso y juguetón/.test(card.text), card.text.slice(0, 90));
   await page.evaluate(() => { const E = window.__empires; for (const a of E.scene.actors.values()) a.view.root.visible = true; });
   if (card.open) {
     const j0 = await page.evaluate(() => window.__empires.game.state.office.pets.find((p) => p.id === 'nico').joy);
@@ -143,7 +144,7 @@ async function run(browser, label, ctxOpts, touch) {
   await page.click('#hud-pets');
   await page.waitForTimeout(400);
   const menu = await page.evaluate(() => [...document.querySelectorAll('#pets-here .pet-card')].map((c) => ({ id: c.dataset.pet, mood: !!c.querySelector('[data-mood]'), doing: !!c.querySelector('[data-doing]'), acts: [...c.querySelectorAll('[data-act]')].map((b) => b.dataset.act).join(',') })));
-  check(`${label}: the Pets menu shows a card per pet with mood, activity and actions`, menu.length === 4 && menu.every((m) => m.mood && m.doing && /pet,call,see,follow,home/.test(m.acts)), JSON.stringify(menu.map((m) => m.id + ':' + m.acts)));
+  check(`${label}: the Pets menu shows a card per pet with mood, activity and actions`, menu.length === 4 && menu.every((m) => m.mood && m.doing && /^pet,call,(treat,play,)?see,follow,home$/.test(m.acts)), JSON.stringify(menu.map((m) => m.id + ':' + m.acts)));
   await page.click('.pet-card[data-pet="lucky"] [data-act="follow"]');
   await page.waitForTimeout(300);
   const fol = await page.evaluate(() => ({ follow: window.__empires.scene.followId, closed: !document.querySelector('.pets-menu') }));

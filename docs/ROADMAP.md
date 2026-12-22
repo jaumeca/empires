@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-22, 0.44.0):** **0.44.0 «Cuidado de mascotas»** terminada en la rama de desarrollo. Hecho: P1 juguetes, camas, cuencos, premios, «Jugar», persona favorita y caracteres con rutinas (D-155); P2 modelos voxel y animaciones (jugar, tirar de la cuerda, comer, pedir, dormir en la cama); P3 ficha de mascota (vínculo, favoritos, Premio, Jugar) y objetos en Decoración ▸ Mascotas; P4 flecos de 0.43 (exportar e importar con mascotas y sus cosas, partidas 0.43 que se abren, sin duplicados), pruebas, versión 0.44.0 y esquema 15 (D-156). Publicación en la web autorizada por el propietario: estado y commit de producción en `WEB_RELEASES.md`. **Siguiente:** que el propietario lo pruebe en su ordenador y su móvil (incluida la transferencia real entre ambos) y confirme D-155/D-156.
+>
 > **Estado (2026-12-22):** **0.43.0 «Mesas, Estatua de Nico y mascotas»** terminada en la rama de desarrollo (**no publicada ni desplegada**; `production-web` intacta). N1 importar/exportar entre dispositivos, N2 mesas con objetos encima (D-152), N3 Estatua de Nico, N5 mascotas funcionales con menú «Mascotas» (D-153), N4 versión 0.43.0 y esquema de guardado 14 (D-154). Verificación en `DEVELOPMENT_LOG.md`. **Siguiente:** prueba del propietario (transferencia real entre su ordenador y su móvil; aspecto y carácter de las mascotas) y elegir qué funcionalidades de mascotas añadir (pelota, premios, camas…, `[FUTURO]` en GAME_DESIGN §36.4).
 >
 > **Estado (2026-12-21):** añadido D-151 a 0.42.0 (herramientas sin uso: licencias por persona), respuesta del propietario a la pregunta de D-150; todas las pruebas unitarias pasan.

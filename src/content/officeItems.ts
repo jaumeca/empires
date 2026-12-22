@@ -10,7 +10,7 @@
  *  - inspiration (whiteboard), rest, coffee: only the best item of each kind counts.
  *  - ambiance: decoration adds up with strong diminishing returns.
  */
-export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige';
+export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige' | 'pet';
 
 export interface ItemEffects {
   /** Multiplier on technical work at this workstation (computer). */
@@ -50,7 +50,15 @@ export interface ItemDef {
    * (0.43.0, D-152) stand on a table's surface (`top` gives their size there) and
    * have no footprint of their own.
    */
-  layer: 'solid' | 'floor' | 'mount' | 'top';
+  layer: 'solid' | 'floor' | 'mount' | 'top' | 'pet';
+  /**
+   * 0.44.0 (D-155): things for the pets ('pet' layer, one cell). Nobody bumps into
+   * them (people and pets walk past), but they never go on furniture, on a cell
+   * that must stay free, or on another pet thing. `for`: which pets use it;
+   * `maxSize`: the biggest pet a bed fits (see content/pets.ts `size`); `pair`: a
+   * toy two dogs can share (a tug of war).
+   */
+  petUse?: { kind: 'toy' | 'bed' | 'food' | 'water'; for: 'dog' | 'cat' | 'any'; maxSize?: 1 | 2; pair?: boolean };
   /**
    * 0.43.0 (D-152): a table whose top can hold 'top' items. Measured in slots of
    * half a cell (3 voxels) at rot 0 from the footprint corner; `h` is the height of
@@ -213,6 +221,17 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'top_globe', category: 'table', price: 110, size: { w: 0, d: 0 }, layer: 'top', top: { w: 2, d: 2 }, rotatable: true, model: 'top_globe', effects: { ambiance: 0.8 } },
   // 0.43.0: «Estatua de Nico» — a caramel curly toy poodle, as in the owner's photo (decoration, not a character; see the pet Nico).
   { id: 'nico_statue', category: 'decor', price: 380, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'nico_statue', effects: { ambiance: 1.1 } },
+  // --- 0.44.0 (D-155): for the pets — toys, beds and bowls. One cell each, nobody's way blocked. No
+  // effect on work; a little atmosphere from the beds. Their value is in what the pets do with them.
+  { id: 'pet_ball', category: 'pet', price: 15, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_ball', petUse: { kind: 'toy', for: 'dog' } },
+  { id: 'pet_rope', category: 'pet', price: 20, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_rope', petUse: { kind: 'toy', for: 'dog', pair: true } },
+  { id: 'pet_mouse', category: 'pet', price: 15, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_mouse', petUse: { kind: 'toy', for: 'cat' } },
+  { id: 'pet_yarn', category: 'pet', price: 15, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_yarn', petUse: { kind: 'toy', for: 'any' } },
+  { id: 'pet_bed_small', category: 'pet', price: 70, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_bed_small', petUse: { kind: 'bed', for: 'dog', maxSize: 1 }, effects: { ambiance: 0.2 } },
+  { id: 'pet_bed_large', category: 'pet', price: 110, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_bed_large', petUse: { kind: 'bed', for: 'dog', maxSize: 2 }, effects: { ambiance: 0.3 } },
+  { id: 'pet_bed_cat', category: 'pet', price: 90, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bed_cat', petUse: { kind: 'bed', for: 'cat', maxSize: 2 }, effects: { ambiance: 0.3 } },
+  { id: 'pet_bowl_food', category: 'pet', price: 25, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_food', petUse: { kind: 'food', for: 'any' } },
+  { id: 'pet_bowl_water', category: 'pet', price: 20, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_water', petUse: { kind: 'water', for: 'any' } },
   // --- Later
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', minStage: 'hq', effects: { testing: 1.2 } }, // M6: no longer a «later» teaser — a compact test bench for the HQ (weaker than the lab, a third of its floor)
 ];

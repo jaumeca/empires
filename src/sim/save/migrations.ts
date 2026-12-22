@@ -121,4 +121,7 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
   // are optional fields; an older save simply has neither. The bump makes older game versions
   // refuse a save that has them, instead of silently dropping them.
   13: (s) => ({ ...s, schemaVersion: 14 }),
+  // 0.44.0 (D-155): toys, beds and bowls (a new kind of item), and each pet's fondness, favourites and treats
+  // (all optional fields): nothing to convert; the number tells an older version not to open it and lose them.
+  14: (s) => ({ ...s, schemaVersion: 15 }),
 };

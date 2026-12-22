@@ -1,6 +1,6 @@
 import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lessons';
 import { petDef, PETS } from '../content/pets';
-import { PET_HAPPY } from '../sim/systems/pets';
+import { favoritePerson, favoriteThing, PET_HAPPY, petThings, TREAT_PRICE, treatWait } from '../sim/systems/pets';
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
@@ -165,7 +165,7 @@ export class GameUI {
     scene.onTap = (target) => (this.decor.active ? this.decor.onTap(target) : this.onTap(target));
     scene.onHover = (cell, surface) => this.decor.onHover(cell, surface);
     // 0.43.0 (D-153): where a pet settles is kept in the game (a save, an export find it there).
-    scene.onPetSettled = (id, x, z, act) => { this.game.dispatch({ type: 'pet_moved', pet: id, x, z, act }); };
+    scene.onPetSettled = (id, x, z, act, item) => { this.game.dispatch({ type: 'pet_moved', pet: id, x, z, act, ...(item ? { item } : {}) }); };
     this.tutorial = new TutorialUI(root, scene, {
       state: () => this.state,
       dispatch: (c) => this.game.dispatch(c),
@@ -2855,15 +2855,19 @@ export class GameUI {
     const happy = pets.filter((p) => p.joy >= PET_HAPPY).length;
     const food = pets.reduce((a, p) => a + (petDef(p.id)?.upkeep ?? 0), 0);
     const followed = this.scene.followId?.startsWith('pet:') ? this.scene.followId.slice(4) : null;
-    const act = (id: string, kind: 'pet_pet' | 'call_pet') => {
+    const act = (id: string, kind: 'pet_pet' | 'call_pet' | 'treat_pet' | 'play_pet') => {
       const def = petDef(id)!;
       const res = this.game.dispatch({ type: kind, pet: id });
       if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
       this.sfx('coin');
-      const key = kind === 'pet_pet' ? 'petted' : 'called';
-      this.toast(t(`pet.toast.${key}${def.shy ? '_shy' : ''}`, { name: def.name }), def.shy ? 'storm' : 'heart');
+      const key = kind === 'pet_pet' ? 'petted' : kind === 'call_pet' ? 'called' : kind === 'treat_pet' ? 'treat' : 'play';
+      this.toast(t(`pet.toast.${key}${def.shy ? '_shy' : ''}`, { name: def.name }), kind === 'treat_pet' ? 'bone' : kind === 'play_pet' ? 'ball' : def.shy ? 'storm' : 'heart');
+      // 0.44.0: a treat or a game is worth watching: the view goes to it (the menu stays open beside it).
+      if (kind === 'treat_pet' || kind === 'play_pet') this.scene.lookAtPet(id);
+      this.renderHud(true);
       this.showPets(id);
     };
+    const thing = (defId: string | null) => (defId ? t(`item.${defId}.name`) : null);
     const bar = (v: number, cls: string) => h(`div.bar.${cls}`, null, h('i', { style: { width: `${Math.round(v)}%` } }));
     const cardOf = (def: (typeof PETS)[number]) => {
       const id = def.id;
@@ -2889,18 +2893,30 @@ export class GameUI {
       const mood = p.joy >= 70 ? 'happy' : p.joy >= PET_HAPPY ? 'ok' : 'low';
       const energy = p.energy >= 60 ? 'high' : p.energy >= 30 ? 'mid' : 'low';
       const pettedToday = p.lastPetDay === s.day;
+      // 0.44.0 (D-155): its favourite toy and bed (from use), and its person (from time spent together).
+      const favToy = thing(favoriteThing(p, 'toy')), favBed = thing(favoriteThing(p, 'bed'));
+      const fav = favoritePerson(p);
+      const favName = fav ? s.empirians.find((e) => e.id === fav.id)?.name : undefined;
+      const wait = treatWait(s, p), treated = wait > 0;
+      const hasToy = petThings(s.office, id, 'toy').length > 0;
       return h(`article.pet-card${id === focus ? '.focus' : ''}`, { dataset: { pet: id } }, head,
         h('p.hint', null, t(`pet.${id}.desc`)),
         h('div.pet-stats', null,
           h('div.row.between', null, h('span', null, t('pet.card.mood')), h(`b.${mood === 'low' ? 'bad' : 'good'}`, { dataset: { mood } }, t(`pet.mood.${mood}`))), bar(p.joy, 'good'),
           h('div.row.between', null, h('span', null, t('pet.card.energy')), h('b', null, t(`pet.energy.${energy}`))), bar(p.energy, 'energy')),
         h('p.hint.task', { dataset: { doing: p.act } }, h('b', null, `${t('pet.card.doing')}: `), t(`pet.act.${p.act}`)),
-        h('p.hint', null, h('b', null, `${t('pet.card.likes')}: `), t(`pet.${id}.likes`)),
+        h('p.hint', { dataset: { bond: fav && favName ? fav.level : 'none' } }, h('b', null, `${t('pet.card.bond')}: `),
+          fav && favName ? t(`pet.bond.${def.shy ? 'trust' : fav.level}`, { name: favName }) : t(def.shy ? 'pet.bond.none_shy' : 'pet.bond.none')),
+        favToy || favBed
+          ? h('p.hint', { dataset: { favs: [favoriteThing(p, 'toy'), favoriteThing(p, 'bed')].filter(Boolean).join(',') } }, h('b', null, `${t('pet.card.favorites')}: `), [favToy, favBed].filter(Boolean).join(' · '))
+          : h('p.hint', null, h('b', null, `${t('pet.card.likes')}: `), t(`pet.${id}.likes`)),
         h('p.hint.small', null, t('pet.card.since', { day: p.adoptedDay }), ' · ', t('pet.card.petted', { n: p.petted ?? 0 }), ' · ', t('pet.card.upkeep', { money: def.upkeep }),
           pettedToday ? h('span.chip.small.good', null, ` ${t('pet.card.petted_today')}`) : null),
         h('div.row.pet-actions', null,
           h('button.big-btn.mint.small', { dataset: { act: 'pet' }, onclick: () => act(id, 'pet_pet') }, icon('heart', 16), ` ${t('pet.card.pet')}`),
           h('button.big-btn.ghost.small', { dataset: { act: 'call' }, onclick: () => act(id, 'call_pet') }, icon('chat', 16), ` ${t('pet.card.call')}`),
+          h('button.big-btn.ghost.small', { dataset: { act: 'treat' }, disabled: treated || s.company.money < TREAT_PRICE, title: treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat_hint'), onclick: () => act(id, 'treat_pet') }, icon('bone', 16), ` ${treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat', { money: TREAT_PRICE })}`),
+          h('button.big-btn.ghost.small', { dataset: { act: 'play' }, disabled: !hasToy, title: t(hasToy ? 'pet.card.play_hint' : 'pet.card.play_none', { name: def.name }), onclick: () => act(id, 'play_pet') }, icon('ball', 16), ` ${t('pet.card.play')}`),
           h('button.big-btn.ghost.small', { dataset: { act: 'see' }, onclick: () => { this.scene.lookAtPet(id); this.closeModal(true); } }, icon('home', 16), ` ${t('pet.card.see')}`),
           h(`button.big-btn.ghost.small${followed === id ? '.on' : ''}`, { dataset: { act: 'follow' }, onclick: () => { this.scene.lookAtPet(id, followed !== id); this.closeModal(true); } }, icon('move', 16), ` ${t(followed === id ? 'pet.card.unfollow' : 'pet.card.follow')}`)),
         confirmHome === id

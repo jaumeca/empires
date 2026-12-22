@@ -770,7 +770,11 @@ export class DecorUI {
         h('div.row', null, h('span.chip.trait', null, t(`pet.${p.id}.temper`)), h('span.chip.good', null, t('fx.ambiance_up'))),
         h('div.row.between', null,
           h('span.price', null, fmtMoney(p.price), h('span.upkeep', null, ` ${t('pet.shop.upkeep', { money: p.upkeep })}`)),
-          h('button.big-btn.mint.small', { disabled: here.has(p.id) || s.company.money < p.price, dataset: { adopt: p.id }, onclick: () => this.adopt(p.id) }, here.has(p.id) ? t('pet.shop.here') : t('pet.shop.adopt', { money: p.price })))))));
+          h('button.big-btn.mint.small', { disabled: here.has(p.id) || s.company.money < p.price, dataset: { adopt: p.id }, onclick: () => this.adopt(p.id) }, here.has(p.id) ? t('pet.shop.here') : t('pet.shop.adopt', { money: p.price })))))),
+      // 0.44.0 (D-155): toys, beds and bowls — placed like any piece, on free floor.
+      h('div.label', null, t('pet.shop.things')),
+      h('div.hint', null, t('pet.shop.things_hint')),
+      h('div.decor-items', { id: 'decor-pet-things' }, ...ITEMS.filter((d) => d.category === 'pet').map((d) => this.itemCard(s, d))));
   }
 
   private adopt(id: string): void {
@@ -833,9 +837,15 @@ export class DecorUI {
       dock.append(h('div.hint', null, t(this.category === 'computer' ? 'pc.catalog_hint' : 'chair.catalog_hint')), h('div.decor-items', null, ...list.map((d) => this.mountCard(s, d))));
       return dock;
     }
+    dock.append(h('div.decor-items', null, ...ITEMS.filter((d) => d.category === this.category).sort((a, b) => Number(isUnlocked(s, b.id)) - Number(isUnlocked(s, a.id))).map((d) => this.itemCard(s, d))));
+    return dock;
+  }
+
+  /** One piece in the catalogue: what it is, what it does, its price and the button to buy it. */
+  private itemCard(s: GameState, d: ItemDef): HTMLElement {
     const desk = founderDesk(s.office);
     const installed = new Set([desk?.mounts?.computer, desk?.mounts?.chair]);
-    dock.append(h('div.decor-items', null, ...ITEMS.filter((d) => d.category === this.category).sort((a, b) => Number(isUnlocked(s, b.id)) - Number(isUnlocked(s, a.id))).map((d) => {
+    {
       const isInstalled = d.layer === 'mount' && installed.has(d.id);
       const earned = isUnlocked(s, d.id);
       const ach = achievementForItem(d.id);
@@ -846,14 +856,14 @@ export class DecorUI {
         h('div.t', null, earned ? t(`item.${d.id}.name`) : t('decor.secret')),
         h('div.d', null, earned ? t(`item.${d.id}.desc`) : t('decor.earn_with', { goal: t(`ach.${ach!.id}.goal`) })),
         h('div.row', null, ...(earned ? effectChips(d) : []).slice(0, 3).map((c) => h('span.chip.good', null, c)), d.category === 'awards' && earned ? h('span.chip.trait', null, t('decor.award_chip')) : null,
-          d.layer === 'top' ? h('span.chip.trait', null, t('decor.on_table_chip')) : d.surface ? h('span.chip.trait', null, t('decor.surface_chip')) : null),
+          d.layer === 'top' ? h('span.chip.trait', null, t('decor.on_table_chip')) : d.surface ? h('span.chip.trait', null, t('decor.surface_chip')) : null,
+          d.petUse ? h('span.chip.trait', { dataset: { for: d.petUse.for } }, t(d.petUse.kind === 'bed' ? `pet.for.bed_${d.petUse.for}_${d.petUse.maxSize ?? 1}` : `pet.for.${d.petUse.for}`)) : null),
         h('div.row.between', null,
           h('span.price', null, fmtMoney(d.price), d.upkeep ? h('span.upkeep', null, ` ${t('decor.upkeep', { upkeep: d.upkeep })}`) : null),
           h('button.big-btn.mint.small', { disabled: !!d.locked || !earned || !stageOk || isInstalled || !affordable, dataset: { buy: d.id }, onclick: () => this.buy(d) }, label),
         ),
       );
-    })));
-    return dock;
+    }
   }
 
   /** 0.22.0 (D-072): the office described back — its style (combinable) and the zones its furniture makes. */

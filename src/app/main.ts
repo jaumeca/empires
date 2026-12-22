@@ -6,7 +6,7 @@ import { unlockAll } from '../sim/systems/progress';
 import { blockedCells, getItemDef, itemFits } from '../sim/systems/office';
 import { petFloor } from '../sim/systems/pets';
 import { createNewGame } from '../sim/state';
-import { deserialize, SaveError, serialize } from '../sim/save/save';
+import { checksum, deserialize, SaveError, serialize } from '../sim/save/save';
 import { SaveManager, type ManualSlot } from '../platform/saveManager';
 import type { SimEvent } from '../sim/core/events';
 import { OfficeScene, type CameraMode } from '../render/officeScene';
@@ -389,5 +389,8 @@ if (debug) {
     itemDef(id: string) { return getItemDef(id); },
     /** 0.43.0 (test helper): furniture cells and the free floor pets may stop on. */
     petFloor() { const o = game.state.office; return { w: o.w, d: o.d, solid: Array.from(blockedCells(o)), free: Array.from(petFloor(o)) }; },
+    /** 0.44.0 (test helpers): save now, through the real path; a save file's checksum (to build an old-version file). */
+    saveNow() { services.save(); },
+    checksum(text: string) { return checksum(text); },
   };
 }

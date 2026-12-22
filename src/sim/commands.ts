@@ -12,7 +12,7 @@ import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
 import type { Appearance, GameState, Project, ProjectSize, Role, Rot } from './model/state';
-import { canPlace, canPlaceTop, founderDesk, getItemDef, SELL_REFUND, syncTops, type PlaceError, type TopSpot } from './systems/office';
+import { canPlace, canPlaceTop, founderDesk, getItemDef, SELL_REFUND, syncPetItems, syncTops, type PlaceError, type TopSpot } from './systems/office';
 import { atLeast, type OfficeSize } from '../content/officeSizes';
 import { DESK_MAT_PRICE, deskDecorDef } from '../content/deskDecor';
 import { useSavedIdeas } from './systems/events';
@@ -31,7 +31,7 @@ import { busy, cancelSupport, startSupport } from './systems/products';
 import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { recordStep, redoDecor, snapshot, undoDecor } from './systems/decorHistory';
-import { adoptPet, callPet, ensurePets, petMoved, petPet, sendPetHome } from './systems/pets';
+import { adoptPet, callPet, ensurePets, petMoved, petPet, playPet, sendPetHome, treatPet } from './systems/pets';
 import { assignDesk, ensureDesks, personalizeDesk, spareDesks } from './systems/desks';
 import { sequelBlock, startSequel } from './systems/sequels';
 import { startSuper, superBlock } from './systems/superproduction';
@@ -105,7 +105,9 @@ export type Command =
   | { type: 'adopt_pet'; pet: string }
   | { type: 'pet_pet'; pet: string }
   | { type: 'call_pet'; pet: string }
-  | { type: 'pet_moved'; pet: string; x: number; z: number; act: string }
+  | { type: 'pet_moved'; pet: string; x: number; z: number; act: string; item?: string }
+  | { type: 'treat_pet'; pet: string }
+  | { type: 'play_pet'; pet: string }
   | { type: 'pet_home'; pet: string }
   /** 0.43.0 (D-152): takes an object off its table into the storeroom (placed again for free). */
   | { type: 'store_item'; uid: string }
@@ -210,6 +212,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
   const r = applyOne(state, cmd, emit);
   if (r.ok) {
     syncTops(state.office); // objects follow their tables; a table gone sends them to the storeroom
+    syncPetItems(state.office); // 0.44.0: a toy, bed or bowl under new furniture moves to the nearest free cell
     ensurePets(state.office); // D-153: a pet where furniture now stands moves to free floor
     ensureDesks(state);
     recordStep(state, before);
@@ -533,7 +536,17 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       return err ? fail(err) : { ok: true };
     }
     case 'pet_moved': {
-      const err = petMoved(state, cmd.pet, cmd.x, cmd.z, cmd.act);
+      const err = petMoved(state, cmd.pet, cmd.x, cmd.z, cmd.act, typeof cmd.item === 'string' ? cmd.item : undefined);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'treat_pet': {
+      const err = treatPet(state, cmd.pet);
+      if (!err) emit({ type: 'pet', petId: cmd.pet, kind: 'treat', severity: 'info' });
+      return err ? fail(err) : { ok: true };
+    }
+    case 'play_pet': {
+      const err = playPet(state, cmd.pet);
+      if (!err) emit({ type: 'pet', petId: cmd.pet, kind: 'play', severity: 'info' });
       return err ? fail(err) : { ok: true };
     }
     case 'pet_home': {

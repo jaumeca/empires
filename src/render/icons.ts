@@ -4,9 +4,12 @@
  */
 export type IconName =
   | 'code' | 'design' | 'bug' | 'check' | 'idea' | 'star' | 'sweat' | 'test' | 'zzz' | 'alert' | 'coin' | 'heart'
-  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home' | 'undo' | 'redo' | 'grid' | 'copy' | 'move';
+  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home' | 'undo' | 'redo' | 'grid' | 'copy' | 'move' | 'bone' | 'ball';
 
 const ICONS: Record<IconName, { px: string[]; colors: Record<string, string> }> = {
+  // 0.44.0 (D-155): a treat (bone) and a toy ball.
+  bone: { px: ['........', 'aa....aa', 'abaaaaba', 'abbbbbba', 'abaaaaba', 'aa....aa', '........', '........'], colors: { a: '#8c5a3c', b: '#fff7e8' } },
+  ball: { px: ['..aaaa..', '.abcbbba.', 'abbcbbba', 'abbbcbba', 'abbbcbba', 'abbcbbba', '.abcbba.', '..aaaa..'].map((r) => r.slice(0, 8)), colors: { a: '#6f8a2a', b: '#d9ef5a', c: '#fffdf8' } },
   decor: { px: ['........', '.aaaaaa.', '.abbbba.', '.aaaaaa.', '....c...', '....c...', '...ddd..', '...ddd..'], colors: { a: '#3b3a40', b: '#ff8a7a', c: '#8c5a3c', d: '#3b3a40' } },
   rotate: { px: ['..aaaa..', '.a....a.', 'a......a', 'a.....aaa', 'a......a.', '.a......', '..aaa...', '........'].map((r) => r.slice(0, 8)), colors: { a: '#3b3a40' } },
   cup: { px: ['..a.a...', '...a.a..', '.bbbbb..', '.bcccbdd', '.bcccb.d', '.bcccbdd', '.bbbbb..', '........'], colors: { a: '#c9e4ff', b: '#ff8a7a', c: '#8c5a3c', d: '#ff8a7a' } },
