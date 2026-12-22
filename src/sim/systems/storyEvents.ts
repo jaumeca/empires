@@ -157,7 +157,7 @@ export const STORY_EVENTS: EventDef[] = [
       text: k('event.game_fair.text', { project: proj(s, c.projectId)!.name, fair: String(c.city), booth: K().fairBooth, table: K().fairTable }),
       options: [
         opt('game_fair', 'booth', ['hint.interest_up2', 'hint.morale_up_team', 'hint.lose_2_days']),
-        opt('game_fair', 'table', ['hint.interest_up']),
+        opt('game_fair', 'table', ['hint.interest_up', 'hint.community_up']),
         opt('game_fair', 'skip', ['hint.no_changes']),
       ],
     }),
@@ -174,6 +174,10 @@ export const STORY_EVENTS: EventDef[] = [
       } else if (o === 'table') {
         book(s, 'events', -K().fairTable);
         p.hype += K().fairTableHype;
+        // 0.45.0 (A5): a small table is where you meet players face to face — some join the community.
+        const c = (s.company.community ??= { members: 0, mood: SIM_CONFIG.community.moodStart });
+        c.members = Math.round((c.members + K().fairTableFans) * 10) / 10;
+        c.mood = Math.min(100, c.mood + K().fairTableMood);
       }
     },
   },

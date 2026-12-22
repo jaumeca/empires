@@ -54,6 +54,12 @@ interface MomentDef {
   resolve(state: GameState, p: Project, f: Empirian, optionId: string): void;
 }
 
+/** 0.45.0 (A5): days the whole team needs to refactor a share of the debt (shown on the options, added to the date). */
+export function refactorDays(state: GameState, p: Project, share: number, deep = false): number {
+  const c = bestCoder(state);
+  return Math.max(1, Math.round(refactorCost(p, share, deep) / Math.max(0.1, pointsPerTick(p, c) * SIM_CONFIG.ticksPerDay * state.empirians.length)));
+}
+
 /** Days needed to finish production at the current speed. */
 export function projectedProductionDays(p: Project, f: Empirian): number {
   const remaining = Math.max(0, p.requiredPoints - p.workDone.design - p.workDone.tech);
@@ -241,12 +247,12 @@ const MOMENTS: MomentDef[] = [
     trigger: (s, p) => unlocked(s, 'studio') && (p.phase === 'production' || p.phase === 'polish') && (p.debt ?? 0) >= SIM_CONFIG.debt.reviewAt,
     build: (state, p) => {
       const c = bestCoder(state);
-      const days = (share: number) => Math.max(1, Math.round(refactorCost(p, share) / Math.max(0.1, pointsPerTick(p, c) * SIM_CONFIG.ticksPerDay * state.empirians.length)));
+      const days = (share: number, deep = false) => refactorDays(state, p, share, deep);
       return {
         speakerId: c.id,
         text: k('moment.debt_review.text', { name: c.name, project: p.name, level: debtLevel(p.debt ?? 0) }),
         options: [
-          { ...opt('refactor', 'debt_review', ['hint.debt_down2', 'hint.bugs_down']), label: k('moment.debt_review.refactor', { days: days(0.75) }) },
+          { ...opt('refactor', 'debt_review', ['hint.debt_down2', 'hint.bugs_down', 'hint.date_moves']), label: k('moment.debt_review.refactor', { days: days(0.75, true) }) },
           { ...opt('patch', 'debt_review', ['hint.debt_down']), label: k('moment.debt_review.patch', { days: days(0.4) }) },
           opt('live_with', 'debt_review', ['hint.no_delay', 'hint.next_project_debt']),
         ],
@@ -257,7 +263,12 @@ const MOMENTS: MomentDef[] = [
       const id = record(state, { kind: 'decision', text: k(`ledger.moment.debt_review.${o}`, { project: p.name }), causes: [], tone: o === 'live_with' ? -1 : 1, projectId: p.id });
       const share = o === 'refactor' ? 0.75 : o === 'patch' ? 0.4 : 0;
       if (share) {
-        p.requiredPoints += refactorCost(p, share);
+        // 0.45.0 (A5): a full refactor stops the team to tidy up for real — the announced date moves by
+        // those days (it was nearly free before: a team with slack absorbed it and refactoring always won).
+        // The quick patch stays as it was: cheap, absorbed by the schedule.
+        const deep = o === 'refactor';
+        if (deep) p.deadlineDay += refactorDays(state, p, share, true);
+        p.requiredPoints += refactorCost(p, share, deep);
         p.debt = (p.debt ?? 0) * (1 - share);
       } else {
         p.debtCauses = [...(p.debtCauses ?? []), id];
@@ -306,7 +317,7 @@ const MOMENTS: MomentDef[] = [
       text: k(`moment.vision_test.text.${p.direction}`, { project: p.name }),
       options: [
         opt('listen', 'vision_test', ['hint.quality_down_little', 'hint.bugs_down', 'hint.reach_up']),
-        opt('vision', 'vision_test', ['hint.quality_up_some', 'hint.bugs_up']),
+        opt('vision', 'vision_test', ['hint.quality_up_some', 'hint.bugs_up', 'hint.reach_down']),
       ],
     }),
     resolve: (state, p, _f, o) => {
@@ -319,6 +330,8 @@ const MOMENTS: MomentDef[] = [
       } else {
         p.ceilingMods.push({ amount: V.visionCeiling, causeId: id });
         p.bugRateMods.push({ factor: V.visionBugs, causeId: id });
+        p.listened = false; // 0.45.0 (A5): a niche game — fewer players get it
+
       }
     },
   },

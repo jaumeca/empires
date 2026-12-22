@@ -33,7 +33,7 @@ export function startIdentity(s: GameState, p: Project, causeId: string): void {
 
 /** Players reached (launch weeks): audience × direction. */
 export function identityReach(p: Project): number {
-  return (K().audience[p.audience ?? 'all']?.reach ?? 1) * (p.direction ? K().direction[p.direction]!.reach : 1) * (p.listened ? K().listenReach : 1);
+  return (K().audience[p.audience ?? 'all']?.reach ?? 1) * (p.direction ? K().direction[p.direction]!.reach : 1) * (p.listened === true ? K().listenReach : p.listened === false ? K().visionReach : 1);
 }
 
 /** At release: what this audience makes of the game, and how the choices fit together. Signed, with an explanation. */

@@ -165,6 +165,8 @@ export const SIM_CONFIG = {
   bigIdea: {
     approve: { work: 1.35, ceilingHit: 1.1, ceilingMiss: 0.2, hitChance: 0.65, bugFactor: 1.2 },
     simple: { work: 1.07, ceiling: 0.5, bugFactor: 1.3 },
+    /** 0.45.0 (A5): saved for the next game (a saved idea): two days of notes now, a little morale. */
+    postpone: { morale: 3, notesDays: 2 },
   },
 
   /** Founder learning (LS.1, D-035): level = base + gainMax · (1 − e^(−xp/xpScale)), capped. */
@@ -537,6 +539,8 @@ export const SIM_CONFIG = {
     patchedAt: 12,
     fragileAt: 35,
     refactorPointsPerDebt: 0.8,
+    /** 0.45.0 (A5): a full refactor stops the team for real (the date moves); a quick patch stays cheap. */
+    deepRefactorPointsPerDebt: 5,
     carryShare: 0.4,
     companyDecay: 0.5,
     maxCompany: 40,
@@ -615,6 +619,9 @@ export const SIM_CONFIG = {
     fairTable: 300,
     fairBoothHype: 1.8,
     fairTableHype: 0.7,
+    /** 0.45.0 (A5): players met at the small table join the community (a few, not a share: no snowball), a bit happier. */
+    fairTableFans: 30,
+    fairTableMood: 3,
     criticGood: 7,
     criticBad: 5.5,
     criticGoodSales: 1.35,
@@ -705,6 +712,8 @@ export const SIM_CONFIG = {
     listenReach: 1.08,
     visionCeiling: 0.2,
     visionBugs: 1.12,
+    /** 0.45.0 (A5): the testers did not get it — fewer players will (a team with slack absorbed the bugs, so the vision always won). */
+    visionReach: 0.9,
   },
 
   /** Marketing and promises (0.27.0, D-083). */

@@ -439,7 +439,7 @@ export interface Project {
   /** 0.28.0 (D-086): creative identity (absent = everyone, no particular direction). */
   audience?: 'all' | 'family' | 'core';
   direction?: 'accessible' | 'deep' | 'experimental';
-  /** 0.28.0: the team listened to the testers (vision test moment). */
+  /** 0.28.0: the team listened to the testers (vision test moment). 0.45.0: false = kept the vision (less reach). */
   listened?: boolean;
   /** 0.27.0 (D-084): shown at the Empires Expo. */
   expoShown?: 'keynote' | 'stand';

@@ -52,7 +52,7 @@ export interface AutoplayResult {
 }
 
 
-const MOMENT_DEFAULTS: Record<string, string> = {
+export const MOMENT_DEFAULTS: Record<string, string> = {
   exhausted: 'rest', running_late: 'carry_on', polish_plan: 'balanced',
   streamer_preview: 'decline', rival_similar: 'differentiate', critical_bug: 'patch_later', unexpected_idea: 'save',
   team_idea: 'save', contract_change: 'paid', game_fair: 'skip', influential_review: 'decline', team_debate: 'both', training_request: 'not_now',

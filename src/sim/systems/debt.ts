@@ -58,8 +58,8 @@ export function debtLevel(debt: number): 'solid' | 'patched' | 'fragile' {
 }
 
 /** Work points to refactor a share of the debt. */
-export function refactorCost(p: Project, share: number): number {
-  return debtOf(p) * share * K().refactorPointsPerDebt;
+export function refactorCost(p: Project, share: number, deep = false): number {
+  return debtOf(p) * share * (deep ? K().deepRefactorPointsPerDebt : K().refactorPointsPerDebt);
 }
 
 /** At launch, part of the debt stays in the studio's code for the next game. */

@@ -34,7 +34,8 @@ export function maybeOfferBigIdea(state: GameState, p: Project, founder: Empiria
     options: [
       { id: 'approve', label: { key: 'decision.big_idea.approve', params: { days: extraDays } }, hints: [k('hint.quality_up2_probable'), k('hint.cost_delay'), k('hint.complexity_bugs')] },
       { id: 'simple', label: k('decision.big_idea.simple'), hints: [k('hint.quality_up_some'), { key: 'hint.plus_days', params: { days: Math.round(extraDays / 3) } }, k('hint.bugs_up_rush')] },
-      { id: 'postpone', label: k('decision.big_idea.postpone'), hints: [k('hint.no_delay'), k('hint.promise'), k('hint.morale_up_little')] },
+      // 0.45.0 (A5): «save it» really keeps the idea for the next game, for two days of notes now.
+      { id: 'postpone', label: k('decision.big_idea.postpone'), hints: [k('hint.next_project_better'), k('hint.lose_2_days'), k('hint.morale_up_little')] },
       { id: 'keep', label: k('decision.big_idea.keep'), hints: [k('hint.no_changes'), k('hint.morale_down')] },
     ],
     createdTick: state.tick,
@@ -137,8 +138,13 @@ export function resolveDecision(
       p.ceilingMods.push({ amount: cfg.ceiling, causeId: id });
       p.bugRateMods.push({ factor: cfg.bugFactor, causeId: id });
     } else if (optionId === 'postpone') {
-      record(state, { kind: 'promise', text: k('ledger.big_idea.postpone'), causes: [], tone: 0, projectId: p.id });
-      founder.morale = Math.min(100, founder.morale + 3);
+      // 0.45.0 (A5): it was a promise nothing ever kept (the same result as «keep» once the team rested).
+      // Now the idea really waits for the next game, like any saved idea — writing it down takes two days.
+      const cfg = SIM_CONFIG.bigIdea.postpone;
+      const id = record(state, { kind: 'decision', text: k('ledger.big_idea.postpone'), causes: [], tone: 0, projectId: p.id });
+      state.company.savedIdeas = [...(state.company.savedIdeas ?? []), id];
+      p.requiredPoints += cfg.notesDays * SIM_CONFIG.ticksPerDay * 0.9;
+      founder.morale = Math.min(100, founder.morale + cfg.morale);
     } else {
       record(state, { kind: 'decision', text: k('ledger.big_idea.keep'), causes: [], tone: -1, projectId: p.id });
       founder.morale = Math.max(0, founder.morale - 10);
