@@ -10,6 +10,7 @@
  * Exit 0 only if every check passes. Screenshots go to <outDir>.
  */
 const { chromium, devices } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const { hasTitle, newGameFlow, pastTitle } = require('./lib/title.cjs');
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +22,7 @@ const check = (n, ok, d = '') => { checks.push(ok); console.log(`${ok ? 'PASS' :
 async function run(browser, label, ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   const bad = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -43,11 +45,11 @@ async function run(browser, label, ctxOpts) {
     // Tutorial or first windows: close what can be closed so the office is visible.
     for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close').catch(() => {}); await page.waitForTimeout(300); }
     await page.screenshot({ path: path.join(out, `${label}-2-office.png`) });
-    const saved = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('empires.save.auto') || 'null')?.state?.company?.name ?? null; } catch { return null; } });
+    const saved = await page.evaluate(() => { try { return __readSave('empires.save.auto')?.state?.company?.name ?? null; } catch { return null; } });
     await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(4000);
     if (await hasTitle(page, 3000)) await pastTitle(page);
-    const back = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('empires.save.auto') || 'null')?.state ?? null; } catch { return null; } });
+    const back = await page.evaluate(() => { try { return __readSave('empires.save.auto')?.state ?? null; } catch { return null; } });
     const stillCreator = await page.isVisible('#start-game');
     check(`${label}: a new game is saved and comes back after reloading`, !!back && back.setupComplete === true && back.company?.name === 'Prueba Games' && !stillCreator, `saved before reload: ${saved}; after: ${back?.company?.name} (setup ${back?.setupComplete})`);
     for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close').catch(() => {}); await page.waitForTimeout(300); }

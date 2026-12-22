@@ -733,6 +733,8 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 /* 0.39.0: credits and licences. */
 .credits a { display: inline-block; min-height: 44px; line-height: 44px; color: inherit; font-weight: 800; }
 .credits .licenses { max-height: 40vh; overflow: auto; white-space: pre-wrap; font-size: 11px; line-height: 1.35; background: var(--paper-2); border-radius: 10px; padding: 10px; }
+.support-report { max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 11px; line-height: 1.35; background: var(--paper-2); border-radius: 10px; padding: 10px; user-select: text; }
+#menu-storage .warn { color: var(--coral, #c0392b); font-weight: 600; }
 
 /* Prerelease 1 (D-128): fictional brand marks — a colour, a shape and an initial. */
 .brand-badge { display: inline-grid; place-items: center; color: #fff; font-weight: 900; line-height: 1; vertical-align: middle; flex: 0 0 auto; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.18); }

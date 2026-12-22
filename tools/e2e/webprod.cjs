@@ -9,6 +9,7 @@
  * Usage: node tools/e2e/webprod.cjs <distDir> <outDir>   (build first: npm run build)
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
 const http = require('http');
 const fs = require('fs');
@@ -44,6 +45,7 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [], violations = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text()); });
@@ -73,7 +75,7 @@ const server = http.createServer((req, res) => {
   await page.waitForTimeout(1500);
   const controlled = await page.evaluate(() => !!navigator.serviceWorker.controller);
   check('…and controls the page', controlled);
-  const dayBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state.day);
+  const dayBefore = await page.evaluate(() => __readSave('empires.save.auto').state.day);
   // Offline: the network is gone, the game still opens and plays.
   await ctx.setOffline(true);
   await page.reload();
@@ -93,7 +95,7 @@ const server = http.createServer((req, res) => {
   if (offered) {
     await Promise.all([page.waitForNavigation({ timeout: 15000 }).catch(() => null), page.click('#update-apply')]);
     await page.waitForTimeout(2500);
-    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state.day);
+    const after = await page.evaluate(() => __readSave('empires.save.auto').state.day);
     check('«Update» saves, reloads, and the same game is there', after >= dayBefore, `day ${dayBefore} → ${after}`);
   }
   // The privacy policy pages (es / en), under the same CSP, linked from Credits.

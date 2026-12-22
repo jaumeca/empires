@@ -84,7 +84,8 @@ import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, setLocale, t, tr,
 export type StartMode = 'title' | 'new' | 'play' | 'quick';
 
 export interface UIServices {
-  save(): void;
+  /** Saves now. 0.45.0 (E3): false when the quick slots failed (the platform layer tells the player what happened); `manual` = the player asked. */
+  save(manual?: boolean): boolean | void;
   /** Prerelease 1 (D-131): main menu, manual save slots. Optional so tests can build the UI without them. */
   startMode?: StartMode;
   slots?(): SlotInfo[];
@@ -107,6 +108,13 @@ export interface UIServices {
   quality?(): { pref: 'auto' | 'high' | 'medium' | 'low'; level: 'high' | 'medium' | 'low' };
   setQuality?(pref: 'auto' | 'high' | 'medium' | 'low'): void;
   diagnostics?(): Record<string, string | number | boolean | null>;
+  /** 0.45.0 (E3): what the saves take on this device and any storage problem (never silent). */
+  storageStatus?(): { kb: number; compressed: boolean; mirror: string; mirrorSaved: 'ok' | 'present' | 'pending'; warn: null | 'quick_full' | 'failed' | 'low_space'; quotaPct: number | null };
+  /** 0.45.0 (E6): the local support report (read, copied or exported by hand; nothing is sent). */
+  supportReport?(): string;
+  exportSupport?(): void;
+  clearErrors?(): void;
+  errorCount?(): number;
 }
 
 /** Prerelease 1 (D-128): a fictional brand's mark — its colour, its shape and its initial (nothing copied from real logos). */
@@ -3119,6 +3127,37 @@ export class GameUI {
     void fetch('./third-party-licenses.txt').then((r) => (r.ok ? r.text() : Promise.reject())).then((txt) => { pre.textContent = txt; }, () => { pre.textContent = t('credits.unavailable'); });
   }
 
+  /** 0.45.0 (E3): where the game is kept and how much room it takes; a storage problem is shown, never hidden. */
+  private storageLine(): HTMLElement | null {
+    const st = this.services.storageStatus?.();
+    if (!st) return null;
+    const parts = [t('storage.size', { kb: st.kb }), st.compressed ? t('storage.compact') : null, st.mirror !== 'none' ? t(`storage.durable_${st.mirrorSaved}`) : null].filter(Boolean).join(' · ');
+    return h('div', { id: 'menu-storage' },
+      h('p.hint', null, parts),
+      st.warn ? h('p.hint.warn', { id: 'menu-storage-warn', role: 'status' }, icon('alert', 14), ' ', t(`storage.warn.${st.warn}`, { pct: st.quotaPct ?? 0 })) : null);
+  }
+
+  /**
+   * 0.45.0 (E6): the support report — version, device, storage and the last errors recorded on this
+   * device. Shown to the player as plain text; copied or exported only when they choose. Nothing is sent.
+   */
+  showSupport(): void {
+    const text = this.services.supportReport?.() ?? '';
+    const n = this.services.errorCount?.() ?? 0;
+    const pre = h('pre.licenses.support-report', { id: 'support-text', tabindex: '0' }, text);
+    const card = h('div.card.narrow.diagnostics', { id: 'support' }, this.closeBtn(),
+      h('h2', null, t('support.title')),
+      h('p.sub', null, t('support.sub')),
+      h('p.hint', { id: 'support-count' }, n ? t('support.errors', { n }) : t('support.no_errors')),
+      pre,
+      h('div.actions', null,
+        h('button.big-btn.ghost', { id: 'support-copy', onclick: () => { void navigator.clipboard?.writeText(text).then(() => this.toast(t('diag.copied'), 'check'), () => this.toast(t('diag.copy_failed'), 'alert')); } }, t('diag.copy')),
+        this.services.exportSupport ? h('button.big-btn.ghost', { id: 'support-export', onclick: () => this.services.exportSupport?.() }, t('support.export')) : null,
+        n ? h('button.big-btn.ghost', { id: 'support-clear', onclick: () => { this.services.clearErrors?.(); this.showSupport(); } }, t('support.clear')) : null,
+        h('button.big-btn.mint', { onclick: () => this.showMenu() }, t('diag.back'))));
+    this.openModal('support', card);
+  }
+
   /** «Saved 3 min ago» for the menu (0.39.0). */
   private savedLine(): string | null {
     const at = this.services.lastSaved?.();
@@ -3137,7 +3176,7 @@ export class GameUI {
     const btn = (id: string | null, label: string, onclick: () => void, cls = 'ghost') => h(`button.big-btn.${cls}`, { id: id ?? undefined, onclick }, label);
     const panels: Record<MenuTab, () => (HTMLElement | null)[]> = {
       game: () => [h('div.actions.stack', null,
-        btn('menu-save', t('menu.save'), () => { this.services.save(); this.toast(t('toast.saved'), 'check'); this.closeModal(true); }, 'mint'),
+        btn('menu-save', t('menu.save'), () => { if (this.services.save(true) !== false) this.toast(t('toast.saved'), 'check'); this.closeModal(true); }, 'mint'),
         this.services.slots ? btn('menu-load', t('menu.load'), () => this.showLoad('menu')) : null,
         btn('menu-export', t('menu.export'), () => this.services.exportSave()),
         btn('menu-import', t('menu.import'), () => void this.services.importSave()),
@@ -3153,12 +3192,14 @@ export class GameUI {
       about: () => [h('div.actions.stack', null,
         btn('menu-credits', t('menu.credits'), () => this.showCredits()),
         this.services.diagnostics ? btn('menu-diagnostics', t('menu.diagnostics'), () => this.showDiagnostics()) : null,
+        this.services.supportReport ? btn('menu-support', t('menu.support'), () => this.showSupport()) : null,
         this.installPrompt ? btn('menu-install', t('menu.install'), () => { this.installPrompt?.(); this.closeModal(true); }) : null),
         h('p.hint.shortcuts', null, t('menu.shortcuts'))],
     };
     const card = h('div.card.narrow.menu-card', { id: 'menu' }, this.closeBtn(),
       h('h2', null, t('menu.title')),
       ((line) => (line ? h('p.hint', { id: 'menu-saved' }, icon('check', 14), ' ', line) : null))(this.savedLine()),
+      tab === 'game' ? this.storageLine() : null,
       h('div.chips.ach-tabs.menu-tabs', { role: 'tablist' }, ...MENU_TABS.map((k) =>
         h(`button.chip${k === tab ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(k === tab), dataset: { menuTab: k }, onclick: () => this.showMenu(k) }, t(`menu.tab.${k}`)))),
       h('div.menu-panel', { role: 'tabpanel' }, ...panels[tab]()),

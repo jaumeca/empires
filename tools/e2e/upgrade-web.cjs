@@ -12,6 +12,7 @@
  * The old build must have the ?debug test hooks of 0.35.0 (start_project, unlockAll, advance).
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -34,6 +35,7 @@ const check = (n, ok, d = '') => { checks.push(ok); console.log(`${ok ? 'PASS' :
   const base = `http://localhost:${server.address().port}`;
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -63,7 +65,7 @@ const check = (n, ok, d = '') => { checks.push(ok); console.log(`${ok ? 'PASS' :
   const before = await page.evaluate(() => {
     const keys = Object.keys(localStorage).filter((k) => k.startsWith('empires.debug.save.'));
     for (const k of keys) localStorage.setItem(k.replace('empires.debug.save.', 'empires.save.'), localStorage.getItem(k));
-    const s = JSON.parse(localStorage.getItem('empires.save.auto')).state;
+    const s = __readSave('empires.save.auto').state;
     return { keys, day: s.day, name: s.company?.name, seed: s.seed, games: (s.projects ?? []).filter((p) => p.result).length, money: s.company?.money, ver: document.querySelector('#menu-version')?.textContent ?? null };
   });
   check('the old version leaves a real career', before.keys.length > 0 && before.games >= 5, JSON.stringify(before));
@@ -79,8 +81,8 @@ const check = (n, ok, d = '') => { checks.push(ok); console.log(`${ok ? 'PASS' :
   await page.waitForTimeout(6000);
   await page.screenshot({ path: path.join(out, 'new.png') });
   const after = await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('empires.save.auto')).state;
-    return { day: s.day, name: s.company?.name, seed: s.seed, games: (s.projects ?? []).filter((p) => p.result).length, money: s.company?.money, version: JSON.parse(localStorage.getItem('empires.save.auto')).version };
+    const s = __readSave('empires.save.auto').state;
+    return { day: s.day, name: s.company?.name, seed: s.seed, games: (s.projects ?? []).filter((p) => p.result).length, money: s.company?.money, version: __readSave('empires.save.auto').version };
   });
   check('the new version opens the same game', after.name === before.name && after.seed === before.seed && after.day >= before.day && after.games === before.games && after.money === before.money, JSON.stringify(after));
   const sw = await page.evaluate(async () => { const r = await navigator.serviceWorker?.getRegistration(); return !!(r && (r.active || r.installing || r.waiting)); });
@@ -91,7 +93,7 @@ const check = (n, ok, d = '') => { checks.push(ok); console.log(`${ok ? 'PASS' :
   // Reload once more (now under the service worker): still the same game.
   await page.reload();
   await page.waitForTimeout(5000);
-  const again = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state.company?.name);
+  const again = await page.evaluate(() => __readSave('empires.save.auto').state.company?.name);
   check('after another reload (service worker in control) the game is still there', again === before.name);
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);

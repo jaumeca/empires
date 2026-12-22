@@ -5,6 +5,7 @@
  * Usage: node tools/e2e/persistence.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const { hasTitle, newGameFlow, pastTitle } = require('./lib/title.cjs');
 const fs = require('fs');
 const path = require('path');
@@ -13,11 +14,12 @@ const out = process.argv[3] || '/tmp/empires-persistence';
 fs.mkdirSync(out, { recursive: true });
 const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
-const company = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('empires.save.auto')).state.company.name; } catch { return null; } });
+const company = (page) => page.evaluate(() => { try { return __readSave('empires.save.auto').state.company.name; } catch { return null; } });
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
@@ -39,7 +41,7 @@ const company = (page) => page.evaluate(() => { try { return JSON.parse(localSto
   await page.click('[data-speed="1"]');
   await page.waitForTimeout(1500);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  const schema = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).schemaVersion);
+  const schema = await page.evaluate(() => __readSave('empires.save.auto').schemaVersion);
   check('hiding the page saves in the current format', schema >= 7, `schema ${schema}`);
 
   // 3. ?fresh, ?seed in a normal URL do nothing.

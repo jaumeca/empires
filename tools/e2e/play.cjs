@@ -5,6 +5,7 @@
  * Exits with code 1 if any check fails.
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 
@@ -16,6 +17,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = npAware(await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }));
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -165,7 +167,8 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
   // from another page of the same origin, like a crash or a bad disk write would.
   const cssAsset = require('fs').readdirSync('dist/assets').find((f) => f.endsWith('.css'));
   await page.goto(`${base}/assets/${cssAsset}`); // a static file of the same origin (no game code)
-  await page.evaluate(() => { const k = 'empires.debug.save.auto'; localStorage.setItem(k, localStorage.getItem(k).replace('"money":', '"money":7')); });
+  // 0.45.0: the slot is stored compact — decode it, tamper with the money, write it back (plain text is still read).
+  await page.evaluate(() => { const k = 'empires.debug.save.auto'; localStorage.setItem(k, __readSaveText(k).replace('"money":', '"money":7')); });
   await page.goto(`${base}/?debug`);
   // Wait for the notice (shown 0.6 s after start) instead of a fixed 2.5 s: under CPU load it came later (0.18.0).
   await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((t) => /copia de seguridad|backup/.test(t.textContent)), null, { timeout: 6000 }).catch(() => {});

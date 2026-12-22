@@ -13,6 +13,7 @@
  * Usage: node tools/e2e/petcare.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const fs = require('fs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -35,6 +36,7 @@ async function start(page, url) {
 async function run(browser, label, ctxOpts, touch) {
   const ctx = await browser.newContext({ ...ctxOpts, acceptDownloads: true });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await start(page, `${base}/?fresh&debug&seed=73`);
@@ -175,6 +177,7 @@ async function run(browser, label, ctxOpts, touch) {
   const imp = async (f) => {
     const ctx2 = await browser.newContext({ ...ctxOpts });
     const p2 = await ctx2.newPage();
+    await p2.addInitScript(SAVE_READER);
     p2.on('pageerror', (e) => errors.push(`device2: ${e.message}`));
     await p2.goto(base);
     await p2.waitForSelector('#title', { timeout: 10000 }).catch(() => {});
@@ -187,7 +190,7 @@ async function run(browser, label, ctxOpts, touch) {
       await (await chooser).setFiles(f);
       await p2.waitForSelector('#hud-menu', { timeout: 15000 }).catch(() => {});
       await p2.waitForTimeout(1200);
-      st = await p2.evaluate(() => { try { const j = JSON.parse(localStorage.getItem('empires.save.auto')); return { schema: j.schemaVersion, state: j.state }; } catch { return null; } });
+      st = await p2.evaluate(() => { try { const j = __readSave('empires.save.auto'); return { schema: j.schemaVersion, state: j.state }; } catch { return null; } });
     }
     await ctx2.close();
     return st;
@@ -215,6 +218,7 @@ async function run(browser, label, ctxOpts, touch) {
 async function perf(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await start(page, `${base}/?fresh&debug&seed=73&stress=24`);

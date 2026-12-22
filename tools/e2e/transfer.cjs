@@ -13,6 +13,7 @@
  * Usage: node tools/e2e/transfer.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const path = require('path');
 const fs = require('fs');
 const { newGameFlow } = require('./lib/title.cjs');
@@ -82,6 +83,7 @@ async function importInto(page, file, buttonSel) {
   // ---------------------------------------------------------------- A: desktop, an advanced game
   const ctxA = await browser.newContext({ viewport: { width: 1366, height: 800 }, acceptDownloads: true });
   const A = await ctxA.newPage();
+  await A.addInitScript(SAVE_READER);
   A.on('pageerror', (e) => errors.push(`A: ${e.message}`));
   await A.goto(`${base}/?fresh&debug&seed=4343`);
   await A.waitForTimeout(1500);
@@ -146,6 +148,7 @@ async function importInto(page, file, buttonSel) {
   // ---------------------------------------------------------------- B: an iPhone that never opened EMPIRES
   const ctxB = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, userAgent: IPHONE_UA, acceptDownloads: true });
   const B = await ctxB.newPage();
+  await B.addInitScript(SAVE_READER);
   B.on('pageerror', (e) => errors.push(`B: ${e.message}`));
   await B.goto(base);
   await B.waitForSelector('#title', { timeout: 10000 });
@@ -162,7 +165,7 @@ async function importInto(page, file, buttonSel) {
   check('B opens the imported game and says so', /importad|imported/i.test(toastB || ''), (toastB || '').slice(0, 60));
   const hudB = await B.evaluate(() => ({ text: document.querySelector('.hud-tl')?.innerText ?? '', speed: document.querySelector('.speeds .on, .speeds [aria-pressed="true"]')?.textContent ?? '' }));
   check('the HUD shows the same day and money as on the computer', hudB.text.replace(/\s/g, '').includes(String(built.money).replace(/\B(?=(\d{3})+(?!\d))/g, '.')) && new RegExp(`D[ií]a ?${built.day - Math.floor((built.day - 1) / 365) * 365}\\b`).test(hudB.text), hudB.text.replace(/\n/g, ' | ').slice(0, 90));
-  const storedB = await B.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state);
+  const storedB = await B.evaluate(() => __readSave('empires.save.auto').state);
   const dB = firstDiff(fileA.state, storedB);
   check('B stored exactly the game that left A (every field)', !dB, dB || '');
   await B.screenshot({ path: path.join(out, 'B-iphone-imported.png') });
@@ -179,6 +182,7 @@ async function importInto(page, file, buttonSel) {
   // ---------------------------------------------------------------- C: an Android phone with its own game
   const ctxC = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, userAgent: ANDROID_UA, acceptDownloads: true });
   const C = await ctxC.newPage();
+  await C.addInitScript(SAVE_READER);
   C.on('pageerror', (e) => errors.push(`C: ${e.message}`));
   await C.goto(base);
   await C.waitForSelector('#title', { timeout: 10000 });
@@ -191,7 +195,7 @@ async function importInto(page, file, buttonSel) {
   // Through the menu: the game is saved when the app goes to the background / the page is left.
   await C.goto(base);
   await C.waitForSelector('#title', { timeout: 10000 });
-  const ownStored = await C.evaluate(() => localStorage.getItem('empires.save.auto'));
+  const ownStored = await C.evaluate(() => __readSaveText('empires.save.auto'));
   check('C has its own game in progress', !!ownStored && JSON.parse(ownStored).state.company.name === 'Mi Otra Partida');
   const ownState = JSON.parse(ownStored).state;
 
@@ -202,7 +206,7 @@ async function importInto(page, file, buttonSel) {
     await importInto(C, f, '#load-import');
     const toast = await C.waitForSelector('.toast', { timeout: 5000 }).then((el) => el.textContent(), () => '');
     await C.waitForTimeout(400);
-    const still = await C.evaluate(() => localStorage.getItem('empires.save.auto'));
+    const still = await C.evaluate(() => __readSaveText('empires.save.auto'));
     const intact = !!still && firstDiff(JSON.parse(still).state, ownState) === null;
     check(`a ${label} file is refused with a clear message, and the game in progress is untouched`, expect.test(toast || '') && intact && !(await C.isVisible('.card.confirm')), `«${(toast || '').trim().slice(0, 70)}»${intact ? '' : ' — GAME CHANGED'}`);
     await C.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
@@ -229,7 +233,7 @@ async function importInto(page, file, buttonSel) {
   check('importing over a game in progress asks first, naming both games', askedC && /Ñandú/.test(askText) && /Mi Otra Partida/.test(askText), askText.slice(0, 90));
   await C.click('#confirm-no');
   await C.waitForTimeout(500);
-  const afterNo = await C.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state);
+  const afterNo = await C.evaluate(() => __readSave('empires.save.auto').state);
   check('«No» keeps the game in progress exactly as it was', firstDiff(afterNo, ownState) === null);
   check('…and the player is back in the games window (not stranded on a bare menu)', await C.isVisible('#load-import'));
   await importInto(C, bomFile, '#load-import');
@@ -237,7 +241,7 @@ async function importInto(page, file, buttonSel) {
   await C.click('#confirm-yes');
   await C.waitForSelector('#hud-menu', { timeout: 15000 });
   await C.waitForTimeout(1500);
-  const storedC = await C.evaluate(() => ({ cur: JSON.parse(localStorage.getItem('empires.save.auto')).state, bak: JSON.parse(localStorage.getItem('empires.save.auto.bak1') || 'null')?.state ?? null }));
+  const storedC = await C.evaluate(() => ({ cur: __readSave('empires.save.auto').state, bak: __readSave('empires.save.auto.bak1')?.state ?? null }));
   const dBC = firstDiff(fileA.state, storedC.cur);
   check('«Yes» brings in the game from the iPhone, identical to the computer\'s (A → B → C)', !dBC, dBC || '');
   check('…and C\'s previous game is kept as a backup', storedC.bak && storedC.bak.company.name === 'Mi Otra Partida');
@@ -251,6 +255,7 @@ async function importInto(page, file, buttonSel) {
   for (const fx of ['save-v1-released.empires', 'save-v1-pending-decision.empires']) {
     const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, userAgent: IPHONE_UA });
     const P = await ctx.newPage();
+    await P.addInitScript(SAVE_READER);
     P.on('pageerror', (e) => errors.push(`${fx}: ${e.message}`));
     await P.goto(base);
     await P.waitForSelector('#title');
@@ -259,7 +264,7 @@ async function importInto(page, file, buttonSel) {
     await importInto(P, path.join(__dirname, '../../tests/fixtures', fx), '#load-import');
     const ok = await P.waitForSelector('#hud-menu', { timeout: 15000 }).then(() => true, () => false);
     await P.waitForTimeout(800);
-    const st = await P.evaluate(() => { const t = localStorage.getItem('empires.save.auto'); return t ? JSON.parse(t) : null; });
+    const st = await P.evaluate(() => __readSave('empires.save.auto'));
     const orig = JSON.parse(fs.readFileSync(path.join(__dirname, '../../tests/fixtures', fx), 'utf8'));
     check(`an old save (${fx}, schema ${orig.schemaVersion}) imports on a clean phone and is updated`, ok && st && st.schemaVersion > orig.schemaVersion && st.state.company.name === (orig.state.company?.name ?? orig.state.companyName ?? st.state.company.name) && st.state.day === orig.state.day, st ? `schema ${orig.schemaVersion} → ${st.schemaVersion}, day ${st.state.day}` : 'not loaded');
     await ctx.close();

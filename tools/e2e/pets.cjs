@@ -13,6 +13,7 @@
  * Usage: node tools/e2e/pets.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const fs = require('fs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -32,6 +33,7 @@ async function tapAt(page, p, touch) {
 async function run(browser, label, ctxOpts, touch) {
   const ctx = await browser.newContext({ ...ctxOpts, acceptDownloads: true });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/?fresh&debug&seed=61`);
@@ -202,6 +204,7 @@ async function run(browser, label, ctxOpts, touch) {
   fs.writeFileSync(file, exported);
   const ctx2 = await browser.newContext({ ...ctxOpts });
   const p2 = await ctx2.newPage();
+  await p2.addInitScript(SAVE_READER);
   p2.on('pageerror', (e) => errors.push(`device2: ${e.message}`));
   await p2.goto(base); // a new browser context: empty storage, the title screen
   await p2.waitForSelector('#title', { timeout: 10000 }).catch(() => {});
@@ -215,7 +218,7 @@ async function run(browser, label, ctxOpts, touch) {
     await p2.waitForSelector('#hud-menu', { timeout: 15000 }).catch(() => {});
     await p2.waitForTimeout(1200);
     // What the game on this «device» now keeps (its own save, written by the real import).
-    imported = await p2.evaluate(() => { try { return JSON.parse(localStorage.getItem('empires.save.auto')).state.office.pets ?? null; } catch { return null; } });
+    imported = await p2.evaluate(() => { try { return __readSave('empires.save.auto').state.office.pets ?? null; } catch { return null; } });
   }
   check(`${label}: a file exported here and imported in another browser brings the four pets`, !!imported && JSON.stringify(imported) === JSON.stringify(JSON.parse(exported).state.office.pets), imported ? imported.map((p) => p.id).join(',') : 'no import button / no pets');
   await ctx2.close();
@@ -231,6 +234,7 @@ async function run(browser, label, ctxOpts, touch) {
 async function perf(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/?fresh&debug&seed=61&stress=24`);

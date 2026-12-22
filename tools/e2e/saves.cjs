@@ -8,6 +8,7 @@
  * Usage: node tools/e2e/saves.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('playwright');
+const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
 const path = require('path');
 const fs = require('fs');
@@ -21,6 +22,7 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
+  await page.addInitScript(SAVE_READER);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
@@ -34,7 +36,7 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   await page.waitForTimeout(6000);
   await page.keyboard.press(' ');
   await page.waitForTimeout(300);
-  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto')).state);
+  const before = await page.evaluate(() => __readSave('empires.save.auto').state);
   check('the game saves in the quick slots', !!before && before.setupComplete);
   await page.click('#hud-menu, .hud-menu, button[aria-label="Menú"], button[aria-label="Menu"]').catch(() => {});
   await page.waitForTimeout(400);
@@ -52,7 +54,7 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   await page.goto(base);
   await page.waitForSelector('.toasts .toast, .toasts > *', { timeout: 8000 }).catch(() => {});
   await pastTitle(page);
-  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('empires.save.auto') || 'null')?.state ?? null);
+  const after = await page.evaluate(() => __readSave('empires.save.auto')?.state ?? null);
   check('with localStorage wiped, the same game comes back from the durable copy', !!after && after.seed === before.seed && after.tick >= before.tick, after ? `tick ${after.tick}` : 'nothing');
   const toast = await page.textContent('.toasts').catch(() => '');
   check('…and the player is told', /recuperado|recovered/i.test(toast || ''), (toast || '').slice(0, 80));
@@ -69,7 +71,7 @@ const idb = (page) => page.evaluate(() => new Promise((res) => { const r = index
   // Importing another game asks first.
   await page.click('#hud-menu, .hud-menu').catch(() => {});
   await page.waitForTimeout(400);
-  const other = await page.evaluate(() => { const f = JSON.parse(localStorage.getItem('empires.save.auto')); return JSON.stringify(f); });
+  const other = await page.evaluate(() => { const f = __readSave('empires.save.auto'); return JSON.stringify(f); });
   const file = path.join(out, 'other.empires');
   fs.writeFileSync(file, other);
   const chooser = page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null);

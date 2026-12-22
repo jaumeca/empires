@@ -11,9 +11,10 @@ import { SaveManager, type ManualSlot } from '../platform/saveManager';
 import type { SimEvent } from '../sim/core/events';
 import { OfficeScene, type CameraMode } from '../render/officeScene';
 import { GameUI, type StartMode } from '../ui/gameUI';
-import { DEBUG_SAVE_PREFIX, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
-import { askPersistentStorage, chooseStart } from '../platform/durable';
+import { CompressedStorage, DEBUG_SAVE_PREFIX, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
+import { askPersistentStorage, chooseStart, storageEstimate } from '../platform/durable';
 import { createPlatform } from '../platform/native';
+import { ERROR_LOG_KEY, ErrorLog, installErrorLog, localLogStore } from '../platform/errorLog';
 import { BUILD_INFO } from './buildInfo';
 import { AdaptiveQuality, initialLevel, QUALITY_PREFS, type QualityLevel, type QualityPref } from './quality';
 import { WorldClock } from '../render/worldClock';
@@ -29,7 +30,12 @@ const debug = params.has('debug');
  * test URLs (?debug&fresh, ?seed…) can never overwrite a real game. In a normal
  * session every URL parameter except lang/cam is ignored.
  */
-const storage = new LocalSaveStorage(debug ? DEBUG_SAVE_PREFIX : SAVE_PREFIX);
+/** 0.45.0 (E6): the local record of the last errors (never sent anywhere; read, copied or exported by hand). */
+const errorLog = new ErrorLog(localLogStore(debug ? 'empires.debug.errors' : ERROR_LOG_KEY));
+installErrorLog(errorLog);
+const local = new LocalSaveStorage(debug ? DEBUG_SAVE_PREFIX : SAVE_PREFIX);
+/** 0.45.0 (E3): saves are stored compact; older plain saves keep loading (and are compacted, verified, after start). */
+const storage = new CompressedStorage(local);
 
 // Language: ?lang=en > saved preference > Spanish (default).
 const savedLocale = (() => { try { return localStorage.getItem('empires.locale'); } catch { return null; } })();
@@ -54,6 +60,10 @@ let lastSavedTick = -1;
 let mirrorSavedAt: number | null = null;
 let persistAsked = false;
 let persisted: boolean | null = null;
+/** 0.45.0 (E3): storage problems are never silent — the latest one, and whether the player was told. */
+let storageWarn: null | 'quick_full' | 'failed' | 'low_space' = null;
+let warnedQuick = false;
+let quota: { usage: number; quota: number } | null = null;
 const AUTOSAVE_MS = 60_000;
 let lastAutosave = performance.now();
 
@@ -128,18 +138,35 @@ const services: import('../ui/gameUI').UIServices = {
       ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert');
     }
   },
-  save(): void {
+  save(manual = false): boolean {
     const ok = saves.save(game.state);
     lastSavedTick = game.state.tick;
     // The durable copy is written after every save, asynchronously (never blocks a frame). If the quick
     // slots failed (quota), the game is still safe as long as the durable copy succeeds.
     const text = ok ? saves.lastText : (() => { try { return serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }); } catch { return null; } })();
-    if (text) void mirror.write(text).then((m) => { if (m) mirrorSavedAt = Date.now(); else if (!ok) ui.toast(t('toast.save_failed'), 'alert'); });
-    else if (!ok) ui.toast(t('toast.save_failed'), 'alert');
+    if (!ok) errorLog.note('save', `quick save failed: ${saves.lastError ?? 'unknown'}${local.lastError ? ` (${local.lastError})` : ''}`);
+    if (ok && saves.droppedBackup) { saves.droppedBackup = false; errorLog.note('save', 'oldest backup dropped to make room'); }
+    if (text) void mirror.write(text).then((m) => {
+      if (m) mirrorSavedAt = Date.now();
+      if (ok) { if (storageWarn !== 'low_space') storageWarn = null; return; }
+      // 0.45.0 (E3): the quick slots failed. With the durable copy the game is safe, but the player should know (once).
+      storageWarn = m ? 'quick_full' : 'failed';
+      if (!m) { errorLog.note('save', 'durable copy failed too'); ui.toast(t('toast.save_failed'), 'alert'); }
+      else if (manual || !warnedQuick) { warnedQuick = true; ui.toast(t('toast.save_quick_full'), 'alert'); }
+    });
+    else if (!ok) { storageWarn = 'failed'; errorLog.note('save', 'nothing could be written'); ui.toast(t('toast.save_failed'), 'alert'); }
     if (ok && !persistAsked) { persistAsked = true; void askPersistentStorage().then((p) => { persisted = p; }); }
+    return ok;
   },
   lastSaved(): number | null { return Math.max(saves.lastSavedAt ?? 0, mirrorSavedAt ?? 0) || null; },
   storageInfo(): { mirror: string; persisted: boolean | null; platform: string } { return { mirror: mirror.kind, persisted, platform: platform.kind }; },
+  storageStatus() {
+    const u = saves.usage();
+    // localStorage counts UTF-16 characters: two bytes each.
+    const kb = Math.round(u.reduce((a, x) => a + x.chars, 0) * 2 / 1024);
+    const current = u.find((x) => x.slot === 'auto');
+    return { kb, compressed: current?.compressed ?? false, mirror: mirror.kind, mirrorSaved: mirrorSavedAt !== null ? 'ok' as const : mirrorText ? 'present' as const : 'pending' as const, warn: storageWarn, quotaPct: quota && quota.quota ? Math.round((quota.usage / quota.quota) * 100) : null };
+  },
   haptic(kind: 'light' | 'success'): void { platform.haptic(kind); },
   quality(): { pref: QualityPref; level: QualityLevel } { return { pref: qualityPref, level: scene.quality }; },
   setQuality(pref: QualityPref): void {
@@ -151,15 +178,31 @@ const services: import('../ui/gameUI').UIServices = {
   diagnostics(): Record<string, string | number | boolean | null> {
     const gpu = scene.gpuInfo();
     const st = scene.stats();
-    const slot = (k: string) => { try { return Math.round(((localStorage.getItem(SAVE_PREFIX + k) ?? '').length) / 1024); } catch { return 0; } };
+    // 0.45.0 (E3): the real size in storage (compact), in KB (UTF-16: two bytes per character).
+    const slot = (k: string) => Math.round(((storage.storedLength(k) ?? 0) * 2) / 1024);
     return {
       version: `${BUILD_INFO.version} (${BUILD_INFO.commit}, ${BUILD_INFO.date})`, platform: platform.kind, quality: `${qualityPref} → ${scene.quality}`, fps: Math.round(fps),
       gpu: gpu.renderer, pixelRatio: gpu.pixelRatio, screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}`, calls: st.calls, triangles: st.triangles, geometries: st.geometries, textures: st.textures,
       heapMB: (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory ? Math.round((performance as Performance & { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1048576) : null,
-      saveKB: slot('auto'), backupsKB: slot('auto.bak1') + slot('auto.bak2'), durable: mirror.kind, persisted, lastSaved: saves.lastSavedAt ? new Date(saves.lastSavedAt).toLocaleTimeString() : null,
+      saveKB: slot('auto'), backupsKB: slot('auto.bak1') + slot('auto.bak2'), compact: saves.usage().filter((x) => x.compressed).length, durable: mirror.kind, persisted, lastSaved: saves.lastSavedAt ? new Date(saves.lastSavedAt).toLocaleTimeString() : null,
       day: game.state.day, language: document.documentElement.lang, online: navigator.onLine,
     };
   },
+  supportReport(): string {
+    const st = services.storageStatus?.();
+    return errorLog.report({
+      version: `${BUILD_INFO.version} (${BUILD_INFO.commit}, ${BUILD_INFO.date})`, platform: platform.kind, device: navigator.userAgent,
+      screen: `${innerWidth}×${innerHeight} @${devicePixelRatio}`, language: document.documentElement.lang, quality: `${qualityPref} → ${scene.quality}`,
+      storageKB: st?.kb, compact: st?.compressed, durable: mirror.kind, persisted, storageWarning: storageWarn, siteStoragePct: st?.quotaPct,
+      day: game.state.day, schema: game.state.schemaVersion,
+    });
+  },
+  exportSupport(): void {
+    const file = `empires-support-${BUILD_INFO.version}.txt`;
+    void platform.exportFile(file, services.supportReport!()).then((ok) => { if (ok) ui.toast(t('toast.exported', { file }), 'check'); });
+  },
+  clearErrors(): void { errorLog.clear(); },
+  errorCount(): number { return errorLog.list().length; },
   exportSave(): void {
     // 0.43.0: a file name every system accepts (accents become plain letters: «Ñandú» → «Nandu»).
     const name = game.state.company.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'partida';
@@ -212,6 +255,19 @@ const sound = new SoundEngine(AC && !params.has('mute') ? () => new AC() : null,
 for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => sound.unlock(), { capture: true });
 services.sound = sound;
 const ui = new GameUI(document.getElementById('ui')!, game, scene, services, debug, BUILD_INFO);
+// 0.45.0 (E3): saves written before 0.45 are plain JSON. Once the game is open (and its durable copy exists),
+// rewrite them compact, one by one, each verified — a slot that does not read back the same stays as it was.
+setTimeout(() => {
+  try {
+    const n = saves.compactLegacy();
+    if (n) errorLog.note('info', `compacted ${n} older save slot(s)`);
+  } catch (e) { errorLog.capture(e, 'compact'); }
+  void storageEstimate().then((e) => {
+    if (!e) return;
+    quota = { usage: e.usage, quota: e.quota };
+    if (e.quota && e.usage / e.quota > 0.85) { storageWarn ??= 'low_space'; errorLog.note('save', `site storage ${Math.round((e.usage / e.quota) * 100)}% full`); }
+  });
+}, 5000);
 // An existing game with no durable copy yet (an update from 0.38 or earlier, or IndexedDB cleared by the
 // browser): make the copy now instead of at the first autosave, so the protection starts on opening.
 if (!mirrorText && game.state.tick > 0) services.save();
