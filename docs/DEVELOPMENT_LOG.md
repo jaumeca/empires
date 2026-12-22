@@ -52,6 +52,17 @@ Encargo del titular: «EMPIRES 0.44.0 — Actualización de mascotas y cierre de
 - **iOS:** solo se actualizó el número de versión del proyecto; compilarlo necesita macOS y Xcode.
 - **Transferencia:** exportar en un contexto de navegador e importar en otro limpio trae mascotas, objetos y cariño intactos, y una partida 0.43 se abre. **No probado:** transferencia real entre dos dispositivos físicos, ni Safari o Firefox.
 
+### P5 Publicación (autorizada expresamente por el titular)
+- **Copia previa:** `git bundle` de `production-web`, `git archive` de `a880944` (0.42.1) y descarga de lo que servía empires.top, idéntico byte a byte a `a880944`.
+- **Candidata:** `release.mjs candidate` desde `e5ec6d6` (bundle `62eb6757…`, 29 archivos) y `web-preflight` 13/13. e2e sobre la candidata: play, persistence, saves, menu, petcare, transfer, webprod y primeros minutos, todo correcto.
+- **Publicación:** `release.mjs publish` en `production-web` y commit `88d9d29` encima de `a880944`, con push normal sin forzar.
+  - No se fusionó la rama de desarrollo en `production-web`: esa rama solo lleva archivos compilados (D-127). Fusionar el código fuente volvería a dejar la web en blanco y el repositorio legible, como antes del 2026-12-19.
+- **Verificado en https://empires.top:** `site-check` 14/14 en escritorio y móvil.
+  - La partida nueva se guarda y se recupera al recargar.
+  - Lo servido es idéntico byte a byte a lo publicado.
+  - CSP activa; los archivos privados dan 404.
+- **Recuperación:** `git revert 88d9d29` y push normal.
+
 ---
 
 ## 2026-12-22 — 0.43.0 «Mesas, Estatua de Nico y mascotas» (N1–N5, rama de desarrollo, sin publicar)
