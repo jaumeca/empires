@@ -20,6 +20,7 @@ import { DESK_DECOR, DESK_DECOR_MAX, DESK_MAT_PRICE, DESK_MATS, deskDecorDef, FA
 import { DESK_MAT_COLORS } from '../render/models/personal';
 import { COMPUTERS, computerBoost, computerLock, reqProgress, starsOf } from '../sim/systems/computers';
 import { tr } from '../i18n/i18n';
+import { PETS } from '../content/pets';
 
 /**
  * Decoration mode (LS.3): catalog, buying, placing, moving, rotating and
@@ -76,7 +77,7 @@ export class DecorUI {
   /** M1: choosing what goes on one desk (its computer or chair), from that desk. */
   private mountPick: { deskUid: string; slot: 'computer' | 'chair' } | null = null;
   private selected: string | null = null;
-  private category: ItemCategory | 'style' | 'stored' | 'layout' = 'computer';
+  private category: ItemCategory | 'style' | 'stored' | 'layout' | 'pets' = 'computer';
   /** Finish being tried in the office (not bought yet). */
   private styleDraft: { wall: string; floor: string } | null = null;
   private restore: (() => void) | null = null;
@@ -758,6 +759,29 @@ export class DecorUI {
     );
   }
 
+  /** 0.43.0 (D-153): adopt Nico, Lucky, Bigotes and Garfield (one of each). */
+  private petsSheet(s: GameState): HTMLElement {
+    const here = new Set((s.office.pets ?? []).map((p) => p.id));
+    return h('div', { id: 'decor-pets' },
+      h('div.hint', null, t('pet.shop.hint')),
+      h('div.decor-items', null, ...PETS.map((p) => h('div.decor-item', { dataset: { pet: p.id } },
+        h('div.t', null, p.name, ' ', h('span.chip.small', null, t(`pet.${p.id}.breed`))),
+        h('div.d', null, t(`pet.${p.id}.desc`)),
+        h('div.row', null, h('span.chip.trait', null, t(`pet.${p.id}.temper`)), h('span.chip.good', null, t('fx.ambiance_up'))),
+        h('div.row.between', null,
+          h('span.price', null, fmtMoney(p.price), h('span.upkeep', null, ` ${t('pet.shop.upkeep', { money: p.upkeep })}`)),
+          h('button.big-btn.mint.small', { disabled: here.has(p.id) || s.company.money < p.price, dataset: { adopt: p.id }, onclick: () => this.adopt(p.id) }, here.has(p.id) ? t('pet.shop.here') : t('pet.shop.adopt', { money: p.price })))))));
+  }
+
+  private adopt(id: string): void {
+    const res = this.host.dispatch({ type: 'adopt_pet', pet: id });
+    if (!res.ok) { this.host.sfx?.('error'); this.host.toast(t(`error.${res.error}`), 'alert'); return; }
+    this.host.sfx?.('buy');
+    this.host.toast(t('pet.toast.adopted', { name: PETS.find((p) => p.id === id)!.name }), 'heart');
+    this.host.refreshHud();
+    this.render();
+  }
+
   private catalog(s: GameState): HTMLElement {
     // Progression (D-062): equipment with the first game in production, desks with the team.
     const shown = (c: ItemCategory) => (['computer', 'chair', 'creative'].includes(c) ? unlocked(s, 'equipment') : c === 'desk' ? unlocked(s, 'team') : c === 'awards' ? Object.keys(s.story.achievements).length > 0 : c === 'facility' || c === 'prestige' ? (s.office.size ?? 'room') !== 'room' : true); // 0.26.0: facilities come with a bigger office
@@ -765,14 +789,15 @@ export class DecorUI {
     // Prerelease 1 (D-132): furniture stored on a move, placed again for free.
     const stored = s.office.storage ?? [];
     if (this.category === 'stored' && !stored.length) this.category = 'style';
-    if (this.category !== 'style' && this.category !== 'stored' && this.category !== 'layout' && !cats.includes(this.category)) this.category = 'style';
-    const tab = (cat: ItemCategory | 'style' | 'stored' | 'layout', label: string) =>
+    if (this.category !== 'style' && this.category !== 'stored' && this.category !== 'layout' && this.category !== 'pets' && !cats.includes(this.category)) this.category = 'style';
+    const tab = (cat: ItemCategory | 'style' | 'stored' | 'layout' | 'pets', label: string) =>
       h('button', { class: this.category === cat ? 'on' : '', dataset: { cat }, onclick: () => { this.category = cat; this.collapsed = false; this.render(); } }, label);
     const tabs = h('div.decor-tabs', null,
       tab('style', t('decor.style_tab')),
       tab('layout', t('layout.tab')),
       stored.length ? tab('stored', t('decor.stored_tab', { n: stored.length })) : null,
       ...cats.map((c) => tab(c, t(`cat.${c}`))),
+      tab('pets', t('cat.pets')), // 0.43.0 (D-153)
     );
     // One row of tabs on every screen; a mouse wheel scrolls it sideways.
     tabs.addEventListener('wheel', (ev) => { if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) { tabs.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false });
@@ -788,6 +813,7 @@ export class DecorUI {
     }
     if (this.category === 'style') { if (!this.info) dock.append(this.identity(s)); dock.append(this.styleSheet(s)); return dock; }
     if (this.category === 'layout') { dock.append(this.layoutSheet(s)); return dock; }
+    if (this.category === 'pets') { dock.append(this.petsSheet(s)); return dock; }
     if (this.category === 'stored') {
       const counts = new Map<string, number>();
       for (const x of stored) counts.set(x.defId, (counts.get(x.defId) ?? 0) + 1);

@@ -59,6 +59,20 @@ export const P = {
   poodle: add('poodle', 0xb8743a),
   poodleLight: add('poodleLight', 0xd69a5c),
   poodleDark: add('poodleDark', 0x8f5426),
+  // 0.43.0 (D-153): the office pets. Lucky (Yorkshire: steel-blue coat, tan face and legs),
+  // Bigotes (grey cat, white whiskers, green eyes), Garfield (orange and white, no stripes).
+  yorkieSteel: add('yorkieSteel', 0x56657a),
+  yorkieSteelLight: add('yorkieSteelLight', 0x7a8899),
+  yorkieTan: add('yorkieTan', 0xc8924f),
+  yorkieTanLight: add('yorkieTanLight', 0xdcb279),
+  catGrey: add('catGrey', 0x8b9199),
+  catGreyLight: add('catGreyLight', 0xb3b8bf),
+  catGreyDark: add('catGreyDark', 0x676d76),
+  catOrange: add('catOrange', 0xe38a3a),
+  catOrangeLight: add('catOrangeLight', 0xf2aa5e),
+  catOrangeDark: add('catOrangeDark', 0xc46f27),
+  catEye: add('catEye', 0x9cc23c),
+  petPink: add('petPink', 0xe59a9a),
 };
 
 /** Wall and floor finishes (AW.C.3): [back wall, wainscot, side wall] and floor colors. */

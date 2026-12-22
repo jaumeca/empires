@@ -1,5 +1,6 @@
 import type { GameState } from '../model/state';
 import { ensureDesks } from '../systems/desks';
+import { ensurePets } from '../systems/pets';
 import { SCHEMA_VERSION } from '../state';
 import { MIGRATIONS } from './migrations';
 
@@ -79,6 +80,7 @@ export function deserialize(text: string): GameState {
   if (g.office) {
     delete g.office.lastChange;
     if (Array.isArray(g.office.items) && Array.isArray(g.empirians)) ensureDesks(g);
+    if (Array.isArray(g.office.items)) ensurePets(g.office); // 0.43.0: one of each, on free floor
   }
   return g;
 }

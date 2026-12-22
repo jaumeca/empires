@@ -23,6 +23,7 @@ import { storyDay } from './systems/story';
 import { movesDay } from './systems/moves';
 import { accrueDay, billsWarning, closeIncomeWeek, loanWeek, notePayday, payOffice, redDay } from './systems/funds';
 import { ensureDesks } from './systems/desks';
+import { petsDay, petsTick } from './systems/pets';
 import { OFFICE_SIZES } from '../content/officeSizes';
 import { onBreak, routinesTick } from './systems/routines';
 import { harmony, relationsDay } from './systems/relations';
@@ -121,6 +122,7 @@ export function step(state: GameState, emit: EventSink): void {
   // Progression (D-062): announce what the studio has just unlocked.
   progressTick(state, emit);
 
+  petsTick(state); // 0.43.0 (D-153): pets tire and rest; they never touch anyone's work
   if (state.tick % C.ticksPerDay === 0) dayBoundary(state, emit);
 }
 
@@ -129,6 +131,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   const project = getActiveProject(state);
 
   state.day += 1;
+  petsDay(state);
   // M5 (0.42.0): living costs, rent, upkeep and tools go on the week's bill, paid on payday.
   accrueDay(state);
   const fx = officeEffects(state.office);

@@ -21,6 +21,9 @@ import { findPath, IDLE_COST, MAX_ROUTE_FAILS, nearestStandingCell, reachableCel
 import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } from './models/catalogModels';
 import { EmpirianView, VOXEL_MATERIAL, type Pose } from './empirianView';
 import { BubbleSystem } from './bubbles';
+import { PetActor } from './petView';
+import { petFloor, planPet, type PetContext } from '../sim/systems/pets';
+import { petDef, type PetAct, type PetId } from '../content/pets';
 import { buildCorkBoard, buildPoster, buildRoomShell, ROOM, stageWindows, type RoomStage } from './models/furniture';
 import { CLOTH_COLORS, P, PALETTE_HEX } from './palette';
 import { meshVoxels, VOXEL, type VoxelGrid } from './voxel';
@@ -35,7 +38,8 @@ export type TapTarget =
   | { kind: 'floor'; cell?: [number, number]; surface?: SurfacePoint }
   | { kind: 'item'; uid: string; cell?: [number, number]; surface?: SurfacePoint }
   | { kind: 'product'; id: string }
-  | { kind: 'museum'; id: string };
+  | { kind: 'museum'; id: string }
+  | { kind: 'pet'; id: string };
 
 /** 0.43.0 (D-152): a point on a table's top — the table and where, in slots of its own frame (fractional). */
 export interface SurfacePoint { host: string; sx: number; sz: number }
@@ -214,6 +218,11 @@ export class OfficeScene {
   /** Type of the pointer that produced the last tap ('mouse', 'touch', 'pen'). */
   lastPointerType = 'mouse';
   private actors = new Map<string, EmpirianActor>();
+  /** 0.43.0 (D-153): the office pets on screen (by pet id). */
+  private pets = new Map<string, PetActor>();
+  private petsDirty = false;
+  /** A pet got somewhere and is doing something: tell the simulation (so a save finds it there). */
+  onPetSettled: (id: string, x: number, z: number, act: PetAct) => void = () => {};
   private pickables: Object3D[] = [];
   /** Block 3.1: one texture per activity, shared by every monitor. */
   private screens = new ScreenDeck();
@@ -603,6 +612,7 @@ export class OfficeScene {
     if (this.lastState) this.syncMuseum(this.lastState);
     // Walkability, rug areas and points of interest for the Empirians.
     this.blocked = blockedCells(office);
+    this.petsDirty = true; // pets re-check their spot and route against the new furniture
     this.rugRects = office.items
       .filter((i) => getItemDef(i.defId).layer === 'floor')
       .map((i) => { const rs = rotatedSize(getItemDef(i.defId), i.rot); return [i.x * CELL, i.z * CELL, (i.x + rs.w) * CELL, (i.z + rs.d) * CELL]; });
@@ -1087,6 +1097,7 @@ export class OfficeScene {
       if (actor.appearanceKey && actor.appearanceKey !== key) this.setAppearance(e.id, e.appearance);
       actor.appearanceKey = key;
     }
+    this.syncPets(state);
     // Employees who left the studio (GT.1).
     for (const id of [...this.actors.keys()]) {
       if (id.startsWith('stress-') || state.empirians.some((e) => e.id === id)) continue;
@@ -1155,6 +1166,7 @@ export class OfficeScene {
     // Relationship moments go last so routine work bubbles never push them out (E.3).
     const ordered = [...events.filter((e) => e.type !== 'relation'), ...events.filter((e) => e.type === 'relation')];
     for (const e of ordered) {
+      if (e.type === 'pet') { this.petEvent(e.petId, e.kind, now); continue; }
       const actor = 'empirianId' in e ? (e.empirianId ? this.actors.get(e.empirianId) : this.actors.values().next().value) : this.actors.values().next().value;
       if (!actor) continue;
       const head = actor.view.head;
@@ -1499,6 +1511,185 @@ export class OfficeScene {
    * Places everyone at their current target in its final pose, without animating
    * (used when a game is loaded, possibly paused). World time is not advanced.
    */
+  // ------------------------------------------------------------------ pets (0.43.0, D-153)
+  private syncPets(state: GameState): void {
+    const list = state.office.pets ?? [];
+    for (const p of list) {
+      let a = this.pets.get(p.id);
+      if (!a) {
+        a = new PetActor(p.id, [p.x, p.z], p.act, CELL, p.calledAt);
+        this.pets.set(p.id, a);
+        this.scene.add(a.view.root);
+        this.pickables.push(...a.view.pickables);
+        this.placePet(a);
+      }
+      if (p.calledAt !== a.lastCalled) { a.lastCalled = p.calledAt; a.callPending = true; }
+    }
+    for (const [id, a] of this.pets) {
+      if (list.some((p) => p.id === id)) continue;
+      const set = new Set<object>(a.view.pickables);
+      this.pickables = this.pickables.filter((o) => !set.has(o));
+      a.view.dispose();
+      this.pets.delete(id);
+    }
+  }
+
+  private placePet(a: PetActor): void {
+    const [px, pz] = a.pos;
+    const onRug = this.rugRects.some(([x0, z0, x1, z1]) => px >= x0 && px <= x1 && pz >= z0 && pz <= z1);
+    a.view.root.position.copy(fw(px, onRug ? 1 : 0, pz));
+    a.view.at = [px, pz];
+  }
+
+  private cellOfPos(p: [number, number]): [number, number] {
+    return [Math.max(0, Math.min(this.officeW - 1, Math.floor(p[0] / CELL))), Math.max(0, Math.min(this.officeD - 1, Math.floor(p[1] / CELL)))];
+  }
+
+  /** The furniture changed: a pet inside a piece goes where the simulation put it; every pet re-plans its route. */
+  private petsAfterOfficeChange(t: number): void {
+    const office = this.lastState?.office;
+    if (!office) return;
+    for (const a of this.pets.values()) {
+      const [cx, cz] = this.cellOfPos(a.pos);
+      const sp = office.pets?.find((p) => p.id === a.id);
+      if (this.blocked[cx + cz * this.officeW] && sp) {
+        a.pos = [sp.x * CELL + CELL / 2, sp.z * CELL + CELL / 2];
+        a.committed = { x: sp.x, z: sp.z, act: sp.act };
+        this.placePet(a);
+      }
+      a.path = [];
+      a.until = t; // decide again now, with the new room
+    }
+  }
+
+  private petContext(a: PetActor): PetContext {
+    const people: PetContext['people'] = [];
+    for (const [id, e] of this.actors) if (e.view.root.visible && !id.startsWith('stress-')) people.push({ id, at: this.cellOfPos(e.pos) });
+    const pets: PetContext['pets'] = [];
+    for (const [id, o] of this.pets) if (o !== a) pets.push({ id: id as PetId, at: o.plan && o.path.length ? o.plan.to : this.cellOfPos(o.pos) });
+    const sp = this.lastState?.office.pets?.find((p) => p.id === a.id);
+    return { here: this.cellOfPos(a.pos), energy: sp?.energy ?? 70, joy: sp?.joy ?? 60, people, pets };
+  }
+
+  /** Someone (a person, or a dog for the surly one) within a cell. */
+  private crowded(a: PetActor, ctx: PetContext): [number, number] | null {
+    const [hx, hz] = ctx.here;
+    const near = (at: [number, number]) => Math.max(Math.abs(at[0] - hx), Math.abs(at[1] - hz)) <= 1;
+    const who = ctx.people.find((p) => near(p.at))?.at ?? (a.view.def.shy ? ctx.pets.find((p) => petDef(p.id)?.kind === 'dog' && near(p.at))?.at : undefined);
+    return who ?? null;
+  }
+
+  private startPlan(a: PetActor, t: number, called?: [number, number]): void {
+    const office = this.lastState?.office;
+    if (!office) return;
+    const ctx = this.petContext(a);
+    if (called) ctx.called = called;
+    const shyNear = a.view.def.shy ? this.crowded(a, ctx) : null;
+    const plan = planPet(office, a.id, ctx, a.roll);
+    a.plan = plan;
+    const here = this.cellOfPos(a.pos);
+    if (plan.to[0] !== here[0] || plan.to[1] !== here[1]) {
+      a.path = findPath(a.pos, [plan.to[0] * CELL + CELL / 2, plan.to[1] * CELL + CELL / 2], this.blocked, this.officeW, this.officeD);
+      if (!a.path.length) { a.plan = { act: 'rest', to: here, gait: 'none', secs: 2 }; }
+    } else {
+      // Settle in the middle of its cell.
+      a.path = Math.hypot(a.pos[0] - (here[0] * CELL + CELL / 2), a.pos[1] - (here[1] * CELL + CELL / 2)) > 0.5 ? [[here[0] * CELL + CELL / 2, here[1] * CELL + CELL / 2]] : [];
+    }
+    a.until = Infinity; // set on arrival
+    if (plan.act === 'stretch') a.view.stretchAt = t;
+    if (!a.path.length) this.arrive(a, t); // it stays: it is already there
+    // The surly one makes it clear it wants to be left alone.
+    if (shyNear) { this.bubbles.spawn(a.view.root, a.view.headTop() + 0.12, 'storm', t, { cooldown: 6 }); a.view.look = [shyNear[0] * CELL + CELL / 2, shyNear[1] * CELL + CELL / 2]; }
+    // Called but not coming (Bigotes): a look, and that's all.
+    if (called && plan.act !== 'visit') { a.view.look = [called[0] * CELL + CELL / 2, called[1] * CELL + CELL / 2]; a.view.lookUntil = t + 2.5; }
+  }
+
+  /** Got there: start doing it, show the moment, and tell the simulation where it is. */
+  private arrive(a: PetActor, t: number): void {
+    const plan = a.plan!;
+    a.until = t + plan.secs;
+    const [cx, cz] = this.cellOfPos(a.pos);
+    if (cx !== a.committed.x || cz !== a.committed.z || plan.act !== a.committed.act) {
+      a.committed = { x: cx, z: cz, act: plan.act };
+      this.onPetSettled(a.id, cx, cz, plan.act);
+    }
+    const top = a.view.headTop() + 0.12;
+    if (plan.with && plan.act === 'visit') {
+      // Visiting someone: it looks up at them, happy; they smile back.
+      const e = this.actors.get(plan.with);
+      if (e) {
+        a.view.look = [e.pos[0], e.pos[1]];
+        a.view.lookUntil = t + plan.secs;
+        a.view.joyUntil = t + 1.6;
+        e.view.flash('happy', 1.6, t);
+        this.bubbles.spawn(a.view.root, top, 'heart', t, { cooldown: 4 });
+      }
+    } else if (plan.with && plan.act === 'play') {
+      const o = this.pets.get(plan.with);
+      if (o) {
+        a.view.look = [o.pos[0], o.pos[1]];
+        a.view.lookUntil = t + plan.secs;
+        a.view.joyUntil = t + Math.min(plan.secs, 2.2);
+        if (!o.path.length && o.view.def.kind === 'dog') { o.view.look = [a.pos[0], a.pos[1]]; o.view.lookUntil = t + 2; o.view.joyUntil = t + 1.5; }
+      }
+    } else if (plan.act === 'play') {
+      a.view.joyUntil = t + 1.2; // the end of a run of zoomies
+    }
+  }
+
+  private petEvent(id: string, kind: 'adopted' | 'petted' | 'called' | 'home', now: number): void {
+    const a = this.pets.get(id);
+    if (!a) return;
+    const top = a.view.headTop() + 0.12;
+    if (kind === 'petted' || kind === 'adopted') {
+      if (a.plan?.act === 'sleep') a.until = now; // woken up gently
+      if (a.view.def.shy) { a.view.joyUntil = now + 0.6; return; } // a tail flick, and that's it
+      a.view.joyUntil = now + 2.2;
+      this.bubbles.spawn(a.view.root, top, 'heart', now, { cooldown: 0.8 });
+    }
+  }
+
+  private updatePets(dt: number, t: number, speedFactor: number, render: boolean): void {
+    if (!this.pets.size) return;
+    if (this.petsDirty) { this.petsDirty = false; this.petsAfterOfficeChange(t); }
+    const founder = this.lastState ? this.actors.get(this.lastState.founderId) : undefined;
+    for (const a of this.pets.values()) {
+      // Settling a loaded game (no world time yet): stay where the save says, in the saved pose.
+      if (render && dt > 0) {
+        if (a.callPending) {
+          a.callPending = false;
+          this.startPlan(a, t, founder ? this.cellOfPos(founder.pos) : [Math.floor(this.officeW / 2), Math.floor(this.officeD / 2)]);
+        } else if (!a.plan || (!a.path.length && t >= a.until)) {
+          this.startPlan(a, t);
+        } else if (!a.path.length && t >= a.nextCheck) {
+          // Someone comes close: a dog or Garfield looks up at them; the surly one gets up and goes.
+          a.nextCheck = t + 0.6;
+          const ctx = this.petContext(a);
+          const who = this.crowded(a, ctx);
+          if (who) {
+            if (a.view.def.shy) this.startPlan(a, t);
+            else if (a.plan.act !== 'sleep') { a.view.look = [who[0] * CELL + CELL / 2, who[1] * CELL + CELL / 2]; a.view.lookUntil = t + 1.5; }
+          }
+        }
+      }
+      const wasMoving = a.path.length > 0;
+      const moving = render ? a.step(dt, speedFactor) : false;
+      if (wasMoving && !a.path.length && a.plan && dt > 0) this.arrive(a, t);
+      if (dt > 0) a.view.pose = a.poseFor(moving);
+      if (dt > 0 && a.view.pose === 'sleep') this.bubbles.spawn(a.view.root, a.view.headTop() + 0.2, 'zzz', t, { cooldown: 3.2 });
+      a.view.animate(t, dt, Math.min(2.5, Math.max(1, speedFactor)));
+      this.placePet(a);
+    }
+  }
+
+  /** Debug/tests: where each pet is and what it is doing. */
+  petsSnapshot(): { id: string; cell: [number, number]; pos: [number, number]; pose: string; act: string | null; moving: boolean; screen: { x: number; y: number } }[] {
+    return [...this.pets.values()].map((a) => ({
+      id: a.id, cell: this.cellOfPos(a.pos), pos: [a.pos[0], a.pos[1]], pose: a.view.pose, act: a.plan?.act ?? null, moving: a.path.length > 0,
+      screen: this.project(a.view.root.position.clone().setY(a.view.root.position.y + a.view.headTop() * 0.6)),
+    }));
+  }
+
   settle(): void {
     for (let i = 0; i < 40; i++) this.update(0.25, 0, 1, false);
     this.renderer.render(this.scene, this.camera);
@@ -1713,6 +1904,8 @@ export class OfficeScene {
       }
     }
 
+    this.updatePets(dt, t, speedFactor, render);
+
     this.screenTimer += dt * Math.max(1, Math.min(speedFactor, 3));
     if (this.screenTimer > 0.18) {
       this.screenTimer = 0;
@@ -1872,7 +2065,7 @@ export class OfficeScene {
   cameraTick(realDt: number): void {
     let follow: { x: number; z: number } | undefined;
     if (this.rig.followId) {
-      const a = this.actors.get(this.rig.followId);
+      const a = this.rig.followId.startsWith('pet:') ? this.pets.get(this.rig.followId.slice(4)) : this.actors.get(this.rig.followId);
       if (!a) this.rig.follow(null);
       else follow = { x: (a.pos[0] - (this.officeW * CELL / 2 - 2)) * VOXEL, z: (a.pos[1] - this.officeD * CELL / 2) * VOXEL };
     }
@@ -1886,6 +2079,17 @@ export class OfficeScene {
     this.rig.lookAt((a.pos[0] - (this.officeW * CELL / 2 - 2)) * VOXEL, (a.pos[1] - this.officeD * CELL / 2) * VOXEL);
     this.rig.follow(follow ? id : null);
   }
+
+  /** 0.43.0 (D-153): centre the view on a pet (and follow it if asked). */
+  lookAtPet(id: string, follow = false): void {
+    const a = this.pets.get(id);
+    if (!a) return;
+    this.rig.lookAt((a.pos[0] - (this.officeW * CELL / 2 - 2)) * VOXEL, (a.pos[1] - this.officeD * CELL / 2) * VOXEL, Math.max(this.rig.cur.zoom, 2.4));
+    this.rig.follow(follow ? `pet:${id}` : null);
+  }
+
+  /** Who the camera follows now (an Empirian id, or `pet:<id>`). */
+  get followId(): string | null { return this.rig.followId; }
 
   /** Screen drag (pixels) → pan on the floor, the content follows the finger. */
   panByPixels(dx: number, dy: number): void {
@@ -1917,7 +2121,9 @@ export class OfficeScene {
     }
     // Empirians are small: prefer them if hit at all.
     const emp = hits.find((h) => h.object.userData.empirianId);
+    const pet = hits.find((h) => h.object.userData.petId);
     if (emp) target = { kind: 'empirian', id: emp.object.userData.empirianId as string };
+    else if (pet) target = { kind: 'pet', id: pet.object.userData.petId as string };
     else {
       const h = hits[0];
       const kind = h?.object.userData.kind as string | undefined;

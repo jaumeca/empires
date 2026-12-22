@@ -31,6 +31,7 @@ import { busy, cancelSupport, startSupport } from './systems/products';
 import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { recordStep, redoDecor, snapshot, undoDecor } from './systems/decorHistory';
+import { adoptPet, callPet, ensurePets, petMoved, petPet, sendPetHome } from './systems/pets';
 import { assignDesk, ensureDesks, personalizeDesk, spareDesks } from './systems/desks';
 import { sequelBlock, startSequel } from './systems/sequels';
 import { startSuper, superBlock } from './systems/superproduction';
@@ -100,6 +101,12 @@ export type Command =
   | { type: 'buy_item'; defId: string; x: number; z: number; rot: Rot; on?: TopSpot }
   | { type: 'mount_item'; defId: string; deskUid: string }
   | { type: 'move_item'; uid: string; x: number; z: number; rot: Rot; on?: TopSpot }
+  /** 0.43.0 (D-153): the office pets. */
+  | { type: 'adopt_pet'; pet: string }
+  | { type: 'pet_pet'; pet: string }
+  | { type: 'call_pet'; pet: string }
+  | { type: 'pet_moved'; pet: string; x: number; z: number; act: string }
+  | { type: 'pet_home'; pet: string }
   /** 0.43.0 (D-152): takes an object off its table into the storeroom (placed again for free). */
   | { type: 'store_item'; uid: string }
   | { type: 'apply_layout'; layout: LayoutId }
@@ -203,6 +210,7 @@ export function applyCommand(state: GameState, cmd: Command, emit: EventSink): C
   const r = applyOne(state, cmd, emit);
   if (r.ok) {
     syncTops(state.office); // objects follow their tables; a table gone sends them to the storeroom
+    ensurePets(state.office); // D-153: a pet where furniture now stands moves to free floor
     ensureDesks(state);
     recordStep(state, before);
   }
@@ -509,6 +517,30 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       return { ok: true };
     }
 
+    case 'adopt_pet': {
+      const err = adoptPet(state, cmd.pet, emit);
+      if (!err) emit({ type: 'pet', petId: cmd.pet, kind: 'adopted', severity: 'info' });
+      return err ? fail(err) : { ok: true };
+    }
+    case 'pet_pet': {
+      const err = petPet(state, cmd.pet);
+      if (!err) emit({ type: 'pet', petId: cmd.pet, kind: 'petted', severity: 'info' });
+      return err ? fail(err) : { ok: true };
+    }
+    case 'call_pet': {
+      const err = callPet(state, cmd.pet);
+      if (!err) emit({ type: 'pet', petId: cmd.pet, kind: 'called', severity: 'info' });
+      return err ? fail(err) : { ok: true };
+    }
+    case 'pet_moved': {
+      const err = petMoved(state, cmd.pet, cmd.x, cmd.z, cmd.act);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'pet_home': {
+      const err = sendPetHome(state, cmd.pet);
+      if (!err) { emit({ type: 'pet', petId: cmd.pet, kind: 'home', severity: 'info' }); emit({ type: 'office_changed', severity: 'info' }); }
+      return err ? fail(err) : { ok: true };
+    }
     case 'store_item': {
       // 0.43.0 (D-152): an object off its table, kept for later (nothing is sold or lost).
       const idx = state.office.items.findIndex((i) => i.uid === cmd.uid);

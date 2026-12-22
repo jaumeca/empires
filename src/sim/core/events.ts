@@ -55,6 +55,7 @@ export type SimEvent =
   | { type: 'label'; what: 'funded' | 'hit' | 'ok' | 'flop'; severity: 'important' | 'info' }
   | { type: 'news'; newsId: string; kind: string; importance: 'major' | 'minor'; severity: 'important' | 'info' }
   | { type: 'coffee'; empirianId: string; severity: 'info' }
+  | { type: 'pet'; petId: string; kind: 'adopted' | 'petted' | 'called' | 'home'; severity: 'info' }
   | { type: 'skill_up'; empirianId: string; skill: string; level: number; severity: 'important' }
   | { type: 'candidates_arrived'; count: number; severity: 'important' }
   | { type: 'hired'; empirianId: string; severity: 'important' }

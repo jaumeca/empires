@@ -904,6 +904,23 @@ Sueldo con deslizador (lo justo según el trato de cada uno), peticiones de subi
 ### 35.7 Herramientas sin uso `[IMPLEMENTADO]` (D-151)
 Una herramienta propia que ninguno de los últimos 3 juegos aprovecha cuesta 30 € al día por persona en licencias, además de su mantenimiento. La investigación solo compensa para las herramientas que el estudio necesita. El panel de Investigación y la factura semanal dicen qué herramienta está sin uso y cuánto cuesta.
 
+## 36. «Mesas, Estatua de Nico y mascotas» (0.43.0)
+Encargo del titular. Todo provisional hasta que lo pruebe (D-152 a D-154).
+
+### 36.1 Importar y exportar entre dispositivos `[IMPLEMENTADO]` (D-154)
+La partida viaja entera en un archivo `.empires`; en móvil se comparte con la hoja del sistema. Al importarla se abre en pausa.
+
+### 36.2 Mesas con objetos encima `[IMPLEMENTADO]` (D-152)
+Mesas con superficie útil y objetos pequeños que se colocan sobre ellas apuntando a la mesa; se mueven con ella y nunca se pierden.
+
+### 36.3 Estatua de Nico `[IMPLEMENTADO]` (D-154)
+Decoración de exposición: Nico, el caniche toy caramelo del titular, sentado en su pedestal.
+
+### 36.4 Mascotas `[IMPLEMENTADO]` (D-153)
+Nico (activo), Lucky (cariñoso), Bigotes (arisco) y Garfield (bueno) viven en la oficina: pasean, exploran, visitan al equipo, juegan entre ellas, se estiran, descansan y duermen en rincones y sofás, cada una a su manera (los perros trotan y galopan; los gatos andan con la cola alta y saltan). Se las acaricia, se las llama por su nombre, se las sigue con la cámara y se las cuida desde el menú «Mascotas». Contentas alegran el ambiente; cuestan un poco de comida al día.
+
+**Funcionalidades futuras de mascotas `[FUTURO]`** (propuestas, pendientes de que el titular elija para no crear decisiones huecas): jugar con una pelota, darles un premio, camas y comederos como muebles, que un Empirian concreto sea su favorito, más mascotas.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

@@ -67,6 +67,16 @@ img.px { image-rendering: pixelated; width: 22px; height: 22px; vertical-align: 
 .bar { flex: 1; height: 12px; min-width: 90px; background: var(--paper-2); border-radius: 999px; overflow: hidden; border: 2px solid var(--edge); }
 .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--mint), var(--mint-dark)); transition: width 0.3s; }
 .bar.polish > i { background: linear-gradient(90deg, var(--mustard), #e0a52e); }
+/* 0.43.0 (D-153): the pet card. */
+.pet-card .bar { flex: none; margin: 4px 0 10px; }
+.bar.energy > i { background: linear-gradient(90deg, var(--mustard), #e0a52e); }
+.pets-list { display: grid; gap: 10px; margin: 8px 0 12px; }
+.pet-card { background: var(--paper-2); border: 2px solid var(--edge); border-radius: 14px; padding: 10px 12px; }
+.pet-card.focus { border-color: var(--mint-dark); }
+.pet-card.away { opacity: 0.92; }
+.pet-card h3 { margin: 0; font-size: 18px; }
+.pet-card .pet-actions { flex-wrap: wrap; gap: 6px; }
+.pet-card .pet-home { margin-top: 6px; }
 .stat { display: flex; align-items: center; gap: 3px; font-size: 14px; }
 
 .big-btn {

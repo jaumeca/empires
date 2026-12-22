@@ -1,4 +1,6 @@
 import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lessons';
+import { petDef, PETS } from '../content/pets';
+import { PET_HAPPY } from '../sim/systems/pets';
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
@@ -162,6 +164,8 @@ export class GameUI {
     }
     scene.onTap = (target) => (this.decor.active ? this.decor.onTap(target) : this.onTap(target));
     scene.onHover = (cell, surface) => this.decor.onHover(cell, surface);
+    // 0.43.0 (D-153): where a pet settles is kept in the game (a save, an export find it there).
+    scene.onPetSettled = (id, x, z, act) => { this.game.dispatch({ type: 'pet_moved', pet: id, x, z, act }); };
     this.tutorial = new TutorialUI(root, scene, {
       state: () => this.state,
       dispatch: (c) => this.game.dispatch(c),
@@ -373,6 +377,7 @@ export class GameUI {
         // 0.30.0 (D-091): research, once unlocked.
         unlocked(s, 'research') ? h(`button.icon-btn${isFresh(s, 'research') ? '.fresh' : ''}`, { 'aria-label': t('research.button'), title: t('research.button'), id: 'hud-research', onclick: () => this.showResearch() }, icon('idea')) : null,
         unlocked(s, 'newspaper') ? h(`button.icon-btn.badge-host${isFresh(s, 'newspaper') ? '.fresh' : ''}`, { 'aria-label': t('daily.button'), title: t('kbd.tip', { label: t('daily.button'), key: 'N' }), id: 'hud-news', onclick: () => this.showDaily() }, icon('news'), this.unreadNews() ? h('span.badge', null, String(Math.min(9, this.unreadNews()))) : null) : null,
+        s.office.pets?.length ? h('button.icon-btn', { 'aria-label': t('pet.menu.title'), title: t('pet.menu.title'), id: 'hud-pets', onclick: () => this.showPets() }, icon('heart')) : null,
         h('button.icon-btn', { 'aria-label': t('decor.button'), title: t('kbd.tip', { label: t('decor.button'), key: 'D' }), id: 'hud-decor', onclick: () => this.decor.open() }, icon('decor')),
         // GT.6: the catalogue of released games, once they have a later life to look after.
         unlocked(s, 'products') ? h(`button.icon-btn.badge-host${isFresh(s, 'products') ? '.fresh' : ''}`, { 'aria-label': t('products.button'), title: t('products.button'), id: 'hud-products', onclick: () => this.showProducts() }, icon('box')) : null,
@@ -475,7 +480,8 @@ export class GameUI {
     if (want && founder) {
       if (!this.speechEl) {
         this.speechEl = h('div.speech', { onclick: () => (this.state.projects.length ? this.showWorkChooser() : this.showNewProject()) });
-        this.root.append(this.speechEl);
+        // 0.43.0: under the top bar (a close-up camera used to put it over the buttons and block them).
+        this.hud.before(this.speechEl);
       }
       this.speechEl.textContent = want;
       const pos = this.scene.empirianScreenPos(founder.id);
@@ -834,6 +840,9 @@ export class GameUI {
         break;
       case 'museum':
         this.showMuseum(target.id);
+        break;
+      case 'pet':
+        this.showPets(target.id);
         break;
       case 'shelf':
         // The shelf (and the trophies) open the studio's story (ML.2).
@@ -2833,6 +2842,94 @@ export class GameUI {
    * game or moment it comes from, when, and who was there. Without a museum
    * facility the pieces wait here (and the window says how to show them).
    */
+  /**
+   * 0.43.0 (D-153): the Pets menu. One card per pet: who it lives here — breed, temperament,
+   * what it likes, mood, energy, what it is doing now, since when and how often it was petted —
+   * with its actions (pet it, call it, see it, follow it with the camera, take it home); and
+   * the ones not living here yet, to adopt. At the top, what they bring to the studio
+   * (atmosphere while happy) and what they cost (food per day), and how they get along.
+   */
+  showPets(focus?: string, confirmHome?: string): void {
+    const s = this.state;
+    const pets = s.office.pets ?? [];
+    const happy = pets.filter((p) => p.joy >= PET_HAPPY).length;
+    const food = pets.reduce((a, p) => a + (petDef(p.id)?.upkeep ?? 0), 0);
+    const followed = this.scene.followId?.startsWith('pet:') ? this.scene.followId.slice(4) : null;
+    const act = (id: string, kind: 'pet_pet' | 'call_pet') => {
+      const def = petDef(id)!;
+      const res = this.game.dispatch({ type: kind, pet: id });
+      if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
+      this.sfx('coin');
+      const key = kind === 'pet_pet' ? 'petted' : 'called';
+      this.toast(t(`pet.toast.${key}${def.shy ? '_shy' : ''}`, { name: def.name }), def.shy ? 'storm' : 'heart');
+      this.showPets(id);
+    };
+    const bar = (v: number, cls: string) => h(`div.bar.${cls}`, null, h('i', { style: { width: `${Math.round(v)}%` } }));
+    const cardOf = (def: (typeof PETS)[number]) => {
+      const id = def.id;
+      const p = pets.find((x) => x.id === id);
+      const head = h('div.row.between', null,
+        h('h3', null, icon(def.kind === 'dog' ? 'heart' : 'star', 18), ' ', def.name),
+        h('div.row', null, h('span.chip', null, t(`pet.${id}.breed`)), h('span.chip.trait', { title: t('pet.card.temper') }, t(`pet.${id}.temper`))));
+      if (!p) {
+        return h('article.pet-card.away', { dataset: { pet: id } }, head,
+          h('p.hint', null, t(`pet.${id}.desc`)),
+          h('p.hint', null, h('b', null, `${t('pet.card.likes')}: `), t(`pet.${id}.likes`)),
+          h('div.row.between', null,
+            h('span.price', null, fmtMoney(def.price), h('span.upkeep', null, ` ${t('pet.shop.upkeep', { money: def.upkeep })}`)),
+            h('button.big-btn.mint.small', { dataset: { act: 'adopt' }, disabled: s.company.money < def.price, onclick: () => {
+              const res = this.game.dispatch({ type: 'adopt_pet', pet: id });
+              if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
+              this.sfx('coin');
+              this.toast(t('pet.toast.adopted', { name: def.name }), 'heart');
+              this.renderHud(true);
+              this.showPets(id);
+            } }, t('pet.shop.adopt', { money: def.price }))));
+      }
+      const mood = p.joy >= 70 ? 'happy' : p.joy >= PET_HAPPY ? 'ok' : 'low';
+      const energy = p.energy >= 60 ? 'high' : p.energy >= 30 ? 'mid' : 'low';
+      const pettedToday = p.lastPetDay === s.day;
+      return h(`article.pet-card${id === focus ? '.focus' : ''}`, { dataset: { pet: id } }, head,
+        h('p.hint', null, t(`pet.${id}.desc`)),
+        h('div.pet-stats', null,
+          h('div.row.between', null, h('span', null, t('pet.card.mood')), h(`b.${mood === 'low' ? 'bad' : 'good'}`, { dataset: { mood } }, t(`pet.mood.${mood}`))), bar(p.joy, 'good'),
+          h('div.row.between', null, h('span', null, t('pet.card.energy')), h('b', null, t(`pet.energy.${energy}`))), bar(p.energy, 'energy')),
+        h('p.hint.task', { dataset: { doing: p.act } }, h('b', null, `${t('pet.card.doing')}: `), t(`pet.act.${p.act}`)),
+        h('p.hint', null, h('b', null, `${t('pet.card.likes')}: `), t(`pet.${id}.likes`)),
+        h('p.hint.small', null, t('pet.card.since', { day: p.adoptedDay }), ' · ', t('pet.card.petted', { n: p.petted ?? 0 }), ' · ', t('pet.card.upkeep', { money: def.upkeep }),
+          pettedToday ? h('span.chip.small.good', null, ` ${t('pet.card.petted_today')}`) : null),
+        h('div.row.pet-actions', null,
+          h('button.big-btn.mint.small', { dataset: { act: 'pet' }, onclick: () => act(id, 'pet_pet') }, icon('heart', 16), ` ${t('pet.card.pet')}`),
+          h('button.big-btn.ghost.small', { dataset: { act: 'call' }, onclick: () => act(id, 'call_pet') }, icon('chat', 16), ` ${t('pet.card.call')}`),
+          h('button.big-btn.ghost.small', { dataset: { act: 'see' }, onclick: () => { this.scene.lookAtPet(id); this.closeModal(true); } }, icon('home', 16), ` ${t('pet.card.see')}`),
+          h(`button.big-btn.ghost.small${followed === id ? '.on' : ''}`, { dataset: { act: 'follow' }, onclick: () => { this.scene.lookAtPet(id, followed !== id); this.closeModal(true); } }, icon('move', 16), ` ${t(followed === id ? 'pet.card.unfollow' : 'pet.card.follow')}`)),
+        confirmHome === id
+          ? h('div.row', null, h('p.hint.warn', null, t('pet.card.home_confirm', { name: def.name })),
+            h('button.big-btn.coral.small', { dataset: { act: 'home-yes' }, onclick: () => {
+              const res = this.game.dispatch({ type: 'pet_home', pet: id });
+              if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
+              this.toast(t('pet.toast.home', { name: def.name }), 'home');
+              this.renderHud(true);
+              this.showPets();
+            } }, t('pet.card.home')),
+            h('button.big-btn.small', { dataset: { act: 'home-no' }, onclick: () => this.showPets(id) }, t('decor.cancel')))
+          : h('button.big-btn.ghost.small.pet-home', { dataset: { act: 'home' }, onclick: () => this.showPets(id, id) }, t('pet.card.home')));
+    };
+    const here = PETS.filter((d) => pets.some((p) => p.id === d.id));
+    const away = PETS.filter((d) => !pets.some((p) => p.id === d.id));
+    const card = h('div.card.pets-menu', null, this.closeBtn(),
+      h('h2', null, icon('heart', 22), ' ', t('pet.menu.title')),
+      h('p.sub', null, pets.length ? t('pet.menu.summary', { n: pets.length, happy, food }) : t('pet.menu.empty')),
+      pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,
+      here.length ? h('div.pets-list', { id: 'pets-here' }, ...here.map(cardOf)) : null,
+      away.length ? h('div.label', null, t('pet.menu.adopt')) : null,
+      away.length ? h('div.pets-list', { id: 'pets-away' }, ...away.map(cardOf)) : null,
+      h('p.hint.small', null, t('pet.menu.tip')),
+    );
+    this.openModal('pets', card, { pause: false, cls: 'desk-side' });
+    if (focus) requestAnimationFrame(() => (card.querySelector(`[data-pet="${focus}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
+  }
+
   showMuseum(focus?: string): void {
     const s = this.state;
     const pieces = [...(s.company.museum ?? [])].sort((a, b) => a.day - b.day);
@@ -3035,7 +3132,8 @@ export class GameUI {
         btn('menu-help', t('menu.help'), () => this.showHelp()),
         btn('menu-story', t('menu.story'), () => this.showStory()),
         btn('menu-achievements', t('title.achievements'), () => this.showAchievements()),
-        btn('menu-museum', t('menu.museum'), () => this.showMuseum()))],
+        btn('menu-museum', t('menu.museum'), () => this.showMuseum()),
+        btn('menu-pets', t('pet.menu.title'), () => this.showPets()))],
       about: () => [h('div.actions.stack', null,
         btn('menu-credits', t('menu.credits'), () => this.showCredits()),
         this.services.diagnostics ? btn('menu-diagnostics', t('menu.diagnostics'), () => this.showDiagnostics()) : null,

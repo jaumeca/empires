@@ -80,12 +80,15 @@ describe('every catalogue model fits its footprint (0.19.0)', () => {
   for (const def of ITEMS.filter((d) => d.layer !== 'mount')) {
     it(`${def.id}`, () => {
       const tol = TOLERANCE[def.id] ?? 0;
+      // 0.43.0 (D-152): an object for a table top has no floor footprint; its bound is its patch of
+      // table (1 slot = half a cell = 3 voxels), so two neighbours on a table never overlap.
+      const w = def.top ? def.top.w * CELL / 2 : def.size.w * CELL, d = def.top ? def.top.d * CELL / 2 : def.size.d * CELL;
       for (const c of modelCells(def.model)) {
         const [x, , z] = c.split(',').map(Number) as [number, number, number];
         expect(x, `${def.id} x`).toBeGreaterThanOrEqual(-tol);
         expect(z, `${def.id} z`).toBeGreaterThanOrEqual(-tol);
-        expect(x, `${def.id} x`).toBeLessThan(def.size.w * CELL + tol);
-        expect(z, `${def.id} z`).toBeLessThan(def.size.d * CELL + tol);
+        expect(x, `${def.id} x`).toBeLessThan(w + tol);
+        expect(z, `${def.id} z`).toBeLessThan(d + tol);
       }
     });
   }

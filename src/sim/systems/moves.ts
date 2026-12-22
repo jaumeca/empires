@@ -10,6 +10,7 @@ import { SELL_REFUND } from './office';
 import { unlocked } from './progress';
 import { remember } from './story';
 import { ensureDesks } from './desks';
+import { ensurePets } from './pets';
 
 /**
  * Moving to a new building (Prerelease 1, D-132). The studio proposes a move when
@@ -149,6 +150,7 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   delete s.office.moveOffer;
   delete s.office.history; // nothing to undo across a move
   ensureDesks(s); // desks (and who sits at each) come along: D-133
+  ensurePets(s.office); // the pets come along too, to free floor in the new room (D-153)
   record(s, { kind: 'office', text: { key: `ledger.office.moved.${furniture}`, params: { price: spec.price, rent: spec.rent, to: next, n: handled, refund } }, causes: [], tone: 1 });
   remember(s, `office:${next}`, 'office_moved', { key: 'memory.office_moved', params: { company: s.company.name } }, { tone: 1, empirianIds: s.empirians.map((e) => e.id) }, emit);
   emit({ type: 'office_expanded', size: next, severity: 'important' });

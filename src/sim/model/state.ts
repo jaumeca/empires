@@ -632,6 +632,28 @@ export interface Office {
   storage?: { defId: string }[];
   /** D-142: the last ready-made layout chosen (the furniture can be moved by hand afterwards). */
   layout?: 'zones' | 'open' | 'walls';
+  /** 0.43.0 (D-153): the office pets (each at most once). They live in the office and move with it. */
+  pets?: Pet[];
+}
+
+/**
+ * 0.43.0 (D-153): a pet in the office. Where it is (cell) and what it was doing
+ * are kept so it is found there again after loading; mood (joy) and energy are
+ * 0–100. Its moves are chosen by systems/pets.ts `planPet` and walked by the renderer.
+ */
+export interface Pet {
+  id: 'nico' | 'lucky' | 'bigotes' | 'garfield';
+  x: number;
+  z: number;
+  act: 'wander' | 'explore' | 'visit' | 'play' | 'rest' | 'sleep' | 'stretch';
+  joy: number;
+  energy: number;
+  adoptedDay: number;
+  /** Times petted, and the last day it was. */
+  petted?: number;
+  lastPetDay?: number;
+  /** Tick when it was last called by name (the renderer brings it over). */
+  calledAt?: number;
 }
 
 export type DecorChange =

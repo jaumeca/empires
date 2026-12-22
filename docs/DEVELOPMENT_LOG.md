@@ -4,6 +4,27 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-22 — 0.43.0 «Mesas, Estatua de Nico y mascotas» (N1–N5, rama de desarrollo, sin publicar)
+
+Encargo del titular: «EMPIRES — Versión 0.43.0» y «Mascotas funcionales», sin publicar, sin tocar `production-web`, sin rama `main`, con compatibilidad de partidas.
+
+### Hecho
+- **N1 Importar/exportar** (commit `f0a9b36`): selector sin filtro de tipo en móvil, hoja de compartir, descarga en iOS, BOM, errores claros, partida importada en pausa, alternativa con almacenamiento lleno.
+- **N2 Mesas con objetos** (`3fb8d04`, D-152): tres mesas con superficie y ocho objetos de mesa; se mueven con su mesa y nunca se pierden.
+- **N3 Estatua de Nico** (`12353a4`): caniche toy caramelo como en la foto del titular.
+- **N5 Mascotas** (D-153): `src/content/pets.ts`, `src/sim/systems/pets.ts` (planificación determinista según carácter, energía y ánimo; suelo libre; ambiente y comida), comandos `adopt_pet`, `pet_pet`, `call_pet`, `pet_moved`, `pet_home`; modelos por piezas (`src/render/models/pets.ts`) y animación (`src/render/petView.ts`: andar, correr, sentarse, tumbarse, dormir, estirarse, alegría, mirar); escena (`officeScene.ts`: caminos, visitas, juego entre mascotas, reacciones, seguir con la cámara); menú «Mascotas» (`gameUI.ts`, botón en la barra superior) y pestaña en Decoración.
+- **Arreglo de paso:** el bocadillo del fundador tapaba los botones de la barra superior en vista cercana; ahora queda por debajo de la barra.
+- **N4:** versión 0.43.0 (`package.json`, iOS 4300, Android 4300); esquema de guardado 14 (migración 13→14 sin cambios de datos).
+- Pruebas de render ajustadas: los objetos de mesa se miden contra su hueco en la mesa (no tienen huella en el suelo); una comilla española en un texto inglés corregida.
+
+### Verificación (ejecutada)
+- `tsc` limpio. **Pruebas unitarias 904/904** (110 archivos), con 20 nuevas de mascotas en la simulación (incluida la de no-dominancia frente a la decoración) y 4 de modelos.
+- e2e (Chromium, portátil y teléfono): `pets` 48/48, `tabletop` 44/44, `transfer` 30/30, `decor` 10/10, `editor` 73/73, `play` 21/21, `menu` 54/54, `tutorial` 20/20, `catalog` 9/9, `saves` 10/10, `persistence` 11/11. No se ha pasado la batería e2e completa (`run-all.sh`).
+- Rendimiento con 25 Empirians: 1,49–2,51 ms por fotograma con 4 mascotas frente a 1,53–1,61 ms sin ellas (dos pasadas; la medición es ruidosa, muy por debajo de 16 ms).
+- Exportar en un navegador e importar en otro contexto limpio trae las cuatro mascotas. **No probado:** transferencia real entre dos dispositivos físicos (solo Chromium en este entorno).
+
+---
+
 ## 2026-12-21 — iPhone: texto agrandado y maquetación (iPhone 16 Pro Max; rama de desarrollo, sin publicar)
 
 El propietario probó 0.42.0 en un iPhone 16 Pro Max: letras demasiado grandes y detalles de maquetación que rompen el estilo; en escritorio, todo bien.

@@ -1,5 +1,6 @@
 import { getItemDef, ITEMS, OFFICE_GRID, STARTING_ITEMS, type ItemDef, type ItemEffects } from '../../content/officeItems';
 import type { GameState, Office, PlacedItem, Rot } from '../model/state';
+import { petDef } from '../../content/pets';
 
 /**
  * Office layout, placement rules and effects (LS.2–LS.4). Pure simulation:
@@ -270,6 +271,12 @@ export function itemFits(office: Office, it: PlacedItem): boolean {
   return canPlace(office, it.defId, it.x, it.z, it.rot, it.uid) === null;
 }
 
+/** 0.43.0 (D-153): furniture cells (solid) and cells that must stay free to use something (reserved). */
+export function floorMasks(office: Office): { solid: Uint8Array; reserved: Uint8Array } {
+  const g = buildGrid(office);
+  return { solid: g.solid, reserved: g.reserved };
+}
+
 /** Walkable map for the renderer's path finding (1 = blocked). */
 export function blockedCells(office: Office): Uint8Array {
   return buildGrid(office).solid;
@@ -344,6 +351,11 @@ export function officeEffects(office: Office): OfficeEffects {
     for (const m of [it.mounts?.computer, it.mounts?.chair]) if (m) fx.upkeep += getItemDef(m).upkeep ?? 0;
   }
   // 0.21.0: a renovation (office-or-project decision) makes the whole room nicer, for good.
+  // 0.43.0 (D-153): happy pets add a little atmosphere; every pet eats a little every day.
+  for (const p of office.pets ?? []) {
+    if (p.joy >= 40) ambianceRaw += 0.6;
+    fx.upkeep += petDef(p.id)?.upkeep ?? 0;
+  }
   fx.ambiance = ambianceRaw + (office.renovated ?? 0) * RENOVATION_AMBIANCE;
   fx.cozy = cozyCorner(office);
   if (fx.cozy) fx.rest += 1;

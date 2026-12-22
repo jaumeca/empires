@@ -68,8 +68,9 @@ describe('catalog models', () => {
       for (const p of m.parts) {
         expect(p.grid.count(), d.id).toBeGreaterThan(0);
         // Models may overhang their footprint by a voxel at most.
-        expect(p.at[0] + p.grid.sx, d.id).toBeLessThanOrEqual(d.size.w * 6 + 1.5);
-        expect(p.at[2] + p.grid.sz, d.id).toBeLessThanOrEqual(d.size.d * 6 + 1.5);
+        // 0.43.0 (D-152): objects for a table top fit their patch of table (1 slot = 3 voxels).
+        expect(p.at[0] + p.grid.sx, d.id).toBeLessThanOrEqual((d.top ? d.top.w * 3 : d.size.w * 6) + 1.5);
+        expect(p.at[2] + p.grid.sz, d.id).toBeLessThanOrEqual((d.top ? d.top.d * 3 : d.size.d * 6) + 1.5);
       }
     }
   });

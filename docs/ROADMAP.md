@@ -4,6 +4,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-22):** **0.43.0 «Mesas, Estatua de Nico y mascotas»** terminada en la rama de desarrollo (**no publicada ni desplegada**; `production-web` intacta). N1 importar/exportar entre dispositivos, N2 mesas con objetos encima (D-152), N3 Estatua de Nico, N5 mascotas funcionales con menú «Mascotas» (D-153), N4 versión 0.43.0 y esquema de guardado 14 (D-154). Verificación en `DEVELOPMENT_LOG.md`. **Siguiente:** prueba del propietario (transferencia real entre su ordenador y su móvil; aspecto y carácter de las mascotas) y elegir qué funcionalidades de mascotas añadir (pelota, premios, camas…, `[FUTURO]` en GAME_DESIGN §36.4).
+>
 > **Estado (2026-12-21):** añadido D-151 a 0.42.0 (herramientas sin uso: licencias por persona), respuesta del propietario a la pregunta de D-150; todas las pruebas unitarias pasan.
 >
 > **Estado (2026-12-20, tarde):** **0.42.0 «Oficinas, progresión, equipos y economía»** terminada en la rama de desarrollo (**no publicada ni desplegada**; `production-web` intacta). Fases M1–M8: ordenadores con estrellas y mejora desde el escritorio (D-144), Empirians que llegan a su mesa (D-145), calendario «Año N — Día D» (D-146), factura semanal y banco con varios préstamos (D-147), progresión por hitos con requisitos en cifras (D-148), gestión de equipo y RR. HH. (D-149), versión 0.42.0 (D-150). Verificación en `DEVELOPMENT_LOG.md`. Todo provisional hasta que el propietario lo juegue. **Siguiente:** prueba de juego del propietario de 0.42.0; decidir la pregunta de D-150 (investigación «equivocada» neutra).

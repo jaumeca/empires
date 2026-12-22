@@ -3,7 +3,8 @@ import { NEXT_SIZE, type OfficeSize } from '../content/officeSizes';
 import type { Project } from '../sim/model/state';
 import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
-import { getItemDef, itemFits } from '../sim/systems/office';
+import { blockedCells, getItemDef, itemFits } from '../sim/systems/office';
+import { petFloor } from '../sim/systems/pets';
 import { createNewGame } from '../sim/state';
 import { deserialize, SaveError, serialize } from '../sim/save/save';
 import { SaveManager, type ManualSlot } from '../platform/saveManager';
@@ -386,5 +387,7 @@ if (debug) {
     officeValid() { const o = game.state.office; return o.items.every((it) => itemFits(o, it)); },
     /** A catalogue entry (test helper, 0.43.0). */
     itemDef(id: string) { return getItemDef(id); },
+    /** 0.43.0 (test helper): furniture cells and the free floor pets may stop on. */
+    petFloor() { const o = game.state.office; return { w: o.w, d: o.d, solid: Array.from(blockedCells(o)), free: Array.from(petFloor(o)) }; },
   };
 }

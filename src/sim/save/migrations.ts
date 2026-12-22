@@ -117,4 +117,8 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
     migrateLegacyLoan(next as unknown as GameState);
     return next;
   },
+  // v14 (0.43.0, D-152/D-153): tabletop objects (`PlacedItem.on`) and office pets (`Office.pets`)
+  // are optional fields; an older save simply has neither. The bump makes older game versions
+  // refuse a save that has them, instead of silently dropping them.
+  13: (s) => ({ ...s, schemaVersion: 14 }),
 };
