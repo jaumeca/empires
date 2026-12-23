@@ -9,7 +9,7 @@
  * Usage: node tools/e2e/site-check.cjs <url> <outDir> <expectedVersion> <expectedCommit>
  * Exit 0 only if every check passes. Screenshots go to <outDir>.
  */
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { hasTitle, newGameFlow, pastTitle } = require('./lib/title.cjs');
 const fs = require('fs');

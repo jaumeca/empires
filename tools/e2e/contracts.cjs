@@ -3,7 +3,7 @@
  * contract pill shows progress, the job gets delivered and paid.
  * Usage: node tools/e2e/contracts.cjs http://localhost:4173 <screenshotDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';

@@ -8,7 +8,7 @@
  *   same game is there afterwards.
  * Usage: node tools/e2e/webprod.cjs <distDir> <outDir>   (build first: npm run build)
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
 const http = require('http');

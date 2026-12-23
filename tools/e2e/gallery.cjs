@@ -4,7 +4,7 @@
  * Usage (with `npm run build` + `npx vite preview --port 4173` running):
  *   node tools/e2e/gallery.cjs http://localhost:4173 docs/screenshots
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const fs = require('fs');

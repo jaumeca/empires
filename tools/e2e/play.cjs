@@ -4,7 +4,7 @@
  *   node tools/e2e/play.cjs http://localhost:5173 <screenshotDir>
  * Exits with code 1 if any check fails.
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');

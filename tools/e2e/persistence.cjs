@@ -4,7 +4,7 @@
  * debug sessions are sandboxed, the version is visible in the menu.
  * Usage: node tools/e2e/persistence.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { hasTitle, newGameFlow, pastTitle } = require('./lib/title.cjs');
 const fs = require('fs');

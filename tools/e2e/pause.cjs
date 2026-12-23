@@ -4,7 +4,7 @@
  * jumps; a game loaded paused stays frozen; switching tab pauses.
  * Usage: node tools/e2e/pause.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';

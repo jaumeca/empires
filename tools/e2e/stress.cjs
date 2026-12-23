@@ -1,6 +1,6 @@
 // F1.10: stress scene with N extra Empirians; prints renderer stats.
 // Usage: node tools/e2e/stress.cjs <baseUrl> <N> [screenshot]
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 (async () => {
   const [base, n = '10', out] = process.argv.slice(2);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

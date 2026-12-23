@@ -12,7 +12,7 @@
  * - performance: many Empirians, the four pets and their nine things.
  * Usage: node tools/e2e/petcare.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const fs = require('fs');
 const path = require('path');

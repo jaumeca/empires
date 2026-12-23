@@ -9,7 +9,7 @@
  * - text size and reduced motion from the menu (and reduced motion from the system setting).
  * Usage: node tools/e2e/ui045.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const path = require('path');
 const fs = require('fs');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -169,6 +169,18 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
       await page.screenshot({ path: path.join(out, 'release-confirm.png') });
     } else check('…and its confirmation explains the consequences (game still in concept: button disabled)', true);
     await page.evaluate(() => window.__empires.ui.closeModal(true));
+
+    // D4 at every speed: the tray stays at most 30 entries, without repeated texts, and the page stays responsive.
+    const speeds = [];
+    for (const v of [1, 2, 4, 8]) {
+      await page.evaluate((sp) => { const E = window.__empires; E.__auto = E.__auto || setInterval(() => { const g = E.game, d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); }, 100); E.ui.closeModal(true); E.ui.setSpeed(sp); }, v);
+      const t0 = Date.now();
+      await page.waitForTimeout(4000);
+      const r = await page.evaluate(() => { const l = window.__empires.ui.tray.list(); return { n: l.length, unique: new Set(l.map((x) => x.text)).size, day: window.__empires.game.state.day }; });
+      speeds.push({ v, ...r, lag: Date.now() - t0 - 4000 });
+    }
+    await page.evaluate(() => { const E = window.__empires; clearInterval(E.__auto); E.__auto = null; E.ui.setSpeed(0); E.ui.closeModal(true); });
+    check('the tray works at 1x, 2x, 4x and 8x: at most 30, no repeated entries', speeds.every((x) => x.n <= 30 && x.unique === x.n) && speeds[3].day > speeds[0].day, JSON.stringify(speeds));
 
     // D8 from the menu.
     await page.evaluate(() => window.__empires.ui.showMenu('settings'));

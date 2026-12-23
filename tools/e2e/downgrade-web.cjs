@@ -7,7 +7,7 @@
  * Usage (build both first; the old one from production-web, e.g. in a git worktree):
  *   node tools/e2e/downgrade-web.cjs <oldDist> <newDist> <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
 const http = require('http');

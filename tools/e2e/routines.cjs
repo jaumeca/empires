@@ -3,7 +3,7 @@
  * places, never walk through furniture, react to events, and everything freezes
  * when paused. Usage: node tools/e2e/routines.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-routines';

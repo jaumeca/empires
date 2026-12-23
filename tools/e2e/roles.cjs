@@ -3,7 +3,7 @@
  * while the other builds, the mix hint appears, automatic split resets, save/load.
  * Usage: node tools/e2e/roles.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-roles';

@@ -5,7 +5,7 @@
  * Also the very first game (three short screens). Laptop, tablet and phone.
  * Usage: node tools/e2e/wizard.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-wizard';

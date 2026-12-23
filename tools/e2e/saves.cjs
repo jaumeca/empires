@@ -7,7 +7,7 @@
  * (Android) closes windows but never a decision. Not ?debug: the real slots.
  * Usage: node tools/e2e/saves.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
 const path = require('path');

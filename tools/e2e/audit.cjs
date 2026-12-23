@@ -13,7 +13,7 @@
  * Usage: node tools/e2e/audit.cjs http://localhost:4173 <outDir> [sizes]
  *   sizes (optional, comma-separated ids): desktop,laptop,tabletL,tabletP,phoneL,phoneP,smallL,smallP,ipadP,tallP,ip16P,ip16L
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const fs = require('fs');

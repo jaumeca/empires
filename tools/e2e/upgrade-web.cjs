@@ -11,7 +11,7 @@
  *   node tools/e2e/upgrade-web.cjs <oldDist> <newDist> <outDir>
  * The old build must have the ?debug test hooks of 0.35.0 (start_project, unlockAll, advance).
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const http = require('http');
 const fs = require('fs');

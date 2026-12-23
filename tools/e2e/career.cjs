@@ -7,7 +7,7 @@
  * Time passes with the debug helper (one day per step) — never skipping a window.
  * Usage: node tools/e2e/career.cjs http://localhost:4173 <outDir> [days=720] [seed=401]
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const fs = require('fs');
 const path = require('path');

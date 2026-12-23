@@ -3,7 +3,7 @@
  * with a count of visible controls. Saves screenshots and a JSON summary.
  * Usage: node tools/e2e/firstminutes.cjs http://localhost:4173 <outDir> [label]
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const fs = require('fs');
 const path = require('path');

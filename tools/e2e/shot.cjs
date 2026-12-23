@@ -1,5 +1,5 @@
 // Usage: node tools/e2e/shot.cjs <url> <out.png> [width] [height] [waitMs]
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 (async () => {
   const [url, out, w = '1280', h = '720', wait = '2500'] = process.argv.slice(2);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

@@ -4,7 +4,7 @@
  * (Prerelease 1, D-132: the studio is 15 × 11; D-142: 17 × 13; the shell key carries the building.)
  * Usage: node tools/e2e/expansion.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-expansion';

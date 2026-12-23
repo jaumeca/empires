@@ -5,7 +5,7 @@
  * works the same with ?mute (no audio at all).
  * Usage: node tools/e2e/sound.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';

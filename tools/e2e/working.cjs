@@ -1,5 +1,5 @@
 // Screenshot of the founder working at the desk (seated) for visual review.
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 (async () => {
   const out = process.argv[2];

@@ -8,7 +8,7 @@
  * - the support report opens from the menu, lists the problem, and can be copied (nothing is sent).
  * Usage: node tools/e2e/compact.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
 const path = require('path');

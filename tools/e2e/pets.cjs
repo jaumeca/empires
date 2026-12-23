@@ -12,7 +12,7 @@
  * 0.44.0: temperaments as the owner described them (D-155); the cards gain «Premio» and «Jugar».
  * Usage: node tools/e2e/pets.cjs http://localhost:4173 <outDir>
  */
-const { chromium } = require('playwright');
+const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const fs = require('fs');
 const path = require('path');
