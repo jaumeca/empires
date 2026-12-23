@@ -1,0 +1,116 @@
+# EMPIRES 0.45.0 — tech_shortcut: dónde se pierde su efecto (sonda, equilibrio de 0.45.0 sin cambios)
+# Generado con: EMPIRES_REPORT=1 npx vitest run tools/sim-runner/techShortcut.report.ts --silent=false
+# 32 semillas (4500–4531); la decisión sale en 16 de ellas (las mismas para las tres opciones).
+# Columnas: deuda al decidir y justo después; días de producción; margen hasta publicar; días totales; deuda al acabar la producción y al publicar;
+# % de partidas con revisión de deuda; bugs publicados; nota; trabajo, deuda inicial, días de producción y nota del juego siguiente.
+# Con un plazo que no da para acabar, «fin de producción» es la publicación (prodDays puede salir raro: la producción no terminó).
+
+== direction-deep: asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     38.7   66.3 105.0      19.5    19.5     100   0.0   6.77      220       7.8     13.6      6.37
+   proper          1.1       1.1     42.6   62.4 105.0      17.0    17.0       6   0.0   6.78      220       6.8     13.6      6.38
+   solid_base      1.1       0.0     44.5   60.5 105.0      16.7    16.7       6   0.0   6.74      198       6.7     12.4      6.43
+
+== direction-deep (date 84 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     38.5   45.5  84.0      19.6    19.6     100   0.0   6.57      220       7.8     13.6      6.42
+   proper          1.1       1.1     41.9   42.1  84.0      17.1    17.1       6   0.0   6.57      220       6.9     13.7      6.39
+   solid_base      1.1       0.0     43.8   40.3  84.0      16.8    16.8       6   0.0   6.56      198       6.7     12.4      6.46
+
+== direction-deep (date 70 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     38.0   32.0  70.0      19.7    19.7     100   0.1   6.38      220       7.9     13.6      6.33
+   proper          1.1       1.1     41.6   28.4  70.0      17.2    17.2       6   0.1   6.37      220       6.9     13.6      6.36
+   solid_base      1.1       0.0     43.5   26.5  70.0      16.9    16.9       6   0.1   6.36      198       6.8     12.4      6.41
+
+== direction-deep (date 45 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     36.4    8.6  45.0      19.4    19.4     100   4.4   5.66      220       7.8     13.8      6.29
+   proper          1.1       1.1     37.2    7.8  45.0      16.1    17.4       0  11.1   5.01      220       6.9     13.8      6.28
+   solid_base      1.1       0.0     38.9    6.1  45.0      15.9    17.1       0  17.6   4.52      198       6.8     12.3      6.31
+
+== direction-deep (date 40 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     33.5    6.5  40.0      20.9    22.2      63  11.9   4.78      220       8.9     13.9      6.29
+   proper          1.1       1.1     25.9   14.1  40.0      11.7    17.1       0  29.0   4.03      220       6.8     13.9      6.29
+   solid_base      1.1       0.0      3.2   36.8  40.0       2.1    16.4       0  34.6   3.72      198       6.5     12.4      6.33
+
+== direction-deep (ships 7 days into polish): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     38.7    7.0  45.7      19.5    19.5     100   6.1   5.35      220       7.8     13.8      6.26
+   proper          1.1       1.1     42.6    7.0  49.6      17.0    17.0       6   5.9   5.37      220       6.8     13.8      6.29
+   solid_base      1.1       0.0     44.5    7.0  51.5      16.7    16.7       6   6.6   5.26      198       6.7     12.4      6.38
+
+== direction-experimental: asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.0      13.0     34.9   70.1 105.0      18.2    18.2     100   0.0   5.63      220       7.3     13.7      6.33
+   proper          1.0       1.0     38.0   67.0 105.0      16.1    16.1       0   0.0   5.64      220       6.4     13.6      6.34
+   solid_base      1.0       0.0     39.9   65.1 105.0      15.8    15.8       0   0.0   5.63      198       6.3     12.4      6.39
+
+== direction-experimental (date 70 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.0      13.0     34.5   35.5  70.0      18.2    18.2     100   0.0   5.28      220       7.3     13.7      6.29
+   proper          1.0       1.0     37.2   32.8  70.0      16.0    16.0       0   0.0   5.29      220       6.4     13.7      6.30
+   solid_base      1.0       0.0     38.9   31.1  70.0      15.9    15.9       0   0.1   5.26      198       6.3     12.5      6.37
+
+== direction-experimental (date 40 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     32.9    7.1  40.0      18.0    18.0     100   5.2   4.44      220       7.2     13.9      6.29
+   proper          1.1       1.1     32.8    7.2  40.0      14.7    15.7       0  10.0   3.93      220       6.3     13.9      6.29
+   solid_base      1.1       0.0     34.4    5.6  40.0      14.3    15.4       0  14.2   3.53      198       6.1     12.5      6.31
+
+== direction-experimental (ships 7 days into polish): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.0      13.0     34.9    7.0  41.9      18.2    18.2     100   5.3   4.35      220       7.3     14.1      6.30
+   proper          1.0       1.0     38.0    7.0  45.0      16.1    16.1       0   5.9   4.32      220       6.4     13.9      6.23
+   solid_base      1.0       0.0     39.9    7.0  46.9      15.8    15.8       0   5.3   4.39      198       6.3     12.4      6.28
+
+== team-medium: asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.2      13.2     41.3   56.8  98.0      21.4    21.4     100   0.0   6.65      220       8.5     13.6      6.42
+   proper          1.2       1.2     45.3   52.7  98.0      17.6    17.6      25   0.0   6.66      220       7.0     13.6      6.45
+   solid_base      1.2       0.0     47.2   50.8  98.0      18.7    18.7       6   0.0   6.64      198       7.5     12.2      6.50
+
+== team-medium (date 70 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.2      13.2     40.3   29.7  70.0      21.4    21.4     100   0.0   6.29      220       8.6     13.6      6.32
+   proper          1.2       1.2     44.3   25.7  70.0      18.1    18.1      19   0.1   6.28      220       7.2     13.6      6.34
+   solid_base      1.2       0.0     46.2   23.8  70.0      17.8    17.8      19   0.3   6.23      198       7.1     12.1      6.41
+
+== team-medium (date 45 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.1      13.1     35.8    9.3  45.0      19.7    21.2     100  10.4   5.12      220       8.5     13.6      6.28
+   proper          1.1       1.1     39.1    5.9  45.0      17.6    17.9      19  28.0   4.09      220       7.1     13.7      6.26
+   solid_base      1.1       0.0     37.7    7.4  45.1      16.5    18.5       6  41.7   3.87      198       7.4     12.3      6.29
+
+== team-medium (ships 7 days into polish): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        1.2      13.2     41.3    7.0  48.3      21.4    21.4     100   7.1   5.14      220       8.5     13.6      6.29
+   proper          1.2       1.2     45.3    7.0  52.3      17.6    17.6      25   8.0   5.09      220       7.0     13.7      6.33
+   solid_base      1.2       0.0     47.2    7.0  54.2      18.7    18.7       6   8.6   5.03      198       7.5     12.3      6.38
+
+== team-large: asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        2.1      14.1     57.4  142.6 200.0      34.5    34.5     100   0.0   6.75      220      13.8     12.9      6.47
+   proper          2.1       2.1     63.0  137.0 200.0      26.8    26.8     100   0.0   6.85      220      10.7     12.8      6.51
+   solid_base      2.1       0.0     65.7  134.3 200.0      26.3    26.3     100   0.0   6.85      198      10.5     11.5      6.57
+
+== team-large (date 140 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        2.2      14.2     56.1   83.9 140.0      34.4    34.4     100   0.0   6.47      220      13.8     13.2      6.38
+   proper          2.2       2.2     61.6   78.4 140.0      26.8    26.8     100   0.0   6.54      220      10.7     13.2      6.44
+   solid_base      2.2       0.0     64.1   75.9 140.0      26.3    26.3     100   0.0   6.53      198      10.5     11.6      6.48
+
+== team-large (date 60 days): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        2.2      14.2     47.0   13.0  60.0      29.8    34.4     100  23.8   4.28      220      13.7     13.5      6.26
+   proper          2.2       2.2     24.4   35.6  60.0      11.2    25.8     100  83.1   3.50      220      10.3     13.5      6.26
+   solid_base      2.2       0.0     -2.0   62.0  60.0       0.0    24.3     100  90.3   3.29      198       9.7     12.1      6.30
+
+== team-large (ships 7 days into polish): asked in 16/32 seeds
+   option      debtAsk debtAfter prodDays  slack  days  debtProd debtOut review%  bugs  score  nextReq nextDebt0 nextProd nextScore
+   shortcut        2.1      14.1     57.4    7.0  64.4      34.5    34.5     100  10.6   4.66      220      13.8     13.5      6.22
+   proper          2.1       2.1     63.0    7.0  70.0      26.8    26.8     100  13.4   4.57      220      10.7     13.3      6.33
+   solid_base      2.1       0.0     65.7    7.0  72.7      26.3    26.3     100  13.4   4.53      198      10.5     11.9      6.35
+
+

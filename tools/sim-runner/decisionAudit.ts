@@ -88,6 +88,12 @@ export interface Scenario {
   prepare(seed: number): { game: Game; start: Command };
   /** Weeks of sales after the follow-up game comes out (default 8). */
   weeksAfter?: number;
+  /**
+   * 0.45.0: the studio publishes the audited game this many days after it enters polish, whatever
+   * the date says (a player who ships when it is ready). Without it, it comes out on the date, so
+   * time saved or spent is invisible when the date is generous.
+   */
+  shipAfterPolish?: number;
 }
 
 export type Overrides = Partial<Record<PendingDecision['kind'], string>>;
@@ -151,6 +157,7 @@ export function playScenario(sc: Scenario, seed: number, overrides: Overrides = 
     for (const e of game.state.empirians) if (e.hr?.ask) game.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'accept' });
   };
   let shipped = 0;
+  let polishSince = -1;
   /** Plays a game until it is out (publishing a week late if the studio chose to wait). */
   const playUntilOut = (id: string) => {
     for (let guard = 0; guard < 60000; guard++) {
@@ -158,6 +165,14 @@ export function playScenario(sc: Scenario, seed: number, overrides: Overrides = 
       if (d) { answer(d); continue; }
       const p = getProject(game.state, id)!;
       if (p.phase === 'released') return;
+      if (id === pid && sc.shipAfterPolish !== undefined && p.phase === 'polish') {
+        if (polishSince < 0) polishSince = game.state.day;
+        if (game.state.day >= polishSince + sc.shipAfterPolish) {
+          shipped = p.bugs.hidden + p.bugs.known;
+          game.dispatch({ type: 'release', projectId: id });
+          continue;
+        }
+      }
       if (p.openEndedSince !== undefined && game.state.day >= p.openEndedSince + 7) {
         if (id === pid) shipped = p.bugs.hidden + p.bugs.known;
         game.dispatch({ type: 'release', projectId: id });
@@ -342,6 +357,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'team-large', label: 'team of 5, big production, 200 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 5, money: 400000 }), start: game({ size: 'large', days: 200, budget: 60000, topic: 'pirates', price: 29.99, big: { visuals: 'standard', qa: false, campaign: 0 } }) }) },
   { id: 'prototype', label: 'founder alone, medium game prototyped first with two features, 105 days', prepare: (seed) => ({ game: studio(seed, { all: true, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'robots', features: ['story', 'customization'] }), prototype: true } as Command }) },
   { id: 'direction-deep', label: 'team of 3, medium game with a deep creative direction, 105 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 3, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'pirates' }), direction: 'deep' } as Command }) },
+  { id: 'team-ready', label: 'team of 3, medium game with a deep direction, 105 days, published a week into polish', shipAfterPolish: 7, prepare: (seed) => ({ game: studio(seed, { all: true, team: 3, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'pirates' }), direction: 'deep' } as Command }) },
   { id: 'direction-experimental', label: 'team of 3, medium game with an experimental direction, 105 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 3, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'robots' }), direction: 'experimental' } as Command }) },
   { id: 'veteran', label: 'founder after four small games, a fifth one around the Expo', prepare: (seed) => ({ game: veteran(seed), start: game({ size: 'small', days: 42, topic: 'cooking' }) }) },
   { id: 'super', label: 'team of 8 at HQ, superproduction 300 000 €, 300 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 8, money: 3_000_000, hq: true, superTool: true }), start: game({ size: 'large', days: 300, budget: 300000, topic: 'pirates', price: 39.99, big: { visuals: 'standard', qa: false, campaign: 0, super: true } }) }) },
