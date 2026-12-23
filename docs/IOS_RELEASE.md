@@ -1,6 +1,6 @@
 # EMPIRES — Publicación en la App Store (iPhone y iPad)
 
-> Estado y bloqueos actuales: `docs/RELEASE_READINESS.md`. **Compilar para iOS exige un Mac con Xcode 26**: este repositorio se ha preparado en Linux, donde no se puede compilar ni probar la app de iOS.
+> Estado y bloqueos actuales: `docs/RELEASE_READINESS.md`. **Pasos exactos para validar 0.45.0 en un Mac (sync, compilación, `top.empires`, instalación y actualización): `docs/VALIDATION_0.45.md`.** iOS no está validado. **Compilar para iOS exige un Mac con Xcode 26**: este repositorio se ha preparado en Linux, donde no se puede compilar ni probar la app de iOS.
 
 ## Qué hay en el repositorio
 - **Proyecto:** `ios/App` (Capacitor 8.5.3, Swift Package Manager: no hace falta CocoaPods). El juego es el mismo código web de `dist/`, copiado con `npx cap sync ios`.

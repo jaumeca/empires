@@ -4,6 +4,45 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-23 — 0.45.0: pendientes cerrados antes de la revisión (sin publicar)
+
+Encargo del titular: estabilizar la e2e de mascotas, revisar `tech_shortcut`, repetir todas las pruebas y preparar la validación en Mac. Publicación no autorizada.
+
+### Hecho
+- **Mascotas (D-167):** dos fallos intermitentes, reproducidos con una versión instrumentada de la prueba. Los dos existían ya en 0.44.0.
+  - **Toque sobre Nico:** el fundador oculto se llevaba el toque, porque three.js lanza el rayo también contra mallas ocultas. `pick()` y el doble clic ignoran ahora lo que no se ve.
+  - **«Llamar»:** Nico iba a donde estaba el fundador al llamarlo. Ahora le sigue durante 10 s de mundo si el fundador se aleja.
+  - La comprobación de «Llamar» comparaba con la posición final del fundador. Ahora compara con su posición cuando Nico ya ha llegado.
+  - Dos comprobaciones deterministas nuevas, que fallan en 0.44.0 y pasan en 0.45.0. Sin esperas añadidas y sin ampliar tolerancias.
+- **`tech_shortcut` (D-168, Q-014):**
+  - sonda reproducible `tools/sim-runner/techShortcut.report.ts`, con resultados en `docs/balance/tech-shortcut-0.45.txt`;
+  - escenario `team-ready` en el detector (publica cuando el juego está listo);
+  - equilibrio **sin cambios**: la corrección probada para la base sólida la hace dominante cuando sobra tiempo, así que la decisión es del titular.
+- **Validación pendiente:**
+  - `docs/VALIDATION_0.45.md`, con los pasos exactos para el Mac (sync, Xcode, `top.empires`, instalación y actualización) y para un Android real;
+  - `npx cap sync ios` ejecutado en Linux: el `capacitor.config.json` generado ya dice `top.empires`, y ningún archivo versionado cambia.
+
+### Pruebas (todas ejecutadas el 2026-12-23 sobre el código del commit `05c2cf3`; los commits posteriores solo cambian documentación)
+- `tsc` limpio; `npm run build` correcta.
+- Unitarias: 116 archivos, **984/984**.
+- e2e Chromium, `run-all.sh`: **66/66 suites a la primera** (1184/1184 comprobaciones), `audit` limpia, `webprod` 13/13 y `firstminutes` 0 errores. `pets` 52/52 dentro de la batería, y 52/52 también aislada (rendimiento 1,38 ms frente a 1,34 ms sin mascotas).
+- Guardados, migraciones e importación/exportación:
+  - `saves` 10/10, `persistence` 11/11, `compact` 14/14, `transfer` 30/30;
+  - `upgrade-web` de 0.44.0 a 0.45.0: 6/6; `downgrade-web`: 6/6;
+  - unitarias de plataforma y guardado: 58/58.
+- Detector:
+  - con 8 semillas, el informe se regenera con `team-ready`, y los demás escenarios dan exactamente lo mismo que antes;
+  - con 16 semillas, ninguna decisión sale hueca ni dominante en todos los escenarios, y los existentes coinciden con la auditoría;
+  - nuevo con `team-ready`: `scope_idea` sale como `add = add_time` (el plazo no cuenta si se publica al estar listo) y `polish_plan` con «probar» dominante (4 semillas, ya aceptado como contextual).
+- Android: `assembleDebug` y `bundleRelease` correctos. El APK declara `top.empires`, 4500 y 0.45.0. **No se ha instalado** en ningún teléfono.
+
+### Limitaciones conocidas
+- **iOS no está validado**: no se ha compilado (hace falta un Mac con Xcode 26).
+- No se ha probado en Safari/WebKit, Firefox ni en dispositivos reales.
+- Q-014 («Base sólida») está pendiente del titular.
+
+---
+
 ## 2026-12-22 — 0.45.0 «Base sólida» (rama de desarrollo, sin publicar)
 
 Encargo del titular: «EMPIRES 0.45 — BASE SÓLIDA». Implementación autorizada; publicación no.

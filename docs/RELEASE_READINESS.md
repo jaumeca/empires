@@ -12,6 +12,8 @@
 
 Ninguna tienda puede marcarse «lista» hasta que su paquete firmado se haya generado y probado en un dispositivo real.
 
+> **0.45.0 (2026-12-23):** los pasos exactos que faltan en un Mac y en dispositivos reales (iOS y Android: compilación, `top.empires`, instalación y actualización) están en `docs/VALIDATION_0.45.md`. iOS sigue sin compilarse; el APK de depuración de Android está compilado pero no instalado.
+
 ## Evidencias de 0.39.0
 - **Pruebas unitarias:** 616/616 (88 archivos), con nuevas pruebas de copia duradera, calidad gráfica y tipografía por idioma.
 - **e2e:** batería completa (`tools/e2e/run-all.sh`, 48 bloques). 43 pasaron a la primera, y 4 fallos de tiempos se corrigieron en las pruebas y se repitieron en verde (`docs/DEVELOPMENT_LOG.md`). Nuevas:
