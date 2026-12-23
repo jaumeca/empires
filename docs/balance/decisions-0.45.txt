@@ -1,0 +1,469 @@
+# EMPIRES 0.45.0 — auditoría de decisiones (A5, D-157). 8 semillas por escenario.
+# Generado con: EMPIRES_REPORT=1 npx vitest run tools/sim-runner/decisions.report.ts
+# Clases: tradeoff (cada opción gana en algo), contextual (dominante solo en algunos escenarios), duplicate, dominant, unreached.
+
+== solo-small-rushed — founder alone, small game, 28 days (8 seeds, 13.8 s)
+[TRADEOFF] solo-small-rushed · big_idea (8 seeds)
+   approve        profit    45998  score 6.15  next 5.66  bugs  6.6  energy  38  morale  72  rep   4.4  days   38  debt 3.5  ideas 2.13  community 28  skill 21.16  harmony 1.000
+   simple         profit    45735  score 5.84  next 5.81  bugs  5.9  energy  46  morale  70  rep   2.6  days   31  debt 2.7  ideas 2.13  community 15  skill 21.07  harmony 1.000
+   postpone       profit    40104  score 5.17  next 6.17  bugs  7.4  energy  51  morale  72  rep   1.4  days   28  debt 2.7  ideas 2.13  community 38  skill 21.04  harmony 1.000
+   keep           profit    37119  score 5.34  next 5.74  bugs  6.0  energy  51  morale  66  rep   0.3  days   28  debt 2.5  ideas 2.13  community 15  skill 21.03  harmony 1.000
+[DOMINANT: test] solo-small-rushed · polish_plan (8 seeds)
+   test           profit    39045  score 5.46  next 5.77  bugs  4.8  energy  51  morale  66  rep   0.9  days   28  debt 2.5  ideas 2.13  community 15  skill 21.03  harmony 1.000
+   balanced       profit    37119  score 5.34  next 5.74  bugs  6.0  energy  51  morale  66  rep   0.3  days   28  debt 2.5  ideas 2.13  community 15  skill 21.03  harmony 1.000
+   improve        profit    34595  score 5.09  next 5.79  bugs  9.3  energy  51  morale  66  rep  -0.5  days   28  debt 2.5  ideas 2.13  community 15  skill 21.04  harmony 1.000
+   dominated: balanced (by test), improve (by test)
+[TRADEOFF] solo-small-rushed · deadline (8 seeds)
+   release        profit    37119  score 5.34  next 5.74  bugs  6.0  energy  51  morale  66  rep   0.3  days   28  debt 2.5  ideas 2.13  community 15  skill 21.03  harmony 1.000
+   extend7        profit    50369  score 6.53  next 5.69  bugs  1.0  energy  36  morale  68  rep   8.0  days   42  debt 2.5  ideas 1.88  community 57  skill 21.17  harmony 1.000
+   extend14       profit    53801  score 6.84  next 5.81  bugs  0.0  energy  35  morale  69  rep  11.1  days   56  debt 2.5  ideas 2.25  community 57  skill 21.29  harmony 1.000
+   wait           profit    45561  score 6.05  next 5.71  bugs  2.8  energy  39  morale  68  rep   3.1  days   35  debt 2.5  ideas 2.00  community 29  skill 21.10  harmony 1.000
+[TRADEOFF] solo-small-rushed · influential_review (7 seeds)
+   send_copy      profit    34399  score 5.39  next 5.71  bugs  5.4  energy  51  morale  66  rep  -1.3  days   28  debt 2.5  ideas 2.00  community 17  skill 21.03  harmony 1.000
+   interview      profit    37760  score 5.39  next 5.67  bugs  5.4  energy  51  morale  66  rep   0.2  days   28  debt 2.5  ideas 2.00  community 17  skill 21.03  harmony 1.000
+   decline        profit    37013  score 5.39  next 5.74  bugs  5.4  energy  51  morale  66  rep   0.5  days   28  debt 2.5  ideas 2.00  community 17  skill 21.03  harmony 1.000
+   dominated: send_copy (by decline)
+[TRADEOFF] solo-small-rushed · critical_bug (8 seeds)
+   patch_now      profit    36334  score 5.34  next 5.54  bugs  6.0  energy  51  morale  66  rep   5.0  days   28  debt 2.5  ideas 2.13  community 15  skill 21.04  harmony 1.000
+   patch_later    profit    37119  score 5.34  next 5.74  bugs  6.0  energy  51  morale  66  rep   0.3  days   28  debt 2.5  ideas 2.13  community 15  skill 21.03  harmony 1.000
+   ignore         profit    34827  score 5.34  next 5.70  bugs  6.0  energy  51  morale  66  rep  -1.8  days   28  debt 2.5  ideas 2.13  community 15  skill 21.03  harmony 1.000
+   dominated: ignore (by patch_later)
+
+== solo-small — founder alone, small game, 42 days (8 seeds, 10.3 s)
+[TRADEOFF] solo-small · big_idea (8 seeds)
+   approve        profit    65154  score 7.15  next 5.97  bugs  0.5  energy  38  morale  71  rep  13.1  days   52  debt 3.5  ideas 2.00  community 58  skill 21.28  harmony 1.000
+   simple         profit    62076  score 7.06  next 5.74  bugs  0.6  energy  36  morale  70  rep  11.4  days   45  debt 2.7  ideas 2.63  community 57  skill 21.19  harmony 1.000
+   postpone       profit    55460  score 6.45  next 6.07  bugs  1.3  energy  36  morale  71  rep   8.6  days   42  debt 2.7  ideas 1.38  community 58  skill 21.17  harmony 1.000
+   keep           profit    51895  score 6.53  next 5.69  bugs  1.0  energy  36  morale  68  rep   7.5  days   42  debt 2.5  ideas 1.88  community 57  skill 21.16  harmony 1.000
+[TRADEOFF] solo-small · polish_plan (8 seeds)
+   test           profit    52524  score 6.51  next 5.73  bugs  0.1  energy  36  morale  68  rep   8.9  days   42  debt 2.5  ideas 1.88  community 57  skill 21.14  harmony 1.000
+   balanced       profit    51895  score 6.53  next 5.69  bugs  1.0  energy  36  morale  68  rep   7.5  days   42  debt 2.5  ideas 1.88  community 57  skill 21.16  harmony 1.000
+   improve        profit    44267  score 6.10  next 5.64  bugs  5.0  energy  36  morale  68  rep   2.9  days   42  debt 2.5  ideas 2.00  community 43  skill 21.19  harmony 1.000
+[TRADEOFF] solo-small · deadline (8 seeds)
+   release        profit    51895  score 6.53  next 5.69  bugs  1.0  energy  36  morale  68  rep   7.5  days   42  debt 2.5  ideas 1.88  community 57  skill 21.16  harmony 1.000
+   extend7        profit    55919  score 6.84  next 5.86  bugs  0.0  energy  35  morale  69  rep  11.3  days   56  debt 2.5  ideas 2.25  community 58  skill 21.29  harmony 1.000
+   extend14       profit    50452  score 6.87  next 5.83  bugs  0.0  energy  35  morale  70  rep  11.1  days   70  debt 2.5  ideas 2.00  community 58  skill 21.41  harmony 1.000
+   wait           profit    52854  score 6.61  next 5.81  bugs  0.1  energy  38  morale  69  rep   9.7  days   49  debt 2.5  ideas 1.88  community 57  skill 21.22  harmony 1.000
+[TRADEOFF] solo-small · influential_review (7 seeds)
+   send_copy      profit    54306  score 6.59  next 5.66  bugs  0.9  energy  36  morale  68  rep   8.3  days   42  debt 2.4  ideas 1.71  community 57  skill 21.16  harmony 1.000
+   interview      profit    53581  score 6.59  next 5.63  bugs  0.9  energy  36  morale  68  rep   7.9  days   42  debt 2.4  ideas 1.71  community 57  skill 21.16  harmony 1.000
+   decline        profit    51398  score 6.59  next 5.66  bugs  0.9  energy  36  morale  68  rep   8.0  days   42  debt 2.4  ideas 1.71  community 57  skill 21.16  harmony 1.000
+   dominated: decline (by send_copy)
+[DOMINANT: patch_now] solo-small · critical_bug (3 seeds)
+   patch_now      profit    53248  score 6.30  next 5.63  bugs  2.0  energy  36  morale  68  rep   9.7  days   42  debt 2.4  ideas 2.33  community 57  skill 21.17  harmony 1.000
+   patch_later    profit    51836  score 6.30  next 5.63  bugs  2.0  energy  36  morale  68  rep   3.7  days   42  debt 2.4  ideas 2.33  community 57  skill 21.17  harmony 1.000
+   ignore         profit    49484  score 6.30  next 5.63  bugs  2.0  energy  36  morale  68  rep   1.7  days   42  debt 2.4  ideas 2.33  community 57  skill 21.17  harmony 1.000
+   dominated: patch_later (by patch_now), ignore (by patch_now)
+
+== solo-small-crunch — founder alone, small game, 42 days in crunch (8 seeds, 9.8 s)
+[TRADEOFF] solo-small-crunch · big_idea (8 seeds)
+   approve        profit    59247  score 6.91  next 5.81  bugs  1.3  energy   5  morale  72  rep  10.4  days   52  debt 6.9  ideas 2.13  community 50  skill 21.23  harmony 1.000
+   simple         profit    57323  score 6.96  next 5.49  bugs  1.0  energy   5  morale  71  rep   9.8  days   45  debt 5.4  ideas 2.63  community 56  skill 21.13  harmony 1.000
+   postpone       profit    52421  score 6.47  next 5.75  bugs  1.0  energy   5  morale  72  rep   6.9  days   42  debt 5.3  ideas 1.88  community 57  skill 21.10  harmony 1.000
+   keep           profit    49220  score 6.52  next 5.40  bugs  0.9  energy   5  morale  70  rep   6.7  days   42  debt 4.9  ideas 2.13  community 55  skill 21.10  harmony 1.000
+[TRADEOFF] solo-small-crunch · exhausted (8 seeds)
+   rest           profit    49220  score 6.52  next 5.40  bugs  0.9  energy   5  morale  70  rep   6.7  days   42  debt 4.9  ideas 2.13  community 55  skill 21.10  harmony 1.000
+   relaxed        profit    48665  score 6.42  next 5.49  bugs  1.4  energy 100  morale  69  rep   5.7  days   42  debt 3.2  ideas 2.13  community 49  skill 21.11  harmony 1.000
+   push           profit    45907  score 6.38  next 5.34  bugs  1.5  energy   5  morale  67  rep   3.9  days   42  debt 5.0  ideas 2.13  community 49  skill 21.12  harmony 1.000
+   dominated: push (by relaxed)
+[TRADEOFF] solo-small-crunch · polish_plan (8 seeds)
+   test           profit    47583  score 6.42  next 5.41  bugs  0.3  energy   5  morale  70  rep   7.3  days   42  debt 4.9  ideas 2.00  community 49  skill 21.07  harmony 1.000
+   balanced       profit    49220  score 6.52  next 5.40  bugs  0.9  energy   5  morale  70  rep   6.7  days   42  debt 4.9  ideas 2.13  community 55  skill 21.10  harmony 1.000
+   improve        profit    39097  score 5.89  next 5.42  bugs  6.6  energy   5  morale  70  rep   1.3  days   42  debt 4.9  ideas 2.13  community 14  skill 21.13  harmony 1.000
+[TRADEOFF] solo-small-crunch · deadline (8 seeds)
+   release        profit    49220  score 6.52  next 5.40  bugs  0.9  energy   5  morale  70  rep   6.7  days   42  debt 4.9  ideas 2.13  community 55  skill 21.10  harmony 1.000
+   extend7        profit    52419  score 6.83  next 5.56  bugs  0.0  energy   5  morale  70  rep   9.6  days   56  debt 4.9  ideas 2.63  community 57  skill 21.24  harmony 1.000
+   extend14       profit    47100  score 6.86  next 5.54  bugs  0.0  energy   5  morale  70  rep   9.3  days   70  debt 4.9  ideas 2.25  community 56  skill 21.36  harmony 1.000
+   wait           profit    49382  score 6.58  next 5.56  bugs  0.3  energy   5  morale  70  rep   8.1  days   49  debt 4.9  ideas 2.00  community 57  skill 21.16  harmony 1.000
+[TRADEOFF] solo-small-crunch · influential_review (7 seeds)
+   send_copy      profit    50236  score 6.59  next 5.40  bugs  0.7  energy   5  morale  70  rep   7.4  days   42  debt 4.9  ideas 2.00  community 55  skill 21.10  harmony 1.000
+   interview      profit    50602  score 6.59  next 5.30  bugs  0.7  energy   5  morale  70  rep   7.0  days   42  debt 4.9  ideas 2.00  community 55  skill 21.10  harmony 1.000
+   decline        profit    49036  score 6.59  next 5.40  bugs  0.7  energy   5  morale  70  rep   7.4  days   42  debt 4.9  ideas 2.00  community 55  skill 21.10  harmony 1.000
+   dominated: decline (by send_copy)
+[INSUFFICIENT] solo-small-crunch · critical_bug (1 seed: no verdict)
+
+== solo-medium-rushed — founder alone, medium game with two features, 70 days (8 seeds, 14.8 s)
+[DOMINANT: save] solo-medium-rushed · unexpected_idea (6 seeds)
+   explore        profit    20388  score 3.33  next 5.72  bugs 42.0  energy  35  morale  69  rep  -7.1  days   70  debt 6.8  ideas 3.17  community 0  skill 21.63  harmony 1.000
+   save           profit    28161  score 3.67  next 6.12  bugs 39.8  energy  35  morale  69  rep  -4.2  days   70  debt 6.4  ideas 3.17  community 40  skill 21.62  harmony 1.000
+   dominated: explore (by save)
+[TRADEOFF] solo-medium-rushed · game_fair (5 seeds)
+   booth          profit    26410  score 3.50  next 6.02  bugs 36.8  energy  35  morale  69  rep  -4.9  days   70  debt 6.4  ideas 3.20  community 48  skill 21.62  harmony 1.000
+   table          profit    28183  score 3.62  next 6.02  bugs 36.8  energy  35  morale  69  rep  -5.4  days   70  debt 6.4  ideas 3.20  community 49  skill 21.62  harmony 1.000
+   skip           profit    28009  score 3.62  next 6.02  bugs 36.8  energy  35  morale  69  rep  -5.4  days   70  debt 6.4  ideas 3.20  community 48  skill 21.62  harmony 1.000
+[INSUFFICIENT] solo-medium-rushed · feature_trouble (2 seeds: no verdict)
+[TRADEOFF] solo-medium-rushed · big_idea (8 seeds)
+   approve        profit    26059  score 3.47  next 6.04  bugs 59.6  energy  35  morale  71  rep  -5.9  days   84  debt 6.0  ideas 3.25  community 30  skill 21.79  harmony 1.000
+   simple         profit    30191  score 3.84  next 6.00  bugs 54.0  energy  36  morale  70  rep  -3.2  days   75  debt 7.0  ideas 3.25  community 30  skill 21.68  harmony 1.000
+   postpone       profit    28307  score 3.46  next 6.09  bugs 39.8  energy  35  morale  71  rep  -4.8  days   70  debt 6.6  ideas 3.88  community 38  skill 21.62  harmony 1.000
+   keep           profit    28114  score 3.56  next 6.00  bugs 39.8  energy  35  morale  69  rep  -4.8  days   70  debt 6.5  ideas 3.13  community 30  skill 21.62  harmony 1.000
+[TRADEOFF] solo-medium-rushed · running_late (8 seeds)
+   cut            profit    42283  score 4.65  next 6.02  bugs 26.1  energy  36  morale  69  rep  -0.3  days   70  debt 6.2  ideas 3.13  community 38  skill 21.62  harmony 1.000
+   sprint         profit    25712  score 3.35  next 5.97  bugs 69.4  energy   5  morale  70  rep  -5.7  days   70  debt 7.8  ideas 3.13  community 30  skill 21.62  harmony 1.000
+   delay          profit    30599  score 4.03  next 5.97  bugs 43.4  energy  37  morale  69  rep  -2.5  days   77  debt 7.1  ideas 3.25  community 30  skill 21.71  harmony 1.000
+   carry_on       profit    28114  score 3.56  next 6.00  bugs 39.8  energy  35  morale  69  rep  -4.8  days   70  debt 6.5  ideas 3.13  community 30  skill 21.62  harmony 1.000
+   dominated: carry_on (by cut)
+[INSUFFICIENT] solo-medium-rushed · debt_review (1 seed: no verdict)
+[TRADEOFF] solo-medium-rushed · deadline (8 seeds)
+   release        profit    28114  score 3.56  next 6.00  bugs 39.8  energy  35  morale  69  rep  -4.8  days   70  debt 6.5  ideas 3.13  community 30  skill 21.62  harmony 1.000
+   extend7        profit    40497  score 4.85  next 5.97  bugs 36.4  energy  35  morale  70  rep  -0.2  days   84  debt 6.9  ideas 3.25  community 23  skill 21.79  harmony 1.000
+   extend14       profit    60930  score 6.15  next 6.10  bugs 16.4  energy  35  morale  70  rep   5.5  days   98  debt 6.5  ideas 3.00  community 52  skill 21.92  harmony 1.000
+   wait           profit    33300  score 4.14  next 5.96  bugs 43.4  energy  37  morale  69  rep  -2.6  days   77  debt 7.1  ideas 3.38  community 30  skill 21.71  harmony 1.000
+[TRADEOFF] solo-medium-rushed · critical_bug (7 seeds)
+   patch_now      profit    29890  score 3.63  next 5.91  bugs 39.0  energy  35  morale  69  rep   0.2  days   70  debt 6.5  ideas 3.14  community 26  skill 21.63  harmony 1.000
+   patch_later    profit    30009  score 3.63  next 6.01  bugs 39.0  energy  35  morale  69  rep  -4.9  days   70  debt 6.5  ideas 3.14  community 34  skill 21.62  harmony 1.000
+   ignore         profit    29216  score 3.63  next 6.00  bugs 39.0  energy  35  morale  69  rep  -7.5  days   70  debt 6.5  ideas 3.14  community 34  skill 21.62  harmony 1.000
+   dominated: ignore (by patch_later)
+[DOMINANT: interview] solo-medium-rushed · influential_review (7 seeds)
+   send_copy      profit    26354  score 3.54  next 5.96  bugs 39.1  energy  35  morale  69  rep  -6.9  days   70  debt 6.7  ideas 3.14  community 26  skill 21.62  harmony 1.000
+   interview      profit    28853  score 3.54  next 5.93  bugs 39.1  energy  35  morale  69  rep  -5.0  days   70  debt 6.7  ideas 3.14  community 26  skill 21.62  harmony 1.000
+   decline        profit    28324  score 3.54  next 5.96  bugs 39.1  energy  35  morale  69  rep  -4.9  days   70  debt 6.7  ideas 3.14  community 26  skill 21.62  harmony 1.000
+   dominated: send_copy (by interview), decline (by interview)
+[INSUFFICIENT] solo-medium-rushed · streamer_preview (1 seed: no verdict)
+[INSUFFICIENT] solo-medium-rushed · rival_similar (2 seeds: no verdict)
+
+== team-medium — team of 4, medium game with two features, 98 days (8 seeds, 47.0 s)
+[TRADEOFF] team-medium · unexpected_idea (5 seeds)
+   explore        profit    62024  score 7.10  next 6.06  bugs  0.0  energy  37  morale  72  rep  13.4  days   98  debt 10.0  ideas 3.40  community 58  skill 21.47  harmony 1.026
+   save           profit    36540  score 6.48  next 6.48  bugs  0.0  energy  37  morale  72  rep  11.8  days   98  debt 7.1  ideas 3.20  community 60  skill 21.45  harmony 1.024
+[INSUFFICIENT] team-medium · feature_trouble (2 seeds: no verdict)
+[TRADEOFF] team-medium · game_fair (4 seeds)
+   booth          profit    46036  score 6.53  next 6.53  bugs  0.0  energy  37  morale  71  rep  13.2  days   98  debt 5.7  ideas 3.00  community 60  skill 21.46  harmony 1.024
+   table          profit    44910  score 6.50  next 6.53  bugs  0.0  energy  37  morale  72  rep  12.1  days   98  debt 6.4  ideas 3.00  community 61  skill 21.45  harmony 1.024
+   skip           profit    44123  score 6.50  next 6.53  bugs  0.0  energy  37  morale  72  rep  12.1  days   98  debt 6.4  ideas 3.00  community 60  skill 21.45  harmony 1.024
+   dominated: skip (by booth)
+[TRADEOFF] team-medium · big_idea (8 seeds)
+   approve        profit    79567  score 7.55  next 6.55  bugs  0.0  energy  36  morale  71  rep  17.2  days  112  debt 7.9  ideas 3.38  community 60  skill 21.61  harmony 1.027
+   simple         profit    69884  score 7.02  next 6.61  bugs  0.0  energy  37  morale  71  rep  15.2  days  103  debt 5.8  ideas 3.25  community 60  skill 21.50  harmony 1.026
+   postpone       profit    47173  score 6.51  next 6.56  bugs  0.0  energy  37  morale  72  rep  12.3  days   98  debt 6.1  ideas 3.75  community 60  skill 21.45  harmony 1.024
+   keep           profit    45054  score 6.51  next 6.47  bugs  0.0  energy  37  morale  72  rep  11.9  days   98  debt 6.3  ideas 2.88  community 60  skill 21.45  harmony 1.024
+   dominated: keep (by postpone)
+[TRADEOFF] team-medium · debt_review (4 seeds)
+   refactor       profit    48330  score 6.60  next 6.60  bugs  0.0  energy  38  morale  72  rep  12.8  days  100  debt 3.1  ideas 3.00  community 60  skill 21.49  harmony 1.024
+   patch          profit    48390  score 6.60  next 6.50  bugs  0.0  energy  37  morale  72  rep  12.4  days   98  debt 5.0  ideas 2.50  community 60  skill 21.45  harmony 1.024
+   live_with      profit    44572  score 6.47  next 6.45  bugs  0.0  energy  37  morale  72  rep  11.7  days   98  debt 8.1  ideas 2.50  community 60  skill 21.45  harmony 1.024
+   dominated: live_with (by patch)
+[TRADEOFF] team-medium · deadline (8 seeds)
+   release        profit    45054  score 6.51  next 6.47  bugs  0.0  energy  37  morale  72  rep  11.9  days   98  debt 6.3  ideas 2.88  community 60  skill 21.45  harmony 1.024
+   extend7        profit    53973  score 6.91  next 6.53  bugs  0.0  energy  36  morale  71  rep  14.1  days  112  debt 6.3  ideas 3.25  community 60  skill 21.55  harmony 1.025
+   extend14       profit    34270  score 6.67  next 6.54  bugs  0.0  energy  37  morale  71  rep  13.1  days  126  debt 6.3  ideas 3.25  community 60  skill 21.65  harmony 1.024
+   wait           profit    43214  score 6.65  next 6.49  bugs  0.0  energy  37  morale  72  rep  12.6  days  105  debt 6.3  ideas 3.13  community 60  skill 21.50  harmony 1.024
+[INSUFFICIENT] team-medium · polish_plan (1 seed: no verdict)
+[TRADEOFF] team-medium · influential_review (6 seeds)
+   send_copy      profit    50673  score 6.52  next 6.45  bugs  0.0  energy  37  morale  72  rep  11.9  days   98  debt 6.3  ideas 2.67  community 60  skill 21.45  harmony 1.024
+   interview      profit    52895  score 6.52  next 6.38  bugs  0.0  energy  37  morale  72  rep  11.6  days   98  debt 6.3  ideas 2.67  community 59  skill 21.45  harmony 1.024
+   decline        profit    49628  score 6.52  next 6.45  bugs  0.0  energy  37  morale  72  rep  11.9  days   98  debt 6.3  ideas 2.67  community 60  skill 21.45  harmony 1.024
+[TRADEOFF] team-medium · tech_shortcut (3 seeds)
+   shortcut       profit    57259  score 6.53  next 6.33  bugs  0.0  energy  37  morale  73  rep  11.5  days   98  debt 8.8  ideas 2.67  community 59  skill 21.44  harmony 1.024
+   proper         profit    60074  score 6.60  next 6.37  bugs  0.0  energy  37  morale  72  rep  11.9  days   98  debt 5.9  ideas 2.67  community 59  skill 21.46  harmony 1.024
+   solid_base     profit    58415  score 6.53  next 6.40  bugs  0.0  energy  37  morale  72  rep  11.7  days   98  debt 7.8  ideas 2.67  community 60  skill 21.46  harmony 1.024
+   dominated: shortcut (by proper)
+[INSUFFICIENT] team-medium · team_debate (2 seeds: no verdict)
+[INSUFFICIENT] team-medium · team_idea (2 seeds: no verdict)
+[INSUFFICIENT] team-medium · streamer_preview (2 seeds: no verdict)
+[INSUFFICIENT] team-medium · training_request (2 seeds: no verdict)
+
+== team-large — team of 5, big production, 200 days (8 seeds, 101.4 s)
+[TRADEOFF] team-large · unexpected_idea (5 seeds)
+   explore        profit     -504  score 6.94  next 6.20  bugs  0.0  energy  37  morale  70  rep  12.8  days  200  debt 13.7  ideas 3.40  community 59  skill 22.22  harmony 1.024
+   save           profit    -9341  score 6.68  next 6.56  bugs  0.0  energy  38  morale  70  rep  13.2  days  200  debt 10.5  ideas 3.60  community 60  skill 22.20  harmony 1.024
+[TRADEOFF] team-large · scope_idea (5 seeds)
+   add            profit    76921  score 7.46  next 6.56  bugs  0.0  energy  38  morale  70  rep  17.1  days  200  debt 13.4  ideas 3.60  community 60  skill 22.23  harmony 1.027
+   add_time       profit    86425  score 7.72  next 6.42  bugs  0.0  energy  36  morale  71  rep  17.6  days  207  debt 13.4  ideas 3.60  community 60  skill 22.28  harmony 1.027
+   keep           profit    -5838  score 6.70  next 6.54  bugs  0.0  energy  38  morale  70  rep  13.2  days  200  debt 10.6  ideas 3.60  community 60  skill 22.20  harmony 1.024
+[TRADEOFF] team-large · game_fair (4 seeds)
+   booth          profit    10833  score 6.85  next 6.60  bugs  0.0  energy  38  morale  70  rep  15.3  days  200  debt 10.8  ideas 3.75  community 60  skill 22.20  harmony 1.025
+   table          profit    11919  score 6.85  next 6.60  bugs  0.0  energy  38  morale  70  rep  14.3  days  200  debt 10.7  ideas 3.75  community 62  skill 22.20  harmony 1.025
+   skip           profit    12062  score 6.85  next 6.60  bugs  0.0  energy  38  morale  70  rep  14.3  days  200  debt 10.7  ideas 3.75  community 60  skill 22.20  harmony 1.025
+   dominated: skip (by table)
+[TRADEOFF] team-large · big_idea (8 seeds)
+   approve        profit    61462  score 7.55  next 6.67  bugs  0.0  energy  37  morale  70  rep  17.8  days  214  debt 15.7  ideas 3.13  community 60  skill 22.35  harmony 1.027
+   simple         profit    61956  score 7.36  next 6.50  bugs  0.0  energy  35  morale  70  rep  16.5  days  205  debt 11.6  ideas 3.50  community 60  skill 22.24  harmony 1.027
+   postpone       profit     2956  score 6.79  next 6.50  bugs  0.0  energy  37  morale  70  rep  13.5  days  200  debt 10.7  ideas 4.50  community 60  skill 22.20  harmony 1.025
+   keep           profit     3902  score 6.80  next 6.50  bugs  0.0  energy  38  morale  70  rep  13.6  days  200  debt 10.6  ideas 3.50  community 60  skill 22.20  harmony 1.025
+[TRADEOFF] team-large · debt_review (8 seeds)
+   refactor       profit     6883  score 6.85  next 6.55  bugs  0.0  energy  36  morale  70  rep  14.0  days  201  debt 8.7  ideas 3.50  community 60  skill 22.21  harmony 1.025
+   patch          profit     3902  score 6.80  next 6.50  bugs  0.0  energy  38  morale  70  rep  13.6  days  200  debt 10.6  ideas 3.50  community 60  skill 22.20  harmony 1.025
+   live_with      profit    -2157  score 6.70  next 6.45  bugs  0.0  energy  37  morale  70  rep  13.0  days  200  debt 13.6  ideas 3.50  community 60  skill 22.20  harmony 1.025
+   dominated: live_with (by patch)
+[TRADEOFF] team-large · deadline (8 seeds)
+   release        profit     3902  score 6.80  next 6.50  bugs  0.0  energy  38  morale  70  rep  13.6  days  200  debt 10.6  ideas 3.50  community 60  skill 22.20  harmony 1.025
+   extend7        profit    -9455  score 6.89  next 6.64  bugs  0.0  energy  37  morale  70  rep  14.4  days  214  debt 10.6  ideas 3.50  community 60  skill 22.29  harmony 1.025
+   extend14       profit   -30523  score 6.86  next 6.55  bugs  0.0  energy  36  morale  70  rep  13.8  days  228  debt 10.6  ideas 3.50  community 60  skill 22.37  harmony 1.024
+   wait           profit    11157  score 6.95  next 6.49  bugs  0.0  energy  36  morale  70  rep  14.3  days  207  debt 10.6  ideas 3.50  community 60  skill 22.24  harmony 1.025
+[TRADEOFF] team-large · training_request (3 seeds)
+   course         profit    -5753  score 6.83  next 6.43  bugs  0.0  energy  38  morale  70  rep  13.4  days  200  debt 10.4  ideas 3.00  community 60  skill 22.28  harmony 1.025
+   books          profit    -4639  score 6.83  next 6.43  bugs  0.0  energy  37  morale  70  rep  13.4  days  200  debt 10.4  ideas 3.00  community 60  skill 22.23  harmony 1.025
+   not_now        profit    -4326  score 6.83  next 6.43  bugs  0.0  energy  38  morale  70  rep  13.4  days  200  debt 10.4  ideas 3.00  community 60  skill 22.19  harmony 1.025
+[TRADEOFF] team-large · influential_review (4 seeds)
+   send_copy      profit    26344  score 6.82  next 6.55  bugs  0.0  energy  38  morale  70  rep  15.0  days  200  debt 10.6  ideas 3.75  community 60  skill 22.20  harmony 1.025
+   interview      profit    20688  score 6.82  next 6.43  bugs  0.0  energy  38  morale  70  rep  13.5  days  200  debt 10.6  ideas 3.75  community 60  skill 22.20  harmony 1.025
+   decline        profit    13990  score 6.82  next 6.53  bugs  0.0  energy  38  morale  70  rep  13.9  days  200  debt 10.6  ideas 3.75  community 60  skill 22.20  harmony 1.025
+   dominated: decline (by send_copy)
+[TRADEOFF] team-large · tech_shortcut (3 seeds)
+   shortcut       profit    13763  score 6.87  next 6.40  bugs  0.0  energy  38  morale  70  rep  13.7  days  200  debt 13.8  ideas 3.33  community 60  skill 22.18  harmony 1.026
+   proper         profit    20136  score 6.97  next 6.43  bugs  0.0  energy  38  morale  70  rep  14.3  days  200  debt 10.6  ideas 3.33  community 60  skill 22.20  harmony 1.026
+   solid_base     profit    20842  score 6.97  next 6.50  bugs  0.0  energy  38  morale  70  rep  14.5  days  200  debt 10.3  ideas 3.33  community 60  skill 22.20  harmony 1.026
+   dominated: shortcut (by proper)
+[INSUFFICIENT] team-large · team_debate (2 seeds: no verdict)
+[TRADEOFF] team-large · team_idea (4 seeds)
+   adopt          profit    29436  score 7.07  next 6.18  bugs  0.0  energy  37  morale  70  rep  13.5  days  200  debt 11.4  ideas 3.25  community 59  skill 22.21  harmony 1.025
+   save           profit    22850  score 6.90  next 6.45  bugs  0.0  energy  38  morale  70  rep  13.9  days  200  debt 10.5  ideas 3.50  community 60  skill 22.19  harmony 1.025
+   decline        profit    19256  score 6.90  next 6.18  bugs  0.0  energy  37  morale  70  rep  12.8  days  200  debt 10.5  ideas 3.25  community 59  skill 22.19  harmony 1.025
+   dominated: decline (by save)
+
+== prototype — founder alone, medium game prototyped first with two features, 105 days (8 seeds, 20.8 s)
+[TRADEOFF] prototype · unexpected_idea (6 seeds)
+   explore        profit    32524  score 5.07  next 5.63  bugs 35.8  energy  37  morale  70  rep  -1.2  days  105  debt 11.2  ideas 3.17  community 0  skill 22.03  harmony 1.000
+   save           profit    51679  score 5.87  next 6.15  bugs  5.3  energy  37  morale  70  rep   4.7  days  105  debt 6.4  ideas 3.00  community 40  skill 21.98  harmony 1.000
+[INSUFFICIENT] prototype · prototype_result (2 seeds: no verdict)
+[TRADEOFF] prototype · game_fair (5 seeds)
+   booth          profit    48898  score 5.66  next 5.94  bugs  8.0  energy  37  morale  70  rep   3.4  days  105  debt 7.0  ideas 3.20  community 35  skill 21.98  harmony 1.000
+   table          profit    49820  score 5.74  next 5.92  bugs  6.2  energy  37  morale  70  rep   2.6  days  105  debt 6.9  ideas 3.20  community 56  skill 21.98  harmony 1.000
+   skip           profit    49037  score 5.74  next 5.92  bugs  6.2  energy  37  morale  70  rep   2.6  days  105  debt 6.9  ideas 3.20  community 23  skill 21.98  harmony 1.000
+   dominated: skip (by table)
+[TRADEOFF] prototype · big_idea (8 seeds)
+   approve        profit    33579  score 4.74  next 6.16  bugs 72.4  energy  37  morale  71  rep   0.1  days  119  debt 8.6  ideas 3.25  community 45  skill 22.16  harmony 1.000
+   simple         profit    49297  score 5.56  next 6.11  bugs 28.0  energy  38  morale  70  rep   3.7  days  110  debt 6.5  ideas 3.38  community 44  skill 22.05  harmony 1.000
+   postpone       profit    51446  score 5.47  next 6.14  bugs 12.5  energy  37  morale  71  rep   3.0  days  105  debt 6.7  ideas 4.00  community 30  skill 21.99  harmony 1.000
+   keep           profit    51453  score 5.59  next 6.08  bugs  9.6  energy  37  morale  70  rep   3.1  days  105  debt 6.5  ideas 3.13  community 37  skill 21.99  harmony 1.000
+[TRADEOFF] prototype · debt_review (6 seeds)
+   refactor       profit    50681  score 5.58  next 6.13  bugs 14.5  energy  36  morale  70  rep   4.2  days  114  debt 4.2  ideas 3.33  community 40  skill 22.09  harmony 1.000
+   patch          profit    49599  score 5.40  next 6.10  bugs 12.3  energy  37  morale  70  rep   2.7  days  105  debt 6.0  ideas 3.17  community 30  skill 21.99  harmony 1.000
+   live_with      profit    46707  score 5.33  next 6.00  bugs 11.5  energy  37  morale  70  rep   2.0  days  105  debt 9.1  ideas 3.17  community 20  skill 21.99  harmony 1.000
+[TRADEOFF] prototype · polish_plan (7 seeds)
+   test           profit    55090  score 5.79  next 6.00  bugs  6.6  energy  37  morale  70  rep   5.4  days  105  debt 6.7  ideas 3.29  community 50  skill 21.97  harmony 1.000
+   balanced       profit    48792  score 5.44  next 5.99  bugs 11.0  energy  37  morale  70  rep   1.7  days  105  debt 6.7  ideas 3.14  community 34  skill 21.99  harmony 1.000
+   improve        profit    36371  score 4.57  next 5.99  bugs 31.0  energy  37  morale  70  rep  -1.8  days  105  debt 6.7  ideas 3.29  community 26  skill 22.00  harmony 1.000
+   dominated: balanced (by test)
+[TRADEOFF] prototype · deadline (8 seeds)
+   release        profit    51453  score 5.59  next 6.08  bugs  9.6  energy  37  morale  70  rep   3.1  days  105  debt 6.5  ideas 3.13  community 37  skill 21.99  harmony 1.000
+   extend7        profit    60396  score 6.35  next 6.26  bugs  1.9  energy  36  morale  70  rep   9.0  days  119  debt 6.5  ideas 3.25  community 52  skill 22.10  harmony 1.000
+   extend14       profit    65194  score 6.69  next 6.15  bugs  0.0  energy  36  morale  70  rep  11.6  days  133  debt 6.5  ideas 3.50  community 59  skill 22.21  harmony 1.000
+   wait           profit    65330  score 6.32  next 6.16  bugs  3.6  energy  36  morale  70  rep   9.1  days  112  debt 6.5  ideas 3.25  community 52  skill 22.04  harmony 1.000
+[TRADEOFF] prototype · critical_bug (6 seeds)
+   patch_now      profit    46988  score 5.32  next 5.88  bugs 12.7  energy  37  morale  70  rep   6.8  days  105  debt 6.5  ideas 3.17  community 20  skill 21.99  harmony 1.000
+   patch_later    profit    46333  score 5.32  next 5.97  bugs 12.7  energy  37  morale  70  rep   1.1  days  105  debt 6.5  ideas 3.17  community 30  skill 21.99  harmony 1.000
+   ignore         profit    44465  score 5.32  next 5.95  bugs 12.7  energy  37  morale  70  rep  -0.9  days  105  debt 6.5  ideas 3.17  community 30  skill 21.99  harmony 1.000
+   dominated: ignore (by patch_later)
+[DOMINANT: interview] prototype · influential_review (7 seeds)
+   send_copy      profit    52517  score 5.53  next 6.07  bugs 10.6  energy  36  morale  70  rep   2.1  days  105  debt 6.4  ideas 3.29  community 42  skill 21.99  harmony 1.000
+   interview      profit    56055  score 5.53  next 6.07  bugs 10.6  energy  36  morale  70  rep   3.0  days  105  debt 6.4  ideas 3.29  community 42  skill 21.99  harmony 1.000
+   decline        profit    53648  score 5.53  next 6.09  bugs 10.6  energy  36  morale  70  rep   3.0  days  105  debt 6.4  ideas 3.29  community 42  skill 21.99  harmony 1.000
+   dominated: send_copy (by interview), decline (by interview)
+[TRADEOFF] prototype · rival_similar (3 seeds)
+   rush           profit    33056  score 4.03  next 5.73  bugs 41.7  energy   5  morale  70  rep  -6.3  days   95  debt 10.3  ideas 3.67  community 0  skill 21.90  harmony 1.000
+   differentiate  profit    42737  score 4.70  next 5.97  bugs 22.3  energy  37  morale  70  rep  -1.3  days  105  debt 6.4  ideas 3.33  community 40  skill 22.01  harmony 1.000
+   ignore         profit    63403  score 6.20  next 5.93  bugs  2.0  energy  36  morale  70  rep   4.5  days  105  debt 6.0  ideas 3.33  community 38  skill 21.97  harmony 1.000
+[INSUFFICIENT] prototype · streamer_preview (1 seed: no verdict)
+
+== direction-deep — team of 3, medium game with a deep creative direction, 105 days (8 seeds, 42.8 s)
+[TRADEOFF] direction-deep · unexpected_idea (5 seeds)
+   explore        profit    67917  score 7.06  next 6.08  bugs  0.0  energy  36  morale  72  rep  13.4  days  105  debt 5.6  ideas 3.40  community 59  skill 21.54  harmony 1.026
+   save           profit    59666  score 6.64  next 6.42  bugs  0.0  energy  36  morale  72  rep  12.2  days  105  debt 7.2  ideas 3.20  community 60  skill 21.52  harmony 1.024
+[TRADEOFF] direction-deep · scope_idea (5 seeds)
+   add            profit    95406  score 7.52  next 6.50  bugs  0.0  energy  36  morale  71  rep  17.1  days  105  debt 5.3  ideas 3.60  community 60  skill 21.55  harmony 1.027
+   add_time       profit   104156  score 7.76  next 6.64  bugs  0.0  energy  37  morale  72  rep  18.6  days  112  debt 5.3  ideas 3.60  community 60  skill 21.60  harmony 1.027
+   keep           profit    65356  score 6.64  next 6.46  bugs  0.0  energy  36  morale  72  rep  12.4  days  105  debt 7.2  ideas 3.00  community 60  skill 21.52  harmony 1.024
+   dominated: keep (by add)
+[TRADEOFF] direction-deep · vision_test (8 seeds)
+   listen         profit    67010  score 6.70  next 6.45  bugs  0.0  energy  36  morale  72  rep  12.6  days  105  debt 7.2  ideas 3.00  community 60  skill 21.52  harmony 1.024
+   vision         profit    63372  score 7.01  next 6.46  bugs  0.0  energy  36  morale  72  rep  14.5  days  105  debt 7.2  ideas 3.25  community 60  skill 21.52  harmony 1.026
+[TRADEOFF] direction-deep · game_fair (4 seeds)
+   booth          profit    64935  score 6.72  next 6.33  bugs  0.0  energy  36  morale  71  rep  13.2  days  105  debt 7.4  ideas 3.25  community 59  skill 21.52  harmony 1.024
+   table          profit    63906  score 6.72  next 6.33  bugs  0.0  energy  36  morale  72  rep  12.2  days  105  debt 7.2  ideas 3.25  community 61  skill 21.52  harmony 1.024
+   skip           profit    62689  score 6.72  next 6.33  bugs  0.0  energy  36  morale  72  rep  12.2  days  105  debt 7.2  ideas 3.25  community 59  skill 21.52  harmony 1.024
+   dominated: skip (by booth)
+[TRADEOFF] direction-deep · big_idea (8 seeds)
+   approve        profit    82052  score 7.38  next 6.56  bugs  0.0  energy  36  morale  71  rep  16.5  days  119  debt 6.8  ideas 3.63  community 60  skill 21.68  harmony 1.026
+   simple         profit    78073  score 7.13  next 6.48  bugs  0.0  energy  36  morale  71  rep  15.1  days  110  debt 7.7  ideas 3.25  community 60  skill 21.57  harmony 1.026
+   postpone       profit    67250  score 6.67  next 6.50  bugs  0.0  energy  36  morale  72  rep  12.7  days  105  debt 7.4  ideas 3.88  community 60  skill 21.52  harmony 1.024
+   keep           profit    67010  score 6.70  next 6.45  bugs  0.0  energy  36  morale  72  rep  12.6  days  105  debt 7.2  ideas 3.00  community 60  skill 21.52  harmony 1.024
+   dominated: keep (by postpone)
+[TRADEOFF] direction-deep · deadline (8 seeds)
+   release        profit    67010  score 6.70  next 6.45  bugs  0.0  energy  36  morale  72  rep  12.6  days  105  debt 7.2  ideas 3.00  community 60  skill 21.52  harmony 1.024
+   extend7        profit    63818  score 6.79  next 6.55  bugs  0.0  energy  37  morale  71  rep  13.5  days  119  debt 7.2  ideas 3.13  community 60  skill 21.62  harmony 1.024
+   extend14       profit    58566  score 6.78  next 6.46  bugs  0.0  energy  37  morale  71  rep  13.1  days  133  debt 7.2  ideas 3.25  community 60  skill 21.72  harmony 1.024
+   wait           profit    74868  score 6.95  next 6.54  bugs  0.0  energy  36  morale  71  rep  14.5  days  112  debt 7.2  ideas 3.25  community 60  skill 21.57  harmony 1.026
+[TRADEOFF] direction-deep · influential_review (5 seeds)
+   send_copy      profit    68008  score 6.64  next 6.34  bugs  0.0  energy  36  morale  72  rep  11.9  days  105  debt 7.1  ideas 3.20  community 59  skill 21.52  harmony 1.024
+   interview      profit    69297  score 6.64  next 6.26  bugs  0.0  energy  36  morale  72  rep  11.6  days  105  debt 7.1  ideas 3.20  community 59  skill 21.52  harmony 1.024
+   decline        profit    66070  score 6.64  next 6.34  bugs  0.0  energy  36  morale  72  rep  11.9  days  105  debt 7.1  ideas 3.20  community 59  skill 21.52  harmony 1.024
+   dominated: decline (by send_copy)
+[TRADEOFF] direction-deep · tech_shortcut (3 seeds)
+   shortcut       profit    69847  score 6.80  next 6.43  bugs  0.0  energy  36  morale  72  rep  12.9  days  105  debt 7.9  ideas 3.00  community 60  skill 21.51  harmony 1.024
+   proper         profit    69767  score 6.80  next 6.43  bugs  0.0  energy  36  morale  72  rep  12.9  days  105  debt 7.1  ideas 3.00  community 60  skill 21.52  harmony 1.024
+   solid_base     profit    69630  score 6.77  next 6.47  bugs  0.0  energy  36  morale  72  rep  12.9  days  105  debt 7.0  ideas 3.00  community 60  skill 21.52  harmony 1.024
+   dominated: shortcut (by proper)
+[INSUFFICIENT] direction-deep · team_debate (2 seeds: no verdict)
+[INSUFFICIENT] direction-deep · polish_plan (2 seeds: no verdict)
+[INSUFFICIENT] direction-deep · team_idea (2 seeds: no verdict)
+[INSUFFICIENT] direction-deep · streamer_preview (2 seeds: no verdict)
+[INSUFFICIENT] direction-deep · training_request (2 seeds: no verdict)
+
+== direction-experimental — team of 3, medium game with an experimental direction, 105 days (8 seeds, 41.7 s)
+[TRADEOFF] direction-experimental · unexpected_idea (5 seeds)
+   explore        profit    36830  score 6.32  next 5.96  bugs  0.0  energy  36  morale  71  rep   9.3  days  105  debt 7.6  ideas 3.40  community 47  skill 21.51  harmony 1.024
+   save           profit    28709  score 5.64  next 6.38  bugs  0.0  energy  36  morale  71  rep   8.1  days  105  debt 6.5  ideas 3.20  community 60  skill 21.50  harmony 1.023
+[TRADEOFF] direction-experimental · scope_idea (5 seeds)
+   add            profit    39102  score 6.02  next 6.44  bugs  0.0  energy  36  morale  72  rep   9.8  days  105  debt 7.4  ideas 3.20  community 60  skill 21.52  harmony 1.024
+   add_time       profit    43534  score 6.30  next 6.54  bugs  0.0  energy  36  morale  71  rep  11.8  days  112  debt 7.4  ideas 3.40  community 60  skill 21.57  harmony 1.025
+   keep           profit    31526  score 5.70  next 6.42  bugs  0.0  energy  36  morale  71  rep   8.5  days  105  debt 6.5  ideas 3.20  community 60  skill 21.50  harmony 1.023
+[TRADEOFF] direction-experimental · vision_test (8 seeds)
+   listen         profit    39691  score 5.82  next 6.41  bugs  0.0  energy  36  morale  71  rep   8.9  days  105  debt 6.5  ideas 3.13  community 53  skill 21.50  harmony 1.023
+   vision         profit    37890  score 6.13  next 6.44  bugs  0.0  energy  36  morale  72  rep  10.3  days  105  debt 6.5  ideas 3.13  community 60  skill 21.50  harmony 1.024
+[TRADEOFF] direction-experimental · big_idea (8 seeds)
+   approve        profit    44640  score 6.53  next 6.46  bugs  0.0  energy  36  morale  71  rep  12.3  days  119  debt 5.8  ideas 3.38  community 60  skill 21.65  harmony 1.025
+   simple         profit    47403  score 6.26  next 6.41  bugs  0.0  energy  37  morale  72  rep  10.8  days  110  debt 7.1  ideas 3.25  community 59  skill 21.54  harmony 1.024
+   postpone       profit    40501  score 5.80  next 6.47  bugs  0.0  energy  36  morale  71  rep   9.1  days  105  debt 6.7  ideas 4.00  community 60  skill 21.50  harmony 1.023
+   keep           profit    39691  score 5.82  next 6.41  bugs  0.0  energy  36  morale  71  rep   8.9  days  105  debt 6.5  ideas 3.13  community 53  skill 21.50  harmony 1.023
+   dominated: keep (by postpone)
+[TRADEOFF] direction-experimental · game_fair (4 seeds)
+   booth          profit    41359  score 5.80  next 6.30  bugs  0.0  energy  36  morale  71  rep   9.4  days  105  debt 6.7  ideas 3.25  community 45  skill 21.50  harmony 1.023
+   table          profit    41014  score 5.80  next 6.30  bugs  0.0  energy  36  morale  71  rep   8.4  days  105  debt 6.5  ideas 3.25  community 58  skill 21.50  harmony 1.023
+   skip           profit    40276  score 5.80  next 6.30  bugs  0.0  energy  36  morale  71  rep   8.4  days  105  debt 6.5  ideas 3.25  community 45  skill 21.50  harmony 1.023
+   dominated: skip (by booth)
+[INSUFFICIENT] direction-experimental · polish_plan (2 seeds: no verdict)
+[TRADEOFF] direction-experimental · deadline (8 seeds)
+   release        profit    39691  score 5.82  next 6.41  bugs  0.0  energy  36  morale  71  rep   8.9  days  105  debt 6.5  ideas 3.13  community 53  skill 21.50  harmony 1.023
+   extend7        profit    34108  score 5.86  next 6.51  bugs  0.0  energy  37  morale  70  rep   9.5  days  119  debt 6.5  ideas 3.25  community 60  skill 21.60  harmony 1.023
+   extend14       profit    27432  score 5.89  next 6.40  bugs  0.0  energy  37  morale  70  rep   9.2  days  133  debt 6.5  ideas 3.13  community 52  skill 21.70  harmony 1.023
+   wait           profit    42459  score 6.06  next 6.49  bugs  0.0  energy  36  morale  71  rep  10.2  days  112  debt 6.5  ideas 3.38  community 60  skill 21.55  harmony 1.023
+[TRADEOFF] direction-experimental · influential_review (4 seeds)
+   send_copy      profit    31168  score 5.35  next 6.33  bugs  0.0  energy  36  morale  70  rep   5.7  days  105  debt 6.3  ideas 3.00  community 45  skill 21.50  harmony 1.023
+   interview      profit    34077  score 5.35  next 6.28  bugs  0.0  energy  36  morale  70  rep   6.5  days  105  debt 6.3  ideas 3.00  community 45  skill 21.50  harmony 1.023
+   decline        profit    32040  score 5.35  next 6.33  bugs  0.0  energy  36  morale  70  rep   6.7  days  105  debt 6.3  ideas 3.00  community 45  skill 21.50  harmony 1.023
+[TRADEOFF] direction-experimental · tech_shortcut (3 seeds)
+   shortcut       profit    53013  score 6.03  next 6.37  bugs  0.0  energy  36  morale  73  rep   9.6  days  105  debt 7.3  ideas 3.00  community 40  skill 21.49  harmony 1.024
+   proper         profit    53300  score 6.03  next 6.40  bugs  0.0  energy  36  morale  72  rep   9.7  days  105  debt 6.5  ideas 3.00  community 40  skill 21.50  harmony 1.024
+   solid_base     profit    52716  score 6.00  next 6.43  bugs  0.0  energy  36  morale  72  rep   9.7  days  105  debt 6.5  ideas 3.00  community 40  skill 21.50  harmony 1.024
+   dominated: shortcut (by proper)
+[INSUFFICIENT] direction-experimental · team_debate (1 seed: no verdict)
+[TRADEOFF] direction-experimental · training_request (3 seeds)
+   course         profit    46192  score 5.63  next 6.40  bugs  0.0  energy  36  morale  71  rep   7.8  days  105  debt 6.5  ideas 3.00  community 40  skill 21.60  harmony 1.023
+   books          profit    46950  score 5.63  next 6.40  bugs  0.0  energy  36  morale  71  rep   8.1  days  105  debt 6.5  ideas 3.00  community 40  skill 21.56  harmony 1.023
+   not_now        profit    46960  score 5.63  next 6.37  bugs  0.0  energy  36  morale  71  rep   8.0  days  105  debt 6.5  ideas 3.00  community 40  skill 21.50  harmony 1.023
+   dominated: not_now (by books)
+[INSUFFICIENT] direction-experimental · team_idea (2 seeds: no verdict)
+[INSUFFICIENT] direction-experimental · streamer_preview (2 seeds: no verdict)
+
+== veteran — founder after four small games, a fifth one around the Expo (8 seeds, 33.2 s)
+[TRADEOFF] veteran · scope_idea (8 seeds)
+   add            profit   106072  score 7.19  next 6.41  bugs  0.5  energy  36  morale  69  rep  16.0  days   42  debt 4.6  ideas 3.38  community 61  skill 23.09  harmony 1.000
+   add_time       profit   112351  score 7.46  next 6.50  bugs  0.1  energy  38  morale  70  rep  17.5  days   49  debt 4.6  ideas 3.38  community 62  skill 23.14  harmony 1.000
+   keep           profit   101313  score 6.95  next 6.40  bugs  0.0  energy  36  morale  69  rep  14.7  days   42  debt 4.2  ideas 3.38  community 61  skill 23.08  harmony 1.000
+[TRADEOFF] veteran · big_idea (5 seeds)
+   approve        profit   127931  score 7.88  next 6.54  bugs  0.2  energy  38  morale  71  rep  21.3  days   52  debt 5.0  ideas 3.00  community 62  skill 23.17  harmony 1.000
+   simple         profit   115215  score 7.68  next 6.64  bugs  0.0  energy  36  morale  71  rep  18.7  days   45  debt 4.3  ideas 3.00  community 62  skill 23.11  harmony 1.000
+   postpone       profit   106014  score 6.92  next 6.86  bugs  0.0  energy  36  morale  71  rep  16.1  days   42  debt 4.3  ideas 3.20  community 61  skill 23.08  harmony 1.000
+   keep           profit   101288  score 6.98  next 6.46  bugs  0.0  energy  36  morale  69  rep  15.0  days   42  debt 4.2  ideas 3.20  community 61  skill 23.08  harmony 1.000
+[TRADEOFF] veteran · polish_plan (8 seeds)
+   test           profit    98614  score 6.75  next 6.40  bugs  0.0  energy  36  morale  69  rep  13.6  days   42  debt 4.2  ideas 3.38  community 61  skill 23.06  harmony 1.000
+   balanced       profit   101313  score 6.95  next 6.40  bugs  0.0  energy  36  morale  69  rep  14.7  days   42  debt 4.2  ideas 3.38  community 61  skill 23.08  harmony 1.000
+   improve        profit    96817  score 6.61  next 6.36  bugs  2.9  energy  36  morale  69  rep  10.3  days   42  debt 4.2  ideas 3.38  community 60  skill 23.11  harmony 1.000
+   dominated: test (by balanced)
+[TRADEOFF] veteran · deadline (8 seeds)
+   release        profit   101313  score 6.95  next 6.40  bugs  0.0  energy  36  morale  69  rep  14.7  days   42  debt 4.2  ideas 3.38  community 61  skill 23.08  harmony 1.000
+   extend7        profit   107929  score 7.19  next 6.55  bugs  0.0  energy  36  morale  70  rep  17.5  days   56  debt 4.2  ideas 3.38  community 61  skill 23.19  harmony 1.000
+   extend14       profit   111000  score 7.20  next 6.39  bugs  0.0  energy  37  morale  70  rep  17.1  days   70  debt 4.2  ideas 3.25  community 61  skill 23.28  harmony 1.000
+   wait           profit   105751  score 7.14  next 6.54  bugs  0.0  energy  38  morale  70  rep  16.1  days   49  debt 4.2  ideas 3.25  community 61  skill 23.13  harmony 1.000
+[INSUFFICIENT] veteran · streamer_preview (1 seed: no verdict)
+[TRADEOFF] veteran · game_fair (4 seeds)
+   booth          profit    97405  score 6.85  next 6.35  bugs  0.0  energy  35  morale  71  rep  15.3  days   42  debt 4.3  ideas 3.25  community 61  skill 23.08  harmony 1.000
+   table          profit    98175  score 6.97  next 6.35  bugs  0.0  energy  35  morale  70  rep  14.8  days   42  debt 4.2  ideas 3.25  community 62  skill 23.08  harmony 1.000
+   skip           profit    96718  score 6.97  next 6.35  bugs  0.0  energy  35  morale  70  rep  14.8  days   42  debt 4.2  ideas 3.25  community 61  skill 23.08  harmony 1.000
+   dominated: skip (by table)
+[INSUFFICIENT] veteran · office_or_project (1 seed: no verdict)
+[TRADEOFF] veteran · influential_review (3 seeds)
+   send_copy      profit   103950  score 7.00  next 6.43  bugs  0.0  energy  35  morale  69  rep  16.7  days   42  debt 4.1  ideas 3.00  community 61  skill 23.07  harmony 1.000
+   interview      profit   100934  score 7.00  next 6.40  bugs  0.0  energy  35  morale  69  rep  15.3  days   42  debt 4.1  ideas 3.00  community 61  skill 23.08  harmony 1.000
+   decline        profit    99262  score 7.00  next 6.40  bugs  0.0  energy  35  morale  69  rep  15.3  days   42  debt 4.1  ideas 3.00  community 61  skill 23.07  harmony 1.000
+   dominated: decline (by send_copy)
+[INSUFFICIENT] veteran · unexpected_idea (1 seed: no verdict)
+
+== super — team of 8 at HQ, superproduction 300 000 €, 300 days (8 seeds, 233.6 s)
+[TRADEOFF] super · unexpected_idea (6 seeds)
+   explore        profit  -204979  score 7.05  next 6.10  bugs  0.0  energy  38  morale  70  rep   3.3  days  300  debt 40.0  ideas 3.17  community 59  skill 23.12  harmony 1.026
+   save           profit  -253874  score 6.68  next 6.38  bugs  0.0  energy  38  morale  70  rep   2.3  days  300  debt 33.4  ideas 3.50  community 60  skill 23.06  harmony 1.024
+[DUPLICATE] super · training_request (6 seeds)
+   course         profit  -250980  score 6.70  next 6.42  bugs  0.0  energy  37  morale  70  rep   2.5  days  300  debt 33.7  ideas 3.00  community 60  skill 23.11  harmony 1.024
+   books          profit  -249536  score 6.70  next 6.42  bugs  0.0  energy  38  morale  70  rep   2.5  days  300  debt 33.7  ideas 3.00  community 60  skill 23.08  harmony 1.024
+   not_now        profit  -249008  score 6.70  next 6.42  bugs  0.0  energy  38  morale  70  rep   2.5  days  300  debt 33.7  ideas 3.00  community 60  skill 23.07  harmony 1.024
+   equal: books=not_now
+[TRADEOFF] super · scope_idea (5 seeds)
+   add            profit  -122641  score 7.50  next 6.40  bugs  0.0  energy  37  morale  70  rep   6.6  days  300  debt 36.3  ideas 3.20  community 59  skill 23.09  harmony 1.027
+   add_time       profit  -112770  score 7.72  next 6.58  bugs  0.0  energy  36  morale  70  rep   8.6  days  307  debt 36.3  ideas 3.20  community 60  skill 23.13  harmony 1.027
+   keep           profit  -258258  score 6.62  next 6.38  bugs  0.0  energy  38  morale  70  rep   2.0  days  300  debt 33.8  ideas 3.20  community 59  skill 23.07  harmony 1.024
+[TRADEOFF] super · debt_review (8 seeds)
+   refactor       profit  -247252  score 6.81  next 6.55  bugs  0.0  energy  37  morale  70  rep   3.7  days  301  debt 31.8  ideas 3.38  community 60  skill 23.08  harmony 1.024
+   patch          profit  -256152  score 6.70  next 6.40  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 33.5  ideas 3.38  community 60  skill 23.07  harmony 1.024
+   live_with      profit  -256293  score 6.70  next 6.39  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 36.3  ideas 3.38  community 59  skill 23.07  harmony 1.024
+   dominated: live_with (by patch)
+[TRADEOFF] super · big_idea (8 seeds)
+   approve        profit  -116494  score 7.76  next 6.46  bugs  0.0  energy  37  morale  70  rep   8.3  days  314  debt 40.0  ideas 3.38  community 60  skill 23.25  harmony 1.027
+   simple         profit  -180488  score 7.30  next 6.61  bugs  0.0  energy  35  morale  70  rep   6.7  days  305  debt 36.3  ideas 3.38  community 60  skill 23.12  harmony 1.027
+   postpone       profit  -256189  score 6.70  next 6.40  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 33.6  ideas 4.38  community 60  skill 23.07  harmony 1.024
+   keep           profit  -256152  score 6.70  next 6.40  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 33.5  ideas 3.38  community 60  skill 23.07  harmony 1.024
+   dominated: keep (by postpone)
+[TRADEOFF] super · super_crossroads (8 seeds)
+   polish         profit  -280310  score 7.06  next 6.56  bugs  0.0  energy  35  morale  70  rep   5.0  days  345  debt 33.5  ideas 3.38  community 60  skill 23.31  harmony 1.025
+   cut            profit  -280018  score 6.51  next 6.44  bugs  0.0  energy  38  morale  70  rep   1.8  days  300  debt 27.5  ideas 3.38  community 60  skill 23.02  harmony 1.024
+   hype           profit  -336148  score 6.70  next 6.40  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 33.5  ideas 3.38  community 60  skill 23.07  harmony 1.024
+   hold           profit  -256152  score 6.70  next 6.40  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 33.5  ideas 3.38  community 60  skill 23.07  harmony 1.024
+   dominated: hype (by hold)
+[TRADEOFF] super · deadline (8 seeds)
+   release        profit  -256152  score 6.70  next 6.40  bugs  0.0  energy  38  morale  70  rep   2.4  days  300  debt 33.5  ideas 3.38  community 60  skill 23.07  harmony 1.024
+   extend7        profit  -255434  score 6.87  next 6.44  bugs  0.0  energy  37  morale  70  rep   3.6  days  314  debt 33.5  ideas 3.38  community 60  skill 23.14  harmony 1.025
+   extend14       profit  -282655  score 6.79  next 6.52  bugs  0.0  energy  37  morale  70  rep   3.4  days  328  debt 33.5  ideas 3.38  community 60  skill 23.22  harmony 1.024
+   wait           profit  -248583  score 6.84  next 6.61  bugs  0.0  energy  36  morale  70  rep   4.2  days  307  debt 33.5  ideas 3.38  community 60  skill 23.11  harmony 1.025
+[INSUFFICIENT] super · game_fair (2 seeds: no verdict)
+[TRADEOFF] super · influential_review (5 seeds)
+   send_copy      profit  -227649  score 6.74  next 6.42  bugs  0.0  energy  37  morale  70  rep   2.6  days  300  debt 33.4  ideas 3.60  community 60  skill 23.06  harmony 1.024
+   interview      profit  -213515  score 6.74  next 6.34  bugs  0.0  energy  37  morale  70  rep   2.3  days  300  debt 33.4  ideas 3.60  community 59  skill 23.06  harmony 1.024
+   decline        profit  -250203  score 6.74  next 6.42  bugs  0.0  energy  37  morale  70  rep   2.6  days  300  debt 33.4  ideas 3.60  community 60  skill 23.06  harmony 1.024
+   dominated: decline (by send_copy)
+[TRADEOFF] super · tech_shortcut (3 seeds)
+   shortcut       profit  -248527  score 6.87  next 6.40  bugs  0.0  energy  37  morale  70  rep   3.4  days  300  debt 33.2  ideas 3.67  community 60  skill 23.04  harmony 1.025
+   proper         profit  -252643  score 6.83  next 6.43  bugs  0.0  energy  37  morale  70  rep   3.1  days  300  debt 32.9  ideas 3.67  community 60  skill 23.07  harmony 1.024
+   solid_base     profit  -256841  score 6.80  next 6.50  bugs  0.0  energy  37  morale  70  rep   3.2  days  300  debt 32.6  ideas 3.67  community 60  skill 23.08  harmony 1.024
+[TRADEOFF] super · team_idea (4 seeds)
+   adopt          profit  -246670  score 6.92  next 6.20  bugs  0.0  energy  37  morale  70  rep   3.0  days  300  debt 35.2  ideas 3.25  community 59  skill 23.09  harmony 1.025
+   save           profit  -270285  score 6.73  next 6.40  bugs  0.0  energy  37  morale  70  rep   2.5  days  300  debt 33.1  ideas 3.75  community 60  skill 23.07  harmony 1.024
+   decline        profit  -272541  score 6.73  next 6.20  bugs  0.0  energy  38  morale  70  rep   1.7  days  300  debt 33.0  ideas 3.25  community 59  skill 23.07  harmony 1.024
+[INSUFFICIENT] super · polish_plan (1 seed: no verdict)
+[INSUFFICIENT] super · team_debate (1 seed: no verdict)
+
+== label-2y — a studio with a record runs its indie label for two years
+[TRADEOFF] label-2y · indie_label (8 seeds)
+   none           profit    16012  score 0.00  next 0.00  bugs  0.0  energy   0  morale   0  rep   0.8  days    0  debt 0.0  ideas 0.00  community 60  skill 0.00  harmony 0.000
+   blind          profit  -185451  score 0.00  next 0.00  bugs  0.0  energy   0  morale   0  rep   3.3  days    0  debt 0.0  ideas 0.00  community 60  skill 0.00  harmony 0.000
+   expert         profit    20749  score 0.00  next 0.00  bugs  0.0  energy   0  morale   0  rep   2.3  days    0  debt 0.0  ideas 0.00  community 60  skill 0.00  harmony 0.000
+   dominated: none (by expert)
+
+== SUMMARY (one line per decision kind)
+big_idea             tradeoff         solo-small-rushed:tradeoff solo-small:tradeoff solo-small-crunch:tradeoff solo-medium-rushed:tradeoff team-medium:tradeoff team-large:tradeoff prototype:tradeoff direction-deep:tradeoff direction-experimental:tradeoff veteran:tradeoff super:tradeoff
+deadline             tradeoff         solo-small-rushed:tradeoff solo-small:tradeoff solo-small-crunch:tradeoff solo-medium-rushed:tradeoff team-medium:tradeoff team-large:tradeoff prototype:tradeoff direction-deep:tradeoff direction-experimental:tradeoff veteran:tradeoff super:tradeoff
+exhausted            tradeoff         solo-small-crunch:tradeoff
+running_late         tradeoff         solo-medium-rushed:tradeoff
+polish_plan          contextual       solo-small-rushed:dominant solo-small:tradeoff solo-small-crunch:tradeoff prototype:tradeoff veteran:tradeoff
+feature_trouble      unreached        
+prototype_result     unreached        
+streamer_preview     unreached        
+rival_similar        tradeoff         prototype:tradeoff
+critical_bug         contextual       solo-small-rushed:tradeoff solo-small:dominant solo-medium-rushed:tradeoff prototype:tradeoff
+unexpected_idea      contextual       solo-medium-rushed:dominant team-medium:tradeoff team-large:tradeoff prototype:tradeoff direction-deep:tradeoff direction-experimental:tradeoff super:tradeoff
+tech_shortcut        tradeoff         team-medium:tradeoff team-large:tradeoff direction-deep:tradeoff direction-experimental:tradeoff super:tradeoff
+debt_review          tradeoff         team-medium:tradeoff team-large:tradeoff prototype:tradeoff super:tradeoff
+scope_idea           tradeoff         team-large:tradeoff direction-deep:tradeoff direction-experimental:tradeoff veteran:tradeoff super:tradeoff
+team_idea            tradeoff         team-large:tradeoff super:tradeoff
+contract_change      unreached        
+game_fair            tradeoff         solo-medium-rushed:tradeoff team-medium:tradeoff team-large:tradeoff prototype:tradeoff direction-deep:tradeoff direction-experimental:tradeoff veteran:tradeoff
+influential_review   contextual       solo-small-rushed:tradeoff solo-small:tradeoff solo-small-crunch:tradeoff solo-medium-rushed:dominant team-medium:tradeoff team-large:tradeoff prototype:dominant direction-deep:tradeoff direction-experimental:tradeoff veteran:tradeoff super:tradeoff
+team_debate          unreached        
+training_request     duplicate        team-large:tradeoff direction-experimental:tradeoff super:duplicate
+office_or_project    unreached        
+old_game_revival     unreached        
+expo                 unreached        
+vision_test          tradeoff         direction-deep:tradeoff direction-experimental:tradeoff
+super_crossroads     tradeoff         super:tradeoff
+indie_label          tradeoff         label-2y:tradeoff
