@@ -22,11 +22,17 @@ Encargo del titular: «EMPIRES 0.45 — BASE SÓLIDA». Implementación autoriza
 ### Pruebas ejecutadas (resultados exactos)
 - Unitarias e integración: **116 archivos, 984/984** (`npx vitest run`).
 - `tsc --noEmit` limpio; `npm run build` correcto.
-- e2e Chromium: las 63 suites de `run-all.sh` + `ui045` en verde. Cuatro (expansion, pause, twogames, business) fallaron en la primera pasada **por carga** (otra compilación y otra e2e en paralelo: una decisión aparecía antes del clic) y pasaron completas en serie con la máquina libre. La auditoría de interfaz encontró las etiquetas nuevas a 10 px (mínimo 11): corregido, «audit clean».
+- e2e Chromium: las 66 suites de `run-all.sh` (`ui045` incluida), más `audit`, `webprod` y `firstminutes`, en verde. Cuatro (expansion, pause, twogames, business) fallaron en la primera pasada **por carga** (otra compilación y otra e2e en paralelo: una decisión aparecía antes del clic) y pasaron completas en serie con la máquina libre. La auditoría de interfaz encontró las etiquetas nuevas a 10 px (mínimo 11): corregido, «audit clean».
 - Guardados: `compact` 14/14, `saves` 10/10, `persistence` 11/11, `transfer` 30/30 (importar/exportar), `upgrade-web` 6/6 (0.44 → 0.45), `downgrade-web` 6/6 (0.45 → 0.44 → 0.45), `webprod` 13/13.
 - Mascotas/oficina: `pets` 48/48, `petcare` 52/52, `tabletop` 44/44, `editor` 73/73, `navigation` 51/51.
 - Matriz: Chromium 8/8 suites; WebKit y Firefox **SKIP** (no instalados).
 - Rendimiento: sin regresión frente a 0.44.0 (`DEVICE_TESTING.md`).
+
+### Auditoría final (2026-12-23, sin cambios de código)
+- `tsc` limpio; unitarias 116 archivos, 984/984; build correcta.
+- `run-all.sh`: 64/66 a la primera. `story` (una decisión llegó justo antes del clic) pasó 11/11 dos veces aislada y 11/11 en 0.44.0; `pets` («Llamar») falla también en el 0.44.0 publicado: intermitencia anterior. `audit` limpia, `webprod` 13/13, `firstminutes` 0 errores, `upgrade-web` 6/6, `downgrade-web` 6/6.
+- Detector: con 8 semillas el informe se reproduce exactamente. Con 16, ninguna decisión es siempre dominante; nuevo: `tech_shortcut` casi igual entre «hacerlo bien» y «base sólida» en `direction-deep` (lógica sin cambios en 0.45; pendiente para la próxima versión).
+- iOS: `ios/App/App/capacitor.config.json` (generado, fuera de git) conserva el identificador antiguo hasta ejecutar `npx cap sync ios` en el Mac.
 
 ### Limitaciones conocidas
 - Nada probado en Safari, Firefox ni dispositivos reales.

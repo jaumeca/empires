@@ -5,7 +5,7 @@
 ## Qué hay en el repositorio
 - **Proyecto:** `ios/App` (Capacitor 8.5.3, Swift Package Manager: no hace falta CocoaPods). El juego es el mismo código web de `dist/`, copiado con `npx cap sync ios`.
 - **Bundle ID:** `top.empires`. Hay que registrarlo en la cuenta de Apple Developer con ese mismo valor.
-- **Versión:** `MARKETING_VERSION` = `0.39.0` y `CURRENT_PROJECT_VERSION` (build) = `3900`. Se copian desde `package.json` con `node tools/release/sync-version.cjs`. Cada subida necesita un número de build mayor.
+- **Versión:** `MARKETING_VERSION` = `0.45.0` y `CURRENT_PROJECT_VERSION` (build) = `4500`. Se copian desde `package.json` con `node tools/release/sync-version.cjs`. Cada subida necesita un número de build mayor.
 - **Dispositivos:** iPhone y iPad (`TARGETED_DEVICE_FAMILY = 1,2`), iOS 15.0 o posterior.
 - **Orientación:**
   - iPhone: vertical y las dos horizontales.

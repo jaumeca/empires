@@ -39,7 +39,9 @@
 **Comprobado** el 2026-12-18 en Linux (JDK 21, Android SDK Platform 36 y Build-Tools 36.0.0):
 - `bundleRelease` genera `app-release.aab` (3,4 MB, sin firmar);
 - `assembleDebug` genera `app-debug.apk` (4,8 MB);
-- `top.empires` (0.45.0; hasta 0.44 era `top.expires.empires`, nunca publicado), targetSdk 36.
+- `top.expires.empires`, 0.39.0 (3900), targetSdk 36.
+
+**Comprobado** el 2026-12-23 (0.45.0, tras cambiar el identificador a `top.empires`, D-166): `npx cap sync android` y `assembleDebug`; el APK declara `package: name='top.empires' versionCode='4500' versionName='0.45.0'`. `bundleRelease` no se ha vuelto a generar con 0.45.0.
 
 **No se ha instalado ni ejecutado** en ningún teléfono ni emulador: el entorno no tiene KVM ni dispositivos.
 

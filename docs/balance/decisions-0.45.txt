@@ -1,5 +1,6 @@
 # EMPIRES 0.45.0 — auditoría de decisiones (A5, D-157). 8 semillas por escenario.
-# Generado con: EMPIRES_REPORT=1 npx vitest run tools/sim-runner/decisions.report.ts
+# Generado con: EMPIRES_AUDIT_SEEDS=8 EMPIRES_REPORT=1 npx vitest run tools/sim-runner/decisions.report.ts --silent=false
+# (reproducido exactamente en la auditoría final; sin EMPIRES_AUDIT_SEEDS se usan 16 semillas y las cifras cambian)
 # Clases: tradeoff (cada opción gana en algo), contextual (dominante solo en algunos escenarios), duplicate, dominant, unreached.
 
 == solo-small-rushed — founder alone, small game, 28 days (8 seeds, 13.8 s)
