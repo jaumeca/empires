@@ -40,6 +40,7 @@ import { profileFor } from '../sim/systems/ambition';
 import { isFresh, sizeNeeds, unlocked } from '../sim/systems/progress';
 import { nextGoal } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
+import { scoreBand } from '../sim/systems/scoreBand';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
@@ -1930,13 +1931,15 @@ export class GameUI {
     const ledger = this.state.ledger;
     const why = r.explanation.map((id) => ledger.find((e) => e.id === id)).filter((e): e is NonNullable<typeof e> => !!e);
     const maxW = Math.max(1, ...r.weeklySales);
-    const verdict = t(r.averageScore >= 8 ? 'res.verdict.hit' : r.averageScore >= 6.5 ? 'res.verdict.good' : r.averageScore >= 5 ? 'res.verdict.meh' : 'res.verdict.lesson');
+    // 0.45.0 (D9): one word scale for scores — the subtitle and the banner never name the same score differently.
+    const band = scoreBand(r.averageScore);
+    const verdict = t(`score.band.${band}`);
     // Block 5: the emotional headline of the launch.
     const tier = launchTier(this.state, p);
     const lesson = tier === 'flop' ? why.find((e) => e.tone < 0) : null;
     const scoreEl = h('div.score-big', { id: 'res-score' }, fmtNum1(r.averageScore));
     const card = h(`div.card.wide.results.tier-${tier}`, null, this.closeBtn(),
-      h('div.tier-banner', { dataset: { tier } }, icon(tier === 'flop' ? 'sweat' : tier === 'ok' ? 'check' : 'star', 22), h('span', null, t(`res.tier.${tier}`))),
+      h('div.tier-banner', { dataset: { tier } }, icon(tier === 'flop' ? 'sweat' : tier === 'ok' ? 'check' : 'star', 22), h('span', null, t(tier === 'surprise' ? 'res.tier.surprise' : `score.verdict.${band}`))),
       h('div.res-head', null, this.cover(p, 64), h('h2', null, projectName(p))),
       h('p.sub', null, t('res.sub', { verdict, day: r.releasedDay, price: r.price })),
       h('div.row', null,
@@ -2277,7 +2280,7 @@ export class GameUI {
         specs.length ? h('div.row', null, ...specs.map((sp) => h('span.chip.good', null, icon('star', 16), t('emp.specialty', { topic: sp.topicId, bonus: sp.bonus })))) : h('div.hint', null, t('emp.no_specialty'))),
       // 0.37.0 (D-108): the games they really made.
       ((games) => h('div.section', { id: 'emp-games' }, h('div.label', null, t('emp.games')),
-        games.length ? h('div.row', null, ...games.slice(0, 6).map((g) => h(`span.chip.${g.result!.averageScore >= 8 ? 'good' : g.result!.averageScore < 5 ? 'bad' : ''}`, { title: projectName(g) }, `${projectName(g)} · ${fmtNum1(g.result!.averageScore)}`))) : h('div.hint', null, t('emp.no_games'))))(gamesOf(s, e)),
+        games.length ? h('div.row', null, ...games.slice(0, 6).map((g) => h(`span.chip.${scoreBand(g.result!.averageScore) === 5 ? 'good' : scoreBand(g.result!.averageScore) <= 2 ? 'bad' : ''}`, { title: `${projectName(g)} · ${t(`score.band.${scoreBand(g.result!.averageScore)}`)}` }, `${projectName(g)} · ${fmtNum1(g.result!.averageScore)}`))) : h('div.hint', null, t('emp.no_games'))))(gamesOf(s, e)),
       this.hrSection(e),
       s.empirians.length >= 2 ? this.relationsSection(e.id) : null,
       h('div.section', null, h('div.label', null, t('emp.story')),
