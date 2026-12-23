@@ -99,6 +99,18 @@ async function run(browser, label, ctxOpts, touch) {
   await page.waitForTimeout(500);
   const card = await page.evaluate(() => ({ open: !!document.querySelector('.pets-menu .pet-card[data-pet="nico"]'), text: document.querySelector('.pets-menu .pet-card[data-pet="nico"]')?.textContent ?? '' }));
   check(`${label}: tapping Nico opens the Pets menu on his card (name, breed, temperament)`, card.open && /Nico/.test(card.text) && /Caniche toy/.test(card.text) && /Curioso y juguetón/.test(card.text), card.text.slice(0, 90));
+  // 0.45.0: a hidden Empirian standing right on Nico must not take the tap (three.js also casts
+  // against hidden meshes; up to 0.44 the founder's card opened instead).
+  if (card.open) await page.evaluate(() => window.__empires.ui.closeModal?.(true));
+  const hiddenTap = await page.evaluate(() => { const E = window.__empires, sc = E.scene, n = sc.petsSnapshot().find((p) => p.id === 'nico'); sc.pinEmpirian(E.game.state.founderId, n.pos[0], n.pos[1], 0); return n.screen; });
+  await page.waitForTimeout(150);
+  await tapAt(page, hiddenTap, touch);
+  await page.waitForTimeout(400);
+  const card2 = await page.evaluate(() => ({ pets: !!document.querySelector('.pets-menu'), other: document.querySelector('.card')?.className ?? 'none' }));
+  check(`${label}: a hidden Empirian over Nico does not take the tap`, card2.pets, card2.other);
+  await page.evaluate(() => { const E = window.__empires, f = E.scene.actors.get(E.game.state.founderId); f.targetName = 'center'; f.nextWander = 0; E.ui.closeModal?.(true); });
+  await page.waitForTimeout(200);
+  if (card.open) { await tapAt(page, nico1.screen, touch); await page.waitForTimeout(400); }
   await page.evaluate(() => { const E = window.__empires; for (const a of E.scene.actors.values()) a.view.root.visible = true; });
   if (card.open) {
     const j0 = await page.evaluate(() => window.__empires.game.state.office.pets.find((p) => p.id === 'nico').joy);
@@ -110,15 +122,59 @@ async function run(browser, label, ctxOpts, touch) {
     await page.waitForTimeout(300);
     await page.evaluate(() => window.__empires.ui.closeModal?.(true));
     await page.evaluate(() => window.__empires.ui.setSpeed(1));
-    let best = 99;
+    // Once Nico has got there (stopped, visiting): how far he is from the founder, against the closest
+    // free floor to the founder AT THAT MOMENT (not their cell, cells in front of a desk stay free).
+    // The founder may be walking: Nico has to end up where they are, not where they were when
+    // called, and passing by them on the way does not count (0.45.0).
+    let best = { margin: 99, d: 99, reach: 99 };
     for (let i = 0; i < 30; i++) {
       await page.waitForTimeout(200);
-      const d = await page.evaluate(() => { const E = window.__empires, sc = E.scene; const f = sc.actors.get(E.game.state.founderId); const n = sc.petsSnapshot().find((p) => p.id === 'nico'); return Math.hypot(f.pos[0] - n.pos[0], f.pos[1] - n.pos[1]) / 6; });
-      best = Math.min(best, d);
+      const m = await page.evaluate(() => {
+        const E = window.__empires, sc = E.scene, fl = E.petFloor();
+        const f = sc.actors.get(E.game.state.founderId);
+        const n = sc.petsSnapshot().find((p) => p.id === 'nico');
+        const d = Math.hypot(f.pos[0] - n.pos[0], f.pos[1] - n.pos[1]) / 6;
+        const own = Math.floor(f.pos[0] / 6) + Math.floor(f.pos[1] / 6) * fl.w;
+        let reach = 99;
+        for (let k = 0; k < fl.free.length; k++) if (fl.free[k] && k !== own) reach = Math.min(reach, Math.hypot((k % fl.w) * 6 + 3 - f.pos[0], Math.floor(k / fl.w) * 6 + 3 - f.pos[1]) / 6);
+        return { margin: d - reach, d, reach, settled: n.act === 'visit' && !n.moving };
+      });
+      if (!m.settled) continue;
+      if (m.margin < best.margin) best = m;
     }
-    // The closest Nico may stand: the free floor nearest the founder, not on their own cell (cells in front of a desk stay free).
-    const reachable = await page.evaluate(() => { const E = window.__empires, sc = E.scene, fl = E.petFloor(); const f = sc.actors.get(E.game.state.founderId); const own = Math.floor(f.pos[0] / 6) + Math.floor(f.pos[1] / 6) * fl.w; let m = 99; for (let k = 0; k < fl.free.length; k++) if (fl.free[k] && k !== own) m = Math.min(m, Math.hypot((k % fl.w) * 6 + 3 - f.pos[0], Math.floor(k / fl.w) * 6 + 3 - f.pos[1]) / 6); return m; });
-    check(`${label}: «Llamar» brings Nico running to the founder (to the free floor nearest them)`, best <= reachable + 0.6, `closest ${best.toFixed(2)} cells; nearest free floor ${reachable.toFixed(2)}`);
+    check(`${label}: «Llamar» brings Nico running to the founder (to the free floor nearest them)`, best.margin <= 0.6, `closest ${best.d.toFixed(2)} cells; nearest free floor then ${best.reach.toFixed(2)}`);
+
+    // 0.45.0: the founder moves off right after calling (they were walking somewhere). Nico must end
+    // up by them where they are now, not at the spot they called from (up to 0.44 he stopped there).
+    const moved = await page.evaluate(async () => {
+      const E = window.__empires, sc = E.scene, fl = E.petFloor();
+      const fid = E.game.state.founderId, f = sc.actors.get(fid);
+      E.ui.setSpeed(0);
+      const open = (k) => { const x = k % fl.w, z = Math.floor(k / fl.w); return fl.free[k] && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => x + dx >= 0 && z + dz >= 0 && x + dx < fl.w && z + dz < fl.d && fl.free[x + dx + (z + dz) * fl.w]); };
+      const cells = [...fl.free.keys()].filter(open);
+      const nico = sc.petsSnapshot().find((p) => p.id === 'nico').cell;
+      const cheb = (k, c) => Math.max(Math.abs(k % fl.w - c[0]), Math.abs(Math.floor(k / fl.w) - c[1]));
+      // A: next to Nico's side of the room; B: as far from A as the room allows.
+      const a = cells.sort((x, y) => cheb(x, nico) - cheb(y, nico)).find((k) => cheb(k, nico) >= 2);
+      const ac = [a % fl.w, Math.floor(a / fl.w)];
+      const b = cells.slice().sort((x, y) => cheb(y, ac) - cheb(x, ac))[0];
+      if (a === undefined || b === undefined || cheb(b, ac) < 3) return { skipped: true };
+      const at = (k) => [(k % fl.w) * 6 + 3, Math.floor(k / fl.w) * 6 + 3];
+      sc.pinEmpirian(fid, ...at(a), 0);
+      E.game.dispatch({ type: 'call_pet', pet: 'nico' });
+      E.ui.setSpeed(1);
+      await new Promise((r) => setTimeout(r, 300));
+      sc.pinEmpirian(fid, ...at(b), 0); // off they go
+      let best = 99;
+      for (let i = 0; i < 30; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        const n = sc.petsSnapshot().find((p) => p.id === 'nico');
+        if (n.act === 'visit' && !n.moving) best = Math.min(best, Math.hypot(f.pos[0] - n.pos[0], f.pos[1] - n.pos[1]) / 6);
+      }
+      f.targetName = 'center'; f.nextWander = 0;
+      return { from: ac, to: [b % fl.w, Math.floor(b / fl.w)], best };
+    });
+    check(`${label}: «Llamar» and the founder walks off: Nico follows to where they stop`, moved.skipped || moved.best <= 1.5, JSON.stringify(moved));
   }
 
   // ------------------------------------------------------------- Bigotes moves off when someone stands next to him

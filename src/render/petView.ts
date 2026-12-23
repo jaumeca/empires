@@ -230,6 +230,10 @@ export class PetActor {
   /** The last `calledAt` seen (a new one means: come). */
   lastCalled: number | undefined;
   callPending = false;
+  /** 0.45.0: while called (world time `callUntil`), the founder's cell it is heading for; re-checked every `callCheck`. */
+  callTo: [number, number] | null = null;
+  callUntil = 0;
+  callCheck = 0;
   /** 0.44.0: the last `playAt` seen (a new one means: go and play). */
   lastPlay: number | undefined;
   playPending = false;

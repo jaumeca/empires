@@ -102,6 +102,9 @@ const STAGE_LIGHT: Record<RoomStage, { ambient: number; window: number; tint: nu
   campus: { ambient: 1.08, window: 1.5, tint: 0xeef6ff },
 };
 
+/** 0.45.0: how long (world seconds) a called pet keeps following the founder if they walk off. */
+const PET_CALL_FOLLOW_SECS = 10;
+
 export class OfficeScene {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
@@ -1650,7 +1653,16 @@ export class OfficeScene {
       if (render && dt > 0) {
         if (a.callPending) {
           a.callPending = false;
-          this.startPlan(a, t, founder ? this.cellOfPos(founder.pos) : [Math.floor(this.officeW / 2), Math.floor(this.officeD / 2)]);
+          const to: [number, number] = founder ? this.cellOfPos(founder.pos) : [Math.floor(this.officeW / 2), Math.floor(this.officeD / 2)];
+          a.callTo = to;
+          a.callUntil = t + PET_CALL_FOLLOW_SECS;
+          this.startPlan(a, t, to);
+        } else if (founder && a.callTo && t < a.callUntil && a.plan?.act === 'visit' && t >= a.callCheck) {
+          // 0.45.0: called while the founder walks — it keeps coming to where they are now, not
+          // to where they were when they called (it used to arrive at an empty spot).
+          a.callCheck = t + 0.4;
+          const fc = this.cellOfPos(founder.pos);
+          if (fc[0] !== a.callTo[0] || fc[1] !== a.callTo[1]) { a.callTo = fc; this.startPlan(a, t, fc); }
         } else if (a.playPending) {
           a.playPending = false; // 0.44.0: asked to play — off to a toy
           this.startPlan(a, t, undefined, true);
@@ -1957,7 +1969,7 @@ export class OfficeScene {
     el.addEventListener('dblclick', (ev) => {
       // Double click/tap on an Empirian: centre the view on them (0.21.0).
       this.raycaster.setFromCamera(new Vector2(((ev.clientX - el.getBoundingClientRect().left) / el.clientWidth) * 2 - 1, -((ev.clientY - el.getBoundingClientRect().top) / el.clientHeight) * 2 + 1), this.camera);
-      const hit = this.raycaster.intersectObjects(this.pickables, false).find((h) => h.object.userData.empirianId);
+      const hit = this.visibleHits().find((h) => h.object.userData.empirianId);
       if (hit) this.lookAtEmpirian(hit.object.userData.empirianId as string);
     });
     el.style.touchAction = 'none';
@@ -2105,11 +2117,20 @@ export class OfficeScene {
   }
 
   private raycaster = new Raycaster();
+  /**
+   * 0.45.0: what the current ray hits, leaving out anything hidden (three.js casts against hidden
+   * meshes too): a hidden Empirian (founder editor, focus mode) or a piece being moved must not
+   * take a tap meant for what the player sees.
+   */
+  private visibleHits() {
+    const shown = (o: Object3D | null): boolean => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    return this.raycaster.intersectObjects(this.pickables, false).filter((h) => shown(h.object));
+  }
   pick(clientX: number, clientY: number): TapTarget | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects(this.pickables, false);
+    const hits = this.visibleHits();
     let target: TapTarget | null = null;
     if (this.decorMode) {
       // Decoration: furniture is selectable; everything else means "this floor cell".
