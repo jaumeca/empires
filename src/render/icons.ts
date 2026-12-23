@@ -4,9 +4,12 @@
  */
 export type IconName =
   | 'code' | 'design' | 'bug' | 'check' | 'idea' | 'star' | 'sweat' | 'test' | 'zzz' | 'alert' | 'coin' | 'heart'
-  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home' | 'undo' | 'redo' | 'grid' | 'copy' | 'move' | 'bone' | 'ball';
+  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home' | 'undo' | 'redo' | 'grid' | 'copy' | 'move' | 'bone' | 'ball' | 'flask' | 'bell';
 
 const ICONS: Record<IconName, { px: string[]; colors: Record<string, string> }> = {
+  // 0.45.0 (D2): research is a flask (no longer the light bulb of ideas); notices are a bell. Original pixel art.
+  flask: { px: ['..aaaa..', '..abba..', '..abba..', '.abbbba.', 'abbbbbba', 'acccccca', 'accdccca', '.aaaaaa.'], colors: { a: '#3b3a40', b: '#e4f3ff', c: '#7fd1b9', d: '#fffdf8' } },
+  bell: { px: ['...aa...', '..abba..', '.abbbba.', '.abbbba.', '.abbbba.', 'abbbbbba', 'aaaaaaaa', '...cc...'], colors: { a: '#b8862a', b: '#f2c14e', c: '#8c5a3c' } },
   // 0.44.0 (D-155): a treat (bone) and a toy ball.
   bone: { px: ['........', 'aa....aa', 'abaaaaba', 'abbbbbba', 'abaaaaba', 'aa....aa', '........', '........'], colors: { a: '#8c5a3c', b: '#fff7e8' } },
   ball: { px: ['..aaaa..', '.abcbbba.', 'abbcbbba', 'abbbcbba', 'abbbcbba', 'abbcbbba', '.abcbba.', '..aaaa..'].map((r) => r.slice(0, 8)), colors: { a: '#6f8a2a', b: '#d9ef5a', c: '#fffdf8' } },

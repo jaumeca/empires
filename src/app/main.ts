@@ -14,6 +14,7 @@ import { GameUI, type StartMode } from '../ui/gameUI';
 import { CompressedStorage, DEBUG_SAVE_PREFIX, LocalSaveStorage, pickTextFile, SAVE_PREFIX } from '../platform/storage';
 import { askPersistentStorage, chooseStart, storageEstimate } from '../platform/durable';
 import { createPlatform } from '../platform/native';
+import { applyPrefs, loadPrefs } from '../ui/a11y';
 import { ERROR_LOG_KEY, ErrorLog, installErrorLog, localLogStore } from '../platform/errorLog';
 import { BUILD_INFO } from './buildInfo';
 import { AdaptiveQuality, initialLevel, QUALITY_PREFS, type QualityLevel, type QualityPref } from './quality';
@@ -43,6 +44,8 @@ const wantedLocale = params.get('lang') ?? savedLocale ?? 'es';
 setLocale((wantedLocale in CATALOGS ? wantedLocale : 'es') as Locale);
 document.documentElement.lang = wantedLocale in CATALOGS ? wantedLocale : 'es';
 
+// 0.45.0 (D8): text size and reduced motion, before anything is drawn.
+applyPrefs(loadPrefs());
 // 0.39.0: touch screens get finger-sized targets (style.css, `html.touch`).
 document.documentElement.classList.toggle('touch', (navigator.maxTouchPoints ?? 0) > 0 || (matchMedia?.('(pointer: coarse)').matches ?? false));
 

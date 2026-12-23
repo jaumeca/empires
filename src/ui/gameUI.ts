@@ -1,6 +1,4 @@
 import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lessons';
-import { petDef, PETS } from '../content/pets';
-import { favoritePerson, favoriteThing, PET_HAPPY, petThings, TREAT_PRICE, treatWait } from '../sim/systems/pets';
 import { creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
@@ -22,6 +20,8 @@ import { PROJECT_LIMITS, planFunds } from '../sim/commands';
 import { activeLoans, bankOffers, debtLeft, instalment, loanOffer, loansWeekly, nextPayday, repaymentCapacity, totalRepaid, upcomingBill, type FundsCheck, type WeeklyBill } from '../sim/systems/funds';
 import { SIM_CONFIG } from '../sim/config';
 import { estimatePlan, estimateProgress, teamSpeedFactor } from '../sim/estimates';
+import { projectedProductionDays } from '../sim/systems/moments';
+import { hypeWord, hypeTrend, projectSummary } from './projectSummary';
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, deskOf, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { starsOf } from '../sim/systems/computers';
@@ -38,9 +38,12 @@ import { debtLevel } from '../sim/systems/debt';
 import { FAME_ASPECTS, fameLevel, fameOf } from '../sim/systems/reputation';
 import { profileFor } from '../sim/systems/ambition';
 import { isFresh, sizeNeeds, unlocked } from '../sim/systems/progress';
-import { nextGoal } from '../sim/systems/goals';
+import { nextGoal, pendingGoals } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
 import { scoreBand } from '../sim/systems/scoreBand';
+import { currentPrefs, reducedMotion, savePrefs, TEXT_SIZES } from './a11y';
+import { IconSeen, installLongPress, localSeenStore } from './iconHints';
+import { classify, NoticeTray, type NoticeGo, type NoticeLevel } from './notifications';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
@@ -75,6 +78,8 @@ import {
   BEARD_COUNT, BROWS_COUNT, CLOTH_COLORS, GLASSES_COUNT, HAIR_COLORS, HAIR_STYLE_COUNT, hexToCss, PALETTE_HEX, PANTS_COLORS, SKIN_TONES, TOP_COUNT,
 } from '../render/palette';
 import { clear, h } from './dom';
+import { showPetsPanel } from './panels/petsPanel';
+import type { PanelHost } from './panels/host';
 import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
@@ -124,7 +129,7 @@ const brandBadge = (id: string | undefined, size = 18): HTMLElement | null => {
   if (!b) return null;
   return h(`span.brand-badge.${b.shape}`, { 'aria-hidden': 'true', dataset: { brand: b.id }, style: { background: b.color, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.6)}px` } }, t(`brand.${b.id}.name`).charAt(0));
 };
-const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
+const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '', dataset: { icon: name } });
 
 const phaseLabel = (phase: string) => t(`phase.${phase}`);
 const projectName = (p: Project) => p.name || t('project.unnamed');
@@ -164,9 +169,12 @@ export class GameUI {
   readonly decor: DecorUI;
 
   constructor(private root: HTMLElement, private game: Game, private scene: OfficeScene, private services: UIServices, private debug = false, private build: BuildInfo = { version: '0.0.0-dev', commit: 'dev', date: '' }) {
-    this.hud = h('div');
+    this.hud = h('div.hud');
     this.toastBox = h('div.toasts');
     root.append(this.hud, this.toastBox);
+    // 0.45.0 (D2): a long press on an icon button says what it is (touch screens).
+    installLongPress(this.hud);
+    window.addEventListener('resize', () => this.measureTr());
     if (debug) {
       this.diag = h('div.diag');
       root.append(this.diag);
@@ -302,7 +310,21 @@ export class GameUI {
   }
 
   // ------------------------------------------------------------------- HUD
-  private hudRefs: { goal?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
+  /** 0.45.0 (D4): the last notices (toasts), and (D2) which icon buttons still show their names. */
+  readonly tray = new NoticeTray();
+  /** 0.45.0 (D3): the interest each game had the last time its panel was seen (for the trend arrow). */
+  private trWatch?: ResizeObserver;
+  /** 0.45.0 (A8): where the right-hand HUD column ends (narrow screens put the left one under it; wide ones keep it clear of it). */
+  private measureTr(): void {
+    const tr = this.hud.querySelector<HTMLElement>('.hud-tr');
+    if (!tr) return;
+    const r = tr.getBoundingClientRect();
+    this.hud.style.setProperty('--tr-bottom', `${Math.ceil(r.bottom)}px`);
+    this.hud.style.setProperty('--tr-left', `${Math.floor(r.left)}px`);
+  }
+  private hypeSeen = new Map<string, { day: number; hype: number; prev: number }>();
+  private iconSeen = new IconSeen(localSeenStore());
+  private hudRefs: { bell?: HTMLElement; dayMini?: HTMLElement; goal?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
 
   renderHud(force = false): void {
     const s = this.state;
@@ -316,13 +338,16 @@ export class GameUI {
     }
     const r = this.hudRefs;
     if (r.day) r.day.textContent = t('common.day', { day: s.day });
+    if (r.dayMini) r.dayMini.textContent = t('hud.day_mini', { day: s.day });
     if (r.goal) {
       const g = nextGoal(s);
       const key = g ? `${g.id}|${tr(g.text)}` : '';
       if (r.goal.dataset.key !== key) {
         r.goal.dataset.key = key;
         clear(r.goal);
-        if (g) r.goal.append(icon('star', 16), h('span', null, tr(g.text)));
+        // 0.45.0 (A8): on a narrow phone only the star and how many goals are pending show (CSS); the full text stays for screen readers.
+        if (g) r.goal.append(icon('star', 16), h('span.goal-text', null, tr(g.text)), h('span.goal-count', { 'aria-hidden': 'true' }, String(pendingGoals(s).length)));
+        r.goal.setAttribute('aria-label', g ? tr(g.text) : '');
         r.goal.style.display = g ? '' : 'none';
         r.goal.dataset.goal = g?.id ?? '';
       }
@@ -361,6 +386,7 @@ export class GameUI {
     const p = getActiveProject(s);
     this.hudRefs = {};
     clear(this.hud);
+    this.hud.classList.remove('with-labels');
     if (!s.setupComplete || this.titleMode) {
       this.hud.append(h('div.title-screen', null, h('h1', null, 'EMPIRES'), h('p', null, t('app.tagline'))));
       return;
@@ -373,27 +399,49 @@ export class GameUI {
     r.money = h('span.money');
     this.hud.append(
       h('div.hud-tl', null,
-        h('div.pill', null, icon('calendar'), r.day),
-        h('div.pill.money-pill', { id: 'hud-money', title: t('fin.button'), role: 'button', tabindex: '0', onclick: () => this.showFinance() }, icon('coin'), r.money, h('span.company', null, s.company.name)),
+        h('div.pill.day-pill', null, icon('calendar'), r.day),
+        // 0.45.0 (A8): on narrow phones the day joins the money pill (one pill instead of two).
+        h('div.pill.money-pill', { id: 'hud-money', title: t('fin.button'), role: 'button', tabindex: '0', onclick: () => this.showFinance() }, icon('coin'), r.money, (r.dayMini = h('span.day-mini')), h('span.company', null, s.company.name)),
         // Block 1.3: the next natural goal, one discreet line (tap to go there).
         (r.goal = h('button.pill.goal', { id: 'hud-goal', onclick: () => this.goToGoal() })),
         // Prerelease 1 (D-132): an open move proposal waits here until answered.
         s.office.moveOffer ? h('button.pill.goal.move-chip', { id: 'hud-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip'))) : null,
       ),
       h('div.hud-tr', null,
-        h('div.pill.speeds', null, speedBtn(0, icon('pause', 18)), speedBtn(1, '1x'), speedBtn(2, '2x'), speedBtn(4, '4x'), speedBtn(8, '8x')),
+        h('div.pill.speeds', null, speedBtn(0, icon('pause', 18)), speedBtn(1, '1x'), speedBtn(2, '2x'), speedBtn(4, '4x'), speedBtn(8, '8x'),
+          // 0.45.0 (A8): narrow phones — one pause/play button and the speed in a small menu (CSS shows these instead).
+          h('button.speed-toggle', { id: 'hud-playpause', 'aria-label': speed === 0 ? t('hud.resume') : t('hud.pause'), onclick: () => this.playerSpeed(speed === 0 ? (this.lastPlaySpeed || 1) : 0) }, icon(speed === 0 ? 'play' : 'pause', 18)),
+          h('button.speed-menu', { id: 'hud-speed-menu', 'aria-label': t('hud.speed_menu'), 'aria-haspopup': 'true', onclick: (ev: Event) => this.toggleSpeedMenu(ev.currentTarget as HTMLElement) }, `${speed === 0 ? this.lastPlaySpeed || 1 : speed}x`, h('span.caret', { 'aria-hidden': 'true' }, '▾'))),
         // Progression (D-062): the newspaper appears with the first launch.
         // 0.30.0 (D-091): research, once unlocked.
-        unlocked(s, 'research') ? h(`button.icon-btn${isFresh(s, 'research') ? '.fresh' : ''}`, { 'aria-label': t('research.button'), title: t('research.button'), id: 'hud-research', onclick: () => this.showResearch() }, icon('idea')) : null,
+        unlocked(s, 'research') ? h(`button.icon-btn${isFresh(s, 'research') ? '.fresh' : ''}`, { 'aria-label': t('research.button'), title: t('research.button'), id: 'hud-research', onclick: () => this.showResearch() }, icon('flask')) : null,
         unlocked(s, 'newspaper') ? h(`button.icon-btn.badge-host${isFresh(s, 'newspaper') ? '.fresh' : ''}`, { 'aria-label': t('daily.button'), title: t('kbd.tip', { label: t('daily.button'), key: 'N' }), id: 'hud-news', onclick: () => this.showDaily() }, icon('news'), this.unreadNews() ? h('span.badge', null, String(Math.min(9, this.unreadNews()))) : null) : null,
         s.office.pets?.length ? h('button.icon-btn', { 'aria-label': t('pet.menu.title'), title: t('pet.menu.title'), id: 'hud-pets', onclick: () => this.showPets() }, icon('heart')) : null,
         h('button.icon-btn', { 'aria-label': t('decor.button'), title: t('kbd.tip', { label: t('decor.button'), key: 'D' }), id: 'hud-decor', onclick: () => this.decor.open() }, icon('decor')),
         // GT.6: the catalogue of released games, once they have a later life to look after.
         unlocked(s, 'products') ? h(`button.icon-btn.badge-host${isFresh(s, 'products') ? '.fresh' : ''}`, { 'aria-label': t('products.button'), title: t('products.button'), id: 'hud-products', onclick: () => this.showProducts() }, icon('box')) : null,
         hiringUnlocked(s) || s.empirians.length > 1 ? h(`button.icon-btn.badge-host${isFresh(s, 'team') ? '.fresh' : ''}`, { 'aria-label': t('team.button'), title: t('kbd.tip', { label: t('team.button'), key: 'T' }), id: 'hud-team', onclick: () => this.showTeam() }, icon('team'), s.hiring.candidates.length && s.empirians.length - 1 < maxEmployees(s) ? h('span.badge', null, String(s.hiring.candidates.length)) : null) : null,
+        // 0.45.0 (D4): the notice tray.
+        (r.bell = h('button.icon-btn.badge-host', { 'aria-label': t('notices.button'), title: t('notices.button'), id: 'hud-bell', onclick: () => this.showNotices() }, icon('bell'))),
         h('button.icon-btn', { 'aria-label': t('hud.menu'), title: t('kbd.tip', { label: t('hud.menu'), key: 'M' }), id: 'hud-menu', onclick: () => this.showMenu() }, icon('menu')),
       ),
     );
+    this.updateBell();
+    // 0.45.0 (A8): on narrow screens the left column sits under the right one, however many rows it wraps into
+    // (more buttons, larger text): its real height, not a fixed guess.
+    this.trWatch?.disconnect();
+    const tr = this.hud.querySelector<HTMLElement>('.hud-tr');
+    if (tr && typeof ResizeObserver !== 'undefined') {
+      this.trWatch = new ResizeObserver(() => this.measureTr());
+      this.trWatch.observe(tr);
+      this.measureTr();
+    }
+    // 0.45.0 (D2): every icon button carries its name (hover, long press) and shows it the first sessions it appears.
+    for (const b of this.hud.querySelectorAll<HTMLElement>('.hud-tr .icon-btn')) {
+      const label = b.getAttribute('aria-label') ?? '';
+      b.dataset.label = label;
+      if (b.id && this.iconSeen.showLabel(b.id)) { b.append(h('span.icon-label', { 'aria-hidden': 'true' }, t(`hud.label.${b.id.replace('hud-', '')}`))); this.hud.classList.add('with-labels'); }
+    }
     const bottom = h('div.hud-bottom');
     if (p) {
       r.bar = h('i');
@@ -684,7 +732,7 @@ export class GameUI {
           break;
         case 'memory': {
           const m = this.state.story.memories.find((x) => x.id === e.memoryId);
-          if (m && !['decision', 'achievement', 'founded', 'hire', 'first_hire', 'farewell', 'unlock'].includes(m.kind)) this.toast(t('toast.memory'), 'heart');
+          if (m && !['decision', 'achievement', 'founded', 'hire', 'first_hire', 'farewell', 'unlock'].includes(m.kind)) this.toast(t('toast.memory'), 'heart', { level: 'secondary' });
           break;
         }
         case 'candidates_arrived':
@@ -805,12 +853,79 @@ export class GameUI {
     return c;
   }
 
+  /** 0.45.0 (D4): the bell's badge — unread notices (marked when an important one is waiting). */
+  private updateBell(): void {
+    const b = this.hudRefs.bell;
+    if (!b) return;
+    b.querySelector('.badge')?.remove();
+    const n = this.tray.unread();
+    if (n) b.append(h(`span.badge${this.tray.unread('important') ? '.important' : ''}`, null, n > 9 ? '9+' : String(n)));
+  }
+
+  /** 0.45.0 (D4): the last notices, newest first; tapping one goes to what it is about. */
+  showNotices(): void {
+    const items = this.tray.newestFirst();
+    const sym: Record<NoticeLevel, string> = { important: '!', info: 'i', secondary: '·' };
+    const card = h('div.card.narrow.notices', { id: 'notices' }, this.closeBtn(),
+      h('h2', null, icon('bell', 22), ' ', t('notices.title')),
+      h('p.sub', null, t('notices.sub', { n: items.length })),
+      items.length
+        ? h('ul.notice-list', null, ...items.map((n) => h(`li.notice.${n.level}`, { dataset: { level: n.level, go: n.go ?? '' } },
+          h(`button.notice-btn${n.read ? '' : '.unread'}`, { disabled: !n.go, 'aria-label': `${t(`notices.level.${n.level}`)}: ${n.text}`, onclick: () => { if (n.go) this.goTo(n.go); } },
+            h('span.notice-sym', { 'aria-hidden': 'true' }, sym[n.level]),
+            icon(n.icon as IconName, 18),
+            h('span.notice-text', null, n.text, n.count > 1 ? h('span.toast-count', null, ` ×${n.count}`) : null),
+            h('span.notice-day', null, t('common.day', { day: n.day })),
+            n.go ? h('span.notice-go', { 'aria-hidden': 'true' }, '›') : null))))
+        : h('p.hint', null, t('notices.empty')),
+      h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('notices.close'))));
+    this.tray.markAllRead();
+    this.updateBell();
+    this.openModal('notices', card);
+  }
+
+  /** Opens what a notice is about. */
+  private goTo(go: NoticeGo): void {
+    const s = this.state;
+    switch (go) {
+      case 'project': if (getActiveProject(s)) this.showProjectPanel(); else this.showProducts(); break;
+      case 'team': this.showTeam(); break;
+      case 'finance': this.showFinance(); break;
+      case 'daily': this.showDaily(); break;
+      case 'pets': this.showPets(); break;
+      case 'research': this.showResearch(); break;
+      case 'products': this.showProducts(); break;
+      case 'contracts': this.showContracts(); break;
+      case 'move': this.showExpand(); break;
+      case 'menu': this.showMenu(); break;
+    }
+  }
+
+  /** 0.45.0 (A8): the speed menu of narrow phones (1x, 2x, 4x, 8x). */
+  private toggleSpeedMenu(anchor: HTMLElement): void {
+    const open = document.getElementById('speed-pop');
+    if (open) { open.remove(); return; }
+    const r = anchor.getBoundingClientRect();
+    const speed = this.game.clock.speed;
+    const pop = h('div.speed-pop', { id: 'speed-pop', role: 'menu', style: { top: `${Math.round(r.bottom + 6)}px`, right: `${Math.max(6, Math.round(window.innerWidth - r.right))}px` } },
+      ...([1, 2, 4, 8] as Speed[]).map((v) => h(`button${speed === v ? '.on' : ''}`, { role: 'menuitem', dataset: { speed: String(v) }, onclick: () => { pop.remove(); this.playerSpeed(v); } }, `${v}x`)));
+    document.body.append(pop);
+    const away = (ev: Event) => { if (!pop.contains(ev.target as Node) && ev.target !== anchor) { pop.remove(); document.removeEventListener('pointerdown', away, true); } };
+    setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
+  }
+
   /** Plays a sound if there is sound (0.18.0). */
   sfx(s: Sfx): void {
     this.services.sound?.play(s);
   }
 
-  toast(text: string, ic: IconName = 'alert'): void {
+  toast(text: string, ic: IconName = 'alert', opts: { level?: NoticeLevel; go?: NoticeGo } = {}): void {
+    // 0.45.0 (D4): every notice also goes to the tray (the same one twice is one entry, counted).
+    if (this.state.setupComplete) {
+      const c = classify(ic, !!getActiveProject(this.state));
+      this.tray.push({ text, icon: ic, level: opts.level ?? c.level, go: opts.go ?? c.go, day: this.state.day });
+      this.updateBell();
+    }
     // 0.21.0: the same notice twice is one notice with a count, not a pile; a tap dismisses it.
     const same = [...this.toastBox.children].find((c) => (c as HTMLElement).dataset.text === text) as HTMLElement | undefined;
     if (same) {
@@ -927,6 +1042,20 @@ export class GameUI {
     }, 350);
   }
 
+  /** 0.45.0 (E2): what the panels moved to ./panels may use of the game UI (nothing else). */
+  private get panelHost(): PanelHost {
+    return {
+      state: this.state, game: this.game, scene: this.scene,
+      toast: (text, ic, opts) => this.toast(text, ic, opts),
+      sfx: (x) => this.sfx(x),
+      renderHud: (force) => this.renderHud(force),
+      closeBtn: () => this.closeBtn(),
+      closeModal: (resume) => this.closeModal(resume),
+      openModal: (kind, card, opts) => this.openModal(kind, card, opts),
+      showPets: (focus, confirmHome) => this.showPets(focus, confirmHome),
+    };
+  }
+
   private closeBtn(): HTMLElement {
     return h('button.close', { 'aria-label': t('common.close'), onclick: () => this.closeModal(true) }, '×');
   }
@@ -967,6 +1096,7 @@ export class GameUI {
   /** A gentle orbit of the camera while the main menu is open (stops as soon as it closes). */
   private swayCamera(): void {
     const id = ++this.titleSway;
+    if (reducedMotion()) return; // 0.45.0 (D8): a still camera with reduced motion
     const start = performance.now();
     const step = () => {
       if (id !== this.titleSway || !this.titleMode) { this.scene.rig.setYaw(0); return; }
@@ -1067,6 +1197,9 @@ export class GameUI {
           redraw();
         } }, t('menu.quality', { pref: t(`quality.${q.pref}`), level: t(`quality.${q.level}`) })))(this.services.quality()) : null,
         h('button.big-btn.ghost', { id: 'menu-camera', onclick: () => { this.services.setCamera(cam === 'iso' ? 'dim' : 'iso'); redraw(); } }, t('menu.camera', { mode: t(`menu.camera.${cam}`) })),
+        // 0.45.0 (D8): text size (three levels) and reduced motion (or the system's choice).
+        ((a) => h('button.big-btn.ghost', { id: 'menu-textsize', onclick: () => { savePrefs({ ...a, text: TEXT_SIZES[(TEXT_SIZES.indexOf(a.text) + 1) % TEXT_SIZES.length]! }); redraw(); } }, t('menu.text_size', { size: t(`menu.text_size.${a.text}`) })))(currentPrefs()),
+        ((a) => h('button.big-btn.ghost', { id: 'menu-motion', 'aria-pressed': String(a.motion === 'reduce'), onclick: () => { savePrefs({ ...a, motion: a.motion === 'reduce' ? 'auto' : 'reduce' }); redraw(); } }, t('menu.motion', { mode: t(`menu.motion.${a.motion}`) })))(currentPrefs()),
         h('button.big-btn.ghost', { id: 'menu-language', onclick: () => { const next: Locale = getLocale() === 'es' ? 'en' : 'es'; this.services.setLocale(next); setLocale(next); this.renderHud(true); redraw(); } }, t('menu.language', { lang: LOCALE_NAMES[getLocale()] }))),
       this.soundSection(),
     ];
@@ -1788,11 +1921,26 @@ export class GameUI {
     const seg = (options: [string, string][], current: string, onPick: (v: string) => void) =>
       h('div.seg', null, ...options.map(([v, l]) => h('button', { class: current === v ? 'on' : '', onclick: () => onPick(v) }, l)));
     const prog = productionProgress(p);
-    const card = h('div.card.wide', null, this.closeBtn(),
+    // 0.45.0 (D3): first what matters — on time?, how good?, how many bugs? — and a word from whoever leads it.
+    const lead = (isSecond ? sideLead(s) : null) ?? founder;
+    const sum = projectSummary({ day: s.day, deadline: p.deadlineDay, openEnded: p.openEndedSince !== undefined, polish: p.phase === 'polish', needDays: projectedProductionDays(p, founder), quality: est.quality, knownBugs: p.bugs.known, energy: founder.energy });
+    const sym = { ok: '✓', warn: '!', bad: '✕' } as const;
+    const ind = (id: string, ic: IconName, label: string, st: 'ok' | 'warn' | 'bad', aria: string) =>
+      h(`div.pp-ind.${st}`, { id, role: 'group', 'aria-label': `${aria}: ${t(`pp.state.${st}`)}` }, h('span.pp-sym', { 'aria-hidden': 'true' }, sym[st]), icon(ic, 18), h('span', null, label));
+    const trend = hypeTrend(this.hypeSeen.get(p.id), p.hype);
+    this.hypeSeen.set(p.id, { day: s.day, hype: p.hype, prev: this.hypeSeen.get(p.id)?.day === s.day ? this.hypeSeen.get(p.id)!.prev : this.hypeSeen.get(p.id)?.hype ?? p.hype });
+    const card = h('div.card.wide.project-panel', null, this.closeBtn(),
       h('h2', null, projectName(p)),
       h('p.sub', null, t('pp.sub', { topic: p.topicId, phase: phaseLabel(p.phase), day: s.day, deadline: p.deadlineDay })),
+      h('div.pp-summary', { id: 'pp-summary' },
+        ind('pp-ind-date', 'clock', p.openEndedSince !== undefined ? t('hud.no_date') : t('pp.ind.days', { n: p.deadlineDay - s.day }), sum.date, t('pp.ind.date')),
+        ind('pp-ind-quality', 'star', t('pp.ind.quality', { min: est.quality[0], max: est.quality[1] }), sum.quality, t('pp.ind.quality_label')),
+        ind('pp-ind-bugs', 'bug', t('pp.ind.bugs', { n: p.bugs.known }), sum.bugs, t('pp.ind.bugs_label'))),
+      h('div.pp-say', { id: 'pp-say' }, this.portraitOf(lead.appearance, sum.mood === 'happy' ? 'happy' : sum.mood === 'worried' ? 'surprised' : 'neutral'), h('p', null, h('b', null, `${lead.name}: `), t(`pp.say.${sum.say}`, { name: lead.name }))),
+      unlocked(s, 'planning') ? h('p.hint.pp-hype', { id: 'pp-hype' }, icon('heart', 14), ' ', t('pp.hype_words', { word: t(`hype.${hypeWord(p.hype)}`) }), ' ', h('span.trend', { 'aria-label': t(`trend.${trend}`) }, trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→')) : null,
       // 0.38.0 (D-112): a game made to order — whose it is, when it is due and the score agreed.
       p.commission ? h('p.hint', { id: 'pp-commission' }, icon('briefcase', 16), t(s.day > p.commission.dueDay ? 'pp.commission_late' : 'pp.commission', { client: p.commission.clientId, day: p.commission.dueDay, score: p.commission.minScore })) : null,
+      h('details.pp-details', { id: 'pp-details', open: window.innerWidth >= 900 }, h('summary', null, t('pp.details')),
       h('div.row', null,
         h('span.chip', null, t('pp.content', { pct: prog })),
         h('span.chip', null, icon('star', 16), t('pp.quality', { min: est.quality[0], max: est.quality[1] })),
@@ -1803,7 +1951,7 @@ export class GameUI {
         h(`span.chip.${founder.energy < 30 ? 'bad' : 'good'}`, null, icon('sweat', 16), t('pp.energy', { n: founder.energy })),
         unlocked(s, 'planning') ? h('span.chip', null, icon('heart', 16), t('pp.hype', { n: p.hype })) : null,
         unlocked(s, 'planning') ? h('span.chip', null, icon('coin', 16), t('pp.spent', { spent: p.spent, budget: p.budget })) : null,
-      ),
+      )),
       h('div.cols', null, h('div.col', null,
       h('div.section', null, h('label', null, t('pp.pace')),
         seg([['relaxed', t('pp.pace.relaxed')], ['normal', t('pp.pace.normal')], ['crunch', t('pp.pace.crunch')]], p.pace, (v) => send({ type: 'adjust_project', pace: v as Project['pace'] })),
@@ -1830,7 +1978,10 @@ export class GameUI {
         // 0.27.0 (D-083): announce the game (once, with an optional promise and campaign).
         !isSecond && unlocked(s, 'newspaper') && !announceBlock(s, p) ? h('button.big-btn.ghost', { id: 'pp-announce', onclick: () => this.showAnnounce() }, icon('news', 18), t('ann.button')) : null,
         p.announced && p.announced.promise !== 'none' ? h('span.chip', { id: 'pp-promise' }, t(`ann.promised.${p.announced.promise}`)) : null,
-        h('button.big-btn.coral', { disabled: p.phase === 'concept', onclick: () => this.confirmRelease(p.id) }, p.phase === 'polish' ? t('pp.release') : t('pp.release_early')),
+        // 0.45.0 (D3): an unfinished game's «publish now» is a quiet secondary action (with its consequences on the next screen).
+        p.phase === 'polish'
+          ? h('button.big-btn.coral', { id: 'pp-release', onclick: () => this.confirmRelease(p.id) }, t('pp.release'))
+          : h('button.big-btn.ghost.small', { id: 'pp-release', disabled: p.phase === 'concept', onclick: () => this.confirmRelease(p.id) }, t('pp.release_early')),
         h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('pp.keep_working')),
       ),
     );
@@ -1844,6 +1995,12 @@ export class GameUI {
     const card = h('div.card.narrow', null,
       h('h2', null, t('rel.title', { project: projectName(p) })),
       h('p.sub', null, unfinished ? t('rel.unfinished', { pct: productionProgress(p) }) : t('rel.finished', { bugs: p.bugs.known })),
+      // 0.45.0 (D3): what publishing an unfinished game means, before the player says yes.
+      unfinished ? h('ul.rel-cons', { id: 'rel-cons' },
+        h('li', null, t('rel.cons.content', { pct: productionProgress(p) })),
+        h('li', null, t('rel.cons.bugs', { known: p.bugs.known })),
+        h('li', null, t('rel.cons.reviews')),
+        p.announced ? h('li', null, t('rel.cons.announced')) : null) : null,
       h('div.actions', null,
         h('button.big-btn.ghost', { onclick: () => this.closeModal(true) }, t('rel.not_yet')),
         h('button.big-btn.coral', { id: 'confirm-release', onclick: () => {
@@ -1973,7 +2130,7 @@ export class GameUI {
     );
     this.openModal(`results:${projectId}`, card);
     // The score counts up the first time (UI only; respects reduced motion).
-    if (!this.countedUp.has(projectId) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!this.countedUp.has(projectId) && !reducedMotion()) {
       this.countedUp.add(projectId);
       const start = performance.now();
       const tick = (now: number) => {
@@ -2812,7 +2969,7 @@ export class GameUI {
     const news = s.world.news;
     const card = h('div.card.daily', null, this.closeBtn(),
       h('h2.masthead', null, t('daily.title')),
-      h('p.sub', null, t('daily.sub', { day: s.day })),
+      h('p.sub', null, t('daily.sub', { day: s.day }), ' ', h('button.chip', { id: 'daily-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', t('notices.button'))),
       this.industryBox(),
       news.length
         ? h('div.news-list', null, ...news.slice(0, 20).map((n) =>
@@ -2853,108 +3010,9 @@ export class GameUI {
    * game or moment it comes from, when, and who was there. Without a museum
    * facility the pieces wait here (and the window says how to show them).
    */
-  /**
-   * 0.43.0 (D-153): the Pets menu. One card per pet: who it lives here — breed, temperament,
-   * what it likes, mood, energy, what it is doing now, since when and how often it was petted —
-   * with its actions (pet it, call it, see it, follow it with the camera, take it home); and
-   * the ones not living here yet, to adopt. At the top, what they bring to the studio
-   * (atmosphere while happy) and what they cost (food per day), and how they get along.
-   */
+  /** 0.43.0 (D-153): the Pets menu (0.45.0, E2: built in ./panels/petsPanel). */
   showPets(focus?: string, confirmHome?: string): void {
-    const s = this.state;
-    const pets = s.office.pets ?? [];
-    const happy = pets.filter((p) => p.joy >= PET_HAPPY).length;
-    const food = pets.reduce((a, p) => a + (petDef(p.id)?.upkeep ?? 0), 0);
-    const followed = this.scene.followId?.startsWith('pet:') ? this.scene.followId.slice(4) : null;
-    const act = (id: string, kind: 'pet_pet' | 'call_pet' | 'treat_pet' | 'play_pet') => {
-      const def = petDef(id)!;
-      const res = this.game.dispatch({ type: kind, pet: id });
-      if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
-      this.sfx('coin');
-      const key = kind === 'pet_pet' ? 'petted' : kind === 'call_pet' ? 'called' : kind === 'treat_pet' ? 'treat' : 'play';
-      this.toast(t(`pet.toast.${key}${def.shy ? '_shy' : ''}`, { name: def.name }), kind === 'treat_pet' ? 'bone' : kind === 'play_pet' ? 'ball' : def.shy ? 'storm' : 'heart');
-      // 0.44.0: a treat or a game is worth watching: the view goes to it (the menu stays open beside it).
-      if (kind === 'treat_pet' || kind === 'play_pet') this.scene.lookAtPet(id);
-      this.renderHud(true);
-      this.showPets(id);
-    };
-    const thing = (defId: string | null) => (defId ? t(`item.${defId}.name`) : null);
-    const bar = (v: number, cls: string) => h(`div.bar.${cls}`, null, h('i', { style: { width: `${Math.round(v)}%` } }));
-    const cardOf = (def: (typeof PETS)[number]) => {
-      const id = def.id;
-      const p = pets.find((x) => x.id === id);
-      const head = h('div.row.between', null,
-        h('h3', null, icon(def.kind === 'dog' ? 'heart' : 'star', 18), ' ', def.name),
-        h('div.row', null, h('span.chip', null, t(`pet.${id}.breed`)), h('span.chip.trait', { title: t('pet.card.temper') }, t(`pet.${id}.temper`))));
-      if (!p) {
-        return h('article.pet-card.away', { dataset: { pet: id } }, head,
-          h('p.hint', null, t(`pet.${id}.desc`)),
-          h('p.hint', null, h('b', null, `${t('pet.card.likes')}: `), t(`pet.${id}.likes`)),
-          h('div.row.between', null,
-            h('span.price', null, fmtMoney(def.price), h('span.upkeep', null, ` ${t('pet.shop.upkeep', { money: def.upkeep })}`)),
-            h('button.big-btn.mint.small', { dataset: { act: 'adopt' }, disabled: s.company.money < def.price, onclick: () => {
-              const res = this.game.dispatch({ type: 'adopt_pet', pet: id });
-              if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
-              this.sfx('coin');
-              this.toast(t('pet.toast.adopted', { name: def.name }), 'heart');
-              this.renderHud(true);
-              this.showPets(id);
-            } }, t('pet.shop.adopt', { money: def.price }))));
-      }
-      const mood = p.joy >= 70 ? 'happy' : p.joy >= PET_HAPPY ? 'ok' : 'low';
-      const energy = p.energy >= 60 ? 'high' : p.energy >= 30 ? 'mid' : 'low';
-      const pettedToday = p.lastPetDay === s.day;
-      // 0.44.0 (D-155): its favourite toy and bed (from use), and its person (from time spent together).
-      const favToy = thing(favoriteThing(p, 'toy')), favBed = thing(favoriteThing(p, 'bed'));
-      const fav = favoritePerson(p);
-      const favName = fav ? s.empirians.find((e) => e.id === fav.id)?.name : undefined;
-      const wait = treatWait(s, p), treated = wait > 0;
-      const hasToy = petThings(s.office, id, 'toy').length > 0;
-      return h(`article.pet-card${id === focus ? '.focus' : ''}`, { dataset: { pet: id } }, head,
-        h('p.hint', null, t(`pet.${id}.desc`)),
-        h('div.pet-stats', null,
-          h('div.row.between', null, h('span', null, t('pet.card.mood')), h(`b.${mood === 'low' ? 'bad' : 'good'}`, { dataset: { mood } }, t(`pet.mood.${mood}`))), bar(p.joy, 'good'),
-          h('div.row.between', null, h('span', null, t('pet.card.energy')), h('b', null, t(`pet.energy.${energy}`))), bar(p.energy, 'energy')),
-        h('p.hint.task', { dataset: { doing: p.act } }, h('b', null, `${t('pet.card.doing')}: `), t(`pet.act.${p.act}`)),
-        h('p.hint', { dataset: { bond: fav && favName ? fav.level : 'none' } }, h('b', null, `${t('pet.card.bond')}: `),
-          fav && favName ? t(`pet.bond.${def.shy ? 'trust' : fav.level}`, { name: favName }) : t(def.shy ? 'pet.bond.none_shy' : 'pet.bond.none')),
-        favToy || favBed
-          ? h('p.hint', { dataset: { favs: [favoriteThing(p, 'toy'), favoriteThing(p, 'bed')].filter(Boolean).join(',') } }, h('b', null, `${t('pet.card.favorites')}: `), [favToy, favBed].filter(Boolean).join(' · '))
-          : h('p.hint', null, h('b', null, `${t('pet.card.likes')}: `), t(`pet.${id}.likes`)),
-        h('p.hint.small', null, t('pet.card.since', { day: p.adoptedDay }), ' · ', t('pet.card.petted', { n: p.petted ?? 0 }), ' · ', t('pet.card.upkeep', { money: def.upkeep }),
-          pettedToday ? h('span.chip.small.good', null, ` ${t('pet.card.petted_today')}`) : null),
-        h('div.row.pet-actions', null,
-          h('button.big-btn.mint.small', { dataset: { act: 'pet' }, onclick: () => act(id, 'pet_pet') }, icon('heart', 16), ` ${t('pet.card.pet')}`),
-          h('button.big-btn.ghost.small', { dataset: { act: 'call' }, onclick: () => act(id, 'call_pet') }, icon('chat', 16), ` ${t('pet.card.call')}`),
-          h('button.big-btn.ghost.small', { dataset: { act: 'treat' }, disabled: treated || s.company.money < TREAT_PRICE, title: treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat_hint'), onclick: () => act(id, 'treat_pet') }, icon('bone', 16), ` ${treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat', { money: TREAT_PRICE })}`),
-          h('button.big-btn.ghost.small', { dataset: { act: 'play' }, disabled: !hasToy, title: t(hasToy ? 'pet.card.play_hint' : 'pet.card.play_none', { name: def.name }), onclick: () => act(id, 'play_pet') }, icon('ball', 16), ` ${t('pet.card.play')}`),
-          h('button.big-btn.ghost.small', { dataset: { act: 'see' }, onclick: () => { this.scene.lookAtPet(id); this.closeModal(true); } }, icon('home', 16), ` ${t('pet.card.see')}`),
-          h(`button.big-btn.ghost.small${followed === id ? '.on' : ''}`, { dataset: { act: 'follow' }, onclick: () => { this.scene.lookAtPet(id, followed !== id); this.closeModal(true); } }, icon('move', 16), ` ${t(followed === id ? 'pet.card.unfollow' : 'pet.card.follow')}`)),
-        confirmHome === id
-          ? h('div.row', null, h('p.hint.warn', null, t('pet.card.home_confirm', { name: def.name })),
-            h('button.big-btn.coral.small', { dataset: { act: 'home-yes' }, onclick: () => {
-              const res = this.game.dispatch({ type: 'pet_home', pet: id });
-              if (!res.ok) { this.toast(t(`error.${res.error}`), 'alert'); return; }
-              this.toast(t('pet.toast.home', { name: def.name }), 'home');
-              this.renderHud(true);
-              this.showPets();
-            } }, t('pet.card.home')),
-            h('button.big-btn.small', { dataset: { act: 'home-no' }, onclick: () => this.showPets(id) }, t('decor.cancel')))
-          : h('button.big-btn.ghost.small.pet-home', { dataset: { act: 'home' }, onclick: () => this.showPets(id, id) }, t('pet.card.home')));
-    };
-    const here = PETS.filter((d) => pets.some((p) => p.id === d.id));
-    const away = PETS.filter((d) => !pets.some((p) => p.id === d.id));
-    const card = h('div.card.pets-menu', null, this.closeBtn(),
-      h('h2', null, icon('heart', 22), ' ', t('pet.menu.title')),
-      h('p.sub', null, pets.length ? t('pet.menu.summary', { n: pets.length, happy, food }) : t('pet.menu.empty')),
-      pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,
-      here.length ? h('div.pets-list', { id: 'pets-here' }, ...here.map(cardOf)) : null,
-      away.length ? h('div.label', null, t('pet.menu.adopt')) : null,
-      away.length ? h('div.pets-list', { id: 'pets-away' }, ...away.map(cardOf)) : null,
-      h('p.hint.small', null, t('pet.menu.tip')),
-    );
-    this.openModal('pets', card, { pause: false, cls: 'desk-side' });
-    if (focus) requestAnimationFrame(() => (card.querySelector(`[data-pet="${focus}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
+    showPetsPanel(this.panelHost, focus, confirmHome);
   }
 
   showMuseum(focus?: string): void {
@@ -3476,7 +3534,7 @@ export class GameUI {
       s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
       // D-151: tools none of the latest games used cost licences for nothing.
       idleTools(s).length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idleTools(s).length, cost: idleToolsCost(s) })) : null,
-      r ? h('div.section', null, h('p', null, icon('idea', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
+      r ? h('div.section', null, h('p', null, icon('flask', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
       // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
       (() => { const sp = studioSpecialty(s); return sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')); })(),
       h('div.tech-tree', null, ...TECH_BRANCHES.map((branch) => h('div.tech-branch', { dataset: { branch } },
