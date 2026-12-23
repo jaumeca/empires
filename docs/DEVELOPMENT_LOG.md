@@ -4,6 +4,36 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-22 — 0.45.0 «Base sólida» (rama de desarrollo, sin publicar)
+
+Encargo del titular: «EMPIRES 0.45 — BASE SÓLIDA». Implementación autorizada; publicación no.
+
+### Hecho
+- **A5 + E4 Decisiones** (D-157, D-158): detector reproducible (`tools/sim-runner/decisionAudit.ts`); corregidas gran idea «guardarla», refactorización completa, mesa pequeña de la feria y prueba de visión. Informe final con 8 semillas: ninguna decisión siempre dominante (`docs/balance/decisions-0.45.txt`).
+- **E3 Guardados** (D-159): ranuras rápidas compactas (LZW propio, síncrono), escritura verificada, sin espacio → se sacrifica solo la copia más antigua, avisos en pantalla y en el menú; copia duradera y exportación en JSON plano.
+- **E6 Registro de errores** (D-160): últimos 30, local, informe para copiar o exportar.
+- **D9 Vocabulario** (D-161): una palabra por tramo de nota.
+- **A8/D1, D2, D3, D4** (D-162): HUD compacto ≤ 400 px, iconos con nombre y pulsación larga, matraz para investigación, bandeja de 30 avisos, panel del proyecto con indicadores y frase del responsable.
+- **D8 Accesibilidad** (D-163): texto en 3 niveles, movimiento reducido, estados con símbolo.
+- **E2 + E5 + A9** (D-164): `EmpirianActor` y el menú de mascotas en sus módulos; selector de navegador para las e2e y `matrix.sh`; escena de rendimiento con mascotas y juguetes.
+- **Versión** (D-165): 0.45.0, iOS/Android 4500. Esquema 15 sin migración nueva.
+- **A1** (Q-013): investigado, **no cambiado**: decide el propietario.
+
+### Pruebas ejecutadas (resultados exactos)
+- Unitarias e integración: **116 archivos, 984/984** (`npx vitest run`).
+- `tsc --noEmit` limpio; `npm run build` correcto.
+- e2e Chromium: las 63 suites de `run-all.sh` + `ui045` en verde. Cuatro (expansion, pause, twogames, business) fallaron en la primera pasada **por carga** (otra compilación y otra e2e en paralelo: una decisión aparecía antes del clic) y pasaron completas en serie con la máquina libre. La auditoría de interfaz encontró las etiquetas nuevas a 10 px (mínimo 11): corregido, «audit clean».
+- Guardados: `compact` 14/14, `saves` 10/10, `persistence` 11/11, `transfer` 30/30 (importar/exportar), `upgrade-web` 6/6 (0.44 → 0.45), `downgrade-web` 6/6 (0.45 → 0.44 → 0.45), `webprod` 13/13.
+- Mascotas/oficina: `pets` 48/48, `petcare` 52/52, `tabletop` 44/44, `editor` 73/73, `navigation` 51/51.
+- Matriz: Chromium 8/8 suites; WebKit y Firefox **SKIP** (no instalados).
+- Rendimiento: sin regresión frente a 0.44.0 (`DEVICE_TESTING.md`).
+
+### Limitaciones conocidas
+- Nada probado en Safari, Firefox ni dispositivos reales.
+- `pets.cjs` tiene una comprobación sensible a tiempos (toque a Nico en el teléfono, medida de rendimiento): falló 2 de 4 pasadas en el desarrollo y pasó 48/48 en la pasada final y en 0.44.
+- Ranuras manuales compactadas: 0.44 las ve dañadas si se vuelve atrás (no se pierden).
+- La bandeja de avisos vive en la sesión (no se guarda en la partida).
+
 ## 2026-12-22 — 0.44.0 «Cuidado de mascotas» (P1–P5, rama de desarrollo)
 
 Encargo del titular: «EMPIRES 0.44.0 — Actualización de mascotas y cierre de versión» y, después, la publicación en Hostinger autorizada expresamente.

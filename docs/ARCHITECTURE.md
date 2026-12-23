@@ -457,3 +457,10 @@ Todos los sistemas nuevos viven en `src/sim/systems/`, son deterministas (flujos
 
 `content/features.ts` (datos), `systems/features.ts` (bloqueos, `setupFeatures` validado antes de crear el proyecto, `featureCeiling` en `qualityCeiling`, `featureReach` en las ventas, riesgo oculto con `hashUnit(seed, proyecto, función)` sin consumir flujos aleatorios, `featuresTick`). Dos momentos nuevos en `moments.ts` (`prototype_result`, `feature_trouble`) reutilizan el motor de F3.1. Campos opcionales en `Project`: no requieren migración.
 
+
+## 24. Base sólida (0.45.0, 2026-12-22)
+
+- **Guardados compactos** (D-159): `src/platform/saveCodec.ts` (LZW síncrono, marca `EMPZ1:`), `CompressedStorage` sobre `LocalSaveStorage`; `SaveManager.save()` informa de errores (`lastError`) y libera `auto.bak2` antes de rendirse; `compactLegacy()` reescribe ranuras planas verificadas. La copia duradera (IndexedDB) y la exportación siguen en JSON plano. `CompressionStream` se estudió y se descartó: es asíncrona (el guardado de seguridad al cerrar la pestaña es síncrono) y Safari solo la tiene desde 16.4. Esquema de guardado: sigue en 15 (no cambia el contenido, solo la envoltura de las ranuras rápidas).
+- **Registro de errores** (D-160): `src/platform/errorLog.ts` (30 entradas, recortes, sin rutas ni nombres), informe en Menú → Acerca de.
+- **Interfaz**: lógica pura en `src/ui/a11y.ts`, `iconHints.ts`, `notifications.ts`, `projectSummary.ts` (probada en Node); `src/ui/panels/` con `PanelHost` (lo único que un panel puede usar de `GameUI`) y el primer panel extraído (`petsPanel.ts`). `src/render/empirianActor.ts` sale de `officeScene.ts`. Tamaños de letra con `calc(Npx * var(--ts, 1))`.
+- **Pruebas**: `tools/e2e/lib/browser.cjs` (`EMPIRES_BROWSER`), `tools/e2e/matrix.sh`, `tools/e2e/ui045.cjs`, `tools/e2e/compact.cjs`, `tools/e2e/downgrade-web.cjs`; detector `tools/sim-runner/decisionAudit.ts`.

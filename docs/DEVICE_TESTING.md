@@ -2,6 +2,26 @@
 
 > **Qué se ha probado y cómo (0.39.0):** todo lo automático se ha hecho en Linux, con Chromium (Playwright) y una GPU **por software** (SwiftShader). Los móviles y tabletas se han **emulado** (tamaño, densidad, pantalla táctil). **No se ha probado ningún dispositivo real**, ni Safari, ni las apps de iOS o Android instaladas: no hay hardware, macOS ni SDK de Android en este entorno. Esta lista es para que el titular lo pruebe en dispositivos reales.
 
+## 0.45.0 — Matriz de navegadores y dispositivos
+
+**Lo que se puede afirmar:** todo lo automático de 0.45.0 se ha ejecutado en **Chromium** (Playwright, Linux, GPU por software). **Eso no garantiza Safari ni Firefox.** Los motores WebKit y Firefox de Playwright **no están instalados** en este entorno; instalarlos (`npx playwright install webkit firefox`) necesita autorización del propietario.
+
+Cómo ejecutarlo cuando estén instalados: `bash tools/e2e/matrix.sh chromium webkit firefox` (o cualquier guion con `EMPIRES_BROWSER=webkit`). Sin el navegador, el guion dice `SKIP` y no instala nada.
+
+| Destino | Cómo se prueba | Estado 0.45.0 |
+|---|---|---|
+| Escritorio (Chrome/Edge) | e2e completas + auditoría de interfaz | ✅ Chromium automatizado |
+| Escritorio Firefox | `matrix.sh firefox` | ⬜ falta instalar el motor (autorización) |
+| iPhone con Safari | `matrix.sh webkit` (aproximación) **y** un iPhone real con la lista manual | ⬜ WebKit sin instalar; ⬜ sin iPhone real |
+| iPad / tabletas | emulación táctil 820×1180 y 1180×820 (`ui045`, auditoría) | 🟨 emulado en Chromium |
+| Android real (Chrome) | lista manual en un móvil real | ⬜ sin dispositivo |
+| Móviles pequeños (320–400 px) | `ui045.cjs`: 320, 360, 400 px × 3 tamaños de texto, vertical y horizontal | 🟨 emulado en Chromium |
+| Gama media | `tools/perf/scenes.cjs` en el dispositivo (o con su perfil de CPU) | ⬜ solo medido con GPU por software |
+
+**Particularidades de Safari a comprobar a mano:** cuota de `localStorage` (~5 MB) y borrado de datos tras 7 días sin uso si la web no está instalada (ITP); IndexedDB en modo privado; pulsación larga (menú contextual del sistema); `prefers-reduced-motion`; zonas seguras (`env(safe-area-inset-*)`). Las ranuras compactas reducen el riesgo de cuota (D-159), pero no evitan el borrado de ITP: exportar la partida sigue siendo la copia que el jugador controla.
+
+**Rendimiento (0.45.0, GPU por software, comparable solo entre versiones):** escena 9 (equipo, 4 mascotas, juguetes, camas, cuencos y decoración): 0.44.0 ≈ 237 ms/fotograma y 0.45.0 ≈ 228 ms de media en cuatro repeticiones alternas; mismas llamadas de dibujo (131), triángulos (148 k) y geometrías (116). Sin regresión. Valores completos en `docs/perf/scenes-0.45.0.json`. Nota: el estudio de las escenas «10 personas» llega a 7 (límite de plazas), igual que en 0.44.
+
 ## Probado automáticamente (emulación, Chromium)
 
 | Tamaño | Táctil | Auditoría de interfaz (`tools/e2e/audit.cjs`) |

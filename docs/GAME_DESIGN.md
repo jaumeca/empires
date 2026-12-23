@@ -944,6 +944,33 @@ El cariño crece poco a poco cuando una mascota pasa tiempo cerca de alguien. De
 ### 37.6 Caracteres y rutinas `[IMPLEMENTADO]` (D-155)
 Nico curioso y juguetón; Lucky muy cariñoso y activo; Bigotes independiente, arisco y observador; Garfield tranquilo, bueno y algo perezoso. Cada uno encadena sus actividades a su manera (Garfield come y se echa la siesta; Bigotes vigila desde una pared).
 
+## 38. «Base sólida» (0.45.0)
+Encargo del titular. Consolidación: decisiones con consecuencias, guardados para partidas largas y experiencia móvil. Todo provisional hasta que lo pruebe (D-157 a D-164).
+
+### 38.1 Decisiones con consecuencias `[IMPLEMENTADO]` (D-157, D-158)
+Un detector juega cada opción de cada decisión con varias semillas y marca las huecas y las que ganan siempre. Corregidas: guardar la gran idea para el próximo juego (ahora se guarda de verdad), refactorizar a fondo (para al equipo y mueve la fecha), la mesa pequeña de la feria (fans cara a cara) y mantener la visión (mejores críticas, menos alcance). Informe: `docs/balance/decisions-0.45.txt`.
+
+### 38.2 Una sola palabra por nota `[IMPLEMENTADO]` (D-161)
+Malo, Flojo, Correcto, Muy bueno, Excelente: la misma palabra para la misma nota en todas las pantallas. La prensa sigue opinando con su voz.
+
+### 38.3 HUD para móviles pequeños `[IMPLEMENTADO]` (D-162)
+En 400 px o menos: día dentro del dinero, objetivo como estrella y número, pausa/continuar y menú de velocidad.
+
+### 38.4 Iconos que dicen lo que son `[IMPLEMENTADO]` (D-162)
+Nombre bajo cada botón las tres primeras sesiones, al pasar el ratón y con pulsación larga. Investigación es un matraz; las ideas, una bombilla.
+
+### 38.5 Bandeja de avisos `[IMPLEMENTADO]` (D-162)
+Campana y Diario: los últimos 30 avisos, sin repetidos, en tres niveles; tocar uno lleva a lo que trata.
+
+### 38.6 Panel del proyecto `[IMPLEMENTADO]` (D-162)
+Lo importante arriba (fecha, calidad, bugs y lo que opina quien lo lleva); el interés en palabras con flecha; los detalles, plegados. Publicar un juego sin terminar es una acción secundaria que explica lo que se pierde.
+
+### 38.7 Accesibilidad `[IMPLEMENTADO]` (D-163)
+Tres tamaños de texto, movimiento reducido (sigue al sistema) y estados con símbolo además de color.
+
+### 38.8 Fuera de 0.45 `[FUTURO]`
+Se conservan para versiones futuras, sin dependencias añadidas: D5 ventanas laterales generalizadas; D6 decoración estacional y vistas exteriores; D7 cámara de momentos; F1 dinastía; F2 dioramas de los juegos creados; F3 plataforma tecnológica propia; F4 invención de géneros; F5 campus visible; F6 postal del estudio. Tampoco hay visitantes ni estaciones nuevas: primero hay que medir el rendimiento en móviles reales (`docs/DEVICE_TESTING.md`).
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

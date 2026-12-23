@@ -6,7 +6,7 @@
  * flat — a leak shows as steady growth from round to round.
  * Usage: node tools/perf/leaks.cjs http://localhost:4173 [rounds]
  */
-const { chromium } = require('playwright');
+const { chromium } = require('../e2e/lib/browser.cjs');
 const base = process.argv[2] || 'http://localhost:4173';
 const rounds = Number(process.argv[3] || 6);
 (async () => {
