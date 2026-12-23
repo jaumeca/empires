@@ -17,7 +17,7 @@ Encargo del titular: «EMPIRES 0.45 — BASE SÓLIDA». Implementación autoriza
 - **D8 Accesibilidad** (D-163): texto en 3 niveles, movimiento reducido, estados con símbolo.
 - **E2 + E5 + A9** (D-164): `EmpirianActor` y el menú de mascotas en sus módulos; selector de navegador para las e2e y `matrix.sh`; escena de rendimiento con mascotas y juguetes.
 - **Versión** (D-165): 0.45.0, iOS/Android 4500. Esquema 15 sin migración nueva.
-- **A1** (Q-013): investigado, **no cambiado**: decide el propietario.
+- **A1** (Q-013 → D-166): el propietario eligió «empires.top»: identificador **`top.empires`** en Android e iOS (antes `top.expires.empires`, nunca publicado). APK de depuración compilado con `package top.empires`, 4500, 0.45.0; iOS sin compilar (sin Mac).
 
 ### Pruebas ejecutadas (resultados exactos)
 - Unitarias e integración: **116 archivos, 984/984** (`npx vitest run`).

@@ -28,7 +28,7 @@ Leyenda:
 | Área | Web | Android | iOS / iPadOS |
 |---|---|---|---|
 | Compilación de producción | ✅ `npm run build`; servida con las cabeceras de producción (`webprod.cjs` 11/11) | 🟨 AAB y APK compilados (Gradle, SDK 36) y verificados por dentro; **no ejecutados** | 🟧 Proyecto generado (`ios/`), **sin compilar**: hace falta un Mac con Xcode 26 |
-| Identificador y versión | ✅ 0.39.0 en el menú | ✅ `top.expires.empires`, 0.39.0 (3900) | 🟨 `top.expires.empires`, 0.39.0 (3900) en el proyecto |
+| Identificador y versión | ✅ 0.39.0 en el menú | ✅ `top.empires` (0.45.0) | 🟨 `top.empires` (0.45.0) en el proyecto |
 | Firma | ➖ | 🟧 La configuración lee `keystore.properties`. Falta la clave del titular | 🟧 Falta la cuenta de Apple Developer y la firma en Xcode |
 | Icono y pantalla de inicio | ✅ favicon, iconos PWA (también adaptable) | 🟨 adaptativo, redondo, pantalla de inicio (generados; no vistos en un teléfono) | 🟨 AppIcon 1024 y Splash (no vistos en un iPhone) |
 | Controles táctiles (pellizco, arrastre, decoración) | 🟨 emulados en Chromium | 🟨 | 🟨 |

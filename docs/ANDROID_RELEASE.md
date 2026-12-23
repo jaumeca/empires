@@ -4,7 +4,7 @@
 
 ## Qué hay en el repositorio
 - **Proyecto:** `android/` (Capacitor 8.5.3). El juego es el mismo código web compilado en `dist/` y copiado dentro del proyecto con `npx cap sync`: no hay una segunda versión del juego.
-- **Identificador de aplicación:** `top.expires.empires` (definido en `capacitor.config.ts` y `android/app/build.gradle`). No se puede cambiar después de publicar.
+- **Identificador de aplicación:** `top.empires` (dominio empires.top al revés; Q-013) (definido en `capacitor.config.ts` y `android/app/build.gradle`). No se puede cambiar después de publicar.
 - **Versión:** se toma de `package.json` (`android/app/build.gradle`):
   - `versionName` = `0.39.0`;
   - `versionCode` = mayor·10000 + menor·100 + parche = `3900`.
@@ -39,7 +39,7 @@
 **Comprobado** el 2026-12-18 en Linux (JDK 21, Android SDK Platform 36 y Build-Tools 36.0.0):
 - `bundleRelease` genera `app-release.aab` (3,4 MB, sin firmar);
 - `assembleDebug` genera `app-debug.apk` (4,8 MB);
-- `top.expires.empires`, 0.39.0 (3900), targetSdk 36.
+- `top.empires` (0.45.0; hasta 0.44 era `top.expires.empires`, nunca publicado), targetSdk 36.
 
 **No se ha instalado ni ejecutado** en ningún teléfono ni emulador: el entorno no tiene KVM ni dispositivos.
 

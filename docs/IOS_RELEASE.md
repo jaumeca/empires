@@ -4,7 +4,7 @@
 
 ## Qué hay en el repositorio
 - **Proyecto:** `ios/App` (Capacitor 8.5.3, Swift Package Manager: no hace falta CocoaPods). El juego es el mismo código web de `dist/`, copiado con `npx cap sync ios`.
-- **Bundle ID:** `top.expires.empires`. Hay que registrarlo en la cuenta de Apple Developer con ese mismo valor.
+- **Bundle ID:** `top.empires`. Hay que registrarlo en la cuenta de Apple Developer con ese mismo valor.
 - **Versión:** `MARKETING_VERSION` = `0.39.0` y `CURRENT_PROJECT_VERSION` (build) = `3900`. Se copian desde `package.json` con `node tools/release/sync-version.cjs`. Cada subida necesita un número de build mayor.
 - **Dispositivos:** iPhone y iPad (`TARGETED_DEVICE_FAMILY = 1,2`), iOS 15.0 o posterior.
 - **Orientación:**
@@ -42,7 +42,7 @@ npx cap sync ios
 npx cap open ios
 ```
 En Xcode:
-1. **Signing & Capabilities:** elegir el equipo de la cuenta, con firma automática. Bundle ID `top.expires.empires`.
+1. **Signing & Capabilities:** elegir el equipo de la cuenta, con firma automática. Bundle ID `top.empires`.
 2. Probar en un iPhone y un iPad reales con el esquema **App** en configuración **Debug** (`docs/DEVICE_TESTING.md`).
 3. **Release:** **Product ▸ Scheme ▸ Edit Scheme ▸ Run ▸ Build Configuration: Release** para una prueba final del rendimiento real.
 
@@ -53,7 +53,7 @@ En Xcode:
 4. En App Store Connect, la build aparece tras procesarse (10–30 min). Pruébala primero en **TestFlight**.
 
 ## App Store Connect
-1. **Nueva app:** plataforma iOS, nombre «EMPIRES», idioma principal español, bundle ID `top.expires.empires` y un SKU libre (p. ej. `empires-ios`).
+1. **Nueva app:** plataforma iOS, nombre «EMPIRES», idioma principal español, bundle ID `top.empires` y un SKU libre (p. ej. `empires-ios`).
 2. **Ficha:** subtítulo, descripción, palabras clave, texto promocional, URL de soporte y URL de la política de privacidad (`docs/STORE_LISTINGS.md`, `docs/PRIVACY_AND_COMPLIANCE.md`).
 3. **Capturas:**
    - iPhone 6,9″ (2868×1320): `docs/store/screenshots/iphone69/<es|en>/`.

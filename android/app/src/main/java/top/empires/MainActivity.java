@@ -1,4 +1,4 @@
-package top.expires.empires;
+package top.empires;
 
 import com.getcapacitor.BridgeActivity;
 

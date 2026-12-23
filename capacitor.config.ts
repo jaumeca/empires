@@ -7,7 +7,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * (viewport-fit=cover + env(safe-area-inset-*)), so the web view goes edge to edge.
  */
 const config: CapacitorConfig = {
-  appId: 'top.expires.empires',
+  appId: 'top.empires',
   appName: 'EMPIRES',
   webDir: 'dist',
   backgroundColor: '#f6d9c4',

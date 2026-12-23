@@ -12,10 +12,10 @@ def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
 
 android {
-    namespace = "top.expires.empires"
+    namespace = "top.empires"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "top.expires.empires"
+        applicationId "top.empires"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

@@ -24,7 +24,7 @@ Ninguna tienda puede marcarse «lista» hasta que su paquete firmado se haya gen
 - **Economía:** la simulación no cambia en 0.39 (`git diff` vacío en `src/sim` y `src/content`). Resultados a 10 años en `docs/balance/r021-10y-0.39.txt` y a 20 años en `docs/balance/r020-after-0.38.txt`.
 - **Android:**
   - `bundleRelease` genera `app-release.aab` (3,4 MB) y `assembleDebug` genera `app-debug.apk` (4,8 MB);
-  - `top.expires.empires`, 0.39.0 (3900), targetSdk 36;
+  - `top.empires` (0.45.0; hasta 0.44 era `top.expires.empires`, nunca publicado), targetSdk 36;
   - permisos: INTERNET (no usado), VIBRATE y uno interno de AndroidX.
 - **Seguridad y privacidad:** sin secretos (archivos e historial), `npm audit --omit=dev` limpio y sin conexiones de red.
 
