@@ -3510,4 +3510,12 @@ export const es: Record<string, string> = {
   "research.tree": "Todas las herramientas y qué hace cada una",
   "team.more_candidates": "Más candidatos ({n})",
   "research.more_open": "Más herramientas que puedes investigar ({n})",
+  "menu.files": "Archivos: exportar, importar y espacio",
+  "daily.older": "Noticias anteriores ({n})",
+  "daily.read": "Leer",
+  "emp.more": "Más sobre {name}: historia, juegos, relaciones",
+  "emp.more_hr": "Sueldo, primas y ascensos",
+  "pet.card.more": "Más sobre {name}",
+  "pet.menu.adopt_n": "Adoptar ({n})",
+  "pet.menu.tips": "Cómo se llevan y consejos",
 };

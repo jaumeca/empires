@@ -68,12 +68,19 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
     const favName = fav ? s.empirians.find((e) => e.id === fav.id)?.name : undefined;
     const wait = treatWait(s, p), treated = wait > 0;
     const hasToy = petThings(s.office, id, 'toy').length > 0;
+    // UX (D-173): how it is and what you can do with it; who it is, its habits and the rest, folded.
     return h(`article.pet-card${id === focus ? '.focus' : ''}`, { dataset: { pet: id } }, head,
-      h('p.hint', null, t(`pet.${id}.desc`)),
       h('div.pet-stats', null,
         h('div.row.between', null, h('span', null, t('pet.card.mood')), h(`b.${mood === 'low' ? 'bad' : 'good'}`, { dataset: { mood } }, t(`pet.mood.${mood}`))), bar(p.joy, 'good'),
         h('div.row.between', null, h('span', null, t('pet.card.energy')), h('b', null, t(`pet.energy.${energy}`))), bar(p.energy, 'energy')),
       h('p.hint.task', { dataset: { doing: p.act } }, h('b', null, `${t('pet.card.doing')}: `), t(`pet.act.${p.act}`)),
+      h('div.row.pet-actions', null,
+        h('button.big-btn.mint.small', { dataset: { act: 'pet' }, onclick: () => act(id, 'pet_pet') }, icon('heart', 16), ` ${t('pet.card.pet')}`),
+        h('button.big-btn.ghost.small', { dataset: { act: 'call' }, onclick: () => act(id, 'call_pet') }, icon('chat', 16), ` ${t('pet.card.call')}`),
+        h('button.big-btn.ghost.small', { dataset: { act: 'treat' }, disabled: treated || s.company.money < TREAT_PRICE, title: treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat_hint'), onclick: () => act(id, 'treat_pet') }, icon('bone', 16), ` ${treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat', { money: TREAT_PRICE })}`),
+        h('button.big-btn.ghost.small', { dataset: { act: 'play' }, disabled: !hasToy, title: t(hasToy ? 'pet.card.play_hint' : 'pet.card.play_none', { name: def.name }), onclick: () => act(id, 'play_pet') }, icon('ball', 16), ` ${t('pet.card.play')}`)),
+      host.more(`pet-more-${id}`, t('pet.card.more', { name: def.name }),
+      h('p.hint', null, t(`pet.${id}.desc`)),
       h('p.hint', { dataset: { bond: fav && favName ? fav.level : 'none' } }, h('b', null, `${t('pet.card.bond')}: `),
         fav && favName ? t(`pet.bond.${def.shy ? 'trust' : fav.level}`, { name: favName }) : t(def.shy ? 'pet.bond.none_shy' : 'pet.bond.none')),
       favToy || favBed
@@ -82,10 +89,6 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
       h('p.hint.small', null, t('pet.card.since', { day: p.adoptedDay }), ' · ', t('pet.card.petted', { n: p.petted ?? 0 }), ' · ', t('pet.card.upkeep', { money: def.upkeep }),
         pettedToday ? h('span.chip.small.good', null, ` ${t('pet.card.petted_today')}`) : null),
       h('div.row.pet-actions', null,
-        h('button.big-btn.mint.small', { dataset: { act: 'pet' }, onclick: () => act(id, 'pet_pet') }, icon('heart', 16), ` ${t('pet.card.pet')}`),
-        h('button.big-btn.ghost.small', { dataset: { act: 'call' }, onclick: () => act(id, 'call_pet') }, icon('chat', 16), ` ${t('pet.card.call')}`),
-        h('button.big-btn.ghost.small', { dataset: { act: 'treat' }, disabled: treated || s.company.money < TREAT_PRICE, title: treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat_hint'), onclick: () => act(id, 'treat_pet') }, icon('bone', 16), ` ${treated ? t('pet.card.treat_done', { days: wait }) : t('pet.card.treat', { money: TREAT_PRICE })}`),
-        h('button.big-btn.ghost.small', { dataset: { act: 'play' }, disabled: !hasToy, title: t(hasToy ? 'pet.card.play_hint' : 'pet.card.play_none', { name: def.name }), onclick: () => act(id, 'play_pet') }, icon('ball', 16), ` ${t('pet.card.play')}`),
         h('button.big-btn.ghost.small', { dataset: { act: 'see' }, onclick: () => { host.scene.lookAtPet(id); host.closeModal(true); } }, icon('home', 16), ` ${t('pet.card.see')}`),
         h(`button.big-btn.ghost.small${followed === id ? '.on' : ''}`, { dataset: { act: 'follow' }, onclick: () => { host.scene.lookAtPet(id, followed !== id); host.closeModal(true); } }, icon('move', 16), ` ${t(followed === id ? 'pet.card.unfollow' : 'pet.card.follow')}`)),
       confirmHome === id
@@ -98,18 +101,21 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
             host.showPets();
           } }, t('pet.card.home')),
           h('button.big-btn.small', { dataset: { act: 'home-no' }, onclick: () => host.showPets(id) }, t('decor.cancel')))
-        : h('button.big-btn.ghost.small.pet-home', { dataset: { act: 'home' }, onclick: () => host.showPets(id, id) }, t('pet.card.home')));
+        : h('button.big-btn.ghost.small.pet-home', { dataset: { act: 'home' }, onclick: () => host.showPets(id, id) }, t('pet.card.home'))));
   };
   const here = PETS.filter((d) => pets.some((p) => p.id === d.id));
   const away = PETS.filter((d) => !pets.some((p) => p.id === d.id));
   const card = h('div.card.pets-menu', null, host.closeBtn(), host.hubHead('studio', 'pets'),
     h('h2', null, icon('heart', 22), ' ', t('pet.menu.title')),
     h('p.sub', null, pets.length ? t('pet.menu.summary', { n: pets.length, happy, food }) : t('pet.menu.empty')),
-    pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,
     here.length ? h('div.pets-list', { id: 'pets-here' }, ...here.map(cardOf)) : null,
-    away.length ? h('div.label', null, t('pet.menu.adopt')) : null,
-    away.length ? h('div.pets-list', { id: 'pets-away' }, ...away.map(cardOf)) : null,
-    h('p.hint.small', null, t('pet.menu.tip')),
+    // With pets at home, the ones to adopt wait folded; with none, they are the window.
+    away.length ? (here.length
+      ? host.more('pets-adopt', t('pet.menu.adopt_n', { n: away.length }), h('div.pets-list', { id: 'pets-away' }, ...away.map(cardOf)))
+      : h('div', null, h('div.label', null, t('pet.menu.adopt')), h('div.pets-list', { id: 'pets-away' }, ...away.map(cardOf)))) : null,
+    host.more('pets-tips', t('pet.menu.tips'),
+      pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,
+      h('p.hint.small', null, t('pet.menu.tip'))),
   );
   host.openModal('pets', card, { pause: false, cls: 'desk-side' });
   if (focus) requestAnimationFrame(() => (card.querySelector(`[data-pet="${focus}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));

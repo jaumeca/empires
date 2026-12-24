@@ -3491,4 +3491,12 @@ export const en: Record<string, string> = {
   "research.tree": "All the tools and what each one does",
   "team.more_candidates": "More applicants ({n})",
   "research.more_open": "More tools you can research ({n})",
+  "menu.files": "Files: export, import and storage",
+  "daily.older": "Earlier news ({n})",
+  "daily.read": "Read",
+  "emp.more": "More about {name}: story, games, relationships",
+  "emp.more_hr": "Pay, bonuses and promotions",
+  "pet.card.more": "More about {name}",
+  "pet.menu.adopt_n": "Adopt ({n})",
+  "pet.menu.tips": "How they get along, and tips",
 };

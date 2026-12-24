@@ -1180,6 +1180,7 @@ export class GameUI {
       openModal: (kind, card, opts) => this.openModal(kind, card, opts),
       showPets: (focus, confirmHome) => this.showPets(focus, confirmHome),
       hubHead: (group, current) => this.hubHead(group, current),
+      more: (id, label, ...content) => this.more(id, label, ...content),
     };
   }
 
@@ -2556,32 +2557,31 @@ export class GameUI {
         ),
       ),
       h('p.hint.task', null, h('b', null, `${t('emp.task')}: `), task, s.empirians.length >= 2 ? h('span.chip.small', { title: t(`role.${e.role ?? 'auto'}.desc`), style: { marginLeft: '6px' } }, `${t('roles.title')}: ${t(`role.${e.role ?? 'auto'}`)}`) : null),
-      h('p.hint', null, t('emp.since', { day: since, days: Math.max(0, s.day - since) })),
-      h('div.bio', null, ...biography(s, e).map((b) => h('p', null, tr(b)))),
-      e.trait ? h('p.hint', null, t(`trait.${e.trait}.desc`)) : null,
-      h('div.section', null, h('div.label', null, t('emp.skills')), ...SKILLS.map(skillRow), h('div.hint', null, t('emp.learning_hint'))),
+      // UX (D-173): who they are now — task, skills, their computer, what asks for an answer; their story
+      // and everything else about them, folded.
+      h('div.section', null, h('div.label', null, t('emp.skills')), ...SKILLS.map(skillRow)),
       // M1: their desk's computer, and a way to upgrade it right from here.
       ((desk) => desk ? h('div.section.emp-pc', { id: 'emp-pc' }, h('div.label', null, t('pc.emp_label')),
         h('div.row.between', null,
           h('span', null, h('b', null, desk.mounts?.computer ? t(`item.${desk.mounts.computer}.name`) : t('pc.none')),
             desk.mounts?.computer ? h('span.stars', null, ` ${'★'.repeat(starsOf(desk.mounts.computer))}${'☆'.repeat(5 - starsOf(desk.mounts.computer))}`) : null),
           unlocked(s, 'equipment') ? h('button.big-btn.mint.small', { id: 'emp-pc-upgrade', onclick: () => { this.closeModal(true); this.decor.openDesk(desk.uid, 'computer'); } }, t('pc.emp_upgrade')) : null)) : null)(deskOf(s, e)),
+      this.hrSection(e),
+      this.more('emp-more', t('emp.more', { name: e.name }),
+      h('p.hint', null, t('emp.since', { day: since, days: Math.max(0, s.day - since) })),
+      h('div.bio', null, ...biography(s, e).map((b) => h('p', null, tr(b)))),
+      e.trait ? h('p.hint', null, t(`trait.${e.trait}.desc`)) : null,
+      h('div.hint', null, t('emp.learning_hint')),
       h('div.section', null, h('div.label', null, t('emp.specialties')),
         specs.length ? h('div.row', null, ...specs.map((sp) => h('span.chip.good', null, icon('star', 16), t('emp.specialty', { topic: sp.topicId, bonus: sp.bonus })))) : h('div.hint', null, t('emp.no_specialty'))),
       // 0.37.0 (D-108): the games they really made.
       ((games) => h('div.section', { id: 'emp-games' }, h('div.label', null, t('emp.games')),
         games.length ? h('div.row', null, ...games.slice(0, 6).map((g) => h(`span.chip.${scoreBand(g.result!.averageScore) === 5 ? 'good' : scoreBand(g.result!.averageScore) <= 2 ? 'bad' : ''}`, { title: `${projectName(g)} · ${t(`score.band.${scoreBand(g.result!.averageScore)}`)}` }, `${projectName(g)} · ${fmtNum1(g.result!.averageScore)}`))) : h('div.hint', null, t('emp.no_games'))))(gamesOf(s, e)),
-      this.hrSection(e),
       s.empirians.length >= 2 ? this.relationsSection(e.id) : null,
       h('div.section', null, h('div.label', null, t('emp.story')),
         mems.length ? h('ul.memories', null, ...mems.map((m) => this.memoryRow(m))) : h('div.hint', null, t('emp.no_memories'))),
-      h('div.row.between', null,
-        e.salary !== undefined ? h('span.chip', null, icon('coin', 16), t('team.salary_week', { salary: e.salary })) : h('span'),
-        h('div.row', null,
-          // 0.21.0: look at them closely, or follow them around the office.
-          h('button.big-btn.ghost.small', { id: 'cam-look', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id); } }, t('cam.look')),
-          h('button.big-btn.ghost.small', { id: 'cam-follow', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id, true); this.toast(t('cam.following', { name: e.name }), 'heart'); } }, t('cam.follow')),
-          h('button.big-btn.ghost.small', { id: 'edit-empirian', onclick: () => this.showEditor(e.id) }, t('emp.edit')),
+      h('div.row', null,
+        h('button.big-btn.ghost.small', { id: 'edit-empirian', onclick: () => this.showEditor(e.id) }, t('emp.edit')),
           e.salary !== undefined ? h('button.big-btn.coral.small', { id: 'fire-btn', onclick: () => {
             const fi = fireImpact(s, e); // M7: what letting them go really costs and saves
             void this.askConfirm(t('hr.fire_confirm', { name: e.name, severance: fi.severance, weekly: fi.weekly, morale: fi.morale, rep: fi.reputation }), t('team.fire')).then((yes) => {
@@ -2589,9 +2589,13 @@ export class GameUI {
               const r = this.game.dispatch({ type: 'fire', empirianId: e.id });
               if (!r.ok) this.toast(t(`error.${r.error}`), 'alert');
             });
-          } }, t('team.fire')) : null,
-        ),
-      ),
+          } }, t('team.fire')) : null)),
+      h('div.row.between.sheet-actions', null,
+        e.salary !== undefined ? h('span.chip', null, icon('coin', 16), t('team.salary_week', { salary: e.salary })) : h('span'),
+        h('div.row', null,
+          // 0.21.0: look at them closely, or follow them around the office.
+          h('button.big-btn.ghost.small', { id: 'cam-look', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id); } }, t('cam.look')),
+          h('button.big-btn.mint.small', { id: 'cam-follow', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id, true); this.toast(t('cam.following', { name: e.name }), 'heart'); } }, t('cam.follow')))),
     );
     this.openModal('empirian', card, { pause: false, cls: 'desk-side' });
   }
@@ -2642,6 +2646,7 @@ export class GameUI {
       h('div.label', null, t('hr.title'), e.hr?.title ? h('span.chip.small.good', { id: 'hr-title', style: { marginLeft: '6px' } }, t(`hr.title.${e.hr.title}`)) : null),
       isUnhappy(s, e) ? h('p.hint.warn', { id: 'hr-unhappy' }, t(payRatio(s, e) < K.quitPay ? 'hr.unhappy_pay' : 'hr.unhappy_mood', { name: e.name })) : null,
       this.requestRow(e, () => this.showEmpirian(e.id)),
+      this.more('emp-hr-more', t('emp.more_hr'),
       h('div.row.between', null, h('span', null, t('hr.salary'), ': ', val), mood),
       range,
       h('div.row.between', null, h('span.hint', null, t('hr.fair', { fair: r.fair })), apply),
@@ -2660,7 +2665,7 @@ export class GameUI {
           this.showEmpirian(e.id);
         } }, t(`hr.promote.${nt}`)) : null),
       h('div.label.sub', null, t('hr.history')),
-      log.length ? h('ul.hr-log', { id: 'hr-log' }, ...log.slice(0, 8).map((l) => h('li', null, h('span.d', null, t('common.day', { day: l.day })), ' ', t(l.key, l.params)))) : h('div.hint', null, t('hr.no_history')),
+      log.length ? h('ul.hr-log', { id: 'hr-log' }, ...log.slice(0, 8).map((l) => h('li', null, h('span.d', null, t('common.day', { day: l.day })), ' ', t(l.key, l.params)))) : h('div.hint', null, t('hr.no_history'))),
     );
   }
 
@@ -3105,14 +3110,15 @@ export class GameUI {
     const card = h('div.card.daily', null, this.closeBtn(), this.hubHead('games', 'daily'),
       h('h2.masthead', null, t('daily.title')),
       h('p.sub', null, t('daily.sub', { day: s.day }), ' ', h('button.chip', { id: 'daily-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', t('notices.button'))),
-      this.industryBox(),
-      news.length
-        ? h('div.news-list', null, ...news.slice(0, 20).map((n) =>
-            h(`article.news.${n.importance}`, null,
-              h('div.news-day', null, t('daily.day', { day: n.day })),
-              h('h3', null, t(`news.${n.kind}.title`, n.params)),
-              h('p', null, t(`news.${n.kind}.body`, n.params)))))
-        : h('p.hint', null, t('daily.empty')),
+      // UX (D-173): the front page is the latest news, headline first; the body of each, the older
+      // ones and the industry, folded.
+      news.length ? ((items) => h('div.news-list', null, ...items.slice(0, 4),
+        items.length > 4 ? this.more('daily-older', t('daily.older', { n: items.length - 4 }), ...items.slice(4)) : null))(
+        news.slice(0, 20).map((n, i) => h(`article.news.${n.importance}`, null,
+          h('div.news-day', null, t('daily.day', { day: n.day })),
+          h('h3', null, t(`news.${n.kind}.title`, n.params)),
+          i === 0 ? h('p', null, t(`news.${n.kind}.body`, n.params)) : h('details.news-body', null, h('summary', null, t('daily.read')), h('p', null, t(`news.${n.kind}.body`, n.params)))))) : h('p.hint', null, t('daily.empty')),
+      ((box) => box ? this.more('daily-industry-more', t('daily.industry'), box) : null)(this.industryBox()),
     );
     this.game.dispatch({ type: 'mark_news_read' });
     this.openModal('daily', card, { cls: 'desk-side' });
@@ -3328,9 +3334,12 @@ export class GameUI {
     const st = this.services.storageStatus?.();
     if (!st) return null;
     const parts = [t('storage.size', { kb: st.kb }), st.compressed ? t('storage.compact') : null, st.mirror !== 'none' ? t(`storage.durable_${st.mirrorSaved}`) : null].filter(Boolean).join(' · ');
-    return h('div', { id: 'menu-storage' },
-      h('p.hint', null, parts),
-      st.warn ? h('p.hint.warn', { id: 'menu-storage-warn', role: 'status' }, icon('alert', 14), ' ', t(`storage.warn.${st.warn}`, { pct: st.quotaPct ?? 0 })) : null);
+    return h('div', { id: 'menu-storage' }, h('p.hint', null, parts));
+  }
+
+  private storageWarn(): HTMLElement | null {
+    const st = this.services.storageStatus?.();
+    return st?.warn ? h('p.hint.warn', { id: 'menu-storage-warn', role: 'status' }, icon('alert', 14), ' ', t(`storage.warn.${st.warn}`, { pct: st.quotaPct ?? 0 })) : null;
   }
 
   /**
@@ -3371,13 +3380,18 @@ export class GameUI {
     this.menuTab = tab;
     const btn = (id: string | null, label: string, onclick: () => void, cls = 'ghost') => h(`button.big-btn.${cls}`, { id: id ?? undefined, onclick }, label);
     const panels: Record<MenuTab, () => (HTMLElement | null)[]> = {
+      // UX (D-174): save, slots and the main menu; files and storage folded; a new game, quiet, at the end
+      // (it still asks before replacing anything).
       game: () => [h('div.actions.stack', null,
         btn('menu-save', t('menu.save'), () => { if (this.services.save(true) !== false) this.toast(t('toast.saved'), 'check'); this.closeModal(true); }, 'mint'),
         this.services.slots ? btn('menu-load', t('menu.load'), () => this.showLoad('menu')) : null,
-        btn('menu-export', t('menu.export'), () => this.services.exportSave()),
-        btn('menu-import', t('menu.import'), () => void this.services.importSave()),
-        btn('menu-title', t('menu.main_menu'), () => { this.services.save(); this.showTitle(); }),
-        btn('menu-new', t('menu.new_game'), () => { void this.askConfirm(t('menu.new_game_confirm'), t('menu.new_game')).then((yes) => { if (yes) this.services.newGame(); }); }, 'coral'))],
+        btn('menu-title', t('menu.main_menu'), () => { this.services.save(); this.showTitle(); })),
+        this.more('menu-files', t('menu.files'),
+          h('div.actions.stack', null,
+            btn('menu-export', t('menu.export'), () => this.services.exportSave()),
+            btn('menu-import', t('menu.import'), () => void this.services.importSave())),
+          this.storageLine()),
+        h('div.row.menu-new-row', null, btn('menu-new', t('menu.new_game'), () => { void this.askConfirm(t('menu.new_game_confirm'), t('menu.new_game')).then((yes) => { if (yes) this.services.newGame(); }); }, 'ghost.small.quiet'))],
       settings: () => this.settingsSection(() => this.showMenu('settings')),
       studio: () => [h('div.actions.stack', null,
         btn('menu-help', t('menu.help'), () => this.showHelp()),
@@ -3395,7 +3409,8 @@ export class GameUI {
     const card = h('div.card.narrow.menu-card', { id: 'menu' }, this.closeBtn(),
       h('h2', null, t('menu.title')),
       ((line) => (line ? h('p.hint', { id: 'menu-saved' }, icon('check', 14), ' ', line) : null))(this.savedLine()),
-      tab === 'game' ? this.storageLine() : null,
+      // A storage problem is the one thing about files that cannot wait.
+      tab === 'game' ? this.storageWarn() : null,
       h('div.chips.ach-tabs.menu-tabs', { role: 'tablist' }, ...MENU_TABS.map((k) =>
         h(`button.chip${k === tab ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(k === tab), dataset: { menuTab: k }, onclick: () => this.showMenu(k) }, t(`menu.tab.${k}`)))),
       h('div.menu-panel', { role: 'tabpanel' }, ...panels[tab]()),

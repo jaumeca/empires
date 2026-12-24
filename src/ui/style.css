@@ -1199,3 +1199,12 @@ html.touch details.more.mini > summary { min-height: 44px; }
   .team-row .member canvas { width: 30px !important; height: 30px !important; }
   .team .candidate .hint { display: none; }
 }
+/* UX (D-174): the menu — a new game is still there, quiet, at the end. */
+.menu-new-row { justify-content: center; margin-top: 10px; }
+.big-btn.quiet { opacity: 0.85; font-size: calc(13px * var(--ts, 1)); }
+.sheet-actions { margin-top: 10px; flex-wrap: wrap; gap: 8px; }
+details.news-body > summary { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 800; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+html.touch details.news-body > summary { min-height: 44px; }
+/* UX: no text cut in the decoration dock — names and effect chips wrap instead of ending in «…». */
+.decor-dock .decor-item .t { white-space: normal; overflow: visible; line-height: 1.15; }
+.decor-dock .decor-item .row { flex-wrap: wrap; overflow: visible; }

@@ -23,4 +23,6 @@ export interface PanelHost {
   showPets(focus?: string, confirmHome?: string): void;
   /** UX (D-169): the head of a destination window (its tabs; in the Studio, the goal and the notices). */
   hubHead(group: 'studio' | 'games', current: string): HTMLElement;
+  /** UX (D-173): a «more» fold, closed by default, remembered per browser. */
+  more(id: string, label: string, ...content: (Node | string | null | undefined | false)[]): HTMLElement;
 }
