@@ -3460,4 +3460,5 @@ export const en: Record<string, string> = {
   "hub.tab.story": "Story",
   "hud.something_waits": "something is waiting",
   "goal.new": "New goal: {goal}",
+  "notices.older": "Earlier notices ({n})",
 };

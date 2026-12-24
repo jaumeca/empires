@@ -1118,3 +1118,22 @@ button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointe
 .hud-bottom { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right)); row-gap: 6px; }
 @media (max-width: 699px) { .hud-bottom .project-pill { min-width: 0; max-width: 100%; } .hud-bottom .second-pill .name { max-width: 190px; } }
 .speeds.time-ctl .speed-toggle, .speeds.time-ctl .speed-menu { min-height: 44px; }
+
+/* ---------- UX (D-170): one floating notice, always in the same place, under the top bar ---------- */
+.toasts { top: calc(72px + var(--safe-top)); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: auto; max-width: min(560px, calc(100vw - 24px)); align-items: center; }
+.toasts > .toast { pointer-events: auto; max-width: 100%; }
+.toast.has-go { cursor: pointer; }
+.toast .toast-text { overflow-wrap: anywhere; }
+@media (max-width: 699px), (max-height: 520px) {
+  .toasts, html.touch .toasts { top: calc(66px + var(--safe-top)); bottom: auto; left: 50%; transform: translateX(-50%); align-items: center; max-width: calc(100vw - 24px); width: auto; }
+  .toast { font-size: calc(13px * var(--ts, 1)); }
+}
+@media (max-height: 520px) { .toasts, html.touch .toasts { top: calc(64px + var(--safe-top)); max-width: min(520px, 60vw); } }
+.toasts > :nth-last-child(n+2) { display: none; }
+
+/* ---------- UX (D-171): «More details», closed by default ---------- */
+details.more { margin-top: 10px; border-top: 2px dashed var(--edge); padding-top: 4px; }
+details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 800; color: var(--ink-soft); }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "▸"; font-weight: 900; transition: transform 0.15s; }
+details.more[open] > summary::before { transform: rotate(90deg); }

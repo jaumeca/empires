@@ -43,7 +43,7 @@ import { launchTier } from '../sim/systems/launch';
 import { scoreBand } from '../sim/systems/scoreBand';
 import { currentPrefs, reducedMotion, savePrefs, TEXT_SIZES } from './a11y';
 import { installLongPress } from './iconHints';
-import { classify, NoticeTray, type NoticeGo, type NoticeLevel } from './notifications';
+import { classify, NoticeTray, ToastQueue, type Floating, type NoticeGo, type NoticeLevel } from './notifications';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
@@ -129,6 +129,22 @@ const brandBadge = (id: string | undefined, size = 18): HTMLElement | null => {
   if (!b) return null;
   return h(`span.brand-badge.${b.shape}`, { 'aria-hidden': 'true', dataset: { brand: b.id }, style: { background: b.color, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.6)}px` } }, t(`brand.${b.id}.name`).charAt(0));
 };
+/** UX (D-170): a floating notice — its text and level (for the queue), where it leads, how it is drawn. */
+interface FloatItem extends Floating { go?: NoticeGo; build: () => HTMLElement }
+
+/** UX (D-171): which «More details» the player keeps open (this browser only; not in the saved game). */
+const MORE_KEY = 'empires.ui.more';
+function moreOpen(id: string): boolean {
+  try { return (JSON.parse(localStorage.getItem(MORE_KEY) ?? '[]') as string[]).includes(id); } catch { return false; }
+}
+function rememberMore(id: string, open: boolean): void {
+  try {
+    const now = new Set(JSON.parse(localStorage.getItem(MORE_KEY) ?? '[]') as string[]);
+    if (open) now.add(id); else now.delete(id);
+    localStorage.setItem(MORE_KEY, JSON.stringify([...now].slice(-40)));
+  } catch { /* private mode: nothing remembered */ }
+}
+
 /** How many games the studio has put on sale (UX, D-169: «Games» appears with the first). */
 const released = (s: GameState): number => s.projects.filter((p) => p.result).length;
 const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '', dataset: { icon: name } });
@@ -649,8 +665,7 @@ export class GameUI {
         case 'unlock':
           this.sfx('unlock');
           // Progression (D-062): a friendly "New!" note, one at a time, and the new button appears.
-          this.unlockQueue.push(e.unlockId);
-          if (this.unlockQueue.length === 1) this.nextUnlockNote();
+          this.unlockNote(e.unlockId);
           this.renderHud(true);
           break;
         // 0.37.0: key moments with their own sound (each has a minimum gap; world sounds stop with the pause).
@@ -900,15 +915,15 @@ export class GameUI {
     else if (g.action === 'story') this.showStory();
   }
 
-  private unlockQueue: string[] = [];
-  private nextUnlockNote(): void {
-    const id = this.unlockQueue[0];
-    if (!id) return;
-    const note = h('div.toast.unlock', { dataset: { unlock: id } }, icon('star', 22),
-      h('div', null, h('div.t', null, t('unlock.new', { what: t(`unlock.${id}.name`) })), h('div.d', null, t(`unlock.${id}.text`))));
-    this.toastBox.append(note);
-    setTimeout(() => note.remove(), 6500);
-    setTimeout(() => { this.unlockQueue.shift(); this.nextUnlockNote(); }, 1600);
+  /** A new unlock: what it is and what it is for (UX, D-170: through the one floating notice, first in line). */
+  private unlockNote(id: string): void {
+    const text = t('unlock.new', { what: t(`unlock.${id}.name`) });
+    if (this.state.setupComplete) this.tray.push({ text: `${text} ${t(`unlock.${id}.text`)}`, icon: 'star', level: 'info', day: this.state.day });
+    this.float({ text, level: 'important', build: () => {
+      const el = h('div.toast.unlock', { dataset: { unlock: id, ms: '6500' } }, icon('star', 22),
+        h('div', null, h('div.t', null, text), h('div.d', null, t(`unlock.${id}.text`))));
+      return el;
+    } });
   }
 
   /** A game's cover (0.19.0): the same design as its box on the shelf. */
@@ -924,22 +939,37 @@ export class GameUI {
   showNotices(): void {
     const items = this.tray.newestFirst();
     const sym: Record<NoticeLevel, string> = { important: '!', info: 'i', secondary: '·' };
+    const row = (n: (typeof items)[number]) => h(`li.notice.${n.level}`, { dataset: { level: n.level, go: n.go ?? '' } },
+      h(`button.notice-btn${n.read ? '' : '.unread'}`, { disabled: !n.go, 'aria-label': `${t(`notices.level.${n.level}`)}: ${n.text}`, onclick: () => { if (n.go) this.goTo(n.go); } },
+        h('span.notice-sym', { 'aria-hidden': 'true' }, sym[n.level]),
+        icon(n.icon as IconName, 18),
+        h('span.notice-text', null, n.text, n.count > 1 ? h('span.toast-count', null, ` ×${n.count}`) : null),
+        h('span.notice-day', null, t('hud.day_mini', { day: n.day })),
+        n.go ? h('span.notice-go', { 'aria-hidden': 'true' }, '›') : null));
+    // UX (D-170): the latest few first; the rest folded away.
+    const SHOWN = 6;
     const card = h('div.card.narrow.notices', { id: 'notices' }, this.closeBtn(),
       h('h2', null, icon('bell', 22), ' ', t('notices.title')),
       h('p.sub', null, t('notices.sub', { n: items.length })),
       items.length
-        ? h('ul.notice-list', null, ...items.map((n) => h(`li.notice.${n.level}`, { dataset: { level: n.level, go: n.go ?? '' } },
-          h(`button.notice-btn${n.read ? '' : '.unread'}`, { disabled: !n.go, 'aria-label': `${t(`notices.level.${n.level}`)}: ${n.text}`, onclick: () => { if (n.go) this.goTo(n.go); } },
-            h('span.notice-sym', { 'aria-hidden': 'true' }, sym[n.level]),
-            icon(n.icon as IconName, 18),
-            h('span.notice-text', null, n.text, n.count > 1 ? h('span.toast-count', null, ` ×${n.count}`) : null),
-            h('span.notice-day', null, t('common.day', { day: n.day })),
-            n.go ? h('span.notice-go', { 'aria-hidden': 'true' }, '›') : null))))
+        ? h('ul.notice-list', null, ...items.slice(0, SHOWN).map(row))
         : h('p.hint', null, t('notices.empty')),
+      items.length > SHOWN ? this.more('notices-older', t('notices.older', { n: items.length - SHOWN }), h('ul.notice-list', null, ...items.slice(SHOWN).map(row))) : null,
       h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('notices.close'))));
     this.tray.markAllRead();
     this.updateDot();
-    this.openModal('notices', card);
+    this.openModal('notices', card, { cls: 'desk-side' });
+  }
+
+  /**
+   * UX (D-171): «More details» — closed by default on every screen. If the player opens one, it stays
+   * open the next times (a preference of this browser, never part of the saved game).
+   */
+  private more(id: string, label: string, ...content: (Node | string | null | undefined | false)[]): HTMLElement {
+    const open = moreOpen(id);
+    const d = h('details.more', { id, open }, h('summary', null, h('span', null, label)), ...content.filter((x): x is Node | string => !!x));
+    d.addEventListener('toggle', () => rememberMore(id, (d as HTMLDetailsElement).open));
+    return d;
   }
 
   /** Opens what a notice is about. */
@@ -980,28 +1010,66 @@ export class GameUI {
 
   toast(text: string, ic: IconName = 'alert', opts: { level?: NoticeLevel; go?: NoticeGo } = {}): void {
     // 0.45.0 (D4): every notice also goes to the tray (the same one twice is one entry, counted).
+    const c = classify(ic, this.state.setupComplete && !!getActiveProject(this.state));
+    const level = opts.level ?? c.level;
+    const go = opts.go ?? c.go;
     if (this.state.setupComplete) {
-      const c = classify(ic, !!getActiveProject(this.state));
-      this.tray.push({ text, icon: ic, level: opts.level ?? c.level, go: opts.go ?? c.go, day: this.state.day });
+      this.tray.push({ text, icon: ic, level, go, day: this.state.day });
       this.updateDot();
     }
-    // 0.21.0: the same notice twice is one notice with a count, not a pile; a tap dismisses it.
-    const same = [...this.toastBox.children].find((c) => (c as HTMLElement).dataset.text === text) as HTMLElement | undefined;
-    if (same) {
-      const n = Number(same.dataset.count ?? '1') + 1;
-      same.dataset.count = String(n);
-      const badge = same.querySelector('.toast-count') ?? same.appendChild(h('span.toast-count'));
-      badge.textContent = `×${n}`;
-      clearTimeout(Number(same.dataset.timer));
-      same.dataset.timer = String(setTimeout(() => same.remove(), 3800));
+    this.float({ text, level, go, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) });
+  }
+
+  /**
+   * UX (D-170): one floating notice at a time. The same one again counts (×2); others wait their turn
+   * or, if secondary (or too many), stay only in the tray. A tap dismisses it and opens what it is about.
+   */
+  private floatQueue = new ToastQueue<FloatItem>();
+  private floatEl: HTMLElement | null = null;
+  private floatTimer = 0;
+  private float(item: FloatItem): void {
+    const offer = this.floatQueue.offer(item);
+    if (offer === 'merged') {
+      const el = this.floatEl;
+      if (el && el.dataset.text === item.text) {
+        const n = Number(el.dataset.count ?? '1') + 1;
+        el.dataset.count = String(n);
+        const badge = el.querySelector('.toast-count') ?? el.appendChild(h('span.toast-count'));
+        badge.textContent = `×${n}`;
+        this.armFloat(el);
+      }
       return;
     }
-    const t = h('div.toast', { dataset: { text }, onclick: () => t.remove() }, icon(ic, 18), text);
-    t.dataset.timer = String(setTimeout(() => t.remove(), 3800));
-    this.toastBox.append(t);
-    // Short (phone landscape) screens show fewer toasts so they never cover the office.
-    const max = window.innerHeight < 500 ? 1 : 3;
-    while (this.toastBox.children.length > max) this.toastBox.firstChild?.remove();
+    if (offer === 'show') this.drawFloat(item);
+  }
+  private drawFloat(item: FloatItem): void {
+    this.floatEl?.remove();
+    const el = item.build();
+    el.dataset.text = item.text;
+    el.dataset.level = item.level;
+    el.setAttribute('role', item.level === 'important' ? 'alert' : 'status');
+    if (item.go) el.classList.add('has-go');
+    el.onclick = () => {
+      const go = item.go;
+      this.endFloat();
+      if (go && !this.modal && !this.decor.active) this.goTo(go);
+    };
+    this.toastBox.append(el);
+    this.floatEl = el;
+    this.armFloat(el);
+  }
+  private armFloat(el: HTMLElement): void {
+    clearTimeout(this.floatTimer);
+    // Shorter when others are waiting, so the line moves.
+    const ms = (Number(el.dataset.ms) || 3800) - (this.floatQueue.waiting.length ? 1000 : 0);
+    this.floatTimer = window.setTimeout(() => this.endFloat(), ms);
+  }
+  private endFloat(): void {
+    clearTimeout(this.floatTimer);
+    this.floatEl?.remove();
+    this.floatEl = null;
+    const next = this.floatQueue.next();
+    if (next) this.drawFloat(next);
   }
 
   private onTap(target: TapTarget): void {

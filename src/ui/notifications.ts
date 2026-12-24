@@ -79,3 +79,64 @@ export class NoticeTray {
     this.items = [];
   }
 }
+
+/**
+ * UX (D-170): one floating notice at a time. What arrives while one is showing waits its turn
+ * (important ones first, at most MAX_WAITING), or — if it is secondary, or the line is full — goes
+ * only to the tray. The same text again is merged with the one showing or waiting (counted).
+ * Pure logic (tested in Node); gameUI draws the notice and asks for the next one when it ends.
+ */
+export interface Floating {
+  text: string;
+  level: NoticeLevel;
+}
+export type Offer = 'show' | 'queued' | 'merged' | 'tray';
+
+export class ToastQueue<T extends Floating = Floating> {
+  static readonly MAX_WAITING = 3;
+  private current: T | null = null;
+  private line: T[] = [];
+
+  get showing(): T | null {
+    return this.current;
+  }
+
+  get waiting(): readonly T[] {
+    return this.line;
+  }
+
+  offer(item: T): Offer {
+    if (this.current && this.current.text === item.text) return 'merged';
+    if (this.line.some((x) => x.text === item.text)) return 'merged';
+    if (!this.current) {
+      this.current = item;
+      return 'show';
+    }
+    if (item.level === 'secondary') return 'tray';
+    if (item.level === 'important') {
+      // Ahead of everything that is not important; if the line is full, the last non-important one leaves it.
+      const at = this.line.findIndex((x) => x.level !== 'important');
+      if (this.line.length >= ToastQueue.MAX_WAITING) {
+        const drop = this.line.map((x) => x.level).lastIndexOf('info');
+        if (drop === -1) return 'tray';
+        this.line.splice(drop, 1);
+      }
+      this.line.splice(at === -1 ? this.line.length : at, 0, item);
+      return 'queued';
+    }
+    if (this.line.length >= ToastQueue.MAX_WAITING) return 'tray';
+    this.line.push(item);
+    return 'queued';
+  }
+
+  /** The notice showing is gone (time, or tapped): the next one, if any, takes its place. */
+  next(): T | null {
+    this.current = this.line.shift() ?? null;
+    return this.current;
+  }
+
+  clear(): void {
+    this.current = null;
+    this.line = [];
+  }
+}

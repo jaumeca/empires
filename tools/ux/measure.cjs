@@ -54,7 +54,7 @@ const MEASURE = () => {
   if (card) {
     words = (card.innerText || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
     let best = card, bestOver = card.scrollHeight - card.clientHeight;
-    for (const e of card.querySelectorAll('*')) { const o = e.scrollHeight - e.clientHeight; const st = getComputedStyle(e); if (o > bestOver && /(auto|scroll)/.test(st.overflowY)) { best = e; bestOver = o; } }
+    for (const e of card.querySelectorAll('*')) { if (e.clientHeight < 40 || !visible(e)) continue; const o = e.scrollHeight - e.clientHeight; const st = getComputedStyle(e); if (o > bestOver && /(auto|scroll)/.test(st.overflowY)) { best = e; bestOver = o; } }
     scroller = best;
     screens = Math.round((best.scrollHeight / Math.max(1, best.clientHeight)) * 100) / 100;
   }

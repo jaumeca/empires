@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { ToastQueue, type Floating } from '../../src/ui/notifications';
+
+/** UX (D-170): one floating notice at a time; the rest wait (important first) or go to the tray. */
+const n = (text: string, level: Floating['level'] = 'info'): Floating => ({ text, level });
+
+describe('ToastQueue', () => {
+  it('shows the first notice and makes the next ones wait their turn', () => {
+    const q = new ToastQueue();
+    expect(q.offer(n('a'))).toBe('show');
+    expect(q.offer(n('b'))).toBe('queued');
+    expect(q.offer(n('c'))).toBe('queued');
+    expect(q.showing?.text).toBe('a');
+    expect(q.next()?.text).toBe('b');
+    expect(q.next()?.text).toBe('c');
+    expect(q.next()).toBeNull();
+    expect(q.showing).toBeNull();
+  });
+
+  it('never shows more than one at a time, and the line is short', () => {
+    const q = new ToastQueue();
+    const offers = ['a', 'b', 'c', 'd', 'e', 'f'].map((t) => q.offer(n(t)));
+    expect(offers.filter((o) => o === 'show')).toHaveLength(1);
+    expect(q.waiting).toHaveLength(ToastQueue.MAX_WAITING);
+    expect(offers.slice(1 + ToastQueue.MAX_WAITING)).toEqual(['tray', 'tray']);
+  });
+
+  it('a secondary notice is shown only when nothing else is: otherwise it goes straight to the tray', () => {
+    const q = new ToastQueue();
+    expect(q.offer(n('tap', 'secondary'))).toBe('show');
+    expect(q.offer(n('other', 'secondary'))).toBe('tray');
+    expect(q.waiting).toHaveLength(0);
+  });
+
+  it('important notices go ahead of the others, and push out an info one when the line is full', () => {
+    const q = new ToastQueue();
+    q.offer(n('now'));
+    q.offer(n('i1'));
+    q.offer(n('i2'));
+    q.offer(n('i3'));
+    expect(q.offer(n('alarm', 'important'))).toBe('queued');
+    expect(q.waiting.map((x) => x.text)).toEqual(['alarm', 'i1', 'i2']);
+    expect(q.next()?.text).toBe('alarm');
+  });
+
+  it('a line full of important notices sends the next important one to the tray', () => {
+    const q = new ToastQueue();
+    q.offer(n('now'));
+    for (const t of ['x', 'y', 'z']) q.offer(n(t, 'important'));
+    expect(q.offer(n('w', 'important'))).toBe('tray');
+  });
+
+  it('the same text again is merged with the one showing or waiting', () => {
+    const q = new ToastQueue();
+    q.offer(n('a'));
+    q.offer(n('b'));
+    expect(q.offer(n('a'))).toBe('merged');
+    expect(q.offer(n('b'))).toBe('merged');
+    expect(q.waiting).toHaveLength(1);
+  });
+});
