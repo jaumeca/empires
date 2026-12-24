@@ -42,7 +42,7 @@ import { nextGoal, pendingGoals } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
 import { scoreBand } from '../sim/systems/scoreBand';
 import { currentPrefs, reducedMotion, savePrefs, TEXT_SIZES } from './a11y';
-import { IconSeen, installLongPress, localSeenStore } from './iconHints';
+import { installLongPress } from './iconHints';
 import { classify, NoticeTray, type NoticeGo, type NoticeLevel } from './notifications';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
@@ -129,6 +129,8 @@ const brandBadge = (id: string | undefined, size = 18): HTMLElement | null => {
   if (!b) return null;
   return h(`span.brand-badge.${b.shape}`, { 'aria-hidden': 'true', dataset: { brand: b.id }, style: { background: b.color, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.6)}px` } }, t(`brand.${b.id}.name`).charAt(0));
 };
+/** How many games the studio has put on sale (UX, D-169: «Games» appears with the first). */
+const released = (s: GameState): number => s.projects.filter((p) => p.result).length;
 const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '', dataset: { icon: name } });
 
 const phaseLabel = (phase: string) => t(`phase.${phase}`);
@@ -174,7 +176,6 @@ export class GameUI {
     root.append(this.hud, this.toastBox);
     // 0.45.0 (D2): a long press on an icon button says what it is (touch screens).
     installLongPress(this.hud);
-    window.addEventListener('resize', () => this.measureTr());
     if (debug) {
       this.diag = h('div.diag');
       root.append(this.diag);
@@ -310,28 +311,19 @@ export class GameUI {
   }
 
   // ------------------------------------------------------------------- HUD
-  /** 0.45.0 (D4): the last notices (toasts), and (D2) which icon buttons still show their names. */
+  /** 0.45.0 (D4): the last notices (toasts). */
   readonly tray = new NoticeTray();
-  /** 0.45.0 (D3): the interest each game had the last time its panel was seen (for the trend arrow). */
-  private trWatch?: ResizeObserver;
-  /** 0.45.0 (A8): where the right-hand HUD column ends (narrow screens put the left one under it; wide ones keep it clear of it). */
-  private measureTr(): void {
-    const tr = this.hud.querySelector<HTMLElement>('.hud-tr');
-    if (!tr) return;
-    const r = tr.getBoundingClientRect();
-    this.hud.style.setProperty('--tr-bottom', `${Math.ceil(r.bottom)}px`);
-    this.hud.style.setProperty('--tr-left', `${Math.floor(r.left)}px`);
-  }
   private hypeSeen = new Map<string, { day: number; hype: number; prev: number }>();
-  private iconSeen = new IconSeen(localSeenStore());
-  private hudRefs: { bell?: HTMLElement; dayMini?: HTMLElement; goal?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
+  private hudRefs: { dot?: HTMLElement[]; dayMini?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
+  /** UX (D-169): the goal last announced (a new goal is said once, as a notice). */
+  private goalSeen: string | null = null;
 
   renderHud(force = false): void {
     const s = this.state;
     const p = getActiveProject(s);
     // Structure is rebuilt only when it changes; values are patched in place so
     // buttons are never replaced under the player's finger.
-    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, this.unreadNews(), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), s.contracts.offers.length, s.hiring.candidates.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null, s.office.moveOffer?.to ?? null]);
+    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, released(s), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), unlocked(s, 'newspaper'), s.contracts.offers.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null, this.titleMode]);
     if (force || key !== this.lastHudKey) {
       this.lastHudKey = key;
       this.buildHud();
@@ -339,23 +331,12 @@ export class GameUI {
     const r = this.hudRefs;
     if (r.day) r.day.textContent = t('common.day', { day: s.day });
     if (r.dayMini) r.dayMini.textContent = t('hud.day_mini', { day: s.day });
-    if (r.goal) {
-      const g = nextGoal(s);
-      const key = g ? `${g.id}|${tr(g.text)}` : '';
-      if (r.goal.dataset.key !== key) {
-        r.goal.dataset.key = key;
-        clear(r.goal);
-        // 0.45.0 (A8): on a narrow phone only the star and how many goals are pending show (CSS); the full text stays for screen readers.
-        if (g) r.goal.append(icon('star', 16), h('span.goal-text', null, tr(g.text)), h('span.goal-count', { 'aria-hidden': 'true' }, String(pendingGoals(s).length)));
-        r.goal.setAttribute('aria-label', g ? tr(g.text) : '');
-        r.goal.style.display = g ? '' : 'none';
-        r.goal.dataset.goal = g?.id ?? '';
-      }
-    }
     if (r.money) {
       r.money.textContent = fmtMoney(s.company.money);
       r.money.classList.toggle('neg', s.company.money < 0);
     }
+    this.updateDot();
+    this.announceGoal();
     if (s.support && !p && r.bar) r.bar.style.width = `${Math.round(Math.min(1, s.support.done / s.support.work) * 100)}%`;
     const ct = s.contracts.active;
     if (ct && !p) {
@@ -381,74 +362,82 @@ export class GameUI {
     }
   }
 
+  /**
+   * UX (D-169): the goal left the top bar. It lives in the launcher and at the top of the Studio, and
+   * a new one is said once, as a notice that leads to it (never while the guide is still teaching).
+   */
+  private announceGoal(): void {
+    const s = this.state;
+    if (!s.setupComplete || this.titleMode) return;
+    const g = nextGoal(s);
+    const id = g ? g.id : '';
+    if (this.goalSeen === null) { this.goalSeen = id; return; }
+    if (id === this.goalSeen) return;
+    this.goalSeen = id;
+    if (g && !s.tutorial.active) this.toast(t('goal.new', { goal: tr(g.text) }), 'star', { level: 'info', go: 'goal' });
+  }
+
+  /** UX (D-169): the only badge in the bar — a dot when something important waits (a notice, applicants with a free desk). */
+  private waiting(): boolean {
+    const s = this.state;
+    return this.tray.unread('important') > 0 || (s.hiring.candidates.length > 0 && employees(s).length < maxEmployees(s) && freeWorkstations(s).length > 0);
+  }
+  private updateDot(): void {
+    const on = this.waiting();
+    for (const b of this.hudRefs.dot ?? []) {
+      const has = !!b.querySelector('.dot');
+      if (on && !has) b.append(h('span.dot', { 'aria-hidden': 'true' }));
+      else if (!on && has) b.querySelector('.dot')?.remove();
+      b.setAttribute('aria-label', `${b.dataset.label ?? ''}${on ? ` · ${t('hud.something_waits')}` : ''}`);
+    }
+  }
+
   private buildHud(): void {
     const s = this.state;
     const p = getActiveProject(s);
     this.hudRefs = {};
     clear(this.hud);
-    this.hud.classList.remove('with-labels');
     if (!s.setupComplete || this.titleMode) {
       this.hud.append(h('div.title-screen', null, h('h1', null, 'EMPIRES'), h('p', null, t('app.tagline'))));
       return;
     }
     const speed = this.game.clock.speed;
-    const speedBtn = (v: Speed, label: Node | string) =>
-      h('button', { class: `${speed === v ? 'on' : ''} ${v === 0 ? 'paused' : ''}`, 'aria-label': v === 0 ? t('hud.pause') : t('hud.speed', { n: v }), title: v === 0 ? t('kbd.tip', { label: t('hud.pause'), key: t('kbd.space') }) : t('kbd.tip', { label: t('hud.speed', { n: v }), key: String({ 1: 1, 2: 2, 4: 3, 8: 4 }[v]) }), dataset: { speed: String(v) }, onclick: () => this.playerSpeed(v) }, label);
     const r = this.hudRefs;
     r.day = h('span.day');
     r.money = h('span.money');
+    // UX (D-169): the four destinations, with icon and full name (wide screens), or one access to all of them (phones).
+    const nav = (id: string, ic: IconName, label: string, onclick: () => void, title = label) =>
+      h('button.nav-btn', { id, title, 'aria-label': label, dataset: { label }, onclick }, icon(ic, 22), h('span.nav-label', null, label));
+    const studio = nav('hud-studio', 'home', t('hub.studio'), () => this.showStudio());
+    const more = nav('hud-more', 'grid', t('hub.more'), () => this.showHub());
+    r.dot = [studio, more];
     this.hud.append(
-      h('div.hud-tl', null,
-        h('div.pill.day-pill', null, icon('calendar'), r.day),
-        // 0.45.0 (A8): on narrow phones the day joins the money pill (one pill instead of two).
-        h('div.pill.money-pill', { id: 'hud-money', title: t('fin.button'), role: 'button', tabindex: '0', onclick: () => this.showFinance() }, icon('coin'), r.money, (r.dayMini = h('span.day-mini')), h('span.company', null, s.company.name)),
-        // Block 1.3: the next natural goal, one discreet line (tap to go there).
-        (r.goal = h('button.pill.goal', { id: 'hud-goal', onclick: () => this.goToGoal() })),
-        // Prerelease 1 (D-132): an open move proposal waits here until answered.
-        s.office.moveOffer ? h('button.pill.goal.move-chip', { id: 'hud-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip'))) : null,
-      ),
-      h('div.hud-tr', null,
-        h('div.pill.speeds', null, speedBtn(0, icon('pause', 18)), speedBtn(1, '1x'), speedBtn(2, '2x'), speedBtn(4, '4x'), speedBtn(8, '8x'),
-          // 0.45.0 (A8): narrow phones — one pause/play button and the speed in a small menu (CSS shows these instead).
-          h('button.speed-toggle', { id: 'hud-playpause', 'aria-label': speed === 0 ? t('hud.resume') : t('hud.pause'), onclick: () => this.playerSpeed(speed === 0 ? (this.lastPlaySpeed || 1) : 0) }, icon(speed === 0 ? 'play' : 'pause', 18)),
-          h('button.speed-menu', { id: 'hud-speed-menu', 'aria-label': t('hud.speed_menu'), 'aria-haspopup': 'true', onclick: (ev: Event) => this.toggleSpeedMenu(ev.currentTarget as HTMLElement) }, `${speed === 0 ? this.lastPlaySpeed || 1 : speed}x`, h('span.caret', { 'aria-hidden': 'true' }, '▾'))),
-        // Progression (D-062): the newspaper appears with the first launch.
-        // 0.30.0 (D-091): research, once unlocked.
-        unlocked(s, 'research') ? h(`button.icon-btn${isFresh(s, 'research') ? '.fresh' : ''}`, { 'aria-label': t('research.button'), title: t('research.button'), id: 'hud-research', onclick: () => this.showResearch() }, icon('flask')) : null,
-        unlocked(s, 'newspaper') ? h(`button.icon-btn.badge-host${isFresh(s, 'newspaper') ? '.fresh' : ''}`, { 'aria-label': t('daily.button'), title: t('kbd.tip', { label: t('daily.button'), key: 'N' }), id: 'hud-news', onclick: () => this.showDaily() }, icon('news'), this.unreadNews() ? h('span.badge', null, String(Math.min(9, this.unreadNews()))) : null) : null,
-        s.office.pets?.length ? h('button.icon-btn', { 'aria-label': t('pet.menu.title'), title: t('pet.menu.title'), id: 'hud-pets', onclick: () => this.showPets() }, icon('heart')) : null,
-        h('button.icon-btn', { 'aria-label': t('decor.button'), title: t('kbd.tip', { label: t('decor.button'), key: 'D' }), id: 'hud-decor', onclick: () => this.decor.open() }, icon('decor')),
-        // GT.6: the catalogue of released games, once they have a later life to look after.
-        unlocked(s, 'products') ? h(`button.icon-btn.badge-host${isFresh(s, 'products') ? '.fresh' : ''}`, { 'aria-label': t('products.button'), title: t('products.button'), id: 'hud-products', onclick: () => this.showProducts() }, icon('box')) : null,
-        hiringUnlocked(s) || s.empirians.length > 1 ? h(`button.icon-btn.badge-host${isFresh(s, 'team') ? '.fresh' : ''}`, { 'aria-label': t('team.button'), title: t('kbd.tip', { label: t('team.button'), key: 'T' }), id: 'hud-team', onclick: () => this.showTeam() }, icon('team'), s.hiring.candidates.length && s.empirians.length - 1 < maxEmployees(s) ? h('span.badge', null, String(s.hiring.candidates.length)) : null) : null,
-        // 0.45.0 (D4): the notice tray.
-        (r.bell = h('button.icon-btn.badge-host', { 'aria-label': t('notices.button'), title: t('notices.button'), id: 'hud-bell', onclick: () => this.showNotices() }, icon('bell'))),
-        h('button.icon-btn', { 'aria-label': t('hud.menu'), title: t('kbd.tip', { label: t('hud.menu'), key: 'M' }), id: 'hud-menu', onclick: () => this.showMenu() }, icon('menu')),
+      h('div.hud-top', null,
+        // Money and day: one pill (tap: the books).
+        h('button.pill.status-pill', { id: 'hud-money', title: t('fin.button'), 'aria-label': t('fin.button'), onclick: () => this.showFinance() },
+          icon('coin'), h('span.status-text', null, r.money, (r.dayMini = h('span.day-mini')), r.day)),
+        h('div.hud-right', null,
+          // Time: pause / play and the speed (a small menu); keys Space and 1–4 as always.
+          h('div.pill.speeds.time-ctl', null,
+            h(`button.speed-toggle${speed === 0 ? '.paused' : ''}`, { id: 'hud-playpause', 'aria-label': speed === 0 ? t('hud.resume') : t('hud.pause'), title: t('kbd.tip', { label: speed === 0 ? t('hud.resume') : t('hud.pause'), key: t('kbd.space') }), onclick: () => this.playerSpeed(speed === 0 ? (this.lastPlaySpeed || 1) : 0) }, icon(speed === 0 ? 'play' : 'pause', 18)),
+            h('button.speed-menu', { id: 'hud-speed-menu', 'aria-label': `${t('hud.speed_menu')}: ${speed === 0 ? this.lastPlaySpeed || 1 : speed}x`, title: t('hud.speed_menu'), 'aria-haspopup': 'true', onclick: (ev: Event) => this.toggleSpeedMenu(ev.currentTarget as HTMLElement) }, `${speed === 0 ? this.lastPlaySpeed || 1 : speed}x`, h('span.caret', { 'aria-hidden': 'true' }, '▾'))),
+          h('nav.hud-nav', { 'aria-label': t('hub.nav') },
+            studio,
+            released(s) > 0 ? nav('hud-games', 'box', t('hub.games'), () => this.showGames()) : null,
+            nav('hud-decor', 'decor', t('decor.button'), () => this.decor.open(), t('kbd.tip', { label: t('decor.button'), key: 'D' })),
+            nav('hud-menu', 'menu', t('hud.menu'), () => this.showMenu(), t('kbd.tip', { label: t('hud.menu'), key: 'M' }))),
+          more,
+        ),
       ),
     );
-    this.updateBell();
-    // 0.45.0 (A8): on narrow screens the left column sits under the right one, however many rows it wraps into
-    // (more buttons, larger text): its real height, not a fixed guess.
-    this.trWatch?.disconnect();
-    const tr = this.hud.querySelector<HTMLElement>('.hud-tr');
-    if (tr && typeof ResizeObserver !== 'undefined') {
-      this.trWatch = new ResizeObserver(() => this.measureTr());
-      this.trWatch.observe(tr);
-      this.measureTr();
-    }
-    // 0.45.0 (D2): every icon button carries its name (hover, long press) and shows it the first sessions it appears.
-    for (const b of this.hud.querySelectorAll<HTMLElement>('.hud-tr .icon-btn')) {
-      const label = b.getAttribute('aria-label') ?? '';
-      b.dataset.label = label;
-      if (b.id && this.iconSeen.showLabel(b.id)) { b.append(h('span.icon-label', { 'aria-hidden': 'true' }, t(`hud.label.${b.id.replace('hud-', '')}`))); this.hud.classList.add('with-labels'); }
-    }
+    this.updateDot();
     const bottom = h('div.hud-bottom');
     if (p) {
       r.bar = h('i');
       r.bugs = h('span');
       r.days = h('span');
       bottom.append(
-        h('div.pill.project-pill', { onclick: () => this.showProjectPanel(), 'aria-label': t('hud.open_project') },
+        h('button.pill.project-pill', { id: 'hud-project', onclick: () => this.showProjectPanel(), 'aria-label': `${t('hud.open_project')}: ${projectName(p)}` },
           h('div', null, h('div.name', null, projectName(p)), h('div.phase', null, phaseLabel(p.phase))),
           h(`div.bar${p.phase === 'polish' ? '.polish' : ''}`, null, r.bar),
           h('span.stat', { title: t('hud.known_bugs') }, icon('bug', 18), r.bugs),
@@ -461,7 +450,7 @@ export class GameUI {
       const side = sideActivity(s);
       if (side === 'contract' || side === 'support' || side === 'research') {
         const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
-        bottom.append(h('div.pill.side-pill', { id: 'hud-side', title: t('teams.side'), onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`)));
+        bottom.append(h('button.pill.side-pill', { id: 'hud-side', title: t('teams.side'), onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`)));
       } else if (!side && canStartSide(s)) {
         // The second team is free: give it a game of its own.
         bottom.append(h('button.big-btn.ghost.small', { id: 'hud-second-new', onclick: () => this.showNewProject({ second: true }) }, icon('team', 16), t('np.second_team')));
@@ -471,7 +460,7 @@ export class GameUI {
       r.bar = h('i');
       r.days = h('span');
       bottom.append(
-        h('div.pill.project-pill.contract', { id: 'hud-contract', onclick: () => this.showContract() },
+        h('button.pill.project-pill.contract', { id: 'hud-contract', onclick: () => this.showContract() },
           h('div', null, h('div.name', null, t('contract.pill', { client: ct.clientId })), h('div.phase', null, t(`ckind.${ct.kind}`))),
           h('div.bar.contract', null, r.bar),
           h('span.stat', null, icon('clock', 18), r.days),
@@ -482,26 +471,26 @@ export class GameUI {
       const jp = getProject(s, job.projectId);
       r.bar = h('i');
       bottom.append(
-        h('div.pill.project-pill.contract.support', { id: 'hud-support', onclick: () => this.showProducts() },
+        h('button.pill.project-pill.contract.support', { id: 'hud-support', onclick: () => this.showProducts() },
           h('div', null, h('div.name', null, t(`support.pill.${job.kind}`, { project: jp ? projectName(jp) : '' })), h('div.phase', null, t('support.phase'))),
           h('div.bar.contract', null, r.bar),
         ),
       );
     } else if (s.research) {
       // 0.30.0 (D-091): the whole team researching.
-      bottom.append(h('div.pill.project-pill.contract.support', { id: 'hud-research-pill', onclick: () => this.showResearch() },
+      bottom.append(h('button.pill.project-pill.contract.support', { id: 'hud-research-pill', onclick: () => this.showResearch() },
         h('div', null, h('div.name', null, t('research.pill', { tech: s.research.techId })), h('div.phase', null, t('research.button'))),
         h('div.bar.contract', null, h('i', { style: { width: `${Math.round(Math.min(1, s.research.done / s.research.work) * 100)}%` } }))));
     } else if (!this.modal) {
       bottom.append(...[
         h('button.big-btn.mint', { id: 'hud-new-project', onclick: () => this.showNewProject() }, s.projects.length ? t('hud.new_project') : t('hud.first_project')),
-        unlocked(s, 'contracts') ? h(`button.big-btn.ghost.badge-host${isFresh(s, 'contracts') ? '.fresh' : ''}`, { id: 'hud-contracts', onclick: () => this.showContracts() }, t('work.contracts'), s.contracts.offers.length ? h('span.badge', null, String(s.contracts.offers.length)) : null) : null,
+        unlocked(s, 'contracts') ? h(`button.big-btn.ghost.badge-host${isFresh(s, 'contracts') ? '.fresh' : ''}`, { id: 'hud-contracts', onclick: () => this.showContracts() }, t('work.contracts'), s.contracts.offers.length ? h('span.count', null, ` (${s.contracts.offers.length})`) : null) : null,
       ].filter((x): x is HTMLButtonElement => !!x));
     }
     // 0.30.0 (D-090): the second team's own game, whatever the main team is doing.
     const p2 = getSecondProject(s);
     if (p2 && p2.phase !== 'released') {
-      bottom.append(h('div.pill.project-pill.second-pill', { id: 'hud-second', onclick: () => this.showProjectPanel(p2.id), 'aria-label': t('hud.open_project') },
+      bottom.append(h('button.pill.project-pill.second-pill', { id: 'hud-second', onclick: () => this.showProjectPanel(p2.id), 'aria-label': `${t('hud.open_project')}: ${projectName(p2)}` },
         h('div', null, h('div.name', null, `${t('hud.second_game')} · ${projectName(p2)}`), h('div.phase', null, phaseLabel(p2.phase))),
         h('div.bar', null, h('i', { style: { width: `${Math.round(Math.min(1, productionProgress(p2)) * 100)}%` } }))));
       if (p2.phase === 'polish') bottom.append(h('button.big-btn.coral.small', { id: 'hud-release-second', onclick: () => this.confirmRelease(p2.id) }, t('hud.release')));
@@ -509,6 +498,84 @@ export class GameUI {
     this.hud.append(bottom);
     // The guide's highlight follows the rebuilt buttons now, not one frame later (no flicker).
     this.tutorial?.reglow();
+  }
+
+  // ------------------------------------------------------------ destinations
+  /** UX (D-169): the Studio (team, research, finances, pets) — opens on the team. */
+  showStudio(): void {
+    this.showTeam();
+  }
+
+  /** UX (D-169): Games (catalogue, newspaper, competition, story) — once a game is out. */
+  showGames(): void {
+    const s = this.state;
+    if (unlocked(s, 'products')) this.showProducts();
+    else if (unlocked(s, 'newspaper')) this.showDaily();
+    else this.showStory();
+  }
+
+  /** The tabs of a destination that make sense now (nothing still locked, nothing empty). */
+  private hubTabsOf(group: 'studio' | 'games'): { id: string; ic: IconName; label: string; open: () => void }[] {
+    const s = this.state;
+    if (group === 'studio') return [
+      { id: 'team', ic: 'team' as IconName, label: t('hub.tab.team'), open: () => this.showTeam() },
+      unlocked(s, 'research') ? { id: 'research', ic: 'flask' as IconName, label: t('hub.tab.research'), open: () => this.showResearch() } : null,
+      { id: 'finance', ic: 'coin' as IconName, label: t('hub.tab.finance'), open: () => this.showFinance() },
+      s.office.pets?.length ? { id: 'pets', ic: 'heart' as IconName, label: t('hub.tab.pets'), open: () => this.showPets() } : null,
+    ].filter((x): x is NonNullable<typeof x> => !!x);
+    return [
+      unlocked(s, 'products') ? { id: 'products', ic: 'box' as IconName, label: t('hub.tab.products'), open: () => this.showProducts() } : null,
+      unlocked(s, 'newspaper') ? { id: 'daily', ic: 'news' as IconName, label: t('hub.tab.daily'), open: () => this.showDaily() } : null,
+      unlocked(s, 'newspaper') && Object.keys(s.world.rivals ?? {}).length ? { id: 'rivals', ic: 'trophy' as IconName, label: t('hub.tab.rivals'), open: () => this.showRivals() } : null,
+      { id: 'story', ic: 'book' as IconName, label: t('hub.tab.story'), open: () => this.showStory() },
+    ].filter((x): x is NonNullable<typeof x> => !!x);
+  }
+
+  /**
+   * UX (D-169): the head of a destination's window — its tabs (icon and full name) and, in the Studio,
+   * how things stand: the next goal (tap: go there) and the notices.
+   */
+  private hubHead(group: 'studio' | 'games', current: string): HTMLElement {
+    const tabs = this.hubTabsOf(group);
+    const s = this.state;
+    const g = group === 'studio' ? nextGoal(s) : null;
+    const unread = this.tray.unread();
+    return h('div.hub-head', { dataset: { hub: group } },
+      h('div.hub-title', null, icon(group === 'studio' ? 'home' : 'box', 20), h('span', null, t(group === 'studio' ? 'hub.studio' : 'hub.games'))),
+      group === 'studio' ? h('div.hub-status', null,
+        g ? h('button.goal-line', { id: 'hub-goal', onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+        h('button.chip', { id: 'hub-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', unread ? t('hub.notices_n', { n: unread }) : t('notices.button'))) : null,
+      tabs.length > 1 ? h('div.hub-tabs', { role: 'tablist', 'aria-label': t(group === 'studio' ? 'hub.studio' : 'hub.games') }, ...tabs.map((tb) =>
+        h(`button.hub-tab${tb.id === current ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(tb.id === current), dataset: { hubTab: tb.id }, onclick: () => { if (tb.id !== current) tb.open(); } }, icon(tb.ic, 18), h('span', null, tb.label)))) : null);
+  }
+
+  /**
+   * UX (D-169): phones — one button opens everything else: the next goal, the notices and the four
+   * destinations with what is inside them (only what is open now), as big tiles.
+   */
+  showHub(): void {
+    const s = this.state;
+    const g = nextGoal(s);
+    const unread = this.tray.unread();
+    const tile = (id: string, ic: IconName, label: string, onclick: () => void, extra?: string) =>
+      h('button.hub-tile', { id: `hub-${id}`, dataset: { hub: id }, onclick }, icon(ic, 24), h('span.t', null, label), extra ? h('span.n', null, extra) : null);
+    const studio = this.hubTabsOf('studio');
+    const games = released(s) > 0 ? this.hubTabsOf('games') : [];
+    const free = s.hiring.candidates.length && employees(s).length < maxEmployees(s) ? String(s.hiring.candidates.length) : undefined;
+    const card = h('div.card.narrow.hub-card', { id: 'hub' }, this.closeBtn(),
+      h('h2', null, s.company.name),
+      g ? h('button.goal-line', { id: 'hub-goal', onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      h('div.hub-group', null, h('div.label', null, t('hub.studio')),
+        h('div.hub-tiles', null, ...studio.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open, tb.id === 'team' ? free : undefined)))),
+      games.length ? h('div.hub-group', null, h('div.label', null, t('hub.games')),
+        h('div.hub-tiles', null, ...games.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open)))) : null,
+      h('div.hub-group', null, h('div.label', null, t('hub.more_group')),
+        h('div.hub-tiles', null,
+          tile('decor', 'decor', t('decor.button'), () => { this.closeModal(); this.decor.open(); }),
+          tile('notices', 'bell', t('notices.button'), () => this.showNotices(), unread ? String(unread) : undefined),
+          tile('menu', 'menu', t('hub.game_menu'), () => this.showMenu()))),
+    );
+    this.openModal('hub', card);
   }
 
   /** Per-frame: speech bubble position + diagnostics. */
@@ -853,15 +920,6 @@ export class GameUI {
     return c;
   }
 
-  /** 0.45.0 (D4): the bell's badge — unread notices (marked when an important one is waiting). */
-  private updateBell(): void {
-    const b = this.hudRefs.bell;
-    if (!b) return;
-    b.querySelector('.badge')?.remove();
-    const n = this.tray.unread();
-    if (n) b.append(h(`span.badge${this.tray.unread('important') ? '.important' : ''}`, null, n > 9 ? '9+' : String(n)));
-  }
-
   /** 0.45.0 (D4): the last notices, newest first; tapping one goes to what it is about. */
   showNotices(): void {
     const items = this.tray.newestFirst();
@@ -880,7 +938,7 @@ export class GameUI {
         : h('p.hint', null, t('notices.empty')),
       h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('notices.close'))));
     this.tray.markAllRead();
-    this.updateBell();
+    this.updateDot();
     this.openModal('notices', card);
   }
 
@@ -898,6 +956,7 @@ export class GameUI {
       case 'contracts': this.showContracts(); break;
       case 'move': this.showExpand(); break;
       case 'menu': this.showMenu(); break;
+      case 'goal': this.goToGoal(); break;
     }
   }
 
@@ -924,7 +983,7 @@ export class GameUI {
     if (this.state.setupComplete) {
       const c = classify(ic, !!getActiveProject(this.state));
       this.tray.push({ text, icon: ic, level: opts.level ?? c.level, go: opts.go ?? c.go, day: this.state.day });
-      this.updateBell();
+      this.updateDot();
     }
     // 0.21.0: the same notice twice is one notice with a count, not a pile; a tap dismisses it.
     const same = [...this.toastBox.children].find((c) => (c as HTMLElement).dataset.text === text) as HTMLElement | undefined;
@@ -1053,6 +1112,7 @@ export class GameUI {
       closeModal: (resume) => this.closeModal(resume),
       openModal: (kind, card, opts) => this.openModal(kind, card, opts),
       showPets: (focus, confirmHome) => this.showPets(focus, confirmHome),
+      hubHead: (group, current) => this.hubHead(group, current),
     };
   }
 
@@ -2326,13 +2386,13 @@ export class GameUI {
           h('div.section', null, h('label', null, t('story.memories')),
             mems.length ? this.timeline(mems) : h('p.hint', null, t('story.empty'))),
         ];
-    const card = h('div.card.wide.story', null, this.closeBtn(),
+    const card = h('div.card.wide.story', null, this.closeBtn(), released(this.state) ? this.hubHead('games', 'story') : null,
       h('h2', null, t('story.title', { company: s.company.name })),
       h('p.sub', null, t('story.sub', { count: s.story.memories.length })),
       tabs,
       ...body,
     );
-    this.openModal('story', card);
+    this.openModal('story', card, { cls: 'desk-side' });
   }
 
   /** Prerelease 1 (D-135): a lesson in words — what it says, and how a colleague puts it. */
@@ -2595,7 +2655,7 @@ export class GameUI {
     const skillMini = (sk: Record<SkillId, number>) => h('div.mini-skills', null,
       ...(['tech', 'design', 'creativity', 'management'] as SkillId[]).map((k) => h('span.mini', { title: t(`skill.${k}`) }, icon(({ tech: 'code', design: 'design', creativity: 'idea', management: 'calendar' } as Record<SkillId, IconName>)[k], 14), String(Math.floor(sk[k])))));
     const payroll = staff.reduce((a, e) => a + (e.salary ?? 0), 0);
-    const card = h('div.card.wide.team', null, this.closeBtn(),
+    const card = h('div.card.wide.team', null, this.closeBtn(), this.hubHead('studio', 'team'),
       h('h2', null, t('team.title')),
       h('p.sub', null, staff.length ? t('team.sub_payroll', { count: staff.length + 1, payroll }) : t('team.sub_solo')),
       h('div.team-row', null, ...s.empirians.map((e) => h('button.member', { dataset: { member: e.id }, onclick: () => this.showEmpirian(e.id) },
@@ -2926,14 +2986,14 @@ export class GameUI {
       h('span.hint', null, t('products.count', { n: rel.length })),
     ) : null;
     if (rel.length) fill();
-    const card = h('div.card.wide.products', { id: 'products-card' }, this.closeBtn(),
+    const card = h('div.card.wide.products', { id: 'products-card' }, this.closeBtn(), this.hubHead('games', 'products'),
       h('h2', null, t('products.title')),
       h('p.sub', null, t('products.sub')),
       job ? h('div.row', null, h('span.hint', null, t('support.busy_hint')), h('button.link', { id: 'support-cancel', onclick: () => { this.game.dispatch({ type: 'cancel_support' }); this.showProducts(); } }, t('support.cancel'))) : null,
       tools,
       rel.length ? list : h('p.hint', null, t('products.none')),
     );
-    this.openModal('products', card);
+    this.openModal('products', card, { cls: 'desk-side' });
   }
 
   private showContract(): void {
@@ -2967,7 +3027,7 @@ export class GameUI {
   showDaily(): void {
     const s = this.state;
     const news = s.world.news;
-    const card = h('div.card.daily', null, this.closeBtn(),
+    const card = h('div.card.daily', null, this.closeBtn(), this.hubHead('games', 'daily'),
       h('h2.masthead', null, t('daily.title')),
       h('p.sub', null, t('daily.sub', { day: s.day }), ' ', h('button.chip', { id: 'daily-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', t('notices.button'))),
       this.industryBox(),
@@ -3054,7 +3114,7 @@ export class GameUI {
       h(`button.chip${k === tab ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(k === tab), dataset: { rivalsTab: k }, onclick: () => this.showRivals(k) }, t(`rivals.tab.${k}`))));
     if (tab === 'brands') {
       // Prerelease 1 (D-128): the fictional brands of the business — who makes what, where games are sold and talked about.
-      const card = h('div.card.rivals-card', { id: 'brands' }, this.closeBtn(),
+      const card = h('div.card.rivals-card', { id: 'brands' }, this.closeBtn(), this.hubHead('games', 'rivals'),
         h('h2', null, t('rivals.title')), tabs,
         h('p.sub', null, t('brands.sub')),
         h('div.brand-list', null, ...BRANDS.map((b) => {
@@ -3064,10 +3124,10 @@ export class GameUI {
             h('p.hint', null, t(`brand.${b.id}.motto`)),
             made.length ? h('div.chips', null, ...made.map((m) => h('span.chip', null, m))) : null);
         })));
-      this.openModal('rivals', card);
+      this.openModal('rivals', card, { cls: 'desk-side' });
       return;
     }
-    const card = h('div.card.rivals-card', null, this.closeBtn(),
+    const card = h('div.card.rivals-card', null, this.closeBtn(), this.hubHead('games', 'rivals'),
       h('h2', null, t('rivals.title')), tabs,
       h('p.sub', null, t('rivals.sub')),
       strong ? h('p.hint', { id: 'rivals-stronghold' }, icon('star', 14), ' ', t('rivals.stronghold', { topic: strong })) : null,
@@ -3338,7 +3398,7 @@ export class GameUI {
     const monthly = monthlyFixed(s);
     const runway = monthly > 0 ? Math.floor(s.company.money / monthly) : 0;
     const main = now ? BOOK_IN.filter((c) => c !== 'loan' && (now.in[c] ?? 0) > 0).sort((a, b) => (now.in[b] ?? 0) - (now.in[a] ?? 0))[0] : undefined;
-    const card = h('div.card.wide.finance', { id: 'finance-card' }, this.closeBtn(),
+    const card = h('div.card.wide.finance', { id: 'finance-card' }, this.closeBtn(), this.hubHead('studio', 'finance'),
       h('h2', null, t('fin.title')),
       h('p.sub', null, t('fin.sub')),
       h('div.row.fin-summary', null,
@@ -3356,7 +3416,7 @@ export class GameUI {
       this.investmentsSection(),
       this.labelSection(),
     );
-    this.openModal('finance', card);
+    this.openModal('finance', card, { cls: 'desk-side' });
   }
 
   /** D-137: why a plan can't start (what it spends, what must be left, what is missing) and what can be done. */
@@ -3528,7 +3588,7 @@ export class GameUI {
     const r = s.research;
     const idle = idleTools(s);
     const days = (work: number) => Math.max(1, Math.round(work / (SIM_CONFIG.work.basePointsPerTick * SIM_CONFIG.ticksPerDay * Math.max(1, (s.activeProjectId ? sideTeam(s).length : s.empirians.length)))));
-    const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(),
+    const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(), this.hubHead('studio', 'research'),
       h('h2', null, t('research.title')),
       h('p.sub', null, t('research.sub')),
       s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
@@ -3559,7 +3619,7 @@ export class GameUI {
             } }, t(lvl ? 'research.refine' : 'research.start', { cost: researchCost(s, tech.id), days: days(researchWork(s, tech.id)) })));
         })))),
     );
-    this.openModal('research', card);
+    this.openModal('research', card, { cls: 'desk-side' });
   }
 
   /**

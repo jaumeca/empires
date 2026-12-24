@@ -102,7 +102,7 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
   };
   const here = PETS.filter((d) => pets.some((p) => p.id === d.id));
   const away = PETS.filter((d) => !pets.some((p) => p.id === d.id));
-  const card = h('div.card.pets-menu', null, host.closeBtn(),
+  const card = h('div.card.pets-menu', null, host.closeBtn(), host.hubHead('studio', 'pets'),
     h('h2', null, icon('heart', 22), ' ', t('pet.menu.title')),
     h('p.sub', null, pets.length ? t('pet.menu.summary', { n: pets.length, happy, food }) : t('pet.menu.empty')),
     pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,

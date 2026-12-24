@@ -1056,3 +1056,65 @@ html.text-xl .pill.goal { max-width: 20vw; }
   .hud .hud-tl > * { flex-shrink: 0; }
   .hud .hud-tl > #hud-goal { flex-shrink: 1; min-width: 0; overflow: hidden; }
 }
+
+/* ---------- UX simplification (D-169): one row at the top, four destinations, one dot ---------- */
+button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; text-align: left; }
+.hud-top { position: absolute; top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none !important; }
+.hud-top > * { pointer-events: auto; }
+.hud-right { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+.status-pill { min-height: 46px; gap: 8px; padding: 4px 14px; min-width: 0; }
+.status-pill:hover { filter: brightness(1.04); }
+.status-text { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.status-pill .money { font-size: calc(17px * var(--ts, 1)); }
+.status-pill .money.neg { color: var(--coral-dark); }
+.status-pill .day { font-size: calc(14px * var(--ts, 1)); color: var(--ink-soft); }
+.status-pill .day-mini { display: none; }
+.time-ctl { padding: 3px; gap: 2px; min-height: 46px; box-sizing: border-box; }
+.speeds.time-ctl .speed-toggle, .speeds.time-ctl .speed-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 40px; }
+.speeds.time-ctl .speed-toggle.paused { background: var(--coral); }
+.speeds.time-ctl .speed-menu { padding: 0 8px; }
+.hud-nav { display: flex; gap: 6px; }
+.nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 66px; min-height: 52px; padding: 3px 8px; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); line-height: 1.1; color: var(--ink); background: var(--paper); border: 2px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
+.nav-btn:hover { filter: brightness(1.04); }
+.nav-btn:focus-visible, .status-pill:focus-visible, .project-pill:focus-visible { outline: 3px solid var(--mint-dark); outline-offset: 2px; }
+#hud-more { display: none; }
+.dot { position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--coral-dark); border: 2px solid #fff; }
+/* Phones (upright or sideways): one access to everything else; the day in short form. */
+@media (max-width: 699px), (max-height: 520px) {
+  .hud-nav { display: none; }
+  #hud-more { display: flex; min-height: 46px; min-width: 56px; }
+  .status-pill .day { display: none; }
+  .status-pill .day-mini { display: inline; font-size: calc(12px * var(--ts, 1)); font-weight: 800; color: var(--ink-soft); }
+}
+/* Very narrow phones or large text: money over the day (still one row). */
+@media (max-width: 380px) {
+  .status-text { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; }
+  .status-pill { padding: 3px 10px; gap: 6px; }
+  .status-pill .money { font-size: calc(15px * var(--ts, 1)); }
+}
+@media (max-width: 460px) { html.text-l .status-text, html.text-xl .status-text { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; } }
+@media (max-width: 360px) { html.text-xl .status-pill > img { display: none; } html.text-xl #hud-more .nav-label { font-size: calc(10px * var(--ts, 1)); } }
+
+/* Destination windows: their tabs, and the Studio's goal and notices. */
+.hub-head { margin: 0 0 8px; }
+.hub-title { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; padding-right: 48px; }
+.hub-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-top: 6px; }
+.goal-line { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: calc(14px * var(--ts, 1)); text-align: left; color: var(--ink); background: #fffaf0; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; min-height: 44px; cursor: pointer; }
+.goal-line > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
+.goal-line .go { font-weight: 900; font-size: calc(18px * var(--ts, 1)); }
+.hub-status .chip { min-height: 44px; }
+.hub-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.hub-tab { flex: 1 1 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); padding: 4px 4px; min-height: 48px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper-2); color: var(--ink); cursor: pointer; }
+.hub-tab span { white-space: nowrap; text-align: center; line-height: 1.1; }
+.hub-tab.on { background: var(--mint); border-color: var(--mint-dark); }
+.hub-card .hub-group { margin-top: 12px; }
+.hub-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 4px; }
+.hub-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; padding: 8px 4px; font: inherit; font-weight: 800; font-size: calc(13px * var(--ts, 1)); color: var(--ink); background: #fff; border: 2px solid var(--edge); border-radius: 14px; cursor: pointer; text-align: center; line-height: 1.1; }
+.hub-tile .t { overflow-wrap: anywhere; }
+.hub-tile .n { position: absolute; top: 4px; right: 6px; background: var(--coral-dark); color: #fff; border-radius: 999px; min-width: 20px; padding: 0 5px; font-size: calc(12px * var(--ts, 1)); }
+.hub-card .goal-line { margin-top: 4px; width: 100%; }
+@media (max-height: 520px) { .hub-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .hub-tile { min-height: 56px; } .hub-card .hub-group { margin-top: 6px; } }
+/* Bottom: two games at once never run off a phone's edges — they wrap, centred. */
+.hud-bottom { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right)); row-gap: 6px; }
+@media (max-width: 699px) { .hud-bottom .project-pill { min-width: 0; max-width: 100%; } .hud-bottom .second-pill .name { max-width: 190px; } }
+.speeds.time-ctl .speed-toggle, .speeds.time-ctl .speed-menu { min-height: 44px; }

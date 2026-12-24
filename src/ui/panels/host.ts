@@ -21,4 +21,6 @@ export interface PanelHost {
   closeModal(resume?: boolean): void;
   openModal(kind: string, card: HTMLElement, opts?: { pause?: boolean; cls?: string }): void;
   showPets(focus?: string, confirmHome?: string): void;
+  /** UX (D-169): the head of a destination window (its tabs; in the Studio, the goal and the notices). */
+  hubHead(group: 'studio' | 'games', current: string): HTMLElement;
 }
