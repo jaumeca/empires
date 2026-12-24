@@ -56,6 +56,7 @@ export class TutorialUI {
   }
 
   private viewFor(step: TutorialStep, s: GameState, modal: string): StepView | null {
+    const shown = (sel: string) => { const el = document.querySelector(sel) as HTMLElement | null; return !!el && el.offsetParent !== null; };
     const desk = finePointer();
     const k = (base: string) => t(desk && hasKey(`${base}_desktop`) ? `${base}_desktop` : base, { name: s.setupComplete ? getFounder(s).name : '' });
     const shelf = s.office.items.find((i) => i.defId === 'bookshelf');
@@ -73,9 +74,16 @@ export class TutorialUI {
       case 'reviews':
         if (modal.startsWith('results:')) return { text: k('tut.reviews_open') };
         return { text: k('tut.reviews'), world: shelf ? { item: shelf.uid } : undefined };
-      case 'decorate': return this.host.decorActive() ? { text: k('tut.decorate_open') } : { text: k('tut.decorate'), target: '#hud-decor' };
+      // UX (D-169): on a phone the destinations live behind «Menú»; the guide points there, then inside.
+      case 'decorate':
+        if (this.host.decorActive()) return { text: k('tut.decorate_open') };
+        if (modal === 'hub') return { text: k('tut.decorate'), target: '#hub-decor' };
+        return shown('#hud-decor') ? { text: k('tut.decorate'), target: '#hud-decor' } : { text: k('tut.decorate_menu'), target: '#hud-more' };
       case 'story': return modal === 'story' ? null : { text: k('tut.story'), world: shelf ? { item: shelf.uid } : undefined };
-      case 'hiring': return { text: k('tut.hiring'), target: document.getElementById('hud-team') ? '#hud-team' : undefined, ok: true };
+      case 'hiring':
+        if (modal === 'hub') return { text: k('tut.hiring'), target: '#hub-team', ok: true };
+        if (modal === 'team') return { text: k('tut.hiring'), ok: true };
+        return { text: k('tut.hiring'), target: shown('#hud-studio') ? '#hud-studio' : shown('#hud-more') ? '#hud-more' : undefined, ok: true };
     }
   }
 
@@ -84,7 +92,8 @@ export class TutorialUI {
     if (!modal) return true;
     if (modal === 'decision') return false;
     return (step === 'founder' && modal === 'creator') || (step === 'first_game' && (modal === 'new-project' || modal === 'work'))
-      || (step === 'reviews' && modal.startsWith('results:')) || (step === 'meet' && modal === 'empirian');
+      || (step === 'reviews' && modal.startsWith('results:')) || (step === 'meet' && modal === 'empirian')
+      || ((step === 'decorate' || step === 'hiring') && modal === 'hub') || (step === 'hiring' && modal === 'team');
   }
 
   /** Per frame (cheap): rebuilds the card only when the step or context changes. */
