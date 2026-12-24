@@ -1137,3 +1137,10 @@ details.more > summary { cursor: pointer; list-style: none; display: flex; align
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::before { content: "▸"; font-weight: 900; transition: transform 0.15s; }
 details.more[open] > summary::before { transform: rotate(90deg); }
+
+/* ---------- UX (D-172): project panel — the pace in sight, the rest folded; the plan's steps finger-sized ---------- */
+.project-panel .pp-pace { margin-top: 10px; }
+.project-panel .pp-extra { gap: 8px; margin-top: 10px; }
+.project-panel details.more .cols { margin-top: 4px; }
+html.touch .np-step { min-height: 44px; }
+.card.project-panel { width: min(640px, 100%); }

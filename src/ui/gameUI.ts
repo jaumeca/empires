@@ -2057,7 +2057,9 @@ export class GameUI {
       h(`div.pp-ind.${st}`, { id, role: 'group', 'aria-label': `${aria}: ${t(`pp.state.${st}`)}` }, h('span.pp-sym', { 'aria-hidden': 'true' }, sym[st]), icon(ic, 18), h('span', null, label));
     const trend = hypeTrend(this.hypeSeen.get(p.id), p.hype);
     this.hypeSeen.set(p.id, { day: s.day, hype: p.hype, prev: this.hypeSeen.get(p.id)?.day === s.day ? this.hypeSeen.get(p.id)!.prev : this.hypeSeen.get(p.id)?.hype ?? p.hype });
-    const card = h('div.card.wide.project-panel', null, this.closeBtn(),
+    const planningOn = unlocked(s, 'planning');
+    const canAnnounce = !isSecond && unlocked(s, 'newspaper') && !announceBlock(s, p);
+    const card = h('div.card.project-panel', { id: 'project-panel' }, this.closeBtn(),
       h('h2', null, projectName(p)),
       h('p.sub', null, t('pp.sub', { topic: p.topicId, phase: phaseLabel(p.phase), day: s.day, deadline: p.deadlineDay })),
       h('div.pp-summary', { id: 'pp-summary' },
@@ -2065,55 +2067,59 @@ export class GameUI {
         ind('pp-ind-quality', 'star', t('pp.ind.quality', { min: est.quality[0], max: est.quality[1] }), sum.quality, t('pp.ind.quality_label')),
         ind('pp-ind-bugs', 'bug', t('pp.ind.bugs', { n: p.bugs.known }), sum.bugs, t('pp.ind.bugs_label'))),
       h('div.pp-say', { id: 'pp-say' }, this.portraitOf(lead.appearance, sum.mood === 'happy' ? 'happy' : sum.mood === 'worried' ? 'surprised' : 'neutral'), h('p', null, h('b', null, `${lead.name}: `), t(`pp.say.${sum.say}`, { name: lead.name }))),
-      unlocked(s, 'planning') ? h('p.hint.pp-hype', { id: 'pp-hype' }, icon('heart', 14), ' ', t('pp.hype_words', { word: t(`hype.${hypeWord(p.hype)}`) }), ' ', h('span.trend', { 'aria-label': t(`trend.${trend}`) }, trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→')) : null,
       // 0.38.0 (D-112): a game made to order — whose it is, when it is due and the score agreed.
       p.commission ? h('p.hint', { id: 'pp-commission' }, icon('briefcase', 16), t(s.day > p.commission.dueDay ? 'pp.commission_late' : 'pp.commission', { client: p.commission.clientId, day: p.commission.dueDay, score: p.commission.minScore })) : null,
-      h('details.pp-details', { id: 'pp-details', open: window.innerWidth >= 900 }, h('summary', null, t('pp.details')),
-      h('div.row', null,
-        h('span.chip', null, t('pp.content', { pct: prog })),
-        h('span.chip', null, icon('star', 16), t('pp.quality', { min: est.quality[0], max: est.quality[1] })),
-        h('span.chip', null, icon('bug', 16), t('pp.bugs', { known: p.bugs.known, min: est.hiddenBugs[0], max: est.hiddenBugs[1] })),
-        // F3.4: the state of the code in words, not a number.
-        // Code (F3.4) appears with the "studio" unlock (D-062).
-        !unlocked(s, 'studio') ? null : ((lvl) => h(`span.chip.code.${lvl === 'solid' ? 'good' : lvl === 'patched' ? 'warn' : 'bad'}`, { id: 'pp-code', title: t('help.debt.text') }, icon('code', 16), `${t('project.code')}: ${t(`debt.${lvl}`)}`))(debtLevel(p.debt ?? 0)),
-        h(`span.chip.${founder.energy < 30 ? 'bad' : 'good'}`, null, icon('sweat', 16), t('pp.energy', { n: founder.energy })),
-        unlocked(s, 'planning') ? h('span.chip', null, icon('heart', 16), t('pp.hype', { n: p.hype })) : null,
-        unlocked(s, 'planning') ? h('span.chip', null, icon('coin', 16), t('pp.spent', { spent: p.spent, budget: p.budget })) : null,
-      )),
-      h('div.cols', null, h('div.col', null,
-      h('div.section', null, h('label', null, t('pp.pace')),
+      // UX (D-172): visible, only what is changed most — the pace; the rest under «More options» (closed by default).
+      h('div.section.pp-pace', null, h('label', null, t('pp.pace')),
         seg([['relaxed', t('pp.pace.relaxed')], ['normal', t('pp.pace.normal')], ['crunch', t('pp.pace.crunch')]], p.pace, (v) => send({ type: 'adjust_project', pace: v as Project['pace'] })),
         h('div.hint', null, t('pp.pace_hint'))),
-      !unlocked(s, 'planning') ? null : h('div.section', null, h('label', null, t('pp.testing')),
-        seg([['0.2', t('pp.testing.low')], ['0.6', t('pp.testing.mid')], ['0.9', t('pp.testing.high')]], String(p.testFocus), (v) => send({ type: 'adjust_project', testFocus: Number(v) }))),
-      ), h('div.col', null,
-      h('div.grid2', null,
-        h('div.section', null, h('label', null, t('pp.deadline')),
-          h('div.stepper', null,
-            h('button', { onclick: () => send({ type: 'adjust_project', deadlineDay: p.deadlineDay - 7 }) }, '−7'),
-            h('span', { id: 'pp-date' }, p.openEndedSince !== undefined ? t('pp.no_date') : t('common.day', { day: p.deadlineDay })),
-            h('button', { onclick: () => send({ type: 'adjust_project', deadlineDay: Math.max(p.deadlineDay, s.day) + 7 }) }, '+7')),
-          // D-138: the planned date and the decision to publish are different things.
-          h('div.hint', { id: 'pp-date-hint' }, p.openEndedSince !== undefined ? t('pp.open_ended', { day: p.originalDeadlineDay, late: Math.max(0, s.day - p.originalDeadlineDay) }) : t(p.deadlineDay > p.originalDeadlineDay ? 'pp.deadline_late' : 'pp.deadline_announced'))),
-        !unlocked(s, 'planning') ? null : h('div.section', null, h('label', null, t('pp.budget')),
-          h('div.stepper', null,
-            h('button', { onclick: () => send({ type: 'adjust_project', budget: Math.max(Math.ceil(p.spent), p.budget - 500) }) }, '−'),
-            h('span', null, fmtMoney(p.budget)),
-            h('button', { onclick: () => send({ type: 'adjust_project', budget: p.budget + 500 }) }, '+')),
-          h('div.hint', null, t('pp.budget_hint'))),
-      ))),
+      p.announced && p.announced.promise !== 'none' ? h('span.chip', { id: 'pp-promise' }, t(`ann.promised.${p.announced.promise}`)) : null,
+      this.more('pp-details', t('pp.more', { what: [planningOn ? t('pp.more.tests') : '', t('pp.more.date'), planningOn ? t('pp.more.budget') : '', canAnnounce ? t('pp.more.announce') : '', p.phase !== 'polish' ? t('pp.more.release') : ''].filter(Boolean).join(', ') }),
+        unlocked(s, 'planning') ? h('p.hint.pp-hype', { id: 'pp-hype' }, icon('heart', 14), ' ', t('pp.hype_words', { word: t(`hype.${hypeWord(p.hype)}`) }), ' ', h('span.trend', { 'aria-label': t(`trend.${trend}`) }, trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→')) : null,
+        h('div.row', null,
+          h('span.chip', null, t('pp.content', { pct: prog })),
+          h('span.chip', null, icon('star', 16), t('pp.quality', { min: est.quality[0], max: est.quality[1] })),
+          h('span.chip', null, icon('bug', 16), t('pp.bugs', { known: p.bugs.known, min: est.hiddenBugs[0], max: est.hiddenBugs[1] })),
+          // F3.4: the state of the code in words, not a number (with the "studio" unlock, D-062).
+          !unlocked(s, 'studio') ? null : ((lvl) => h(`span.chip.code.${lvl === 'solid' ? 'good' : lvl === 'patched' ? 'warn' : 'bad'}`, { id: 'pp-code', title: t('help.debt.text') }, icon('code', 16), `${t('project.code')}: ${t(`debt.${lvl}`)}`))(debtLevel(p.debt ?? 0)),
+          h(`span.chip.${founder.energy < 30 ? 'bad' : 'good'}`, null, icon('sweat', 16), t('pp.energy', { n: founder.energy })),
+          unlocked(s, 'planning') ? h('span.chip', null, icon('heart', 16), t('pp.hype', { n: p.hype })) : null,
+          unlocked(s, 'planning') ? h('span.chip', null, icon('coin', 16), t('pp.spent', { spent: p.spent, budget: p.budget })) : null,
+        ),
+        h('div.cols', null, h('div.col', null,
+          !unlocked(s, 'planning') ? null : h('div.section', null, h('label', null, t('pp.testing')),
+            seg([['0.2', t('pp.testing.low')], ['0.6', t('pp.testing.mid')], ['0.9', t('pp.testing.high')]], String(p.testFocus), (v) => send({ type: 'adjust_project', testFocus: Number(v) }))),
+          h('div.section', null, h('label', null, t('pp.deadline')),
+            h('div.stepper', null,
+              h('button', { 'aria-label': t('pp.date_earlier'), onclick: () => send({ type: 'adjust_project', deadlineDay: p.deadlineDay - 7 }) }, '−7'),
+              h('span', { id: 'pp-date' }, p.openEndedSince !== undefined ? t('pp.no_date') : t('common.day', { day: p.deadlineDay })),
+              h('button', { 'aria-label': t('pp.date_later'), onclick: () => send({ type: 'adjust_project', deadlineDay: Math.max(p.deadlineDay, s.day) + 7 }) }, '+7')),
+            // D-138: the planned date and the decision to publish are different things.
+            h('div.hint', { id: 'pp-date-hint' }, p.openEndedSince !== undefined ? t('pp.open_ended', { day: p.originalDeadlineDay, late: Math.max(0, s.day - p.originalDeadlineDay) }) : t(p.deadlineDay > p.originalDeadlineDay ? 'pp.deadline_late' : 'pp.deadline_announced'))),
+        ), h('div.col', null,
+          !unlocked(s, 'planning') ? null : h('div.section', null, h('label', null, t('pp.budget')),
+            h('div.stepper', null,
+              h('button', { 'aria-label': t('pp.budget_less'), onclick: () => send({ type: 'adjust_project', budget: Math.max(Math.ceil(p.spent), p.budget - 500) }) }, '−'),
+              h('span', null, fmtMoney(p.budget)),
+              h('button', { 'aria-label': t('pp.budget_more'), onclick: () => send({ type: 'adjust_project', budget: p.budget + 500 }) }, '+')),
+            h('div.hint', null, t('pp.budget_hint'))),
+          h('div.row.pp-extra', null,
+            // 0.27.0 (D-083): announce the game (once, with an optional promise and campaign).
+            canAnnounce ? h('button.big-btn.ghost.small', { id: 'pp-announce', onclick: () => this.showAnnounce() }, icon('news', 18), t('ann.button')) : null,
+            // 0.45.0 (D3): an unfinished game's «publish now» is a quiet secondary action (with its consequences on the next screen).
+            p.phase !== 'polish' ? h('button.big-btn.ghost.small', { id: 'pp-release', disabled: p.phase === 'concept', onclick: () => this.confirmRelease(p.id) }, t('pp.release_early')) : null),
+        )),
+      ),
       h('div.actions.sticky', null,
-        // 0.27.0 (D-083): announce the game (once, with an optional promise and campaign).
-        !isSecond && unlocked(s, 'newspaper') && !announceBlock(s, p) ? h('button.big-btn.ghost', { id: 'pp-announce', onclick: () => this.showAnnounce() }, icon('news', 18), t('ann.button')) : null,
-        p.announced && p.announced.promise !== 'none' ? h('span.chip', { id: 'pp-promise' }, t(`ann.promised.${p.announced.promise}`)) : null,
-        // 0.45.0 (D3): an unfinished game's «publish now» is a quiet secondary action (with its consequences on the next screen).
+        p.phase === 'polish'
+          ? h('button.big-btn.ghost', { id: 'pp-keep', onclick: () => this.closeModal(true) }, t('pp.keep_polishing'))
+          : null,
         p.phase === 'polish'
           ? h('button.big-btn.coral', { id: 'pp-release', onclick: () => this.confirmRelease(p.id) }, t('pp.release'))
-          : h('button.big-btn.ghost.small', { id: 'pp-release', disabled: p.phase === 'concept', onclick: () => this.confirmRelease(p.id) }, t('pp.release_early')),
-        h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t('pp.keep_working')),
+          : h('button.big-btn.mint', { id: 'pp-keep', onclick: () => this.closeModal(true) }, t('pp.keep_working')),
       ),
     );
-    this.openModal('project', card);
+    this.openModal('project', card, { cls: 'desk-side' });
   }
 
   private confirmRelease(projectId?: string): void {
