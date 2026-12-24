@@ -1097,14 +1097,17 @@ button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointe
 
 /* Destination windows: their tabs, and the Studio's goal and notices. */
 .hub-head { margin: 0 0 8px; }
-.hub-title { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; padding-right: 48px; }
+.hub-title { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; padding-right: 50px; min-height: 44px; flex-wrap: wrap; }
+.hub-title .hub-bell { margin-left: auto; text-transform: none; letter-spacing: 0; min-height: 40px; }
+html.touch .hub-title .hub-bell { min-height: 44px; }
+.hub-head > .goal-line { margin-top: 4px; width: 100%; font-size: calc(13px * var(--ts, 1)); }
 .hub-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-top: 6px; }
 .goal-line { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: calc(14px * var(--ts, 1)); text-align: left; color: var(--ink); background: #fffaf0; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; min-height: 44px; cursor: pointer; }
 .goal-line > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
 .goal-line .go { font-weight: 900; font-size: calc(18px * var(--ts, 1)); }
 .hub-status .chip { min-height: 44px; }
 .hub-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.hub-tab { flex: 1 1 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); padding: 4px 4px; min-height: 48px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper-2); color: var(--ink); cursor: pointer; }
+.hub-tab { flex: 1 1 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); padding: 4px 4px; min-height: 48px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper-2); color: var(--ink); cursor: pointer; }
 .hub-tab span { white-space: nowrap; text-align: center; line-height: 1.1; }
 .hub-tab.on { background: var(--mint); border-color: var(--mint-dark); }
 .hub-card .hub-group { margin-top: 12px; }
@@ -1144,3 +1147,55 @@ details.more[open] > summary::before { transform: rotate(90deg); }
 .project-panel details.more .cols { margin-top: 4px; }
 html.touch .np-step { min-height: 44px; }
 .card.project-panel { width: min(640px, 100%); }
+
+/* ---------- UX (D-173): team, finances and research — the answer first, the rest folded ---------- */
+.cand-head { gap: 10px; }
+.cand-head .big-btn { flex: none; }
+details.more.mini { margin-top: 4px; border-top: 0; padding-top: 0; }
+details.more.mini > summary { min-height: 36px; font-size: calc(13px * var(--ts, 1)); }
+html.touch details.more.mini > summary { min-height: 44px; }
+.fin-next, .fin-year { margin: 6px 0; font-weight: 800; }
+.fin-next.warn { color: var(--coral-dark); }
+.fin-year.neg { color: var(--coral-dark); }
+.tech-open { display: grid; gap: 6px; }
+.tech-row { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; }
+.tech-row.owned { border-color: var(--mint-dark); }
+.tech-what { flex: 1; min-width: 0; }
+.tech-what .t { font-weight: 800; }
+.tech-what .d { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 700; }
+.tech-row .big-btn { flex: none; }
+@media (max-width: 420px) { .team-row .member { min-width: 66px; padding: 5px 6px; } .tech-row { padding: 6px 8px; gap: 8px; } }
+.cand-head { flex-wrap: wrap; align-items: center; }
+.cand-head > div { flex: 1 1 140px; min-width: 0; }
+.cand-head .big-btn { margin-left: auto; }
+.cand-head .mini-skills { flex-wrap: wrap; }
+@media (max-width: 480px), (max-height: 520px) {
+  .team-row { gap: 4px; }
+  .team-row .member { min-width: 0; flex: 1 1 56px; max-width: 80px; padding: 4px; }
+  .team-row .member .d { display: none; }
+}
+/* Phones sideways: a destination's head (title, goal, tabs) becomes a column at the left, the content scrolls beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .card:has(> .hub-head) { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); column-gap: 14px; align-content: start; width: min(820px, 100%); }
+  .card:has(> .hub-head) > .hub-head { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 0; align-self: start; margin: 0; }
+  .card:has(> .hub-head) > :not(.hub-head):not(.close) { grid-column: 2; }
+  .hub-head .hub-tabs { flex-direction: column; }
+  .hub-head .hub-tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 40px; font-size: calc(12px * var(--ts, 1)); padding: 4px 8px; }
+  html.touch .hub-head .hub-tab { min-height: 44px; }
+  .hub-head .hub-title { padding-right: 0; }
+  .hub-head .hub-title .hub-bell { margin-left: 0; }
+  .card:has(> .hub-head) > h2 { padding-right: 44px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .tech-open { grid-template-columns: 1fr 1fr; }
+  .tech-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .tech-row .big-btn { margin: 0; }
+  .tech-what .t { font-size: calc(14px * var(--ts, 1)); }
+  .team .offers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .team .offers > details.more { grid-column: 1 / -1; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .team-row .member { flex-direction: row; max-width: none; flex: 0 1 auto; gap: 6px; padding: 3px 8px 3px 4px; }
+  .team-row .member canvas { width: 30px !important; height: 30px !important; }
+  .team .candidate .hint { display: none; }
+}

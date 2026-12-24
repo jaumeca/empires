@@ -557,10 +557,9 @@ export class GameUI {
     const g = group === 'studio' ? nextGoal(s) : null;
     const unread = this.tray.unread();
     return h('div.hub-head', { dataset: { hub: group } },
-      h('div.hub-title', null, icon(group === 'studio' ? 'home' : 'box', 20), h('span', null, t(group === 'studio' ? 'hub.studio' : 'hub.games'))),
-      group === 'studio' ? h('div.hub-status', null,
-        g ? h('button.goal-line', { id: 'hub-goal', onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
-        h('button.chip', { id: 'hub-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', unread ? t('hub.notices_n', { n: unread }) : t('notices.button'))) : null,
+      h('div.hub-title', null, icon(group === 'studio' ? 'home' : 'box', 20), h('span', null, t(group === 'studio' ? 'hub.studio' : 'hub.games')),
+        group === 'studio' ? h('button.chip.hub-bell', { id: 'hub-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', unread ? t('hub.notices_n', { n: unread }) : t('notices.button')) : null),
+      g ? h('button.goal-line', { id: 'hub-goal', onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
       tabs.length > 1 ? h('div.hub-tabs', { role: 'tablist', 'aria-label': t(group === 'studio' ? 'hub.studio' : 'hub.games') }, ...tabs.map((tb) =>
         h(`button.hub-tab${tb.id === current ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(tb.id === current), dataset: { hubTab: tb.id }, onclick: () => { if (tb.id !== current) tb.open(); } }, icon(tb.ic, 18), h('span', null, tb.label)))) : null);
   }
@@ -2681,13 +2680,17 @@ export class GameUI {
       } }, t(`hr.meeting.${k}`));
     };
     const last = s.company.meetingDay;
+    // UX (D-173): how the team is and what asks for an answer, in sight; the meetings, folded with the rest.
     return h('div.section.team-hr', { id: 'team-hr' },
       h('div.label', null, t('hr.gaps')),
       gaps.length ? h('div.row', { id: 'team-gaps' }, ...gaps.map((g) => h(`span.chip.small${g === 'unhappy' || g === 'requests' ? '.bad' : ''}`, { dataset: { gap: g }, title: t(`hr.gap.${g}.desc`) }, t(`hr.gap.${g}`)))) : h('p.hint', { id: 'team-gaps' }, t('hr.no_gaps')),
       asks.length ? h('div.hr-requests', { id: 'team-requests' }, h('div.label.sub', null, t('hr.requests')), ...asks.map((e) => this.requestRow(e, () => this.showTeam()))) : null,
-      h('div.label.sub', null, t('hr.meetings')),
-      h('div.row', { id: 'team-meetings' }, meeting('lunch'), meeting('one_on_one'), meeting('retro')),
-      h('p.hint', null, last !== undefined && s.day - last < SIM_CONFIG.hr.meetingEveryDays ? t('hr.meeting_next', { day: last + SIM_CONFIG.hr.meetingEveryDays }) : t('hr.meeting_hint')),
+      this.more('team-more', t('team.more', { what: [t('team.more.hr'), s.empirians.length >= 2 ? t('team.more.roles') : '', unlocked(s, 'teams') ? t('team.more.teams') : ''].filter(Boolean).join(', ') }),
+        h('div.label.sub', null, t('hr.meetings')),
+        h('div.row', { id: 'team-meetings' }, meeting('lunch'), meeting('one_on_one'), meeting('retro')),
+        h('p.hint', null, last !== undefined && s.day - last < SIM_CONFIG.hr.meetingEveryDays ? t('hr.meeting_next', { day: last + SIM_CONFIG.hr.meetingEveryDays }) : t('hr.meeting_hint')),
+        s.empirians.length >= 2 ? this.rolesSection() : null,
+        this.teamsSection()),
     );
   }
 
@@ -2739,34 +2742,32 @@ export class GameUI {
         isUnhappy(s, e) ? h('span.badge.warn', { title: t('hr.gap.unhappy') }, '!') : e.hr?.ask ? h('span.badge', { title: t('hr.requests') }, '?') : null,
       ))),
       this.teamHrSection(),
-      s.empirians.length >= 2 ? this.rolesSection() : null,
-      this.teamsSection(),
       h('div.section', null, h('div.label', null, t('team.candidates')),
         full ? h('p.hint', null, t('team.full')) :
         !s.hiring.candidates.length ? h('p.hint', null, t('team.no_candidates', { day: s.hiring.nextRefreshDay })) :
-        h('div.offers', null, ...s.hiring.candidates.map((c) => {
+        ((cards) => h('div.offers', null, ...cards.slice(0, 2), cards.length > 2 ? this.more('team-cands', t('team.more_candidates', { n: cards.length - 2 }), ...cards.slice(2)) : null))(s.hiring.candidates.map((c) => {
           const reason = free === 0 ? 'no_free_desk' : s.company.money < c.salary ? 'not_enough_money' : null;
+          // UX (D-173): who they are, what they cost and the button; the comparison with the team, folded.
           return h('div.offer.candidate', { dataset: { candidate: c.id } },
-            h('div.row', { style: { flexWrap: 'nowrap', alignItems: 'center' } }, this.portraitOf(c.appearance, 'happy'),
-              h('div', { style: { flex: '1' } }, h('div.t', null, c.name), skillMini(c.baseSkills))),
-            h('div.row', null,
-              h('span.chip.trait', { title: t(`trait.${c.trait}.desc`) }, t(`trait.${c.trait}`)),
-              h('span.chip', null, icon('coin', 16), t('team.salary_week', { salary: c.salary })),
-            ),
-            h('div.hint', null, t(`trait.${c.trait}.desc`)),
-            // M7: compared with the team, and what it does to the weekly payroll.
-            ((hi) => h('div.hint.compare', { dataset: { compare: c.id } },
-              t('hr.payroll_after', { now: hi.payrollNow, after: hi.payrollAfter }), ' · ',
-              ...(['tech', 'design'] as SkillId[]).map((k) => h(`span.${hi.skills[k] >= 0 ? 'up' : 'down'}`, null, `${t(`skill.${k}`)} ${hi.skills[k] >= 0 ? '+' : ''}${fmtNum1(hi.skills[k])} `))))(hireImpact(s, c)),
-            ((fills) => fills.length ? h('div.row', null, ...fills.map((g) => h('span.chip.small.good', { dataset: { fills: g } }, t('hr.fills', { gap: t(`hr.gap.${g}`) })))) : null)(candidateFills(s, c, teamGaps(s, free, sideLead(s)?.name ?? null))),
-            h('div.row.between', null,
-              h('span.hint', null, t('team.expires', { day: c.expiresDay })),
+            h('div.row.cand-head', null, this.portraitOf(c.appearance, 'happy'),
+              h('div', { style: { flex: '1', minWidth: '0' } }, h('div.t', null, c.name), skillMini(c.baseSkills)),
               h('button.big-btn.mint.small', { dataset: { hire: c.id }, disabled: !!reason, title: reason ? t(`error.${reason}`) : '', onclick: () => {
                 const r = this.game.dispatch({ type: 'hire', candidateId: c.id });
                 if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
                 this.closeModal(true);
-              } }, t('team.hire')),
+              } }, t('team.hire'))),
+            h('div.row', null,
+              h('span.chip.trait', { title: t(`trait.${c.trait}.desc`) }, t(`trait.${c.trait}`)),
+              h('span.chip', null, icon('coin', 16), t('team.salary_week', { salary: c.salary })),
+              ...candidateFills(s, c, teamGaps(s, free, sideLead(s)?.name ?? null)).map((g) => h('span.chip.small.good', { dataset: { fills: g } }, t('hr.fills', { gap: t(`hr.gap.${g}`) }))),
             ),
+            h('details.more.mini', null, h('summary', null, h('span', null, t('team.compare'))),
+              h('div.hint', null, t(`trait.${c.trait}.desc`)),
+              // M7: compared with the team, and what it does to the weekly payroll.
+              ((hi) => h('div.hint.compare', { dataset: { compare: c.id } },
+                t('hr.payroll_after', { now: hi.payrollNow, after: hi.payrollAfter }), ' · ',
+                ...(['tech', 'design'] as SkillId[]).map((k) => h(`span.${hi.skills[k] >= 0 ? 'up' : 'down'}`, null, `${t(`skill.${k}`)} ${hi.skills[k] >= 0 ? '+' : ''}${fmtNum1(hi.skills[k])} `))))(hireImpact(s, c)),
+              h('div.hint', null, t('team.expires', { day: c.expiresDay }))),
           );
         }))),
       !full && free === 0 ? h('div.row.between.desk-hint', null, h('span.hint', null, t('team.need_desk')),
@@ -3472,23 +3473,35 @@ export class GameUI {
     const monthly = monthlyFixed(s);
     const runway = monthly > 0 ? Math.floor(s.company.money / monthly) : 0;
     const main = now ? BOOK_IN.filter((c) => c !== 'loan' && (now.in[c] ?? 0) > 0).sort((a, b) => (now.in[b] ?? 0) - (now.in[a] ?? 0))[0] : undefined;
+    // UX (D-173): first how the money is doing and the next payment; every detail, folded by subject.
+    const bill = upcomingBill(s);
+    const pay = nextPayday(s.day);
+    const short = s.company.money < bill.total;
+    const profit = profitOf(now);
+    const red = s.company.redSince !== undefined;
+    const label = this.labelSection();
+    const pitches = s.company.label?.pitches?.length ?? 0;
     const card = h('div.card.wide.finance', { id: 'finance-card' }, this.closeBtn(), this.hubHead('studio', 'finance'),
       h('h2', null, t('fin.title')),
-      h('p.sub', null, t('fin.sub')),
       h('div.row.fin-summary', null,
         h('span.chip', null, icon('coin', 16), t('fin.cash', { n: s.company.money })),
-        monthly > 0 ? h('span.chip', { title: t('fin.monthly_hint') }, t('fin.monthly', { n: monthly })) : null,
-        monthly > 0 ? h(`span.chip${runway < 3 ? '.bad' : ''}`, null, runway > 120 ? t('fin.runway_long') : t('fin.runway', { n: runway })) : null,
+        monthly > 0 ? h(`span.chip${runway < 3 ? '.bad' : ''}`, { title: t('fin.monthly', { n: monthly }) }, runway > 120 ? t('fin.runway_long') : t('fin.runway', { n: runway })) : null,
         main ? h('span.chip.good', null, t('fin.main', { cat: t(`fin.cat.${main}`) })) : null,
       ),
-      this.weekSection(),
-      this.loanSection(),
-      h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
-      chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
-      h('p.hint', null, t('fin.tax_note', { rate: TAX_RATE, free: TAX_FREE })),
-      this.gamesSection(),
-      this.investmentsSection(),
-      this.labelSection(),
+      h(`p.fin-next${short ? '.warn' : ''}`, { id: 'fin-next' }, icon('calendar', 16), ' ', t('fin.next_pay', { day: pay, n: pay - s.day, total: bill.total }), short ? ` ${t('week.short', { n: Math.round(bill.total - s.company.money) })}` : ''),
+      now ? h(`p.fin-year${profit < 0 ? '.neg' : ''}`, { id: 'fin-year' }, t('fin.year_line', { year, n: profit })) : h('p.hint', null, t('fin.empty')),
+      // In the red, the bank is what can help: it stays in sight.
+      red ? this.loanSection() : null,
+      this.more('fin-more-week', t('fin.more.week'), this.weekSection()),
+      red ? null : this.more('fin-more-bank', t('fin.more.bank'), this.loanSection()),
+      this.more('fin-more-books', t('fin.more.books'),
+        h('p.sub', null, t('fin.sub')),
+        h('div.fin-cols', null, col(now, t('fin.year_now', { year })), year > 1 ? col(prev, t('fin.year', { year: year - 1 })) : null),
+        chart ? h('div.section', null, h('h3', null, t('fin.history')), chart) : null,
+        h('p.hint', null, t('fin.tax_note', { rate: TAX_RATE, free: TAX_FREE })),
+        this.gamesSection(),
+        this.investmentsSection()),
+      label ? this.more('fin-more-label', pitches ? t('fin.more.label_n', { n: pitches }) : t('fin.more.label'), label) : null,
     );
     this.openModal('finance', card, { cls: 'desk-side' });
   }
@@ -3662,36 +3675,53 @@ export class GameUI {
     const r = s.research;
     const idle = idleTools(s);
     const days = (work: number) => Math.max(1, Math.round(work / (SIM_CONFIG.work.basePointsPerTick * SIM_CONFIG.ticksPerDay * Math.max(1, (s.activeProjectId ? sideTeam(s).length : s.empirians.length)))));
+    // UX (D-173): what is being researched, and what can be researched now (one line each, with its button);
+    // what every tool does and the whole tree, folded.
+    const startBtn = (techId: string, lvl: number, block: string | null) => h('button.big-btn.mint.small', { dataset: { research: techId }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+      const res = this.game.dispatch({ type: 'start_research', techId });
+      if (!res.ok) return this.toast(t(`error.${res.error}`));
+      this.closeModal(true);
+    } }, t(lvl ? 'research.refine_short' : 'research.start_short', { cost: researchCost(s, techId), days: days(researchWork(s, techId)) }));
+    const open = TECHS.filter((tech) => { const b = researchBlock(s, tech.id); return techLevel(s, tech.id) < 2 && b !== 'tech_requires' && b !== 'tech_office'; });
+    const sp = studioSpecialty(s);
     const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(), this.hubHead('studio', 'research'),
       h('h2', null, t('research.title')),
-      h('p.sub', null, t('research.sub')),
       s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
       // D-151: tools none of the latest games used cost licences for nothing.
-      idleTools(s).length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idleTools(s).length, cost: idleToolsCost(s) })) : null,
-      r ? h('div.section', null, h('p', null, icon('flask', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
-      // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
-      (() => { const sp = studioSpecialty(s); return sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')); })(),
-      h('div.tech-tree', null, ...TECH_BRANCHES.map((branch) => h('div.tech-branch', { dataset: { branch } },
-        h('h3', null, t(`tech.branch.${branch}`)),
-        ...TECHS.filter((tech) => tech.branch === branch).map((tech) => {
+      idle.length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idle.length, cost: idleToolsCost(s) })) : null,
+      r ? h('div.section.research-now', null, h('p', null, icon('flask', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
+      sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : null,
+      open.length ? ((rows) => h('div.section', null, h('div.label', null, t('research.open_now')),
+        h('div.tech-open', null, ...rows.slice(0, 4)),
+        rows.length > 4 ? this.more('research-more-open', t('research.more_open', { n: rows.length - 4 }), h('div.tech-open', null, ...rows.slice(4))) : null))(
+        // The cheapest first: what the studio can start soonest.
+        [...open].sort((x, y) => researchCost(s, x.id) - researchCost(s, y.id)).map((tech) => {
           const lvl = techLevel(s, tech.id);
-          const block = researchBlock(s, tech.id);
-          const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).map((id) => t(`tech.${id}.name`)).join(', ') })
-            : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : null;
-          return h(`div.tech${lvl ? '.owned' : ''}${tech.tier === 2 ? '.tier2' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
-            h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
-            h('div.d', null, t(`tech.${tech.id}.desc`)),
-            tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
-            h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null,
-              idle.includes(tech.id) ? h('span.chip.warn', { dataset: { idle: tech.id }, title: t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length }) }, t('research.idle', { cost: SIM_CONFIG.tree.idleSeat * s.empirians.length })) : null),
-            idle.includes(tech.id) ? h('div.hint', null, t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length })) : null,
-            need ? h('div.hint', { dataset: { need: block! } }, need) : null,
-            lvl >= 2 || need ? null : h('button.big-btn.mint.small', { dataset: { research: tech.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
-              const res = this.game.dispatch({ type: 'start_research', techId: tech.id });
-              if (!res.ok) return this.toast(t(`error.${res.error}`));
-              this.closeModal(true);
-            } }, t(lvl ? 'research.refine' : 'research.start', { cost: researchCost(s, tech.id), days: days(researchWork(s, tech.id)) })));
-        })))),
+          return h(`div.tech-row${lvl ? '.owned' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
+            h('div.tech-what', null, h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
+              tech.unlocks ? h('div.d', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null),
+            startBtn(tech.id, lvl, researchBlock(s, tech.id)));
+        })) : h('p.hint', null, t('research.all_done')),
+      this.more('research-tree', t('research.tree'),
+        h('p.sub', null, t('research.sub')),
+        sp ? null : h('p.hint', null, t('research.specialty_none')),
+        // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
+        h('div.tech-tree', null, ...TECH_BRANCHES.map((branch) => h('div.tech-branch', { dataset: { branch } },
+          h('h3', null, t(`tech.branch.${branch}`)),
+          ...TECHS.filter((tech) => tech.branch === branch).map((tech) => {
+            const lvl = techLevel(s, tech.id);
+            const block = researchBlock(s, tech.id);
+            const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).map((id) => t(`tech.${id}.name`)).join(', ') })
+              : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : null;
+            return h(`div.tech${lvl ? '.owned' : ''}${tech.tier === 2 ? '.tier2' : ''}`, { dataset: { techInfo: tech.id, tier: String(tech.tier) } },
+              h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
+              h('div.d', null, t(`tech.${tech.id}.desc`)),
+              tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
+              h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null,
+                idle.includes(tech.id) ? h('span.chip.warn', { dataset: { idle: tech.id }, title: t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length }) }, t('research.idle', { cost: SIM_CONFIG.tree.idleSeat * s.empirians.length })) : null),
+              idle.includes(tech.id) ? h('div.hint', null, t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length })) : null,
+              need ? h('div.hint', { dataset: { need: block! } }, need) : null);
+          }))))),
     );
     this.openModal('research', card, { cls: 'desk-side' });
   }
