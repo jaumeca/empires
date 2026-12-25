@@ -149,6 +149,7 @@ export const en: Record<string, string> = {
   'res.sales_week': 'Sales week {n}… still selling.',
   'res.sales_done': 'Launch sales finished.',
   'res.sales_chart': 'Sales per week',
+  'res.more': 'More: every reason and the game’s life',
   'res.why': 'Why this score?',
   'res.continue': 'Continue',
 

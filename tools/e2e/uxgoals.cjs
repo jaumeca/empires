@@ -24,6 +24,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
 
 const calm = (page) => page.evaluate(() => { const E = window.__empires; for (let i = 0; i < 9 && E.game.state.pendingDecision; i++) { const d = E.game.state.pendingDecision; E.game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[0].id }); } E.ui.closeModal(true); });
 const settle = async (page) => { for (let i = 0; i < 4; i++) { await calm(page); await page.waitForTimeout(350); } await page.evaluate(() => { const E = window.__empires; E.ui.renderHud(true); E.ui.setSpeed(1); }); await page.waitForTimeout(300); };
+// A window that opens grows in (CSS animation): measure it once it has finished, not halfway (finite animations only).
+const settled = (page) => page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming?.().iterations !== Infinity).map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]));
 const measure = async (page) => { await page.addStyleTag({ content: '.diag { display: none !important; }' }); return page.evaluate(MEASURE); };
 
 /** A studio with everything to show: a released game, four people, two pets, applicants; one game in production (two with `two`). */
@@ -71,6 +73,7 @@ const WINDOWS = [
   ['pets', () => window.__empires.ui.showPets()],
   ['menu', () => window.__empires.ui.showMenu()],
   ['hub', () => window.__empires.ui.showHub()],
+  ['results', () => { const E = window.__empires; E.ui.showResults(E.game.state.projects.find((p) => p.phase === 'released').id); }],
   ['empirian', () => { const E = window.__empires; E.scene.onTap({ kind: 'empirian', id: E.game.state.empirians.at(-1).id }); }],
 ];
 
@@ -120,8 +123,9 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
       await calm(page);
       await page.evaluate(fn);
       await page.waitForTimeout(450);
+      await settled(page);
       const w = await measure(page);
-      if (size === 'portrait') {
+      if (phone) { // both orientations of a phone (the goal is for phones, upright and sideways)
         await page.screenshot({ path: path.join(out, `${size}-${name}.png`) });
         check(`${size}: ${name} fits in 1.5 screens with «more» closed`, w.screens <= 1.5, `${w.screens} screens, ${w.words} words`);
       }

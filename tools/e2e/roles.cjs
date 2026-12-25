@@ -73,9 +73,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
 
   // Save/load keeps the role; automatic split resets it.
   // The world kept running: a decision may be open now. Answer it so it does not cover the HUD.
-  await page.evaluate(() => { const E = window.__empires; E.ui.setSpeed(0); const g = E.game; for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); } });
+  await page.evaluate(() => { const E = window.__empires; E.ui.setSpeed(0); const g = E.game; for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); } if (E.ui.modalKind === 'decision' && !g.state.pendingDecision) E.ui.closeModal(false); });
   await page.waitForTimeout(300);
   for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
+  const stuck = await page.evaluate(() => window.__empires.ui.modalKind ?? null);
+  if (stuck) console.log(`note: «${stuck}» stayed open after Escape`);
   await page.click('#hud-menu'); await page.click('text=Guardar ahora');
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(1800);

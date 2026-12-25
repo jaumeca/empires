@@ -1137,15 +1137,18 @@ export class GameUI {
     const pausedBefore = !!this.modal && this.modalPaused;
     this.closeModal(false, true);
     if (opts.pause === false && pausedBefore && this.resumeSpeed && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
-    this.modalPaused = opts.pause !== false;
     this.logModal(`open ${kind}`);
     // 0.37.0 (audit): the «on sale» banner never covers a window — it moves behind it (still over the office).
     const banner = this.root.querySelector('#launch-banner');
     if (banner) { banner.classList.add('under'); this.root.prepend(banner); }
+    // Whether this window is what stopped the clock (time was running): only then does a no-pause window that
+    // replaces it set time going again. A player who paused first stays paused.
     if (opts.pause !== false) {
-      if (this.game.clock.speed !== 0) this.resumeSpeed = this.game.clock.speed;
+      const stopped = this.game.clock.speed !== 0;
+      if (stopped) this.resumeSpeed = this.game.clock.speed;
       this.game.clock.setSpeed(0);
-    }
+      this.modalPaused = stopped || pausedBefore; // a chain of pausing windows keeps the first one's word
+    } else this.modalPaused = false;
     this.modalKind = kind;
     if (kind === 'decision') this.sfx('decision');
     else if (!kind.startsWith('results:') && kind !== 'creator' && kind !== 'newgame') this.sfx('open');
@@ -2251,7 +2254,8 @@ export class GameUI {
     const tier = launchTier(this.state, p);
     const lesson = tier === 'flop' ? why.find((e) => e.tone < 0) : null;
     const scoreEl = h('div.score-big', { id: 'res-score' }, fmtNum1(r.averageScore));
-    const card = h(`div.card.wide.results.tier-${tier}`, null, this.closeBtn(),
+    // UX: two groups — the verdict (left on a phone held sideways) and the reviews and the why; elsewhere they read as one column.
+    const card = h(`div.card.wide.results.tier-${tier}`, null, this.closeBtn(), h('div.res-left', null,
       h('div.tier-banner', { dataset: { tier } }, icon(tier === 'flop' ? 'sweat' : tier === 'ok' ? 'check' : 'star', 22), h('span', null, t(tier === 'surprise' ? 'res.tier.surprise' : `score.verdict.${band}`))),
       h('div.res-head', null, this.cover(p, 64), h('h2', null, projectName(p))),
       h('p.sub', null, t('res.sub', { verdict, day: r.releasedDay, price: r.price })),
@@ -2270,19 +2274,23 @@ export class GameUI {
       ),
       // 0.37.0 (D-108): the people who made it.
       ((cr) => cr.length ? h('div.hint.credits', { id: 'res-credits' }, h('b', null, `${t('res.credits')}: `), cr.slice(0, 6).map((c) => t('res.credits.hours', { name: this.state.empirians.find((e) => e.id === c.id)?.name ?? '—', hours: c.hours })).join(' · ')) : null)(creditsOf(p)),
-      h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, t('common.quoted', { text: tr(rv.quote) })), rv.lines?.length ? h('div.lines', null, ...rv.lines.map((l) => h('p', null, t(l)))) : null))),
+      // UX: the three main reasons in sight; every reason with its causes, and the product's life, folded.
       r.weeklySales.length ? h('div.sales', { title: t('res.sales_chart') }, ...r.weeklySales.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null,
-      h('div.section', null, h('label', null, t('res.why')),
-        h('ul.why', null, ...why.map((e) => {
+      h('div.section.res-why', null, h('label', null, t('res.why')),
+        h('ul.why', null, ...why.slice(0, 3).map((e) => h(`li.${e.tone > 0 ? 'good' : e.tone < 0 ? 'bad' : 'neutral'}`, null, tr(e.text))))),
+      lesson ? h('p.hint.lesson', { id: 'res-lesson' }, icon('idea', 16), ` ${t('res.lesson', { what: tr(lesson.text) })}`) : null,
+      ), h('div.res-right', null,
+      h('div.reviews', null, ...r.reviews.map((rv, i) => h('div.review', { style: { animationDelay: `${0.15 + i * 0.25}s` } }, h('div.o', null, t(`outlet.${rv.outlet}`)), h('div.s', null, fmtNum1(rv.score)), h('div.q', null, t('common.quoted', { text: tr(rv.quote) })), rv.lines?.length ? h('div.lines', null, ...rv.lines.map((l) => h('p', null, t(l)))) : null))),
+      ((story) => why.some((e) => e.causes.length) || why.length > 3 || story ? this.more('res-more', t('res.more'),
+        h('ul.why.full', null, ...why.map((e) => {
           const causes = e.causes.map((c) => ledger.find((x) => x.id === c)).filter((x) => !!x).slice(0, 2);
           return h(`li.${e.tone > 0 ? 'good' : e.tone < 0 ? 'bad' : 'neutral'}`, null, tr(e.text), ...causes.map((c) => h('span.cause', null, `↳ ${tr(c!.text)}`)));
-        }))),
-      lesson ? h('p.hint.lesson', { id: 'res-lesson' }, icon('idea', 16), ` ${t('res.lesson', { what: tr(lesson.text) })}`) : null,
-      this.productStory(p),
+        })),
+        story) : null)(this.productStory(p)),
       h('div.actions', null,
         // GT.6: from a product's box, straight to looking after it.
         unlocked(this.state, 'products') && r.weeklySales.length > 0 ? h('button.big-btn.ghost', { id: 'res-products', onclick: () => this.showProducts() }, icon('box', 18), t('products.button')) : null,
-        h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t(tier === 'flop' ? 'res.continue_flop' : 'res.continue'))),
+        h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t(tier === 'flop' ? 'res.continue_flop' : 'res.continue')))),
     );
     this.openModal(`results:${projectId}`, card);
     // The score counts up the first time (UI only; respects reduced motion).
@@ -2709,8 +2717,8 @@ export class GameUI {
     const last = s.company.meetingDay;
     // UX (D-173): how the team is and what asks for an answer, in sight; the meetings, folded with the rest.
     return h('div.section.team-hr', { id: 'team-hr' },
-      h('div.label', null, t('hr.gaps')),
-      gaps.length ? h('div.row', { id: 'team-gaps' }, ...gaps.map((g) => h(`span.chip.small${g === 'unhappy' || g === 'requests' ? '.bad' : ''}`, { dataset: { gap: g }, title: t(`hr.gap.${g}.desc`) }, t(`hr.gap.${g}`)))) : h('p.hint', { id: 'team-gaps' }, t('hr.no_gaps')),
+      h('div.row.gaps-line', null, h('div.label', null, t('hr.gaps')),
+      gaps.length ? h('div.row', { id: 'team-gaps' }, ...gaps.map((g) => h(`span.chip.small${g === 'unhappy' || g === 'requests' ? '.bad' : ''}`, { dataset: { gap: g }, title: t(`hr.gap.${g}.desc`) }, t(`hr.gap.${g}`)))) : h('p.hint', { id: 'team-gaps' }, t('hr.no_gaps'))),
       asks.length ? h('div.hr-requests', { id: 'team-requests' }, h('div.label.sub', null, t('hr.requests')), ...asks.map((e) => this.requestRow(e, () => this.showTeam()))) : null,
       this.more('team-more', t('team.more', { what: [t('team.more.hr'), s.empirians.length >= 2 ? t('team.more.roles') : '', unlocked(s, 'teams') ? t('team.more.teams') : ''].filter(Boolean).join(', ') }),
         h('div.label.sub', null, t('hr.meetings')),
@@ -2797,10 +2805,13 @@ export class GameUI {
               h('div.hint', null, t('team.expires', { day: c.expiresDay }))),
           );
         }))),
-      !full && free === 0 ? h('div.row.between.desk-hint', null, h('span.hint', null, t('team.need_desk')),
-        h('button.big-btn.ghost.small', { id: 'team-buy-desk', onclick: () => { this.closeModal(); this.decor.open(); } }, icon('decor', 16), ` ${t('team.go_decor')}`)) : null,
-      NEXT_SIZE[s.office.size ?? 'room'] && unlocked(s, 'expansion') && (full || free === 0) ? h('div.row.between.desk-hint', null, h('span.hint', null, t('team.expand_hint')),
-        h('button.big-btn.ghost.small', { id: 'team-expand', onclick: () => this.showExpand() }, t('expand.button'))) : null,
+      // UX: why hiring is blocked and the ways out, in one row (buy a desk, and/or move to a bigger studio).
+      ((needDesk, canMove) => needDesk || canMove ? h('div.row.between.desk-hint', null,
+        h('span.hint', null, needDesk ? t('team.need_desk') : t('team.expand_hint')),
+        h('div.row.desk-hint-btns', null,
+          needDesk ? h('button.big-btn.ghost.small', { id: 'team-buy-desk', onclick: () => { this.closeModal(); this.decor.open(); } }, icon('decor', 16), ` ${t('team.go_decor')}`) : null,
+          canMove ? h('button.big-btn.ghost.small', { id: 'team-expand', title: t('team.expand_hint'), onclick: () => this.showExpand() }, t('expand.button')) : null)) : null)(
+        !full && free === 0, !!NEXT_SIZE[s.office.size ?? 'room'] && unlocked(s, 'expansion') && (full || free === 0)),
     );
     this.openModal('team', card, { cls: 'desk-side' });
   }
