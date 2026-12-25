@@ -523,7 +523,7 @@ describe('balance and saving', () => {
     s.checksum = checksum(JSON.stringify(s.state));
     const back = deserialize(JSON.stringify(s));
     expect(back.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(16); // HW (D-183): the technology update bumped it
+    expect(SCHEMA_VERSION).toBe(17); // HW (D-183) bumped it to 16; the economy review (D-198, six stages) to 17
     expect(back.office.pets!.map((p) => p.id)).toEqual(PETS.map((p) => p.id));
     for (const p of back.office.pets!) { expect(p.bonds).toBeUndefined(); expect(p.uses).toBeUndefined(); }
   });

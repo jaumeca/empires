@@ -8,6 +8,7 @@
  * - the support report opens from the menu, lists the problem, and can be copied (nothing is sent).
  * Usage: node tools/e2e/compact.cjs http://localhost:4173 <outDir>
  */
+const { waitNote } = require('./lib/notes.cjs');
 const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const { pastTitle } = require('./lib/title.cjs');
@@ -85,7 +86,9 @@ const openMenu = async (page) => { await page.click('#hud-menu, .hud-menu, butto
   await page.keyboard.press(' ');
   await openMenu(page);
   await page.click('#menu-save');
-  const toast = await page.waitForSelector('.toast', { timeout: 5000 }).then((el) => el.textContent(), () => '');
+  // UX (D-170): one note at a time; a newspaper note may float first (more news since the hardware update).
+  const note = await waitNote(page, /(lleno|full)/i, 12000);
+  const toast = note.text || note.trayText;
   check('with the quick storage full the player is told (not a silent failure)', /(lleno|full)/i.test(toast || ''), (toast || '').trim().slice(0, 90));
   await page.waitForTimeout(800);
   const inDurable = JSON.parse((await idbText(page)) || 'null')?.state;

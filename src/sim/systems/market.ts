@@ -1,4 +1,5 @@
 import { crewRelease } from './crew';
+import { familyBonus, knowWeek, specialtyReach } from './knowhow';
 import { licensingWeek } from './engine';
 import { sizeAudience, techBar } from './economy';
 import { EC } from '../ecConfig';
@@ -67,7 +68,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   const bar = CRITIC_BAR * industryMaturity(state.day);
   // EC (D-193): players expect the technology of the generation; the engine covers it (or not).
   const tbar = techBar(state, p);
-  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar - tbar;
+  // EC (D-197): the studio's experience in this game's family (company know-how, stays when people leave).
+  const know = familyBonus(state, p.topicId);
+  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar - tbar + know;
   // 0.23.0: a sequel is judged against its original.
   const verdict = sequelVerdict(state, p, raw);
   // 0.28.0 (D-086): what the audience makes of it, and how the creative choices fit together.
@@ -144,6 +147,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
     factors.push({ amount: -dc, text: { key: 'factor.debt', params: { level: debtLevel(debtOf(p)) } }, causes: [...new Set([...(p.debtCauses ?? []), ...crunch])] });
   }
   if (bar >= 0.15) factors.push({ amount: -bar, text: { key: 'factor.industry_bar' }, causes: [] });
+  if (know >= 0.1) factors.push({ amount: know, text: { key: 'factor.know_family', params: { family: getTopic(p.topicId).category } }, causes: [] });
   if (tbar >= 0.1) factors.push({ amount: -tbar, text: { key: p.engine === 'licensed' || p.engine === 'own' ? 'factor.tech_behind' : 'factor.tech_old' }, causes: [] });
   if (idv.key) factors.push({ amount: idv.amount, text: { key: idv.key }, causes: entriesFor(state, p.id, ['project_started']).map((e) => e.id) });
   if (verdict.key) {
@@ -197,6 +201,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
   hardwareWeek(state, emit); // HW (D-186/D-187/D-188): consoles, their market and the companies that make them
   techGenWeek(state, emit); // HW (D-185): technology generations
+  knowWeek(state, emit); // EC (D-197): a new genre specialty
   stageWeek(state, emit); // HW (D-184): the studio's stage
   licensingWeek(state, emit); // HW (D-189): rivals that license the studio's engine
   // Topic trends drift a little each week (contemporary market, D-021).
@@ -229,7 +234,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0) + superPriceBonus(p);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
-    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p) * eraReach(state, p);
+    const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p) * eraReach(state, p) * specialtyReach(state, p); // EC (D-197): the studio's specialty
     let units = Math.round(
       EC.baseAudience * sizeAudience(state, p.size) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );

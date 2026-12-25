@@ -21,7 +21,7 @@ export interface TopicDef {
   /** D-140: its family (features, platforms and lessons look at it). */
   category: TopicCategory;
   /** D-140: opened by the studio's progress (own games released, reputation); once open, it stays open. */
-  opens?: { games: number; rep?: number };
+  opens?: { games: number; rep?: number; /** EC (D-197): …or this experience of the studio (whichever comes first). */ know?: { area: string; level: number } };
   /** D-140: how each audience takes it (−1 dislikes … +1 loves; missing = neutral). */
   audience?: { family?: number; core?: number };
 }
@@ -44,21 +44,21 @@ export const TOPICS: readonly TopicDef[] = [
   { id: 'dragons', interest: 0.66, idealFocus: 0.4, stresses: ['story', 'content'], category: 'fantasy', opens: { games: 3 }, audience: { core: 0.5 } },
   { id: 'deep-sea', interest: 0.56, idealFocus: 0.45, stresses: ['graphics', 'sound'], category: 'exploration', opens: { games: 3 }, audience: { family: 0.5 } },
   { id: 'office-pranks', interest: 0.55, idealFocus: 0.25, stresses: ['innovation', 'gameplay'], category: 'humour', opens: { games: 3 }, audience: { family: 0.5 } },
-  { id: 'cyber-city', interest: 0.66, idealFocus: 0.7, stresses: ['graphics', 'sound'], category: 'futuristic', opens: { games: 4 }, audience: { family: -0.5, core: 1 } },
+  { id: 'cyber-city', interest: 0.66, idealFocus: 0.7, stresses: ['graphics', 'sound'], category: 'futuristic', opens: { games: 4, know: { area: 'futuristic', level: 2 } }, audience: { family: -0.5, core: 1 } },
   { id: 'pet-cafe', interest: 0.58, idealFocus: 0.3, stresses: ['gameplay', 'graphics'], category: 'daily', opens: { games: 4 }, audience: { family: 1 } },
   { id: 'theme-park', interest: 0.62, idealFocus: 0.55, stresses: ['content', 'gameplay'], category: 'management', opens: { games: 4 }, audience: { family: 0.5 } },
   { id: 'alien-contact', interest: 0.6, idealFocus: 0.45, stresses: ['story', 'innovation'], category: 'scifi', opens: { games: 5 } },
   { id: 'skate', interest: 0.58, idealFocus: 0.7, stresses: ['gameplay', 'sound'], category: 'sports', opens: { games: 5 }, audience: { core: 0.5 } },
   { id: 'frozen-wild', interest: 0.6, idealFocus: 0.55, stresses: ['content', 'sound'], category: 'survival', opens: { games: 5 }, audience: { family: -0.5, core: 1 } },
   { id: 'pharaohs', interest: 0.58, idealFocus: 0.4, stresses: ['story', 'graphics'], category: 'historical', opens: { games: 6 } },
-  { id: 'ghost-hotel', interest: 0.6, idealFocus: 0.3, stresses: ['sound', 'story'], category: 'mystery', opens: { games: 6 }, audience: { family: -1, core: 0.5 } },
+  { id: 'ghost-hotel', interest: 0.6, idealFocus: 0.3, stresses: ['sound', 'story'], category: 'mystery', opens: { games: 6, know: { area: 'mystery', level: 2 } }, audience: { family: -1, core: 0.5 } },
   { id: 'one-button', interest: 0.48, idealFocus: 0.2, stresses: ['innovation', 'gameplay'], category: 'experimental', opens: { games: 6, rep: 35 }, audience: { family: 0.5, core: -0.5 } },
-  { id: 'wizard-school', interest: 0.66, idealFocus: 0.35, stresses: ['story', 'gameplay'], category: 'fantasy', opens: { games: 7 }, audience: { family: 0.5 } },
+  { id: 'wizard-school', interest: 0.66, idealFocus: 0.35, stresses: ['story', 'gameplay'], category: 'fantasy', opens: { games: 7, know: { area: 'fantasy', level: 2 } }, audience: { family: 0.5 } },
   { id: 'zombie-farm', interest: 0.6, idealFocus: 0.5, stresses: ['gameplay', 'content'], category: 'survival', opens: { games: 7 }, audience: { family: -0.5, core: 0.5 } },
-  { id: 'time-travel', interest: 0.6, idealFocus: 0.4, stresses: ['story', 'innovation'], category: 'futuristic', opens: { games: 8, rep: 45 }, audience: { core: 0.5 } },
-  { id: 'hospital', interest: 0.55, idealFocus: 0.45, stresses: ['content', 'innovation'], category: 'management', opens: { games: 8 } },
-  { id: 'space-station', interest: 0.6, idealFocus: 0.65, stresses: ['content', 'innovation'], category: 'scifi', opens: { games: 9, rep: 50 }, audience: { core: 1, family: -0.5 } },
-  { id: 'dream-logic', interest: 0.46, idealFocus: 0.3, stresses: ['innovation', 'sound'], category: 'experimental', opens: { games: 10, rep: 55 }, audience: { core: 1, family: -0.5 } },
+  { id: 'time-travel', interest: 0.6, idealFocus: 0.4, stresses: ['story', 'innovation'], category: 'futuristic', opens: { games: 8, rep: 45, know: { area: 'futuristic', level: 3 } }, audience: { core: 0.5 } },
+  { id: 'hospital', interest: 0.55, idealFocus: 0.45, stresses: ['content', 'innovation'], category: 'management', opens: { games: 8, know: { area: 'management', level: 2 } } },
+  { id: 'space-station', interest: 0.6, idealFocus: 0.65, stresses: ['content', 'innovation'], category: 'scifi', opens: { games: 9, rep: 50, know: { area: 'scifi', level: 3 } }, audience: { core: 1, family: -0.5 } },
+  { id: 'dream-logic', interest: 0.46, idealFocus: 0.3, stresses: ['innovation', 'sound'], category: 'experimental', opens: { games: 10, rep: 55, know: { area: 'experimental', level: 2 } }, audience: { core: 1, family: -0.5 } },
 ];
 
 /** The genres every studio has from the start (the RNG-driven world only walks these, plus the opened ones by hash). */

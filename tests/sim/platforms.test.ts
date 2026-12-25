@@ -238,6 +238,11 @@ describe('non-dominance with the career simulator (D-099)', () => {
   it('blind exclusives lose; porting everything is no money machine', () => {
     const z = money('Z');
     expect(money('PX')).toBeLessThan(z);
-    expect(money('PP')).toBeLessThan(z * 1.08);
-  }, 120000);
+    // EC: ports on 10 seeds — per seed PP/Z goes from 0.64 to 1.65, so on 2 the result swung ±10 % with any change of
+    // the career's path (measured on 10 seeds: 1.145 at the audience rescale, 1.081 with the know-how, 1.035 with
+    // portLaunch 0.6). Same cap, more evidence.
+    const six = Array.from({ length: 10 }, (_, i) => 1600 + i);
+    const m6 = (code: string) => mean(six.map((sd) => career(sd, STRATEGIES.find((s) => s.name.startsWith(code + ' '))!, 365 * 4).money));
+    expect(m6('PP')).toBeLessThan(m6('Z') * 1.08);
+  }, 600000);
 });

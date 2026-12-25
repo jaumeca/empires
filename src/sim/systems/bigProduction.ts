@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { marketingKnowFactor } from './knowhow';
 import { SIM_CONFIG } from '../config';
 import { record } from '../core/ledger';
 import type { GameState, Project } from '../model/state';
@@ -27,7 +28,7 @@ export function startBig(s: GameState, p: Project, plan: NonNullable<Project['bi
   if (campaign) {
     book(s, 'marketing', -campaign);
     const C = SIM_CONFIG;
-    p.hype += (campaign * C.market.hypePerMarketingMoney) / (1 + p.hype / C.market.hypeSaturation);
+    p.hype += (campaign * C.market.hypePerMarketingMoney * marketingKnowFactor(s)) /* EC (D-197): marketing know-how */ / (1 + p.hype / C.market.hypeSaturation);
   }
 }
 

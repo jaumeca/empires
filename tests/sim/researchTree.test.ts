@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { knowResearchFactor } from '../../src/sim/systems/knowhow';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll } from '../../src/sim/systems/progress';
@@ -54,7 +55,10 @@ describe('research tree (D-102)', () => {
     expect(researchCost(g.state, t.id)).toBe(Math.round(t.cost * 0.4));
     expect(researchWork(g.state, t.id)).toBe(t.work * 0.5);
     g.state.company.tech = { shader_lab: 1 };
-    expect(researchWork(g.state, t.id)).toBeCloseTo(t.work * 1.3);
+    // EC (D-197): owning it is graphics experience (level 1): improving graphics tools is a little quicker.
+    expect(knowResearchFactor(g.state, t.branch)).toBeLessThan(1);
+    expect(researchWork(g.state, t.id)).toBe(Math.round(t.work * 1.3 * knowResearchFactor(g.state, t.branch)));
+    expect(researchWork(g.state, t.id)).toBeGreaterThan(t.work); // improving still costs more work than the first step
     // A half-working tool does not open its possibility yet.
     g.state.company.tech = { shader_lab: 0.5 };
     expect(techUnlock(g.state, 'visuals_medium')).toBe(0);

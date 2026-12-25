@@ -114,12 +114,12 @@ export function remember(
   key: string,
   kind: MemoryKind,
   text: TextRef,
-  opts: { tone?: -1 | 0 | 1; empirianIds?: string[]; projectId?: string; day?: number } = {},
+  opts: { tone?: -1 | 0 | 1; empirianIds?: string[]; projectId?: string; day?: number; /** Its own id (not the shared counter, so the hashed draws of projects do not shift). */ id?: string } = {},
   emit?: EventSink,
 ): Memory | null {
   const st = state.story;
   if (st.memories.some((m) => m.fact === key)) return null;
-  const m: Memory = { id: newId(state, 'M'), day: opts.day ?? state.day, kind, text, tone: opts.tone ?? 0, fact: key };
+  const m: Memory = { id: opts.id ?? newId(state, 'M'), day: opts.day ?? state.day, kind, text, tone: opts.tone ?? 0, fact: key };
   if (opts.empirianIds?.length) m.empirianIds = opts.empirianIds;
   if (opts.projectId) m.projectId = opts.projectId;
   st.memories.push(m);

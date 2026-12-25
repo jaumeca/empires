@@ -60,6 +60,26 @@ export function monthlyFixed(s: GameState): number {
   return Math.round(salaries + running);
 }
 
+/**
+ * EC (D-193): recurring versus one-off spending, and a plain forecast. Recurring: what is paid whatever the
+ * studio does (living, salaries, the office and its running costs, tool licences, loan instalments and interest).
+ * One-off: the choices (budgets, marketing, research projects, hardware, editions, platforms, events…).
+ */
+export const RECURRING_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'office', 'loan', 'interest'];
+export function financeOutlook(s: GameState): { recurringMonth: number; recurringYear: number; oneOffYear: number; incomeMonth: number; netMonth: number; months: number | null } {
+  const row = bookYear(s, yearOf(s.day));
+  const recurringYear = row ? RECURRING_OUT.reduce((a, c) => a + (row.out[c] ?? 0), 0) : 0;
+  const oneOffYear = row ? total(row.out) - recurringYear - (row.out.tax ?? 0) : 0;
+  const recurringMonth = monthlyFixed(s);
+  // The income of the last weeks (what the bank looks at), as a month.
+  const w = s.company.incomeWeeks ?? [];
+  const incomeMonth = w.length ? Math.round((w.reduce((a, b) => a + b, 0) / w.length) * (30 / 7)) : 0;
+  const netMonth = incomeMonth - recurringMonth;
+  // How long the money lasts at this pace (null: it grows, or nothing is spent).
+  const months = netMonth < 0 ? Math.floor(Math.max(0, s.company.money) / -netMonth) : null;
+  return { recurringMonth, recurringYear, oneOffYear, incomeMonth, netMonth, months };
+}
+
 // ------------------------------------------------------------ closing the year
 /** Tax on the year's profit above an allowance; never in the first year (D-062: the simple start). */
 export const TAX_RATE = SIM_CONFIG.economy.taxRate;

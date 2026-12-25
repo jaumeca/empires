@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/events';
+import { techGen } from './techgen';
 import { licenseeBoost } from './engine';
 import type { GameState, Project, RivalGame, RivalState } from '../model/state';
 import { SIM_CONFIG } from '../config';
@@ -88,7 +89,34 @@ export function industryMaturity(day: number): number {
 export function rivalQuality(s: GameState, companyId: string, base: number): number {
   const r = rivals(s)[companyId];
   const grown = base + RIVAL_GROWTH * industryMaturity(s.day);
-  return (r ? grown + (r.prestige - grown) * 0.3 : grown) + licenseeBoost(s, companyId); // HW (D-189): a licensee of the studio's engine
+  // HW (D-189): a licensee of the studio's engine. EC (D-199): each rival's technology path.
+  return (r ? grown + (r.prestige - grown) * 0.3 : grown) + licenseeBoost(s, companyId) + rivalTechEdge(s, companyId);
+}
+
+/**
+ * EC (D-199): rivals progress in technology too, each its own way (from the first new generation on):
+ * the innovator builds its own engine and keeps it current, the blockbuster studio licenses the best one,
+ * the safe studio stays a generation behind, the indie studio makes do with simple tools. A pure function
+ * of the generation and the rival's style: nothing stored, the same in older saves. Centred on zero, so the
+ * industry as a whole is as strong as before; what changes is who leads when the technology moves.
+ */
+export type RivalTechPath = 'own_engine' | 'licensed' | 'behind' | 'simple';
+export const RIVAL_TECH: Record<RivalStyle, { path: RivalTechPath; edge: number }> = {
+  innovator: { path: 'own_engine', edge: 0.06 },
+  blockbuster: { path: 'licensed', edge: 0.04 },
+  safe: { path: 'behind', edge: -0.04 },
+  indie: { path: 'simple', edge: -0.06 },
+};
+export function rivalTechPath(companyId: string): RivalTechPath | null {
+  const st = RIVAL_STYLE[companyId];
+  return st ? RIVAL_TECH[st].path : null;
+}
+export function rivalTechEdge(s: GameState, companyId: string): number {
+  const st = RIVAL_STYLE[companyId];
+  if (!st) return 0;
+  const gen = techGen(s.day);
+  if (gen <= 1) return 0;
+  return Math.round(RIVAL_TECH[st].edge * Math.min(4, gen - 1) * 100) / 100; // up to ±0.24 points by the fifth generation
 }
 
 // ------------------------------------------------------------------ awards

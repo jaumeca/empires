@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/events';
+import { RIVAL_STYLE } from './industry';
 import type { GameState } from '../model/state';
 import { HW_BRANCHES, TECHS } from '../../content/tech';
 import { HW } from '../hwConfig';
@@ -7,6 +8,7 @@ import { techLevel, hwBranchesOpen } from './research';
 import { unlocked } from './progress';
 import { addNews } from './world';
 import { remember } from './story';
+const OFFICE_ORDER = ['room', 'studio', 'hq', 'campus'];
 
 /**
  * HW (D-185): technology generations of the market. The world moves on whether
@@ -49,6 +51,13 @@ export function techGenWeek(s: GameState, emit: EventSink): void {
   if (g <= known) return;
   s.world.techGen = g;
   if (unlocked(s, 'platforms')) addNews(s, 'tech_generation', { gen: g }, 'major', emit);
+  // EC (D-199): the industry answers — the innovator shows its new engine; the safe studio says it will wait.
+  if (unlocked(s, 'platforms')) {
+    const lead = Object.entries(RIVAL_STYLE).find(([, st]) => st === 'innovator')?.[0];
+    const slow = Object.entries(RIVAL_STYLE).find(([, st]) => st === 'safe')?.[0];
+    if (lead) addNews(s, 'rival_tech', { company: lead, gen: g, path: 'own_engine' }, 'minor', emit);
+    if (slow && g >= 3) addNews(s, 'rival_tech', { company: slow, gen: g, path: 'behind' }, 'minor', emit);
+  }
 }
 
 // ------------------------------------------------------------- D-184: stages
@@ -59,16 +68,36 @@ export function techGenWeek(s: GameState, emit: EventSink): void {
  * licensed, or a console in the works) · 4 a technology empire (a console of
  * its own launched, and another line of business beside it).
  */
-export type StudioStage = 1 | 2 | 3 | 4;
-export function studioStage(s: GameState): StudioStage {
+export type StudioStage = 1 | 2 | 3 | 4 | 5 | 6;
+export const MAX_STAGE = 6;
+/**
+ * EC (D-198): six stages, each from facts the player can see (docs/ECONOMIA.md §4):
+ * 1 small indie studio · 2 growing studio · 3 professional company · 4 technology company ·
+ * 5 big games company · 6 technology empire.
+ */
+export function stageChecks(s: GameState): Record<StudioStage, boolean> {
   const hw = s.hardware;
-  const launched = (hw?.consoles.length ?? 0) > 0;
+  const consoles = hw?.consoles.length ?? 0;
+  const launched = consoles > 0;
   const licensing = (s.company.engine?.licensees?.length ?? 0) > 0;
   const recentGame = s.projects.some((p) => p.result && s.day - p.result.releasedDay < 2 * HW.year);
-  if (launched && (recentGame || licensing || (hw?.consoles.length ?? 0) > 1)) return 4;
   const hwTier2 = TECHS.some((t) => HW_BRANCHES.includes(t.branch) && t.tier >= 2 && techLevel(s, t.id) >= 1);
-  if (hwTier2 || licensing || !!hw?.project || launched) return 3;
-  if (unlocked(s, 'research') || !!s.company.engine || hwBranchesOpen(s)) return 2;
+  const staff = s.empirians.length - 1;
+  const own = s.projects.filter((p) => p.result && !p.commission);
+  const office = OFFICE_ORDER.indexOf(s.office.size ?? 'room');
+  const bigHit = own.some((p) => p.size === 'large');
+  return {
+    1: true,
+    2: unlocked(s, 'research') || !!s.company.engine || hwBranchesOpen(s),
+    3: staff >= 3 && own.length >= 8 && office >= 1,
+    4: hwTier2 || licensing || !!hw?.project || launched || (!!s.company.engine && staff >= 5),
+    5: staff >= 8 && office >= 2 && (bigHit || launched),
+    6: launched && (recentGame || licensing || consoles > 1) && staff >= 8,
+  };
+}
+export function studioStage(s: GameState): StudioStage {
+  const c = stageChecks(s);
+  for (let k = MAX_STAGE; k >= 1; k--) if (c[k as StudioStage]) return k as StudioStage;
   return 1;
 }
 

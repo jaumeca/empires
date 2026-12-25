@@ -1,4 +1,6 @@
 import { leavesReserve } from './funds';
+import { meetsKnow, type KnowNeed } from './knowhow';
+import { knowResearchFactor, portKnowFactor } from './knowhow';
 import { buildEngine, versionCost, versionGain, versionWork } from './engine';
 import { book } from './finance';
 import type { EventSink } from '../core/events';
@@ -112,6 +114,7 @@ export function researchBlock(s: GameState, id: string): string | null {
   // 0.36.0 (D-102): the tree — a tier-2 tool needs its tier-1 tools and sometimes a bigger office.
   if (t.requires?.some((id) => techLevel(s, id) < 1)) return 'tech_requires';
   if (t.office && (OFFICE_RANK[s.office.size ?? 'room'] ?? 0) < (OFFICE_RANK[t.office] ?? 0)) return 'tech_office';
+  if (!meetsKnow(s, t.needsKnow as KnowNeed | undefined)) return 'tech_needs_know'; // EC (D-197)
   return activityBlock(s, researchCost(s, t.id));
 }
 
@@ -160,7 +163,7 @@ export function researchCost(s: GameState, id: string): number {
 export function researchWork(s: GameState, id: string): number {
   if (id === ENGINE_VERSION) return versionWork(s);
   const lvl = techLevel(s, id);
-  return getTech(id).work * (lvl === 0.5 ? 0.5 : lvl >= 1 ? 1.3 : 1);
+  return Math.round(getTech(id).work * (lvl === 0.5 ? 0.5 : lvl >= 1 ? 1.3 : 1) * knowResearchFactor(s, getTech(id).branch)); // EC (D-197): know-how
 }
 
 /** 0.36.0 (D-102): does a working tool (level ≥ 1) open this possibility? Level 2 = stronger (returned as 2). */
@@ -200,7 +203,7 @@ export function openTopics(s: GameState): TopicDef[] {
 export function topicOpened(s: GameState, t: TopicDef): boolean {
   if (!t.opens || s.company.topicsOpened?.includes(t.id)) return true;
   const own = s.projects.filter((p) => p.result && !p.commission).length;
-  return own >= t.opens.games && s.company.reputation >= (t.opens.rep ?? 0);
+  return (own >= t.opens.games && s.company.reputation >= (t.opens.rep ?? 0)) || (!!t.opens.know && meetsKnow(s, t.opens.know as KnowNeed)); // EC (D-197): or the studio's experience
 }
 
 /** D-140: daily — newly opened topics are remembered and announced (one note for all of them). */
@@ -303,7 +306,7 @@ export function engineWorkFactor(s: GameState): number {
 /** Adapting a game: the porting kit halves the work, the engine helps too. */
 export function portWorkFactor(s: GameState): number {
   const k = techUnlock(s, 'porting_kit');
-  return (k >= 2 ? 0.4 : k ? 0.5 : 1) * (techUnlock(s, 'own_engine') ? 0.75 : 1);
+  return (k >= 2 ? 0.4 : k ? 0.5 : 1) * (techUnlock(s, 'own_engine') ? 0.75 : 1) * portKnowFactor(s); // EC (D-197): platform know-how
 }
 /** Certification money with the porting kit. */
 export function certCostFactor(s: GameState): number {

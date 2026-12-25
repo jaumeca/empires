@@ -1,4 +1,5 @@
 import { creditHour, dreamSpark } from './crew';
+import { marketingKnowFactor } from './knowhow';
 import { maybeOfferCrossroads } from './superproduction';
 import { book } from './finance';
 import { techEffect } from './research';
@@ -291,7 +292,7 @@ export function projectDay(state: GameState, p: Project): void {
     p.spent += spend;
     book(state, 'budgets', -spend);
     // Marketing saturates: each euro buys less attention the more attention there already is.
-    p.hype += (spend * C.work.marketingShare * C.market.hypePerMarketingMoney) / (1 + p.hype / C.market.hypeSaturation);
+    p.hype += (spend * C.work.marketingShare * C.market.hypePerMarketingMoney * marketingKnowFactor(state)) /* EC (D-197): marketing know-how */ / (1 + p.hype / C.market.hypeSaturation);
   }
   // Attention fades over time, faster once the announced date has passed.
   const late = state.day > p.originalDeadlineDay;

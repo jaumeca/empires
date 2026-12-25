@@ -42,7 +42,7 @@ export const SIM_CONFIG = {
     /** Launching on each extra platform (store, press): this share of what the studio's games of that size usually make. */
     launchShare: 0.06,
     /** A later port has no launch hype: its first weeks sell this share of a launch on that platform. */
-    portLaunch: 0.7,
+    portLaunch: 0.6, // EC: 0.7 → 0.6 — after the audience rescale, ports paid back 8 % above a PC-only studio on 10 seeds (cap 8 %); now 3.5 %
     /** Later ports: more work than at the start (the team has to dig back in), and fewer buyers as the game ages. */
     portLate: 1,
     portAgeYearly: 0.2,

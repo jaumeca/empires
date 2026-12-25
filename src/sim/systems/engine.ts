@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/events';
+import { engineKnowFactor } from './knowhow';
 import { record } from '../core/ledger';
 import type { GameState, Project, ProjectSize } from '../model/state';
 import { HW } from '../hwConfig';
@@ -88,7 +89,7 @@ export function applyEngine(s: GameState, p: Project, choice: EngineChoice): voi
 
 /** Research work and money for the next version (more for later versions and generations). */
 export function versionWork(s: GameState): number {
-  return Math.round(E().versionWork * (1 + 0.25 * (s.company.engine?.version ?? 0)) * (1 + 0.15 * (techGen(s.day) - 1)));
+  return Math.round(E().versionWork * (1 + 0.25 * (s.company.engine?.version ?? 0)) * (1 + 0.15 * (techGen(s.day) - 1)) * engineKnowFactor(s)); // EC (D-197): graphics know-how
 }
 export function versionCost(s: GameState): number {
   return Math.round(E().versionCost * (1 + 0.3 * (s.company.engine?.version ?? 0)) * (1 + 0.25 * (techGen(s.day) - 1)) / 1000) * 1000;

@@ -471,14 +471,14 @@ export type NewsKind =
   // 0.34.0 (D-099): platforms and their generations.
   | 'platform_announced' | 'platform_launched' | 'platform_fading' | 'platform_retired'
   // 0.36.0 (D-103): what the studio has become known for.
-  | 'studio_specialty' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds'
+  | 'studio_specialty' | 'studio_genre' | 'super_announced' | 'super_landmark' | 'super_letdown' | 'super_solid' | 'era_online' | 'era_worlds'
   // 0.37.0 (D-109): the indie label.
   | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop'
   | 'commission_hit' | 'late_fame'
   | 'rival_rivalry' | 'rival_reference' | 'rival_focus' | 'rival_growing' | 'rival_stalling' | 'rival_shift' | 'rival_fading'
   // HW (D-183 to D-190): technology, engines and the hardware industry.
   | 'tech_generation' | 'studio_stage' | 'console_announced' | 'console_launched' | 'console_hit' | 'console_flop' | 'console_retired'
-  | 'console_leader' | 'maker_enters' | 'maker_exits' | 'engine_licensed' | 'engine_version';
+  | 'console_leader' | 'maker_enters' | 'maker_exits' | 'engine_licensed' | 'engine_version' | 'rival_tech';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -808,6 +808,8 @@ export interface GameState {
     tech?: Record<string, number>;
     /** 0.36.0 (D-103): the research branch the studio is known for (last announced). */
     specialty?: import('../../content/tech').TechBranch;
+    /** EC (D-197): the genre family the studio is known for (already announced). */
+    genreSpecialty?: string;
     /** 0.31.0 (D-092): the books by year and category (last 25 years). */
     books?: { year: number; in: Partial<Record<string, number>>; out: Partial<Record<string, number>> }[];
     /** 0.28.0: since when the natural next goal has been waiting (the HUD rotates after a while). */

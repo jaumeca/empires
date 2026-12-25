@@ -47,12 +47,13 @@ import { installLongPress } from './iconHints';
 import { classify, NoticeTray, ToastQueue, type Floating, type NoticeGo, type NoticeLevel } from './notifications';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
-import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
+import { RIVAL_STYLE, rivalTechPath, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { ENGINE_VERSION, hwBranchesOpen, idleTools, idleToolsCost, openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { genreSpecialty, knowHow, knowLevel, KNOW, KNOW_SKILLS, type KnowArea } from '../sim/systems/knowhow';
+import { ENGINE_VERSION, hwBranchesOpen, idleTools, idleToolsCost, openTopics, topicOpened, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
-import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
+import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
@@ -1725,6 +1726,12 @@ export class GameUI {
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
           h('div.d', null, t(`topic.${topic.id}.blurb`))));
       }
+      // EC (D-197): the next genres to discover, with what opens them (games and reputation, or the family's experience).
+      const next = TOPICS.filter((x) => x.opens && !x.requires && !topicOpened(s, x)).sort((a, b) => a.opens!.games - b.opens!.games).slice(0, 2);
+      if (next.length && topicCat === 'all') topicTiles.append(h('p.hint.topic-next', { id: 'np-topic-next' }, icon('key', 14), ' ', next.map((x) => t('np.topic_next', {
+        topic: t(`topic.${x.id}.name`),
+        need: [t(x.opens!.rep ? 'np.topic_need_rep' : 'np.topic_need', { games: x.opens!.games, rep: x.opens!.rep ?? 0 }), x.opens!.know ? t('topic.opens_know', { area: x.opens!.know.area, level: x.opens!.know.level }) : ''].filter(Boolean).join(' '),
+      })).join(' · ')));
     };
     // Prerelease 1 (D-135): what the team remembers about this kind of game (only from real games; words, not numbers).
     const lessonBox = h('div.team-says', { id: 'np-lessons' });
@@ -3389,6 +3396,8 @@ export class GameUI {
             h(`span.chip.mood-${mood}`, { dataset: { mood } }, t(`rivals.mood.${mood}`))),
           h('div.row', null,
             h('span.chip', null, t(`rival.style.${RIVAL_STYLE[c.id] ?? 'safe'}`)),
+            // EC (D-199): how it keeps up with technology.
+            rivalTechPath(c.id) ? h('span.chip', { dataset: { rivalTech: rivalTechPath(c.id)! }, title: t(`rival.tech_why.${rivalTechPath(c.id)}`) }, icon('code', 14), t(`rival.tech.${rivalTechPath(c.id)}`)) : null,
             h('span.chip', null, icon('star', 14), t('rivals.prestige', { p: r?.prestige ?? 6.5 })),
             h('span.chip.good', null, t('rivals.hits', { n: r?.hits ?? 0 })),
             r?.flops ? h('span.chip.bad', null, t('rivals.flops', { n: r.flops })) : null),
@@ -3666,6 +3675,13 @@ export class GameUI {
       ),
       h(`p.fin-next${short ? '.warn' : ''}`, { id: 'fin-next' }, icon('calendar', 16), ' ', t('fin.next_pay', { day: pay, n: pay - s.day, total: bill.total }), short ? ` ${t('week.short', { n: Math.round(bill.total - s.company.money) })}` : ''),
       now ? h(`p.fin-year${profit < 0 ? '.neg' : ''}`, { id: 'fin-year' }, t('fin.year_line', { year, n: profit })) : h('p.hint', null, t('fin.empty')),
+      // EC (D-193): recurring versus one-off, and where the month is heading at this pace.
+      ((o) => h('div.fin-outlook', { id: 'fin-outlook' },
+        h('div.fin-line', null, h('span', null, t('fin.recurring')), h('span.v.neg', null, t('fin.per_month', { n: -o.recurringMonth }))),
+        h('div.fin-line', null, h('span', null, t('fin.income_pace')), h('span.v', null, t('fin.per_month', { n: o.incomeMonth }))),
+        h(`div.fin-line.fin-forecast${o.netMonth < 0 ? '.neg' : ''}`, null, h('span', null, t('fin.forecast')), h('span.v', null, t('fin.per_month', { n: o.netMonth }))),
+        o.months !== null ? h(`p.hint${o.months < 6 ? '.warn' : ''}`, null, t('fin.forecast_months', { n: o.months })) : null,
+        now ? h('p.hint', null, t('fin.split_year', { rec: o.recurringYear, one: o.oneOffYear })) : null))(financeOutlook(s)),
       // In the red, the bank is what can help: it stays in sight.
       red ? this.loanSection() : null,
       this.more('fin-more-week', t('fin.more.week'), this.weekSection()),
@@ -3865,6 +3881,38 @@ export class GameUI {
       } }, t('research.engine_version', { cost: researchCost(s, ENGINE_VERSION), days: days(researchWork(s, ENGINE_VERSION)) })) : null);
   }
 
+  /** EC (D-197): «needs experience: graphics level 2 (you have level 1)». */
+  private knowNeedText(need: { area: string; level: number }): string {
+    return `${t('know.needs', { area: need.area, level: need.level })} ${t('know.needs_have', { have: knowLevel(this.state, need.area as KnowArea) })}`;
+  }
+
+  /** EC (D-197): the studio's know-how, folded — level per area, what it gives now, how it grows. */
+  private knowBox(): HTMLElement | null {
+    const s = this.state;
+    const rows = knowHow(s);
+    const sp = s.company.genreSpecialty && genreSpecialty(s) === s.company.genreSpecialty ? s.company.genreSpecialty : null;
+    const gives = (area: string, level: number): string => {
+      if (!level) return '';
+      const pct = (per: number) => Math.round(per * level * 100);
+      switch (area) {
+        case 'graphics': return t('know.gives.graphics', { n: pct(KNOW.graphicsWork) });
+        case 'hardware': return t('know.gives.hardware', { n: pct(KNOW.hardwareWork) });
+        case 'platforms': return t('know.gives.platforms', { n: pct(KNOW.platformsWork) });
+        case 'production': return t('know.gives.production', { n: pct(KNOW.productionWork) });
+        case 'marketing': return t('know.gives.marketing', { n: pct(KNOW.marketingHype) });
+        default: return t('know.gives.family', { n: (KNOW.familyScore * level).toFixed(2) });
+      }
+    };
+    const how = (area: string) => t(`know.how.${(KNOW_SKILLS as readonly string[]).includes(area) ? area : 'family'}`);
+    return this.more('research-know', t('know.title'),
+      h('p.sub', null, t('know.intro')),
+      sp ? h('p.hint', { id: 'know-specialty' }, icon('star', 16), ` ${t('know.specialty', { family: sp })}`) : null,
+      rows.length ? h('div.know-list', null, ...rows.map((r) => h('div.know-row', { dataset: { know: r.area, level: String(r.level) }, title: how(r.area) },
+        h('div.t', null, t('know.area', { area: r.area })),
+        h('div.row', null, h(`span.chip${r.level ? '.good' : ''}`, null, t('know.level', { level: r.level })), h('span.chip', null, r.next ? t('know.next', { n: r.next }) : t('know.top'))),
+        r.level ? h('div.d', null, gives(r.area, r.level)) : h('div.d', null, how(r.area))))) : h('p.hint', null, t('know.empty')));
+  }
+
   showResearch(): void {
     const s = this.state;
     const r = s.research;
@@ -3890,6 +3938,7 @@ export class GameUI {
       r ? h('div.section.research-now', null, h('p', null, icon('flask', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
       sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : null,
       this.engineBox(days),
+      this.knowBox(),
       open.length ? ((rows) => h('div.section', null, h('div.label', null, t('research.open_now')),
         h('div.tech-open', null, ...rows.slice(0, 4)),
         rows.length > 4 ? this.more('research-more-open', t('research.more_open', { n: rows.length - 4 }), h('div.tech-open', null, ...rows.slice(4))) : null))(
@@ -3898,7 +3947,9 @@ export class GameUI {
           const lvl = techLevel(s, tech.id);
           return h(`div.tech-row${lvl ? '.owned' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
             h('div.tech-what', null, h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
-              tech.unlocks ? h('div.d', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null),
+              tech.unlocks ? h('div.d', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
+              // EC (D-197): a visible requirement — the experience it still needs.
+              researchBlock(s, tech.id) === 'tech_needs_know' ? h('div.hint', { dataset: { need: 'tech_needs_know' } }, this.knowNeedText(tech.needsKnow!)) : null),
             startBtn(tech.id, lvl, researchBlock(s, tech.id)));
         })) : h('p.hint', null, t('research.all_done')),
       this.more('research-tree', t('research.tree'),
@@ -3912,7 +3963,7 @@ export class GameUI {
             const lvl = techLevel(s, tech.id);
             const block = researchBlock(s, tech.id);
             const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).map((id) => t(`tech.${id}.name`)).join(', ') })
-              : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : null;
+              : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : block === 'tech_needs_know' ? this.knowNeedText(tech.needsKnow!) : null;
             return h(`div.tech${lvl ? '.owned' : ''}${tech.tier >= 2 ? `.tier${tech.tier}` : ''}`, { dataset: { techInfo: tech.id, tier: String(tech.tier) } },
               h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
               h('div.d', null, t(`tech.${tech.id}.desc`)),

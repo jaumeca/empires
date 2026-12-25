@@ -375,7 +375,7 @@ describe('the ecosystem (D-190)', () => {
       const g = studio();
       if (withTech) g.state.company.tech!.tech_marketing = 1;
       g.dispatch({ type: 'start_console', design: design() });
-      days(g, g.state.hardware!.project!.work + 1);
+      days(g, g.state.hardware!.project!.work + 8); // the console launches on the week the work is done
       return liveConsoles(g.state)[0]!;
     };
     expect(run(true).push).toBeGreaterThan(run(false).push * 1.2);

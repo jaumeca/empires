@@ -117,6 +117,9 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'platform': { const dyn = dynamicNames.get(String(v)); return dyn ? consoleName(dyn.name) : t(`platform.${v}.name`); } // HW: consoles designed in the game have their own names
       case 'cname': return consoleName(String(v)); // HW: a console's name (a rival's is a key)
       case 'sstage': return t(`sstage.${v}`); // HW (D-184): the studio's stage
+      case 'family': return t(`tcat.${v}`); // EC (D-197): a genre family
+      case 'rtech': return t(`rtech.${v}`); // EC (D-199): a rival's technology move
+      case 'know': return lookup(`know.area.${v}`) !== undefined ? t(`know.area.${v}`) : t(`tcat.${v}`); // EC (D-197): a know-how area
       case 'hwmaker': return v === 'player' ? t('hw.maker_player') : lookup(`brand.${v}.name`) !== undefined ? t(`brand.${v}.name`) : t(`company.${v}`); // HW (D-188)
       // Prerelease 1 (D-128): fictional brands, and the maker of a platform.
       case 'brand': return t(`brand.${v}.name`);

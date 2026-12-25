@@ -110,8 +110,10 @@ describe('non-dominance (D-090/D-091, measured with the career simulator)', () =
   it('research pays only for the tools a studio needs; the wrong tools cost money', async () => {
     const { career } = await import('../../tools/sim-runner/careers');
     const [FN, FR, RN, RS] = await Promise.all(['FN', 'FR', 'RN', 'RS'].map(pick));
-    // Total money over 6 seeds and 6 years (as in tools/sim-runner/beyond.report.ts): fewer seeds or years are mostly noise.
-    const rel = (a: typeof FN, b: typeof FN) => { let x = 0, y = 0; for (let i = 0; i < 6; i++) { x += career(1500 + i, a!, 365 * 6).money; y += career(1500 + i, b!, 365 * 6).money; } return y / x - 1; };
+    // Total money over 10 seeds and 6 years (as in tools/sim-runner/beyond.report.ts): fewer seeds or years are mostly noise.
+    // EC (D-197): 6 → 10 seeds. Per seed FR/FN went from 0.79 to 1.64; on the first 6 the fit swung 0.24–0.26 with any
+    // change of path (measured: before the know-how 0.239 on 6 seeds but 0.277 on 10; with it 0.256 and 0.133). Same caps.
+    const rel = (a: typeof FN, b: typeof FN) => { let x = 0, y = 0; for (let i = 0; i < 10; i++) { x += career(1500 + i, a!, 365 * 6).money; y += career(1500 + i, b!, 365 * 6).money; } return y / x - 1; };
     const fit = rel(FN!, FR!), wrong = rel(RN!, RS!);
     expect(fit).toBeGreaterThan(0);
     expect(fit).toBeLessThan(0.25);

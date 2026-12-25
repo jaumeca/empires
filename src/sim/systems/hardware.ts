@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/events';
+import { consoleKnowFactor } from './knowhow';
 import { record } from '../core/ledger';
 import { yearOf } from '../core/calendar';
 import type { ConsoleDesign, ConsoleState, GameState, MakerState, Project } from '../model/state';
@@ -101,7 +102,8 @@ export function devPlan(s: GameState, d: ConsoleDesign): { days: number; cost: n
   const st = playerStats(s, d);
   const rel = st.power / Math.pow(1 / HW.genAge, techGen(s.day) - 1); // ambition within its generation
   const research = 0.1 * (techLevel(s, 'console_architecture') >= 2 ? 1 : 0) + 0.06 * (techLevel(s, 'system_os') >= 2 ? 1 : 0) + 0.06 * (techUnlock(s, 'hw_custom') ? 1 : 0);
-  const days = Math.round(Math.max(C().devMin, Math.min(C().devMax, C().devDays * (0.7 + 0.5 * rel) * (1 - research) + (st.handheld ? 60 : 0))));
+  // EC (D-197): hardware know-how (research, earlier consoles) shortens development.
+  const days = Math.round(Math.max(C().devMin, Math.min(C().devMax, (C().devDays * (0.7 + 0.5 * rel) * (1 - research) + (st.handheld ? 60 : 0)) * consoleKnowFactor(s))));
   const cost = Math.round((C().devCost + C().devCostPerPower * rel + (st.handheld ? C().handheldDev : 0)) * (1 + C().genDevGrowth * (techGen(s.day) - 1)) / 10000) * 10000;
   return { days, cost, weekly: Math.round(cost / Math.max(1, days / 7)) };
 }

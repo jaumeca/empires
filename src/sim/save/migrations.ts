@@ -129,4 +129,27 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
   // researched becomes version 1 on its first day, the stage and generation are set silently, and the established
   // consoles enter the market model. The number tells an older version not to open it and lose them.
   15: (s) => ({ ...s, schemaVersion: 16 }),
+  // EC (D-198): six studio stages instead of four. A stage already announced keeps its meaning (small 1 → 1,
+  // growing 2 → 2, technology company 3 → 4, empire 4 → 6); a later stage it already meets is announced once.
+  // Know-how (D-197) is worked out from the studio's history, so an older save already has the experience it earned.
+  16: (s) => {
+    const company = { ...(s.company as AnyState) } as AnyState;
+    const old = company.stage as number | undefined;
+    const map: Record<number, number> = { 1: 1, 2: 2, 3: 4, 4: 6 };
+    if (old !== undefined) company.stage = map[old] ?? old;
+    // The memories and headlines of a stage already reached say the same stage under its new number.
+    const story = s.story as AnyState | undefined;
+    const memories = ((story?.memories as AnyState[] | undefined) ?? []).map((m) => {
+      const n = typeof m.fact === 'string' && m.fact.startsWith('stage:') ? Number(m.fact.slice(6)) : NaN;
+      if (!map[n]) return m;
+      const text = m.text as AnyState;
+      return { ...m, fact: `stage:${map[n]}`, text: { ...text, params: { ...(text.params as AnyState), stage: map[n] } } };
+    });
+    const world = s.world as AnyState | undefined;
+    const news = ((world?.news as AnyState[] | undefined) ?? []).map((n) => {
+      const p = n.params as AnyState | undefined;
+      return n.kind === 'studio_stage' && p && map[p.stage as number] ? { ...n, params: { ...p, stage: map[p.stage as number] } } : n;
+    });
+    return { ...s, schemaVersion: 17, company, ...(story ? { story: { ...story, memories } } : {}), ...(world ? { world: { ...world, news } } : {}) };
+  },
 };

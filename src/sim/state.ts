@@ -9,7 +9,7 @@ import { createStory } from './systems/story';
 import { createTutorial } from './systems/tutorial';
 import { createContracts } from './systems/contracts';
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export const DEFAULT_APPEARANCE: Appearance = {
   skin: 2,

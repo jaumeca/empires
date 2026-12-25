@@ -149,16 +149,18 @@ async function oldSave(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/?debug`);
-  await page.waitForSelector('#title', { timeout: 10000 });
-  await page.click('#title-load');
-  await page.waitForSelector('#load-import');
+  // ?debug may open straight into a game: then Load is in the game menu.
+  await page.waitForSelector('#title, #hud-menu', { timeout: 15000 });
+  if (await page.isVisible('#title-load')) await page.click('#title-load');
+  else { await closeAll(page); await page.click('#hud-menu'); await page.waitForTimeout(300); if (await page.isVisible('#menu-load')) await page.click('#menu-load'); }
+  await page.waitForSelector('#load-import', { timeout: 8000 });
   const chooser = page.waitForEvent('filechooser', { timeout: 8000 });
   await page.click('#load-import');
   await (await chooser).setFiles(path.join(__dirname, '../../tests/fixtures/save-v15-0.45-year9.empires'));
   await page.waitForSelector('#hud-menu', { timeout: 15000 });
   await page.waitForTimeout(1500);
   const st = await page.evaluate(() => { const s = window.__empires.game.state; return { schema: s.schemaVersion, day: s.day, money: Math.round(s.company.money), games: s.projects.filter((p) => p.result).length }; });
-  check('0.45 save: imported through the menu, migrated, the same studio', st.schema === 16 && st.day === 3285 && st.games > 8, JSON.stringify(st));
+  check('0.45 save: imported through the menu, migrated, the same studio', st.schema === 17 && st.day === 3285 && st.games > 8, JSON.stringify(st));
   await closeAll(page);
   await page.evaluate(() => window.__empires.ui.showIndustry());
   await page.waitForTimeout(400);

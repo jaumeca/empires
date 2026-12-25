@@ -1,4 +1,5 @@
 import { answerRequest, giveBonus, holdMeeting, promote, setSalary } from './systems/hr';
+import { productionKnowFactor } from './systems/knowhow';
 import { hrLog } from './systems/hrLog';
 import { computerOpen } from './systems/computers';
 import { applyLayout, LAYOUTS, type LayoutId } from './systems/layouts';
@@ -289,7 +290,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (cmd.price <= 0) return fail('invalid_price');
       const baseRequired = SIM_CONFIG.work.requiredPoints[cmd.size];
       if (!baseRequired) return fail('invalid_size');
-      const required = Math.round(baseRequired * engineTerms(state, engine, cmd.size).work); // 0.36.0 (D-102) / HW (D-189): the engine
+      const required = Math.round(baseRequired * engineTerms(state, engine, cmd.size).work * productionKnowFactor(state, cmd.size)); // 0.36.0 (D-102) / HW (D-189): the engine; EC (D-197): production know-how
       const p: Project = {
         id: newId(state, 'P'),
         name: cmd.name.trim().slice(0, 32), // '' = untitled (UI shows project.unnamed)
