@@ -105,7 +105,7 @@ export const HANDHELD = { cost: 34, maxWatts: 60, needs: 'hw_handheld' as TechUn
 
 /** First production run: units made (and paid) before launch. What does not sell stays as stock. */
 export type FirstRun = 'small' | 'medium' | 'large';
-export const FIRST_RUN: Record<FirstRun, number> = { small: 15000, medium: 45000, large: 110000 };
+export const FIRST_RUN: Record<FirstRun, number> = { small: 6000, medium: 15000, large: 40000 };
 
 /** Colours a shell can have (CSS; the office model and the product card use them). */
 export const SHELL_COLORS: readonly string[] = ['#f4f1ea', '#2b2d42', '#d9534f', '#3f8fd2', '#6c5ce7', '#f2b84b', '#2fb380', '#e8758f'];

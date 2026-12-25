@@ -538,8 +538,8 @@ export interface World {
   expoYear?: number;
   /** 0.36.0 (D-107): the industry era already announced. */
   era?: 'garage' | 'online' | 'worlds';
-  /** HW (D-187): every console on (or off) the market — the established ones, the rivals' and the studio's — by id. */
-  consoles?: Record<string, ConsoleState>;
+  /** HW (D-187): every console on (or off) the market — the established ones, the rivals' and the studio's — in launch order. */
+  consoles?: ConsoleState[];
   /** HW (D-188): companies that make hardware (their cash, research and mood). */
   makers?: Record<string, MakerState>;
   /** HW (D-185): the technology generation already announced. */
@@ -596,6 +596,8 @@ export interface ConsoleState {
   why?: string;
   /** The established consoles' audience multiplier from the competition (static only). */
   pressure?: number;
+  /** After its first year: a hit or a flop (once). */
+  verdict?: 'hit' | 'flop';
 }
 
 /** HW (D-188): a company in the hardware business. */
@@ -607,8 +609,9 @@ export interface MakerState {
   consoles: string[];
   /** After a flop: cautious until this day (cheaper next time), or out of the business. */
   cautiousUntil?: number; out?: boolean;
-  /** Its next console is being made (launch day). */
+  /** Its next console is being made (launch day) and what it will be. */
   nextDay?: number;
+  next?: ConsoleDesign;
   log?: { day: number; kind: string; console?: string }[];
 }
 

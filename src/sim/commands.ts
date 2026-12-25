@@ -41,6 +41,7 @@ import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
 import { applySpecialty, cancelResearch, openTopics, startResearch, techUnlock } from './systems/research';
 import { applyEngine, defaultEngine, engineBlock, engineTerms, type EngineChoice } from './systems/engine';
+import { cancelConsole, devFund, retireConsole, setConsolePrice, startConsole } from './systems/hardware';
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
@@ -147,6 +148,12 @@ export type Command =
   | { type: 'place_stored'; defId: string; x: number; z: number; rot: Rot; on?: TopSpot }
   | { type: 'set_team'; empirianId: string; team: 'main' | 'side' }
   | { type: 'start_research'; techId: string }
+  /** HW (D-186): design a console and start its development; cancel it; its price, retirement and a fund for other studios. */
+  | { type: 'start_console'; design: import('./model/state').ConsoleDesign }
+  | { type: 'cancel_console' }
+  | { type: 'set_console_price'; consoleId: string; price: number }
+  | { type: 'retire_console'; consoleId: string }
+  | { type: 'dev_fund' }
   /** 0.37.0 (D-109): the indie label. */
   | { type: 'label_fund'; pitchId: string }
   | { type: 'label_decline'; pitchId: string }
@@ -690,6 +697,26 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
     }
     case 'cancel_research': {
       const err = cancelResearch(state);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'start_console': {
+      const err = startConsole(state, cmd.design);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'cancel_console': {
+      const err = cancelConsole(state);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'set_console_price': {
+      const err = setConsolePrice(state, cmd.consoleId, cmd.price);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'retire_console': {
+      const err = retireConsole(state, cmd.consoleId, emit);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'dev_fund': {
+      const err = devFund(state);
       return err ? fail(err) : { ok: true };
     }
 

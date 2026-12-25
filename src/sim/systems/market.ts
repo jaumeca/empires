@@ -1,5 +1,6 @@
 import { crewRelease } from './crew';
 import { licensingWeek } from './engine';
+import { hardwareWeek } from './hardware';
 import { stageWeek, techGenWeek } from './techgen';
 import { territoriesWeek } from './distribution';
 import { commissionRelease } from './commissions';
@@ -189,6 +190,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   fameWeek(state);
   communityWeek(state, emit); // 0.33.0 (D-096)
   platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
+  hardwareWeek(state, emit); // HW (D-186/D-187/D-188): consoles, their market and the companies that make them
   techGenWeek(state, emit); // HW (D-185): technology generations
   stageWeek(state, emit); // HW (D-184): the studio's stage
   licensingWeek(state, emit); // HW (D-189): rivals that license the studio's engine

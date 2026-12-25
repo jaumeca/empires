@@ -9,6 +9,10 @@ import { dayOfYear, yearOf } from '../sim/core/calendar';
  * {x:platform} read them. The interface keeps it up to date from the state (the simulation stores only ids).
  */
 const dynamicNames = new Map<string, { name: string; maker: string }>();
+/** A console's name: the studio's is what the player wrote; a rival's is `@maker.n` (a text key). */
+export function consoleName(name: string): string {
+  return name.startsWith('@') ? t(`hw.cname.${name.slice(1)}`) : name;
+}
 export function setDynamicPlatformNames(names: Record<string, { name: string; maker: string }>): void {
   dynamicNames.clear();
   for (const [id, v] of Object.entries(names)) dynamicNames.set(id, v);
@@ -100,9 +104,10 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'publisher': return t(`publisher.${v}`);
       case 'distributor': return t(`distributor.${v}`);
       case 'territory': return t(`territory.${v}`);
-      case 'platform': return dynamicNames.get(String(v))?.name ?? t(`platform.${v}.name`); // HW: consoles designed in the game have their own names
+      case 'platform': { const dyn = dynamicNames.get(String(v)); return dyn ? consoleName(dyn.name) : t(`platform.${v}.name`); } // HW: consoles designed in the game have their own names
+      case 'cname': return consoleName(String(v)); // HW: a console's name (a rival's is a key)
       case 'sstage': return t(`sstage.${v}`); // HW (D-184): the studio's stage
-      case 'hwmaker': return lookup(`brand.${v}.name`) !== undefined ? t(`brand.${v}.name`) : t(`company.${v}`); // HW (D-188)
+      case 'hwmaker': return v === 'player' ? t('hw.maker_player') : lookup(`brand.${v}.name`) !== undefined ? t(`brand.${v}.name`) : t(`company.${v}`); // HW (D-188)
       // Prerelease 1 (D-128): fictional brands, and the maker of a platform.
       case 'brand': return t(`brand.${v}.name`);
       case 'maker': { const dyn = dynamicNames.get(String(v)); if (dyn) return t('hw.maker_of', { maker: dyn.maker }); return t(`brand.${PLATFORM_MAKER[String(v)] ?? 'paneo'}.name`); }

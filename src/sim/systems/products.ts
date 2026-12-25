@@ -19,6 +19,7 @@ import { traitSpeed, workstationEffects } from './team';
 import { demandFactor, toolMultiplier } from './world';
 import { publisherCut } from './deals';
 import { finishPort, netShare, storeKeep, portBlock, portCost, portWeekUnits, portWork } from './platforms';
+import { platformOf } from './hardware';
 import { getPlatform } from '../../content/platforms';
 
 /**
@@ -120,7 +121,7 @@ export function busy(state: GameState): string | null {
 
 /** Work points: patches grow with the bugs left; each update costs more than the last. */
 export function supportWork(p: Project, kind: SupportJob['kind'], platformId?: string, s?: GameState): number {
-  if (kind === 'port') { const d = getPlatform(platformId ?? ''); return d ? Math.round(portWork(p, d) * (s ? portWorkFactor(s) : 1)) : 0; }
+  if (kind === 'port') { const d = s ? platformOf(s, platformId ?? '') : getPlatform(platformId ?? ''); return d ? Math.round(portWork(p, d) * (s ? portWorkFactor(s) : 1)) : 0; }
   return Math.round(baseSupportWork(p, kind) * (s ? supportWorkFactor(s, kind) : 1)); // 0.36.0 (D-102): the studio's tools
 }
 function baseSupportWork(p: Project, kind: SupportJob['kind']): number {
@@ -143,7 +144,7 @@ export function startSupport(state: GameState, projectId: string, kind: SupportJ
   if (kind === 'localize') return 'unknown_job'; // 0.38.0: only through a distribution offer
   const block = kind === 'patch' ? patchBlock(state, p) : kind === 'update' ? updateBlock(state, p) : kind === 'port' ? portBlock(state, p, platformId) ?? busy(state) : editionBlock(state, p, kind);
   if (block) return block;
-  if (kind === 'port') book(state, 'platforms', -portCost(state, p, getPlatform(platformId!)!)); // 0.34.0 (D-099): kits and certification, up front
+  if (kind === 'port') book(state, 'platforms', -portCost(state, p, platformOf(state, platformId!)!)); // 0.34.0 (D-099): kits and certification, up front
   else book(state, 'editions', -editionCost(kind)); // special editions are paid up front (0.28.0)
   const causeId = record(state, { kind: 'decision', text: { key: `ledger.support.${kind}_started`, params: { project: p.name, platform: platformId ?? '' } }, causes: [], tone: 0, projectId: p.id });
   state.support = { projectId, kind, work: supportWork(p, kind, platformId, state), done: 0, startDay: state.day, causeId };
@@ -302,7 +303,7 @@ function portWaves(state: GameState, emit: EventSink): void {
     if (!r || !port) continue;
     const units = Math.round(portWeekUnits(state, p, SIM_CONFIG.market.weeklySalesDecay, SIM_CONFIG.market.salesWeeks) * demandFactor(state, p.topicId));
     if (units <= 0) continue;
-    const gross = Math.round(units * r.price * 0.7 * (1 - (getPlatform(port.platformId)?.licence ?? 0)) * 100) / 100;
+    const gross = Math.round(units * r.price * 0.7 * (1 - (platformOf(state, port.platformId)?.licence ?? 0)) * 100) / 100;
     const cut = publisherCut(p, gross);
     const revenue = gross - cut;
     if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;

@@ -8,7 +8,8 @@ import { clientOwned } from './commissions';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { GameState, Project, ProjectSize } from '../model/state';
-import { getPlatform, PLATFORMS, type PlatformDef } from '../../content/platforms';
+import { PLATFORMS, type PlatformDef } from '../../content/platforms';
+import { allPlatforms, platformOf } from './hardware';
 import { book } from './finance';
 import { unlocked } from './progress';
 import { visualsOf } from './bigProduction';
@@ -81,7 +82,7 @@ export function platformShare(d: PlatformDef, topicId: string, size: ProjectSize
 
 /** Platforms a new game (or a port) can be made for today. */
 export function availablePlatforms(s: GameState, day = s.day): PlatformDef[] {
-  return PLATFORMS.filter((d) => day >= d.launchDay && day < d.endDay);
+  return allPlatforms(s).filter((d) => day >= d.launchDay && day < d.endDay); // HW (D-187): with the consoles made during the game
 }
 
 /** Players own several devices: the biggest audience counts whole, the others overlap. */
@@ -102,21 +103,21 @@ const exclusiveOf = (ids: string[]) => ids.length === 1 && ids[0] !== 'pc';
 export function platformCost(s: GameState, ids: string[], size: ProjectSize): number {
   const excl = exclusiveOf(ids);
   const launch = Math.round((expectedRevenue(s, size) * K().launchShare) / 100) * 100;
-  return ids.reduce((a, id) => { const d = getPlatform(id); return d && d.kind !== 'pc' ? a + (excl ? 0 : d.devkit + launch) + Math.round(d.cert * (K().certSize[size] ?? 1) * certCostFactor(s)) : a; }, 0);
+  return ids.reduce((a, id) => { const d = platformOf(s, id); return d && d.kind !== 'pc' ? a + (excl ? 0 : d.devkit + launch) + Math.round(d.cert * (K().certSize[size] ?? 1) * certCostFactor(s)) : a; }, 0);
 }
 
 /** Extra work (a share of the game's base work): every version but the most demanding one is a port. */
 export function portWorkShare(s: GameState, ids: string[]): number {
-  const shares = ids.map((id) => getPlatform(id)?.portShare ?? 0);
+  const shares = ids.map((id) => platformOf(s, id)?.portShare ?? 0);
   if (shares.length < 2) return 0;
   const sum = shares.reduce((a, b) => a + b, 0) - Math.max(...shares);
   return sum * (1 - 0.5 * Math.min(0.8, techEffect(s, 'integration')));
 }
 
 /** Extra bugs: the technical demands of each platform (PC alone adds nothing). */
-export function platformComplexity(ids: string[]): number {
+export function platformComplexity(s: GameState, ids: string[]): number {
   if (ids.length === 1 && ids[0] === 'pc') return 0;
-  return ids.reduce((a, id) => a + (getPlatform(id)?.complexity ?? 0), 0);
+  return ids.reduce((a, id) => a + (platformOf(s, id)?.complexity ?? 0), 0);
 }
 
 /** Why this set of platforms can't be chosen now (null = it can). */
@@ -140,7 +141,7 @@ export function setupPlatforms(s: GameState, p: Project, ids: string[], causeId:
   const base = SIM_CONFIG.work.requiredPoints[p.size] ?? 220;
   p.platforms = [...ids];
   p.requiredPoints = Math.round(p.requiredPoints + base * portWorkShare(s, ids));
-  const cx = platformComplexity(ids);
+  const cx = platformComplexity(s, ids);
   if (cx > 0) p.bugRateMods.push({ factor: 1 + cx, causeId });
   const cost = platformCost(s, ids, p.size);
   if (cost) book(s, 'platforms', -cost);
@@ -162,7 +163,7 @@ export function setupPlatforms(s: GameState, p: Project, ids: string[], causeId:
  * has for this game. It replaces the PC version's sales only in part.
  */
 export function exclusivePay(s: GameState, id: string, topicId: string, size: ProjectSize): number {
-  const d = getPlatform(id);
+  const d = platformOf(s, id);
   if (!d || d.kind === 'pc') return 0;
   return Math.round((expectedRevenue(s, size) * K().exclusivePay * Math.min(1, platformShare(d, topicId, size, s.day))) / 100) * 100;
 }
@@ -176,7 +177,7 @@ export function platformsAtRelease(s: GameState, p: Project, shippedBugs: number
   const cert: string[] = [];
   const excl = exclusiveOf(p.platforms);
   for (const id of p.platforms) {
-    const d = getPlatform(id);
+    const d = platformOf(s, id);
     if (!d) continue;
     let sh = platformShare(d, p.topicId, p.size, s.day);
     if (excl) sh *= K().exclusiveBoost;
@@ -186,7 +187,7 @@ export function platformsAtRelease(s: GameState, p: Project, shippedBugs: number
     shares[id] = Math.round(sh * 1000) / 1000;
   }
   const launch = combineReach(Object.values(shares));
-  r.platforms = { shares, launch: Math.round(launch * 1000) / 1000, net: netOf(shares) };
+  r.platforms = { shares, launch: Math.round(launch * 1000) / 1000, net: netOf(s, shares) };
   if (launchTitle.length) r.platforms.launchTitle = launchTitle;
   if (cert.length) r.platforms.cert = cert;
   if (excl) p.exclusiveUntil = s.day + K().exclusiveDays;
@@ -196,9 +197,9 @@ export function platformsAtRelease(s: GameState, p: Project, shippedBugs: number
 }
 
 /** The studio's part of each sale after the platforms' licences, weighted by audience. */
-function netOf(shares: Record<string, number>): number {
+export function netOf(s: GameState, shares: Record<string, number>): number {
   let a = 0, w = 0;
-  for (const [id, sh] of Object.entries(shares)) { a += sh * (1 - (getPlatform(id)?.licence ?? 0)); w += sh; }
+  for (const [id, sh] of Object.entries(shares)) { a += sh * (1 - (platformOf(s, id)?.licence ?? 0)); w += sh; }
   return w > 0 ? Math.round((a / w) * 1000) / 1000 : 1;
 }
 
@@ -255,7 +256,7 @@ export function portBlock(s: GameState, p: Project, platformId: string | undefin
   if (distributorHolds(s, p)) return 'dist_exclusive'; // 0.38.0 (D-113)
   if (dealExclusive(s, p)) return 'deal_exclusive'; // 0.38.0 (D-114)
   if (!platformsOpen(s)) return 'locked';
-  const d = platformId ? getPlatform(platformId) : undefined;
+  const d = platformId ? platformOf(s, platformId) : undefined;
   if (!d || !availablePlatforms(s).some((x) => x.id === d.id)) return 'platform_unavailable';
   if (platformsOf(p).includes(d.id)) return 'platform_already';
   if (p.exclusiveUntil !== undefined && s.day < p.exclusiveUntil) return 'platform_exclusive';
@@ -266,13 +267,13 @@ export function portBlock(s: GameState, p: Project, platformId: string | undefin
 /** The port is done: a new launch on that platform (its own weeks) and a wider tail. */
 export function finishPort(s: GameState, p: Project, platformId: string): number {
   const r = p.result!;
-  const d = getPlatform(platformId)!;
+  const d = platformOf(s, platformId)!;
   const share = portShareFor(s, p, d);
   if (!r.platforms) r.platforms = { shares: { pc: 1 }, launch: 1, net: 1 };
   if (!p.platforms) p.platforms = ['pc'];
   p.platforms = [...p.platforms, platformId];
   r.platforms.shares = { ...r.platforms.shares, [platformId]: share };
-  r.platforms.net = netOf(r.platforms.shares);
+  r.platforms.net = netOf(s, r.platforms.shares);
   r.platforms.port = { startDay: s.day, platformId, share };
   if (r.salesEnded) r.salesEnded = false;
   return share;
