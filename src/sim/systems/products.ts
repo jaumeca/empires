@@ -18,7 +18,7 @@ import { remember } from './story';
 import { traitSpeed, workstationEffects } from './team';
 import { demandFactor, toolMultiplier } from './world';
 import { publisherCut } from './deals';
-import { finishPort, netShare, portBlock, portCost, portWeekUnits, portWork } from './platforms';
+import { finishPort, netShare, storeKeep, portBlock, portCost, portWeekUnits, portWork } from './platforms';
 import { getPlatform } from '../../content/platforms';
 
 /**
@@ -278,7 +278,7 @@ function updateWaves(state: GameState, emit: EventSink): void {
     const units = Math.round(week1 * k.updateWaveShare * w.strength * Math.pow(k.updateWaveDecay, week) * demandFactor(state, p.topicId));
     if (units <= 0) continue;
     // 0.34.0: the platforms' licences and the publisher's share apply here too (they were missing).
-    const gross = Math.round(units * r.price * 0.7 * netShare(p) * 100) / 100; // 30 % store fee
+    const gross = Math.round(units * r.price * storeKeep(state, p) * netShare(p) * 100) / 100; // 30 % store fee (less with an own store, HW)
     const cut = publisherCut(p, gross);
     const revenue = gross - cut;
     if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;

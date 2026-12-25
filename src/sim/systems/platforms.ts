@@ -1,4 +1,6 @@
 import { TOPICS, type TopicCategory } from '../../content/topics';
+import { techUnlock } from './research';
+import { HW } from '../hwConfig';
 import { SIM_CONFIG } from '../config';
 import { dealExclusive } from './deals';
 import { distributorHolds } from './distribution';
@@ -209,6 +211,17 @@ export function tailReach(p: Project): number {
   const pl = p.result?.platforms;
   if (!pl) return 1;
   return combineReach(Object.values(pl.shares)) / Math.max(0.01, pl.launch);
+}
+/**
+ * HW (D-183): the share of a sale the studio keeps after the store: 70 % (the 30 % fee), and with its own
+ * digital store (research) more of what sells on PC — the part of its audience that is on PC.
+ */
+export function storeKeep(s: GameState, p: Project): number {
+  if (!techUnlock(s, 'media_digital')) return 0.7;
+  const sh = p.result?.platforms?.shares;
+  const total = sh ? Object.values(sh).reduce((a, b) => a + b, 0) : 1;
+  const pc = sh ? (sh.pc ?? 0) / Math.max(0.0001, total) : 1;
+  return 0.7 + HW.ownStoreKeep * pc;
 }
 export function netShare(p: Project): number {
   return p.result?.platforms?.net ?? 1;

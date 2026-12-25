@@ -39,7 +39,8 @@ import { applyVisuals, bigPlanCost, soundtrackCost, startBig, startSoundtrack, v
 import { announce } from './systems/marketing';
 import { startIdentity } from './systems/identity';
 import { favouriteSequel } from './systems/careerPath';
-import { applySpecialty, cancelResearch, engineWorkFactor, openTopics, startResearch, techUnlock } from './systems/research';
+import { applySpecialty, cancelResearch, openTopics, startResearch, techUnlock } from './systems/research';
+import { applyEngine, defaultEngine, engineBlock, engineTerms, type EngineChoice } from './systems/engine';
 import { canStartGameBeside, canStartSide, secondGameLead, setTeam } from './systems/teams';
 import { getActiveProject, getFounder } from './state';
 import { getTopic } from '../content/topics';
@@ -83,6 +84,8 @@ export type Command =
       visuals?: 'standard' | 'high' | 'showcase';
       /** 0.36.0 (D-102): its own soundtrack (needs the sound studio). */
       soundtrack?: boolean;
+      /** HW (D-189): the engine (absent = the studio's own engine if it has one, else the basic one). */
+      engine?: EngineChoice;
       size: ProjectSize;
       focus: number;
       budget: number;
@@ -170,7 +173,8 @@ const fail = (error: string): CommandResult => ({ ok: false, error });
 export function planFunds(state: GameState, cmd: Extract<Command, { type: 'start_project' }>): FundsCheck {
   const large = cmd.size === 'large';
   const bigPlan = large ? { visuals: cmd.big?.visuals === 'showcase' ? 'showcase' as const : cmd.big?.visuals === 'high' ? 'high' as const : 'standard' as const, qa: !!cmd.big?.qa, campaign: (Math.max(0, Math.min(2, Math.round(cmd.big?.campaign ?? 0))) as 0 | 1 | 2) } : undefined;
-  const cost = Math.max(0, cmd.budget) + bigPlanCost(bigPlan) + (cmd.soundtrack ? soundtrackCost(cmd.size) : 0) + platformCost(state, cmd.platforms?.length ? cmd.platforms : ['pc'], cmd.size) + (cmd.prototype ? prototypeCost(state) : 0);
+  const cost = Math.max(0, cmd.budget) + bigPlanCost(bigPlan) + (cmd.soundtrack ? soundtrackCost(cmd.size) : 0) + platformCost(state, cmd.platforms?.length ? cmd.platforms : ['pc'], cmd.size) + (cmd.prototype ? prototypeCost(state) : 0)
+    + engineTerms(state, cmd.engine ?? defaultEngine(state), cmd.size).cost; // HW (D-189): a licensed engine's fee
   const offer = cmd.publisher && dealsOpen(state) ? dealOffer(state, cmd.publisher, cmd.size) : null;
   const advance = offer && !offer.declined ? offer.advance : 0;
   const upfront = cmd.commission ? (businessOf(state).offers.find((o) => o.id === cmd.commission)?.upfront ?? 0) : 0;
@@ -253,7 +257,10 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const visErr = visualsBlock(state, cmd.size, cmd.size === 'large' ? cmd.big?.visuals : cmd.visuals);
       if (visErr) return fail(visErr);
       if (cmd.soundtrack && !techUnlock(state, 'soundtrack')) return fail('locked');
-      const extraCost = cmd.soundtrack ? soundtrackCost(cmd.size) : 0;
+      const engine = cmd.engine ?? defaultEngine(state);
+      const engErr = engineBlock(state, engine, cmd.size);
+      if (engErr) return fail(engErr);
+      const extraCost = (cmd.soundtrack ? soundtrackCost(cmd.size) : 0) + engineTerms(state, engine, cmd.size).cost;
       // 0.26.0 (D-080): a big production needs the milestone, a team, a real budget, and gets more time.
       const B = SIM_CONFIG.big;
       const large = cmd.size === 'large';
@@ -275,7 +282,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (cmd.price <= 0) return fail('invalid_price');
       const baseRequired = SIM_CONFIG.work.requiredPoints[cmd.size];
       if (!baseRequired) return fail('invalid_size');
-      const required = Math.round(baseRequired * engineWorkFactor(state)); // 0.36.0 (D-102): the studio's own engine
+      const required = Math.round(baseRequired * engineTerms(state, engine, cmd.size).work); // 0.36.0 (D-102) / HW (D-189): the engine
       const p: Project = {
         id: newId(state, 'P'),
         name: cmd.name.trim().slice(0, 32), // '' = untitled (UI shows project.unnamed)
@@ -357,6 +364,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       // 0.36.0 (D-102): what the research tree makes possible in this game.
       if (!large && cmd.visuals && cmd.visuals !== 'standard') applyVisuals(state, p, cmd.visuals);
       if (cmd.soundtrack) startSoundtrack(state, p);
+      applyEngine(state, p, engine); // HW (D-189): after the look, which makes the engine matter more
       applySpecialty(state, p);
       crewStart(state, p); // 0.37.0 (D-108)
       projectReactions(state, p, emit); // 0.37.0 (D-110)

@@ -1,4 +1,5 @@
 import { leavesReserve } from './funds';
+import { buildEngine, versionCost, versionGain, versionWork } from './engine';
 import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
@@ -103,6 +104,7 @@ export function idleToolsCost(s: GameState): number {
 /** Why a research project can't start now (null = it can). */
 export function researchBlock(s: GameState, id: string): string | null {
   if (!unlocked(s, 'research')) return 'locked';
+  if (id === ENGINE_VERSION) return engineVersionBlock(s);
   let t;
   try { t = getTech(id); } catch { return 'unknown_tech'; }
   if (techLevel(s, t.id) >= MAX_LEVEL) return 'tech_maxed';
@@ -110,13 +112,29 @@ export function researchBlock(s: GameState, id: string): string | null {
   // 0.36.0 (D-102): the tree — a tier-2 tool needs its tier-1 tools and sometimes a bigger office.
   if (t.requires?.some((id) => techLevel(s, id) < 1)) return 'tech_requires';
   if (t.office && (OFFICE_RANK[s.office.size ?? 'room'] ?? 0) < (OFFICE_RANK[t.office] ?? 0)) return 'tech_office';
+  return activityBlock(s, researchCost(s, t.id));
+}
+
+/** A research-type activity (a tool, an engine version) can start now with this money? */
+function activityBlock(s: GameState, cost: number): string | null {
   if (s.research) return 'research_in_progress';
-  if (s.company.money < researchCost(s, t.id)) return 'not_enough_money';
-  if (!leavesReserve(s, researchCost(s, t.id))) return 'no_reserve'; // D-137
+  if (s.company.money < cost) return 'not_enough_money';
+  if (!leavesReserve(s, cost)) return 'no_reserve'; // D-137
   // Next to a game only with the second team (like a contract); otherwise when the studio is free.
   if (s.activeProjectId && !canStartSide(s)) return 'busy';
   if (!s.activeProjectId && (s.contracts.active || s.support)) return 'busy';
   return null;
+}
+
+/**
+ * HW (D-189): a new version of the studio's own engine is built like a research project (same team, same
+ * activity); its id in the activity is ENGINE_VERSION. It needs the engine and something to gain.
+ */
+export const ENGINE_VERSION = 'engine_version';
+export function engineVersionBlock(s: GameState): string | null {
+  if (!s.company.engine) return 'engine_none';
+  if (versionGain(s) < 0.04) return 'engine_current';
+  return activityBlock(s, versionCost(s));
 }
 
 export function startResearch(s: GameState, id: string): string | null {
@@ -136,9 +154,11 @@ const OFFICE_RANK: Record<string, number> = { room: 0, studio: 1, hq: 2, campus:
  * working tool to level 2 costs the same money and 30 % more work.
  */
 export function researchCost(s: GameState, id: string): number {
+  if (id === ENGINE_VERSION) return versionCost(s);
   return Math.round(getTech(id).cost * (techLevel(s, id) === 0.5 ? 0.4 : 1));
 }
 export function researchWork(s: GameState, id: string): number {
+  if (id === ENGINE_VERSION) return versionWork(s);
   const lvl = techLevel(s, id);
   return getTech(id).work * (lvl === 0.5 ? 0.5 : lvl >= 1 ? 1.3 : 1);
 }
@@ -210,6 +230,7 @@ export function researchTick(s: GameState, e: Empirian, emit: EventSink, coord =
 function finishResearch(s: GameState, emit: EventSink): void {
   const r = s.research!;
   s.research = null;
+  if (r.techId === ENGINE_VERSION) { buildEngine(s, emit); return; } // HW (D-189)
   const before = techLevel(s, r.techId);
   // Research does not always work out fully (seeded: same game, same outcome).
   const partial = before === 0 && hashUnit(s.seed, r.techId, `r${r.startDay}`) < PARTIAL_CHANCE;

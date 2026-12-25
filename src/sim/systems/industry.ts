@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/events';
+import { licenseeBoost } from './engine';
 import type { GameState, Project, RivalGame, RivalState } from '../model/state';
 import { SIM_CONFIG } from '../config';
 import { addNews } from './world';
@@ -87,7 +88,7 @@ export function industryMaturity(day: number): number {
 export function rivalQuality(s: GameState, companyId: string, base: number): number {
   const r = rivals(s)[companyId];
   const grown = base + RIVAL_GROWTH * industryMaturity(s.day);
-  return r ? grown + (r.prestige - grown) * 0.3 : grown;
+  return (r ? grown + (r.prestige - grown) * 0.3 : grown) + licenseeBoost(s, companyId); // HW (D-189): a licensee of the studio's engine
 }
 
 // ------------------------------------------------------------------ awards

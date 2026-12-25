@@ -349,6 +349,8 @@ export interface SupportJob {
 }
 
 export interface Project {
+  /** HW (D-189): the engine it is made with (absent = as before: the studio's own engine if it had one). */
+  engine?: 'basic' | 'licensed' | 'own';
   id: string;
   name: string;
   topicId: string;

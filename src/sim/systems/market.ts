@@ -1,4 +1,5 @@
 import { crewRelease } from './crew';
+import { licensingWeek } from './engine';
 import { stageWeek, techGenWeek } from './techgen';
 import { territoriesWeek } from './distribution';
 import { commissionRelease } from './commissions';
@@ -6,7 +7,7 @@ import { superPriceBonus, superReach } from './superproduction';
 import { book } from './finance';
 import { techUnlock } from './research';
 import { dealAtRelease, publisherCut } from './deals';
-import { launchReach, netShare, platformsAtRelease, platformsWeek, tailReach } from './platforms';
+import { launchReach, netShare, storeKeep, platformsAtRelease, platformsWeek, tailReach } from './platforms';
 import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
 import { activeFeatures, featureCeiling, featureReach, hashUnit } from './features';
 import { relationsRelease } from './relations';
@@ -190,6 +191,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
   techGenWeek(state, emit); // HW (D-185): technology generations
   stageWeek(state, emit); // HW (D-184): the studio's stage
+  licensingWeek(state, emit); // HW (D-189): rivals that license the studio's engine
   // Topic trends drift a little each week (contemporary market, D-021).
   for (const t of BASE_TOPICS) {
     const cur = state.topicTrends[t.id] ?? 1;
@@ -228,7 +230,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const fans = w === 0 ? communityBuyers(state, p) : 0;
     communityJoin(state, p, units);
     units += fans;
-    const gross = Math.round(units * r.price * 0.7 * netShare(p) * 100) / 100; // 30 % store fee (+ platform licences, D-099)
+    const gross = Math.round(units * r.price * storeKeep(state, p) * netShare(p) * 100) / 100; // 30 % store fee (+ platform licences, D-099; less with an own store, HW)
     const cut = publisherCut(p, gross); // 0.33.0 (D-097)
     const revenue = gross - cut;
     if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
@@ -254,7 +256,7 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
     r.salesEnded = true;
     return;
   }
-  const gross = Math.round(units * r.price * 0.7 * netShare(p) * 100) / 100;
+  const gross = Math.round(units * r.price * storeKeep(state, p) * netShare(p) * 100) / 100;
   const cut = publisherCut(p, gross); // 0.33.0 (D-097): the publisher's share lasts the whole tail
   const revenue = gross - cut;
   if (cut) r.publisherTake = Math.round(((r.publisherTake ?? 0) + cut) * 100) / 100;
