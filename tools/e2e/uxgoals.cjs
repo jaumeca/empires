@@ -161,13 +161,15 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
       await reset(page);
       const speed0 = await page.evaluate(() => window.__empires.game.clock.speed);
       const r = await taps(page, sels);
-      if (r.ok && r.modal === 'decision' && !want) { await calm(page); await page.waitForTimeout(150); } // a decision popped up after the tap: answer it
+      // A decision popped up after the tap (it shows 650 ms after it is asked, and stops the clock): answer it like a player.
+      if (r.ok && !want && (r.modal === 'decision' || (await page.evaluate(() => !!window.__empires.game.state.pendingDecision)))) { await page.waitForTimeout(900); await calm(page); await page.waitForTimeout(150); }
       let ok = r.ok;
       if (ok && want === 'decor') ok = r.decor;
       else if (ok && want) ok = r.modal === want;
       else if (ok && what.startsWith('pause')) ok = await page.evaluate(() => window.__empires.game.clock.speed === 0);
       else if (ok && what.startsWith('speed')) ok = await page.evaluate(() => window.__empires.game.clock.speed === 2);
-      check(`${size}: ${what}`, ok, r.ok ? `open: ${r.modal ?? (r.decor ? 'decor' : '-')} (speed before ${speed0})` : r.why);
+      const after = ok ? '' : await page.evaluate(() => { const E = window.__empires; return ` now ${E.game.clock.speed}, last ${E.ui.lastPlaySpeed}, resume ${E.ui.resumeSpeed}, pending ${!!E.game.state.pendingDecision}, log ${(E.ui.modalLog ?? []).slice(-4).join(' / ')}`; });
+      check(`${size}: ${what}`, ok, r.ok ? `open: ${r.modal ?? (r.decor ? 'decor' : '-')} (speed before ${speed0})${after}` : r.why);
     }
     await reset(page);
     check(`${size}: no page errors`, errors.length === 0, errors.slice(0, 3).join(' | '));

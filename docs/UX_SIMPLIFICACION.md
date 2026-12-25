@@ -184,17 +184,20 @@ MÓVIL (vertical y horizontal)                 ORDENADOR / TABLETA
 | Proyecto | 3 indicadores, la frase de quien lo dirige, ritmo | Seguir trabajando / Publicar | Pruebas, fecha, presupuesto, anunciar, publicar ya, datos |
 | Equipo | caras del equipo, candidatos (nombre, habilidades, rasgo, sueldo) | Contratar | RR. HH., roles, dos equipos, comparación y caducidad de cada candidato |
 | Finanzas | dinero, próximo pago (y si alcanza), beneficio del año | — (Pedir préstamo si faltan fondos) | Recibo semanal, banco, años, historial, juegos, inversiones, sello |
-| Investigación | lo que se investiga ahora, especialidad, licencias sin uso | Investigar (por herramienta) | Qué hace cada herramienta, cómo funciona |
+| Tecnología (antes «Investigación») | lo que se investiga ahora, licencias sin uso, las 4 herramientas más baratas (una línea cada una) | Investigar (por herramienta) | El árbol completo por ramas, qué hace cada herramienta |
 | Diario | las 5 últimas noticias | — | Noticias antiguas, la competencia |
 | Avisos | 6 últimos | Ir a lo que dice | Avisos anteriores |
 | Mascotas | cada mascota y su acción principal | Jugar / Acariciar | Favoritos, vínculo, tienda |
 | Ficha de Empirian | cara, ánimo, energía, tarea, habilidades | (ninguna fija) | Biografía, ordenador, especialidades, juegos, RR. HH., relaciones, recuerdos |
-| Menú | Guardar, Cargar, Exportar, Importar | Guardar | Datos del guardado; «Nueva partida» discreta al final |
+| Menú | Nombre del estudio, Guardar, Ranuras, Menú principal | Guardar | «Archivos»: exportar, importar y datos del guardado; «Nueva partida» discreta al final |
+| Resultados de un juego | veredicto, nota, reseñas, ventas, 3 razones principales | Seguir | Todas las razones con sus causas y la vida del juego |
 
 ### 3.5 Estudio y Juegos (destinos con pestañas)
 
-- **Estudio:** Equipo · Investigación · Finanzas · Mascotas. Abre en Equipo (o en Finanzas desde el
-  dinero). Cabecera común: objetivo actual («Siguiente: …» → ir) y «Avisos (n)».
+- **Estudio:** Equipo · Tecnología · Finanzas · Mascotas. Abre en Equipo (o en Finanzas desde el
+  dinero; con solo el fundador y sin contratar desbloqueado, abre en Finanzas). Cabecera común:
+  objetivo actual («Siguiente: …» → ir), «Avisos (n)» y, si hay, la propuesta de mudanza.
+  Las pestañas con algo nuevo llevan un punto; Equipo muestra cuántos candidatos esperan.
 - **Juegos:** Catálogo · Diario · Competencia · Historia. Abre en el Catálogo.
 - Las pestañas aparecen con sus desbloqueos; una ventana nunca muestra una pestaña vacía.
 
@@ -267,4 +270,62 @@ y D-163.
 
 ## 6. Resultados después
 
-(Se completa al final de la implementación.)
+Medido con `tools/ux/measure.cjs` sobre la misma partida que el «antes» (390×844, 844×390 y
+1280×800; partida avanzada con 5 personas, dos juegos a la vez, dos mascotas y candidatos).
+Capturas comparadas en `docs/ux/antes-despues-{portrait,landscape,laptop}.jpg`.
+
+### 6.1 Barra de juego
+
+| Estado | Tamaño | Controles antes → después | Filas arriba | Globos rojos | Avisos flotantes |
+|---|---|---|---|---|---|
+| Jugador nuevo, oficina | móvil vertical | 8 → **5** | 3 → **1** | 0 → 0 | 0 → 0 |
+| Jugador nuevo, oficina | móvil horizontal | 11 → **5** | 3 → **1** | 0 → 0 | 0 → 0 |
+| Jugador nuevo, oficina | ordenador | 11 → **7** | 1 → 1 | 0 → 0 | 0 → 0 |
+| Tras el primer juego | móvil vertical | 9 → **5** | 3 → **1** | 2 → **0** | 2 → **1** |
+| Tras el primer juego | ordenador | 12 → **8** | 1 → 1 | 2 → **0** | 4 → **1** |
+| Avanzada (2 juegos) | móvil vertical | 12 → **6** | 5 → **1** | 3 → **0** | 2 → **1** |
+| Avanzada (2 juegos) | móvil horizontal | 15 → **6** | 3 → **1** | 3 → **0** | 1 → 1 |
+| Avanzada (2 juegos) | ordenador | 15 → **9** ⚠ | 1 → 1 | 3 → **0** | 3 → **≤1** |
+
+### 6.2 Ventanas (palabras · pantallas de desplazamiento con los apartados cerrados)
+
+| Ventana | Palabras | Móvil vertical | Móvil horizontal | Ordenador |
+|---|---|---|---|---|
+| Proyecto | 89 → 55 | 1,28 → **1,00** | 1,35 → **1,14** | 1,00 → 1,00 |
+| Equipo | 346 → 90 | 3,35 → **1,26** | 4,93 → **1,65** ⚠ | 3,44 → 1,68 |
+| Finanzas | 390 → 60 | 2,79 → **1,00** | 3,93 → **1,09** | 1,84 → 1,00 |
+| Tecnología (Investigación) | 507 → 62 | 4,57 → **1,00** | 5,05 → **1,16** | 2,13 → 1,00 |
+| Juegos (catálogo) | 59 → 64 | 1,00 → 1,00 | 1,00 → 1,38 | 1,00 → 1,00 |
+| Diario | 289 → 79 | 2,04 → **1,04** | 2,65 → **1,40** | 2,04 → 1,15 |
+| Avisos (bandeja) | 365 → 67 | 4,86 → **1,00** | 7,09 → **1,41** | 4,40 → 1,00 |
+| Mascotas | 379 → 77 | 2,63 → **1,38** | 3,62 → **1,48** | 2,56 → 1,59 |
+| Ficha de un Empirian | 228 → 51 | 1,83 → **1,00** | 2,92 → **1,46** | 1,85 → 1,00 |
+| Menú | 56 → 49 | 1,00 → 1,00 | 1,60 → **1,42** | 1,00 → 1,00 |
+| Resultados de un juego (prueba `uxgoals`) | 274 → 184 | — → **1,42** | — → **1,45** | — → 1,00 |
+
+### 6.3 Objetivos
+
+| Objetivo | Resultado | Cómo se comprueba |
+|---|---|---|
+| Móvil ≤ 6 controles, una fila | ✅ 5–6, una fila (vertical y horizontal, también con dos juegos) | `uxgoals.cjs` |
+| Ordenador ≤ 8 controles | ⚠ 7–8; **9** cuando el 2.º equipo tiene su botón (libre u ocupado) | `uxgoals.cjs` lo admite como excepción explícita |
+| Un aviso flotante a la vez | ✅ | `uxgoals.cjs`, `tests/render/toastQueue.test.ts` |
+| Ventanas ≤ 1,5 pantallas en móvil | ✅ en vertical; ✅ en horizontal en la partida de `uxgoals`; ⚠ Equipo horizontal 1,65 en la partida más cargada (5 personas, dos juegos, peticiones) | `uxgoals.cjs` (vertical y horizontal) + `measure.cjs` |
+| Acciones comunes ≤ 2 toques | ⚠ todas salvo contratar en móvil (3: Menú › Equipo › Contratar; el aviso de candidatos lleva directo) | tabla 3.7 y `uxgoals.cjs` |
+| Ninguna acción más lejos sin motivo | ⚠ velocidad en ordenador 1 → 2 clics; decorar, diario, avisos e investigar +1 en móvil — motivos en 3.7 | tabla 3.7 |
+| 44 px, sin cortes ni tapados, también al 130 % | ✅ en la barra y en todas las ventanas medidas (móvil); el plan del juego corregido en el recorrido | `uxgoals.cjs`, `ui045.cjs`, auditoría |
+
+### 6.4 Recorrido del jugador nuevo (repetido al final)
+
+Sin desbloqueos forzados, tocando solo lo que hay en pantalla, hasta leer los resultados del primer
+juego: **11 toques** en los tres tamaños (Empezar, Primer juego, 2 × Siguiente, ¡A trabajar!, menú de
+velocidad, 8x, 3 decisiones, cerrar resultados), sin errores de página, sin textos cortados y con
+todos los controles táctiles ≥ 44 px. Lo que destapó y se corrigió: pasos del plan y «Cambiar» por
+debajo de 44 px; resultados a 1,96 pantallas en móvil horizontal (ahora en dos columnas, 1,48); una
+nota del tutorial que tapaba el botón de cerrar los resultados.
+
+### 6.5 Qué no se ha podido comprobar
+
+- Móviles reales (iPhone/Android) y Safari/Firefox: solo Chromium emulado (WebKit/Firefox de
+  Playwright siguen sin instalar, pendiente de autorización).
+- Lectores de pantalla reales: se comprueban roles, nombres y foco por código, no con VoiceOver/TalkBack.

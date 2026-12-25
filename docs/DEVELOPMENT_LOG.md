@@ -4,6 +4,31 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-25 — Simplificación de la interfaz (sobre 0.45.0, commits locales, sin publicar)
+
+**Qué:** análisis con capturas y medidas «antes» (3 tamaños, jugador nuevo y partida avanzada), diseño y
+6 pasos de implementación con un commit cada uno (HUD y navegación; avisos; panel del proyecto y crear
+juego; equipo, finanzas y tecnología; menú y resto de ventanas; tutorial), más dos commits de
+comprobación (e2e al día, prueba `uxgoals`, ventanas en horizontal y recorrido del jugador nuevo).
+Todo el detalle en `docs/UX_SIMPLIFICACION.md`; decisiones D-169 a D-174 [PROPUESTA].
+
+**Sin cambios** en simulación, equilibrio ni formato de guardado; sin dependencias nuevas. La única
+preferencia nueva es de interfaz (`localStorage` `empires.ui.more`, apartados abiertos).
+
+**Pruebas:** `tsc` limpio; 990/990 unitarias; batería e2e completa con la nueva prueba de objetivos;
+auditoría de interfaz limpia (lo que hay dentro de un apartado cerrado ya no cuenta como «fuera de
+pantalla»); recorrido del jugador nuevo hasta el primer juego en los tres tamaños (11 toques, 0 errores).
+Las e2e llegan a cada función por la ruta del jugador (`tools/e2e/lib/player.cjs`).
+
+**Errores encontrados al comprobar y corregidos:** pasar de una ventana que pausa a otra que no dejaba
+el tiempo parado; las voces del equipo, los temas nuevos y los objetos guardados al vender una mesa
+iban a la bandeja sin verse; una nota del tutorial tapaba el botón de cerrar los resultados; pasos del
+plan y «Cambiar» por debajo de 44 px.
+
+**Límites conocidos:** ver §6 de `docs/UX_SIMPLIFICACION.md` (9 controles en ordenador con el botón del
+2.º equipo; contratar en móvil a 3 toques; velocidad en ordenador a 2 clics; Safari/Firefox y móviles
+reales sin probar).
+
 ## 2026-12-23 — 0.45.0: pendientes cerrados antes de la revisión (sin publicar)
 
 Encargo del titular: estabilizar la e2e de mascotas, revisar `tech_shortcut`, repetir todas las pruebas y preparar la validación en Mac. Publicación no autorizada.

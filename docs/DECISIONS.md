@@ -1383,11 +1383,13 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - Fuera de la barra: el objetivo (lanzador, cabecera de Estudio y un aviso cuando cambia), la campana (Avisos en Estudio y en el lanzador), la propuesta de mudanza (aviso + cabecera de Estudio + lanzador + Decorar › Mudanza) y los nombres temporales de iconos de D-162 (los destinos ya llevan nombre siempre).
 - Un único globo: un punto en Estudio (ordenador) o en Menú (móvil) cuando hay un aviso importante sin leer o candidatos esperando con mesa libre. El botón de encargos muestra su número como texto «(n)», no como insignia roja.
 - En ordenador, Estudio, Juegos, el proyecto, los avisos y las fichas se abren como panel lateral a la derecha y dejan la oficina a la vista.
-- **Excepción medida:** con dos juegos a la vez en ordenador hay 9 controles (8 + la pastilla del 2.º equipo).
+- **Excepción medida:** en ordenador, cuando el 2.º equipo tiene su propio botón (libre: «Lo hace el segundo equipo»; ocupado: lo que hace) hay 9 controles (8 + ese botón). En móvil se mantienen 6 contándolo.
+- Pasar de una ventana que pausa (Equipo) a una que no (Mascotas, la ficha) reanuda el tiempo solo si fue esa ventana la que lo paró; quien había pausado antes sigue en pausa.
 
 ### D-170 — Un solo aviso flotante a la vez (UX, amplía D-162)
 - **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
 - Cola única (`ToastQueue`, probada en `tests/render/toastQueue.test.ts`): se ve un aviso; los siguientes esperan (máximo 3); los secundarios van solo a la bandeja; uno importante se adelanta; el mismo texto se funde. Los desbloqueos y los objetivos usan la misma cola.
+- Las voces del equipo (lo aprendido, comentarios tras una mudanza), los temas nuevos y «objetos guardados» al vender una mesa son avisos de nivel *info* (flotan); en una ráfaga con tres esperando van a la bandeja.
 - La bandeja muestra los 6 últimos; el resto en «Avisos anteriores».
 
 ### D-171 — «Más detalles» cerrados por defecto, también en ordenador (UX, cambia parte de D-162)
@@ -1406,6 +1408,8 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Finanzas:** caja, autonomía, próximo pago y beneficio del año; pagos de la semana, banco (a la vista en números rojos), cuentas por año y sello indie plegados.
 - **Tecnología** (antes «Investigación y tecnología propia»): lo que se investiga, licencias sin uso y las 4 herramientas más baratas que se pueden investigar, una línea cada una; el árbol completo plegado.
 - **Diario:** 4 noticias (la primera completa); anteriores e industria plegadas. **Mascotas:** ánimo, energía y 4 acciones; el resto plegado. **Ficha del Empirian:** tarea, habilidades, ordenador y lo que pide respuesta; sueldo, historia, juegos y relaciones plegados.
+- **Resultados de un juego:** veredicto, nota, reseñas, ventas y las 3 razones principales; todas las razones con sus causas y la vida del juego en «Más». En móvil horizontal, el veredicto y el porqué a la izquierda y las reseñas a la derecha.
+- **Objetivo medido:** todas las ventanas principales caben en ≤ 1,5 pantallas en móvil vertical **y horizontal** con los apartados cerrados (`tools/e2e/uxgoals.cjs`).
 - Ninguna función se elimina; el mapa completo está en `docs/UX_SIMPLIFICACION.md` §4.
 
 ### D-174 — Menú de partida sin datos técnicos a la vista (UX, cambia parte de D-131)

@@ -1236,7 +1236,8 @@ html.touch .np-summary button.link, html.touch button.link[data-edit] { min-heig
 .card.results .res-right > .reviews { order: 1; }
 .card.results .res-left > .sales { order: 2; }
 .card.results .res-left > .res-why, .card.results .res-left > .lesson { order: 3; }
-.card.results > .close { order: -1; }
+.card.results > .close { z-index: 5; } /* above an inline tutorial note, as in every window */
+.card.results > .coach.inline { z-index: auto; } /* a flex item would honour the floating coach's z-index and cover the close button */
 .card.results .tier-banner { align-self: flex-start; margin-right: 44px; } /* inline-sized as before, clear of the close button */
 .card.results > .res-left > .tier-banner { justify-self: start; }
 @media (max-height: 520px) and (orientation: landscape) {
