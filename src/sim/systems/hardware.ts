@@ -214,6 +214,12 @@ function platformDefShare(d: PlatformDef, g: Project): number {
   return d.market * (d.topicFit[g.topicId] ?? 1) * (d.sizeFit[g.size as 'small'] ?? 1);
 }
 
+/** The launch campaign's push; the studio's goes further with technology marketing (D-183). */
+function launchPush(s: GameState, owner: string, d: ConsoleDesign): number {
+  const base = C().push[d.marketing] ?? 0.35;
+  return owner === 'player' && techUnlock(s, 'tech_marketing') ? Math.round(base * C().techMarketingPush * 1000) / 1000 : base;
+}
+
 /** Creates a console on the market (the studio's or a rival's). */
 function launch(s: GameState, owner: string, maker: string, d: ConsoleDesign, st: ConsoleStats, emit: EventSink, successorOf?: string): ConsoleState {
   const w = (s.world.consoles ??= []);
@@ -223,7 +229,7 @@ function launch(s: GameState, owner: string, maker: string, d: ConsoleDesign, st
     id, owner, maker, name: d.name, handheld: st.handheld, gen: st.gen, design: d,
     power: st.power, unitCost: st.unitCost, reliability: st.reliability, price: d.price, royalty: d.royalty,
     launchDay: s.day, units: 0, stock: 0, weekly: [], earned: 0, spent: 0, thirdParty: 0,
-    push: C().push[d.marketing] ?? 0.35, share: 0,
+    push: launchPush(s, owner, d), share: 0,
   };
   if (successorOf) c.successorOf = successorOf;
   w.push(c);
@@ -758,7 +764,7 @@ export function previewLaunch(s: GameState, d: ConsoleDesign): { weekly: number;
     id: '__preview', owner: 'player', maker: 'player', name: d.name, handheld: st.handheld, gen: st.gen, design: d,
     power: st.power, unitCost: st.unitCost, reliability: st.reliability, price: d.price, royalty: d.royalty,
     launchDay: s.day, units: 0, stock: 0, weekly: [], earned: 0, spent: 0, thirdParty: 2 + planned * M().ownGameWeight,
-    push: C().push[d.marketing] ?? 0.35, share: 0,
+    push: launchPush(s, 'player', d), share: 0,
   };
   const others = knownConsoles(s).filter((c) => onSale(c, s.day));
   const u = marketShares(s, [...others, hypo]);

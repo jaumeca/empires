@@ -369,4 +369,15 @@ describe('the ecosystem (D-190)', () => {
     const at = (age: number) => shares({ ...g.state, day: c.launchDay + age * 365 } as GameState, [{ ...c }])[c.id]!;
     expect(at(8)).toBeLessThan(at(2) * 0.6);
   });
+
+  it('HW7: technology marketing makes the launch campaign push further (no hollow technology)', () => {
+    const run = (withTech: boolean) => {
+      const g = studio();
+      if (withTech) g.state.company.tech!.tech_marketing = 1;
+      g.dispatch({ type: 'start_console', design: design() });
+      days(g, g.state.hardware!.project!.work + 1);
+      return liveConsoles(g.state)[0]!;
+    };
+    expect(run(true).push).toBeGreaterThan(run(false).push * 1.2);
+  });
 });

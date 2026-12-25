@@ -142,8 +142,42 @@ async function run(browser, label, viewport) {
   await page.close();
 }
 
+/** A real 0.45.0 game (year 9, tests/fixtures) imported through the menu: it opens and shows the new world. */
+async function oldSave(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = npAware(await ctx.newPage());
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${base}/?debug`);
+  await page.waitForSelector('#title', { timeout: 10000 });
+  await page.click('#title-load');
+  await page.waitForSelector('#load-import');
+  const chooser = page.waitForEvent('filechooser', { timeout: 8000 });
+  await page.click('#load-import');
+  await (await chooser).setFiles(path.join(__dirname, '../../tests/fixtures/save-v15-0.45-year9.empires'));
+  await page.waitForSelector('#hud-menu', { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const st = await page.evaluate(() => { const s = window.__empires.game.state; return { schema: s.schemaVersion, day: s.day, money: Math.round(s.company.money), games: s.projects.filter((p) => p.result).length }; });
+  check('0.45 save: imported through the menu, migrated, the same studio', st.schema === 16 && st.day === 3285 && st.games > 8, JSON.stringify(st));
+  await closeAll(page);
+  await page.evaluate(() => window.__empires.ui.showIndustry());
+  await page.waitForTimeout(400);
+  const rows = await page.$$eval('#industry-card .hw-row', (xs) => xs.map((x) => x.textContent));
+  check('0.45 save: the industry shows the consoles with the players they already had', rows.length >= 2 && rows.every((r) => !/ 0 jugadores| 0 players/.test(r)), rows.map((r) => r.slice(0, 40)).join(' | '));
+  await page.screenshot({ path: path.join(out, 'oldsave-industry.png') });
+  await closeAll(page);
+  await page.evaluate(() => window.__empires.ui.showResearch());
+  await page.waitForTimeout(400);
+  const hw = await page.$$eval('[data-tech], [data-tech-info]', (xs) => xs.map((x) => x.dataset.tech ?? x.dataset.techInfo));
+  check('0.45 save: a studio past its 8th game can see the hardware research', hw.some((id) => ['chip_design', 'controller_design', 'tech_marketing'].includes(id)), hw.slice(0, 12).join(','));
+  await page.screenshot({ path: path.join(out, 'oldsave-research.png') });
+  check('0.45 save: no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  await oldSave(browser);
   await run(browser, 'desktop', { width: 1440, height: 900 });
   await run(browser, 'phone', { width: 390, height: 844 });
   await browser.close();

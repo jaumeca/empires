@@ -1453,6 +1453,67 @@ el proyecto, donde se cambia el ritmo.
 Sin búsqueda ni filtro, «Tus juegos» muestra los 6 más recientes; el resto queda en «Ver los otros N juegos».
 Con 49 juegos se pasa de 28 pantallas a 3,6.
 
+### D-183 — Árbol tecnológico ampliado: cuatro ramas nuevas y nivel 3 (hardware) [PROPUESTA]
+Ramas Hardware, Plataforma, Periféricos y Empresa (24 tecnologías, árbol completo en `docs/HARDWARE.md` §11),
+y un nivel 3 (arquitectura a medida, campus). Cada tecnología desbloquea algo concreto (un componente, una
+opción del diseñador o una posibilidad), no un «+x %». Para que el dinero no baste: requisitos previos,
+oficina mínima (HQ para el nivel 2, campus para el 3), **8 juegos propios** para ver las ramas (o tener ya
+una tecnología de ellas) y el tiempo del equipo.
+
+### D-184 — Etapas del estudio calculadas a partir de hechos [PROPUESTA]
+Pequeño estudio → estudio en crecimiento → compañía tecnológica → imperio tecnológico (`docs/HARDWARE.md` §2).
+Se anuncian una vez (noticia, recuerdo, confeti en la oficina). Una partida antigua recibe su etapa en
+silencio, sin avalancha de noticias (probado con partidas reales de 0.44 y 0.45).
+
+### D-185 — Generaciones tecnológicas del mercado (G1–G6) [PROPUESTA]
+Empiezan en los años 1, 5, 11, 17, 23 y 29, alineadas con Kubo y las eras. Lo antiguo rinde un 15 % menos por
+generación de retraso y se abarata con los años. El mundo avanza aunque el jugador no haga nada.
+
+### D-186 — Diseñador de consolas, desarrollo y lanzamiento [PROPUESTA]
+Cuatro pasos con ficha en vivo (identidad, arquitectura, formato y mando, precio y lanzamiento), desarrollo de
+1,5–3 años pagado cada semana (el equipo sigue con sus juegos), juegos de lanzamiento, cancelación sin
+reembolso, lanzamiento con lote inicial y campaña. La primera consola es un acontecimiento: pantalla de
+celebración, confeti, noticia de portada, pieza del museo y el prototipo en el laboratorio de hardware (mueble
+nuevo, requiere investigar consolas). **La consola conserva la generación de su diseño** aunque salga en la
+siguiente (D-191).
+
+### D-187 — Mercado de consolas por públicos (reparto logit con «no comprar») [PROPUESTA]
+Cinco públicos que cambian con las eras; atractivo por potencia relativa, precio, catálogo, marca, encaje,
+fiabilidad, marketing, novedad y **antigüedad** (D-191). El parque instalado es el público de los juegos de esa
+plataforma. Sin consolas nuevas, Kubo, Pip y Nimbo conservan exactamente su público de antes (probado).
+
+### D-188 — Compañías con hardware que no esperan al jugador [PROPUESTA]
+Hanami, Pocketeer y Cumulo siguen su línea y, desde el año 17, diseñan consolas propias; PixelForge y Nimbus
+pueden entrar en el hardware (años 9–13). Tras un fracaso se vuelven prudentes; un segundo fracaso o la caja
+en negativo los saca del negocio. Bajan precio cada dos años sin vender por debajo del coste. Todo es
+determinista (`hashUnit`) y visible en Juegos › Industria antes de que el estudio pueda fabricar.
+
+### D-189 — Motores: básico, licenciado (Vértice), propio con versiones y licencias [PROPUESTA]
+Básico gratis (calidad 0,55); Vértice al día (0,82), algo más rápido, con un pago por juego (2,5 / 12 / 45 mil);
+propio: su calidad depende de la investigación gráfica (0,6 sin ella, hasta 1,45), envejece un 15 % por generación
+de retraso y se pone al día con una nueva versión (investigación). Licenciarlo exige que supere a Vértice: con
+un árbol gráfico, tres rivales lo licencian (medido, D-191).
+
+### D-190 — Ecosistema: regalías, exclusivas, copias y fondo para desarrolladores [PROPUESTA]
+Los juegos propios no pagan regalía en la consola propia (solo el coste de cada copia según el formato); los
+de otros estudios llegan según el parque, la facilidad del sistema y la regalía; un fondo para desarrolladores
+los atrae durante un año; una exclusiva en consola ajena la paga su fabricante con su caja.
+
+### D-191 — Calibración medida de la economía del hardware (Q-015, parte técnica) [PROPUESTA]
+Medido antes de cambiar valores (`tools/sim-runner/hardware.report.ts`). Correcciones: generación del diseño al
+lanzar; precio recomendado que cubre coste y tienda; **antigüedad** (−0,45 de atractivo por año más allá de 4);
+**coste semanal de la línea** de cada consola a la venta (60 000 €), coste que baja un 3 % al año hasta el 75 %;
+marca de la primera consola del estudio por debajo de la de los veteranos (0,35 × reputación + 0,15 por consola
+anterior); **en números rojos no se fabrican unidades nuevas** (coherente con D-137). Resultado: el modo normal
+no cambia (la estrategia J da lo mismo que antes); hacer consolas es alto riesgo y alta recompensa. La
+pregunta de fondo de Q-015 (reescalar toda la economía) sigue pendiente.
+
+### D-192 — Interfaz de la actualización: pestañas progresivas [PROPUESTA]
+Juegos › **Industria** (con las plataformas: consolas a la venta, por qué vende cada una, próximos lanzamientos,
+compañías). Estudio › **Hardware** (al investigar consolas o tener una). En Tecnología, el bloque del motor y su
+nueva versión; en el asistente de juego, la elección de motor cuando el estudio llega a la etapa tecnológica.
+En móvil, la ficha del diseñador pasa arriba y todo cabe en una columna (e2e en 390 × 844).
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Pendiente del propietario**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -1464,7 +1525,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

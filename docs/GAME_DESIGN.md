@@ -987,6 +987,43 @@ Hallazgos y pruebas en `docs/PULIDO.md`.
 ### 38.8 Fuera de 0.45 `[FUTURO]`
 Se conservan para versiones futuras, sin dependencias añadidas: D5 ventanas laterales generalizadas; D6 decoración estacional y vistas exteriores; D7 cámara de momentos; F1 dinastía; F2 dioramas de los juegos creados; F3 plataforma tecnológica propia; F4 invención de géneros; F5 campus visible; F6 postal del estudio. Tampoco hay visitantes ni estaciones nuevas: primero hay que medir el rendimiento en móviles reales (`docs/DEVICE_TESTING.md`).
 
+## 39. Progresión tecnológica e industria del hardware `[IMPLEMENTADO]` (D-183 a D-192, [PROPUESTA])
+Diseño completo, árbol y medidas en `docs/HARDWARE.md`.
+
+### 39.1 Árbol ampliado y etapas `[IMPLEMENTADO]` (D-183, D-184)
+- Cuatro ramas nuevas (Hardware, Plataforma, Periféricos, Empresa) y un nivel 3. Cada tecnología desbloquea algo concreto.
+- No basta el dinero: requisitos previos, oficina mínima, 8 juegos propios y tiempo de investigación.
+- Cuatro etapas del estudio, anunciadas una vez a partir de hechos.
+
+### 39.2 Generaciones `[IMPLEMENTADO]` (D-185)
+- G1–G6, con envejecimiento gradual y piezas que se abaratan.
+- Una consola conserva la generación de su diseño.
+
+### 39.3 Motores `[IMPLEMENTADO]` (D-189)
+- Básico, Vértice licenciado, o propio con versiones que envejecen y se actualizan.
+- El motor propio se puede licenciar a rivales si supera a Vértice.
+
+### 39.4 Consolas propias `[IMPLEMENTADO]` (D-186, D-190)
+- Diseñador en 4 pasos con ficha en vivo y previsión.
+- Desarrollo largo pagado cada semana, con juegos de lanzamiento y cancelación posible.
+- Lanzamiento con lote y campaña; la primera consola se celebra (pantalla, confeti, museo, laboratorio con el prototipo).
+- Regalías, exclusivas, fondo para desarrolladores, precio y retirada.
+
+### 39.5 Mercado y rivales `[IMPLEMENTADO]` (D-187, D-188, D-191)
+- Públicos con reparto logit y opción de no comprar; antigüedad; coste de la línea.
+- Sin dinero no se fabrica.
+- Hanami, Pocketeer, Cumulo, PixelForge y Nimbus diseñan, lanzan, fracasan y salen del negocio por su cuenta.
+
+### 39.6 Interfaz `[IMPLEMENTADO]` (D-192)
+- Juegos › Industria y Estudio › Hardware, progresivas.
+- Bloque del motor en Tecnología; elección de motor en el asistente.
+
+### 39.7 Fuera de esta actualización `[FUTURO]`
+- «Modo exigente» opcional (Q-016).
+- Compatibilidad hacia atrás con efecto propio en el catálogo: la tecnología existe y desbloquea la opción, pero su efecto es modesto.
+- Periféricos vendidos aparte.
+- Que los rivales elijan el motor del estudio por algo más que su calidad.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

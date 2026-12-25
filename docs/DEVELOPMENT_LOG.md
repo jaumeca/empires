@@ -4,6 +4,32 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-25 — Progresión tecnológica e industria del hardware (HW1–HW7, commits locales, sin publicar)
+
+**Qué:**
+- Árbol ampliado con 4 ramas y nivel 3 (D-183), etapas del estudio (D-184) y generaciones G1–G6 (D-185).
+- Motores básico, Vértice y propio con versiones y licencias (D-189).
+- Diseñador, desarrollo y lanzamiento de consolas (D-186), mercado por públicos (D-187), compañías con hardware (D-188) y ecosistema (D-190).
+- Interfaz: Juegos › Industria, Estudio › Hardware, bloque del motor, elección de motor en el asistente, celebración de la primera consola, laboratorio de hardware y pieza de museo (D-192).
+- Medición económica con escenarios A–G y calibración (D-191). Detalle en `docs/HARDWARE.md` §12.
+
+**Errores que encontró la medición (y se corrigieron):**
+- La consola se reconstruía con piezas de la generación nueva al lanzarse.
+- El precio recomendado estaba por debajo del coste tras la tienda.
+- Las consolas no envejecían.
+- No había coste fijo de producción.
+- La primera consola del estudio tenía más marca que los fabricantes veteranos.
+- Se fabricaba en números rojos.
+- «Marketing tecnológico» no hacía nada; ahora la campaña de lanzamiento llega un 30 % más lejos.
+- «Compatibilidad hacia atrás» prometía más de lo que hacía; el texto se ha corregido.
+
+**Guardados:**
+- Esquema 16, con migración desde el 15 (solo campos opcionales).
+- Partidas reales creadas con el código de 0.44.0 y 0.45.0 (`tests/fixtures/save-v15-*`): cargan, conservan el estudio, juegan 400 días y se vuelven a guardar idénticas.
+- El identificador `top.empires` no cambia.
+
+**Pruebas:** ver la sección de pruebas de la entrega final; los resultados de e2e se anotan abajo.
+
 ## 2026-12-25 — Pulido tras partidas reales (sobre la UX, commits locales, sin publicar)
 
 **Qué:**

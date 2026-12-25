@@ -60,6 +60,8 @@ export const HW = {
     marketing: [0, 400000, 1000000] as readonly number[],
     push: [0.35, 1, 1.7] as readonly number[],
     pushDecay: 0.93,
+    /** Technology marketing makes the studio's launch campaign push this much further. */
+    techMarketingPush: 1.3,
     /** The shops keep this share of each console's price (less with an own distribution network). */
     retailCut: 0.25, retailCutOwn: 0.15,
     /** A console's unit cost falls this much a year on sale (bigger runs, cheaper parts), down to the floor. */
