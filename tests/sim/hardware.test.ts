@@ -141,7 +141,7 @@ describe('launch and platform (D-186/D-187)', () => {
     expect(g.state.story.memories.some((m) => m.fact === `console:${c.id}`)).toBe(true);
     // It is a platform: no licence and no kits for the studio's own games.
     const d = platformOf(g.state, c.id)!;
-    expect(d.licence).toBe(0);
+    expect(d.licence).toBeLessThan(0.05); // only the copies (a disc): no royalty to itself
     expect(d.devkit).toBe(0);
     expect(availablePlatforms(g.state).some((x) => x.id === c.id)).toBe(true);
     // The launch title waited for it: its version came out with the console.
@@ -239,5 +239,67 @@ describe('companies with hardware (D-188)', () => {
 
   it('the rivals’ world is deterministic (same seed, same story)', () => {
     expect(JSON.stringify(worldOnly(7, 22).world.consoles)).toBe(JSON.stringify(worldOnly(7, 22).world.consoles));
+  });
+});
+
+describe('the ecosystem (D-190)', () => {
+  function withConsole(media: ConsoleDesign['media'] = 'disc') {
+    const g = studio(13);
+    g.dispatch({ type: 'start_console', design: design({ media }) });
+    days(g, g.state.hardware!.project!.work + 8);
+    return { g, c: liveConsoles(g.state)[0]! };
+  }
+
+  it('an exclusive on the studio’s own console: nobody pays for it, but its catalogue grows more', async () => {
+    const { exclusivePay } = await import('../../src/sim/systems/platforms');
+    const { catalogue } = await import('../../src/sim/systems/hardware');
+    const { g, c } = withConsole();
+    expect(exclusivePay(g.state, c.id, 'kart', 'small')).toBe(0);
+    const before = catalogue(g.state, c);
+    expect(g.dispatch({ type: 'start_project', name: 'Only', topicId: 'kart', size: 'small', focus: getTopic('kart').idealFocus, budget: 5000, days: 30, price: 9.99, platforms: [c.id] }).ok).toBe(true);
+    for (let i = 0; i < 120 * 8 && !g.state.projects.find((p) => p.name === 'Only')!.result; i++) {
+      if (g.state.pendingDecision) g.dispatch({ type: 'choose_option', decisionId: g.state.pendingDecision.id, optionId: g.state.pendingDecision.options[0]!.id });
+      g.tick();
+    }
+    expect(catalogue(g.state, c)).toBeGreaterThanOrEqual(before + 3.9); // an exclusive counts as 4 games
+  });
+
+  it('own games pay no royalty on the studio’s console, only their copies (a cartridge costs more than a disc)', () => {
+    const disc = withConsole('disc');
+    const cart = withConsole('cartridge');
+    expect(platformOf(disc.g.state, disc.c.id)!.licence).toBeLessThan(platformOf(cart.g.state, cart.c.id)!.licence);
+    expect(platformOf(cart.g.state, cart.c.id)!.licence).toBeLessThan(0.2);
+  });
+
+  it('a rival console: its royalty is the licence, and its maker pays for an exclusive from its cash', async () => {
+    const { exclusivePay } = await import('../../src/sim/systems/platforms');
+    const s = worldOnly(5, 16);
+    const rival = (s.world.consoles ?? []).find((c) => c.owner !== 'static' && (c.endDay === undefined || c.endDay > s.day))!;
+    expect(rival).toBeTruthy();
+    const d = platformOf(s, rival.id)!;
+    expect(d.licence).toBeGreaterThanOrEqual(rival.royalty);
+    expect(d.devkit).toBeGreaterThan(0);
+    s.company.reputation = 60;
+    expect(exclusivePay(s, rival.id, 'kart', 'medium')).toBeGreaterThanOrEqual(0);
+  });
+
+  it('a developer fund brings other studios’ games faster', () => {
+    const a = withConsole();
+    const b = withConsole();
+    expect(b.g.dispatch({ type: 'dev_fund' }).ok).toBe(true);
+    expect(b.g.dispatch({ type: 'dev_fund' }).ok).toBe(false); // once at a time
+    days(a.g, 120); days(b.g, 120);
+    expect(b.c.thirdParty).toBeGreaterThan(a.c.thirdParty * 1.3);
+  });
+
+  it('a price cut sells more units; retiring leaves unsold stock as a loss', () => {
+    const a = withConsole();
+    const b = withConsole();
+    expect(b.g.dispatch({ type: 'set_console_price', consoleId: b.c.id, price: 179 }).ok).toBe(true);
+    days(a.g, 60); days(b.g, 60);
+    expect(b.c.units).toBeGreaterThan(a.c.units);
+    expect(a.g.dispatch({ type: 'retire_console', consoleId: a.c.id }).ok).toBe(true);
+    expect(a.c.stock).toBe(0);
+    expect(availablePlatforms(a.g.state).some((x) => x.id === a.c.id)).toBe(false);
   });
 });

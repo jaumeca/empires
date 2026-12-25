@@ -9,7 +9,7 @@ import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { GameState, Project, ProjectSize } from '../model/state';
 import { PLATFORMS, type PlatformDef } from '../../content/platforms';
-import { allPlatforms, platformOf } from './hardware';
+import { allPlatforms, chargeMaker, ownConsole, platformOf } from './hardware';
 import { book } from './finance';
 import { unlocked } from './progress';
 import { visualsOf } from './bigProduction';
@@ -152,6 +152,7 @@ export function setupPlatforms(s: GameState, p: Project, ids: string[], causeId:
     if (pay > 0) {
       book(s, 'deals', pay);
       p.exclusivePaid = pay;
+      chargeMaker(s, ids[0]!, pay); // HW (D-190): a rival console's maker pays it from its cash
       record(s, { kind: 'deal', text: { key: 'ledger.platforms.exclusive_deal', params: { project: p.name, platform: ids[0]!, pay } }, causes: [], tone: 0, projectId: p.id });
     }
   }
@@ -165,6 +166,7 @@ export function setupPlatforms(s: GameState, p: Project, ids: string[], causeId:
 export function exclusivePay(s: GameState, id: string, topicId: string, size: ProjectSize): number {
   const d = platformOf(s, id);
   if (!d || d.kind === 'pc') return 0;
+  if (ownConsole(s, id)) return 0; // HW (D-190): nobody pays the studio for an exclusive on its own console
   return Math.round((expectedRevenue(s, size) * K().exclusivePay * Math.min(1, platformShare(d, topicId, size, s.day))) / 100) * 100;
 }
 

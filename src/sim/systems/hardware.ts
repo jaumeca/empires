@@ -290,8 +290,21 @@ export function platformDefOf(s: GameState, id: string): PlatformDef | undefined
     topicFit: POS_TOPICS[pos] ?? POS_TOPICS.core!, sizeFit: POS_SIZES[pos] ?? POS_SIZES.core!,
     devkit: own ? 0 : 1500 + 1000 * c.gen, cert: own ? 400 : 800 + 400 * c.gen,
     portShare: c.handheld ? 0.22 : 0.33 + 0.02 * c.gen, complexity: Math.max(0.05, 0.12 + 0.03 * c.gen - 0.04 * os),
-    licence: own ? 0 : c.royalty,
+    // The studio pays no royalty on its own console; every game pays for its copies (cartridges are dear).
+    licence: Math.round(((own ? 0 : c.royalty) + (c.design ? MEDIA_DEF[c.design.media].copyCost : 0)) * 1000) / 1000,
   };
+}
+
+/** A rival maker pays for something (an exclusive): from its cash. */
+export function chargeMaker(s: GameState, consoleId: string, amount: number): void {
+  const c = s.world.consoles?.find((x) => x.id === consoleId);
+  const m = c && c.owner !== 'player' && c.owner !== 'static' ? s.world.makers?.[c.maker] : undefined;
+  if (m) m.cash -= amount;
+}
+
+/** Is this platform the studio's own console (on sale or in development)? */
+export function ownConsole(s: GameState, id: string): boolean {
+  return id === PROJECT_ID ? !!s.hardware?.project : (s.hardware?.consoles ?? []).includes(id);
 }
 
 /** Competition pressure on an established console (1 while no new console exists). */
@@ -329,7 +342,7 @@ function projectDef(s: GameState): PlatformDef | undefined {
   return {
     id: PROJECT_ID, kind: handheld ? 'handheld' : 'console', launchDay: p.startDay, peakDay: p.startDay, fadeDay: 1e9, endDay: 1e9, rampFrom: 1,
     market: 0, topicFit: POS_TOPICS[pos] ?? POS_TOPICS.core!, sizeFit: POS_SIZES[pos] ?? POS_SIZES.core!,
-    devkit: 0, cert: 400, portShare: handheld ? 0.22 : 0.35, complexity: Math.max(0.05, 0.15 - 0.04 * techLevel(s, 'system_os')), licence: 0,
+    devkit: 0, cert: 400, portShare: handheld ? 0.22 : 0.35, complexity: Math.max(0.05, 0.15 - 0.04 * techLevel(s, 'system_os')), licence: MEDIA_DEF[p.design.media].copyCost,
   };
 }
 
