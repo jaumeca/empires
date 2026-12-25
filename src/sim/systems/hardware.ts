@@ -50,11 +50,15 @@ export interface ConsoleStats {
   problems: string[];
 }
 
-export interface StatsOpts { efficiency?: boolean; mfg?: boolean }
+export interface StatsOpts {
+  efficiency?: boolean; mfg?: boolean;
+  /** The day the parts were chosen: they keep that day's generation (a console designed in one generation and launched in the next is not rebuilt with dearer, newer parts; its parts are just cheaper by then). */
+  partsDay?: number;
+}
 
 /** What a design would be if built today (the same function for the studio and its rivals). */
 export function consoleStats(d: ConsoleDesign, day: number, o: StatsOpts = {}): ConsoleStats {
-  const g = techGen(day);
+  const g = techGen(o.partsDay ?? day);
   const cpu = partById(d.cpu)!, gpu = partById(d.gpu)!, mem = partById(d.memory)!, sto = partById(d.storage)!, cool = partById(d.cooling)!;
   const ahead = cpu.ahead || gpu.ahead ? 1 : 0;
   const gen = Math.max(1, Math.min(MAX_GEN, g + ahead - (d.oldParts ? 1 : 0)));
@@ -168,7 +172,7 @@ function projectWeek(s: GameState, emit: EventSink): void {
   if (p.done < p.work) return;
   // Launch: the first production run and the marketing are paid now (it can run the studio short, as any big bet).
   const d = p.design;
-  const st = playerStats(s, d);
+  const st = consoleStats(d, s.day, { ...playerOpts(s), partsDay: p.startDay });
   const run = FIRST_RUN[d.firstRun];
   book(s, 'hardware', -run * st.unitCost);
   book(s, 'marketing', -(C().marketing[d.marketing] ?? 0));
@@ -391,7 +395,8 @@ function staticLife(d: PlatformDef, day: number): number {
 }
 
 function brandOf(s: GameState, c: ConsoleState): number {
-  if (c.owner === 'player') return Math.max(0, Math.min(1, s.company.reputation / 100)) * 0.8 + 0.1 * Math.max(0, (s.hardware?.consoles.length ?? 1) - 1);
+  // A newcomer to hardware: its games' reputation helps, but a brand of consoles is built console after console (HW7: it outranked the established makers).
+  if (c.owner === 'player') return Math.min(0.7, Math.max(0, Math.min(1, s.company.reputation / 100)) * 0.35 + 0.15 * Math.max(0, (s.hardware?.consoles.indexOf(c.id) ?? 0)));
   return M().brand[c.maker] ?? 0;
 }
 
@@ -424,7 +429,9 @@ function utility(s: GameState, c: ConsoleState, g: Segment, cat: number): number
   let u = (M().powerW[g] ?? 1) * rel - (M().priceW[g] ?? 1) * (c.price / ref)
     + M().catalogueW * Math.log(1 + cat) + M().fitW * fitFor(s, c, g) * 1.6
     - M().reliabilityW * (1 - c.reliability) + M().brandW * brandOf(s, c) + M().pushW * c.push
-    + M().noveltyW * Math.max(0, 1 - (s.day - c.launchDay) / Y);
+    + M().noveltyW * Math.max(0, 1 - (s.day - c.launchDay) / Y)
+    // Old consoles leave the shops: past their active years, fewer people pick them, year after year.
+    - M().ageW * Math.max(0, (s.day - c.launchDay) / Y - M().activeYears);
   if (g === 'portable' && !c.handheld) u -= M().portableNoHandheld;
   if (g !== 'portable' && c.handheld) u -= M().handheldMismatch;
   return u;
@@ -495,13 +502,15 @@ function marketWeekInner(s: GameState, emit: EventSink): void {
   }
   const leaderBefore = s.world.consoles!.filter((c) => c.share > 0).sort((a, b) => b.share - a.share)[0]?.id;
   for (const c of all) {
-    const u = units[c.id] ?? 0;
+    // Without money (in the red) the studio can't pay for new units: it sells only what is in stock (D-137).
+    const broke = c.owner === 'player' && s.company.money <= 0;
+    const u = broke ? Math.min(units[c.id] ?? 0, c.stock) : units[c.id] ?? 0;
     c.units += u;
     c.weekly.push(u);
     if (c.weekly.length > 26) c.weekly.shift();
     c.share = Math.round((u / total) * 1000) / 1000;
     c.push = Math.round(c.push * C().pushDecay * 1000) / 1000;
-    c.why = whyOf(s, c);
+    c.why = broke ? 'no_funds' : whyOf(s, c);
     if (c.owner === 'static') continue;
     // A rival passes its savings on: a price cut every two years on sale.
     if (c.owner !== 'player' && c.design && s.day > c.launchDay && (s.day - c.launchDay) % (2 * Y) < 7) {
@@ -522,7 +531,7 @@ function marketWeekInner(s: GameState, emit: EventSink): void {
     const made = Math.max(0, u - c.stock);
     c.stock = Math.max(0, c.stock - u);
     const revenue = Math.round(u * c.price * (1 - cut));
-    const production = made * cost;
+    const production = made * cost + C().lineWeekly;
     const royalties = Math.round(base0 * M().thirdAttach * Math.min(1, c.thirdParty / M().thirdFull) * M().thirdPrice * c.royalty);
     c.earned += revenue + royalties;
     c.spent += production;

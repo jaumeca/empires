@@ -28,6 +28,11 @@ import { fundBlock, labelOpen, pitchRead } from '../../src/sim/systems/label';
 import { businessOf, commissionsOpen } from '../../src/sim/systems/commissions';
 import { availablePlatforms, launchReach, platformShare, portBlock, portCost, portShareFor } from '../../src/sim/systems/platforms';
 import type { PlatformDef } from '../../src/content/platforms';
+import type { ConsoleDesign } from '../../src/sim/model/state';
+import { consoleBlock, currentUnitCost, defaultDesign, devPlan, launchCost, liveConsoles, PROJECT_ID } from '../../src/sim/systems/hardware';
+import { HW } from '../../src/sim/hwConfig';
+import { engineBehind, engineChoices } from '../../src/sim/systems/engine';
+import { ENGINE_VERSION, hwBranchesOpen } from '../../src/sim/systems/research';
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) * p)]!;
@@ -70,6 +75,14 @@ export interface Strategy {
   hire?: number;
   /** M7: keep every salary at this share of what is fair (the slider), within its range. */
   pay?: number;
+  /** HW (D-189): the engine of each game (once the choice exists); 'best' = own if built, else licensed for medium+ games. */
+  engine?: 'basic' | 'licensed' | 'own' | 'best';
+  /** HW (D-189): keep the own engine up to date (a new version when it falls a generation behind). */
+  engineUpkeep?: boolean;
+  /** HW (D-186): design and launch consoles — the design, and the cash kept aside beyond its cost. */
+  console?: { design: (s: GameState) => ConsoleDesign; cushion: number; again?: boolean; retire?: boolean };
+  /** HW (D-186): make each game for the studio's console too (launch titles while it is in development). */
+  ownPlatform?: boolean;
 }
 interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
@@ -189,8 +202,35 @@ export const STRATEGIES: Strategy[] = [
   { name: 'SB superproductions all-in (up to 1.2 M, hype at the crossroads)', hire: 9, completeResearch: true, crossroads: 'hype', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 900000) ? superGame(Math.min(1_200_000, Math.floor(s.company.money * 0.6 / 5000) * 5000)) : bigOrMedium(s, c)) },
   { name: 'SH superproductions (300 000 €, staying the course at the crossroads)', hire: 9, completeResearch: true, crossroads: 'hold', research: ['production_tools', 'superproduction'], next: (s, c) => (superReady(s, 450000) ? superGame(300000) : bigOrMedium(s, c)) },
   { name: 'SN same team as SP, big productions only (no superproductions)', hire: 9, next: (s, c) => bigOrMedium(s, c) },
+  // HW (D-183 to D-190): the technology update — own engine, consoles, a bad hardware bet.
+  { completeResearch: true, name: 'HE tech: own engine kept up to date and licensed to others (Z team)', hire: 5, engine: 'best', engineUpkeep: true, research: ['build_pipeline', 'optimization', 'own_engine', 'engine_licensing'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { completeResearch: true, name: 'HG own engine on a graphics tree, licensed to others (Z team)', hire: 5, engine: 'best', engineUpkeep: true, research: ['shader_lab', 'own_engine', 'engine_3d', 'lighting_engine', 'engine_licensing'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...game('kart', 'medium', 3000, 98), visuals: techUnlock(s, 'visuals_medium') ? 'high' : undefined } as Next : kart()) },
+  { completeResearch: true, name: 'HL licensed engine for every medium game (Z team)', hire: 5, engine: 'licensed', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { completeResearch: true, name: 'HC console maker: engine, hardware research, a sensible console, launch titles', hire: 5, engine: 'best', engineUpkeep: true, ownPlatform: true, platforms: (s, n) => goodPlatforms(s, n),
+    research: ['build_pipeline', 'own_engine', 'chip_design', 'memory_systems', 'storage_tech', 'cooling_systems', 'system_os', 'console_architecture', 'disc_drive', 'controller_design'],
+    console: { design: (s) => ({ ...defaultDesign(s, 'Brisa'), firstRun: 'small', marketing: 1 }), cushion: 400000, again: true, retire: true },
+    next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  { completeResearch: true, name: 'HX bad hardware bet: best parts sold at a loss, big run, big campaign, small cushion', hire: 5, engine: 'best', platforms: (s, n) => goodPlatforms(s, n),
+    research: ['build_pipeline', 'own_engine', 'chip_design', 'memory_systems', 'storage_tech', 'cooling_systems', 'graphics_hw', 'system_os', 'console_architecture', 'disc_drive', 'controller_design'],
+    console: { design: (s) => { const d = defaultDesign(s, 'Titán'); return { ...d, positioning: 'premium', cpu: 'cpu_high', gpu: 'gpu_high', memory: 'memory_fast', storage: 'storage_large', cooling: 'cooling_fan', price: 199, royalty: 0.3, firstRun: 'medium', marketing: 2 }; }, cushion: 0 },
+    next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
+
+/** HW (D-186): the studio's console (or the one in development) added to a game's platforms. */
+function withOwn(s: GameState, st: Strategy, ids: string[] | undefined): string[] | undefined {
+  if (!st.ownPlatform) return ids;
+  const own = s.hardware?.project ? PROJECT_ID : liveConsoles(s)[liveConsoles(s).length - 1]?.id;
+  if (!own) return ids;
+  return [...new Set([...(ids ?? ['pc']), own])].slice(0, 3);
+}
+/** HW (D-189): the engine a strategy picks for a game. */
+function engineFor(s: GameState, st: Strategy, size: string): 'basic' | 'licensed' | 'own' | undefined {
+  if (!st.engine || !(s.company.engine || hwBranchesOpen(s))) return undefined; // as the plan offers it
+  const ok = engineChoices(s);
+  const want = st.engine === 'best' ? (ok.includes('own') ? 'own' : size === 'small' ? 'basic' : 'licensed') : st.engine;
+  return ok.includes(want) ? want : undefined;
+}
 
 /** 0.36.0: a requirement missing → research it first; queue empty → finish half-working listed tools. */
 function fixQueue(s: GameState, st: Strategy & { wanted?: string[] }): void {
@@ -231,6 +271,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
   const ctx: Ctx = { games: 0, lastScore: 10 };
   let minMoney = g.state.company.money;
+  let consolesStarted = 0, consolesCancelled = 0, engineVersions = 0;
   let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0, labelBets = 0, commissions = 0, rightsBought = 0, distributed = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
@@ -333,6 +374,19 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
         if (b === 'tech_maxed') st.research.shift();
         else if (b === null && s.company.money > getTech(t).cost + 20000 && g.dispatch({ type: 'start_research', techId: t }).ok) { st.research.shift(); researched++; continue; }
       }
+      // HW (D-189): a new engine version when it falls behind.
+      if (st.engineUpkeep && s.company.engine && engineBehind(s) > 0 && researchBlock(s, ENGINE_VERSION) === null && s.company.money > 150000 && g.dispatch({ type: 'start_research', techId: ENGINE_VERSION }).ok) { engineVersions++; continue; }
+      // HW (D-186): a sensible player retires a console that no longer pays its production line (a quarter in a row).
+      if (st.console?.retire) for (const c of liveConsoles(s)) {
+        const last = c.weekly.slice(-13);
+        const cut = techUnlock(s, 'retail') ? HW.console.retailCutOwn : HW.console.retailCut;
+        if (last.length >= 13 && s.day - c.launchDay > 2 * 365 && last.every((u) => u * (c.price * (1 - cut) - currentUnitCost(s, c)) < HW.console.lineWeekly)) g.dispatch({ type: 'retire_console', consoleId: c.id });
+      }
+      // HW (D-186): a console, when the studio can make one and afford it with a cushion.
+      if (st.console && !s.hardware?.project && (st.console.again ? liveConsoles(s).every((c) => s.day - c.launchDay > 5 * 365) : !(s.hardware?.consoles.length))) {
+        const d = st.console.design(s);
+        if (!consoleBlock(s, d) && s.company.money > devPlan(s, d).cost + launchCost(s, d) + st.console.cushion && g.dispatch({ type: 'start_console', design: d }).ok) { consolesStarted++; continue; }
+      }
       // 0.34.0 (D-099): a port of a released game, when its audience there looks worth the cost.
       if (st.ports && unlocked(s, 'platforms')) {
         const port = bestPort(s);
@@ -356,7 +410,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       } else if (n.kind === 'game') {
         // M6: a player can only pick a size the studio has earned (medium after several small games).
         if (n.size === 'medium' && !unlocked(s, 'studio')) n.size = 'small';
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, visuals: n.visuals, soundtrack: n.soundtrack, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: n.big?.super ? 29.99 : (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, visuals: n.visuals, soundtrack: n.soundtrack, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: withOwn(s, st, n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined)), engine: engineFor(s, st, n.size), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: n.big?.super ? 29.99 : (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }
@@ -377,6 +431,15 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
     unlockDays: g.state.progress?.days ?? {},
     relations: (g.state.relations ?? []).map((r) => ({ bond: Math.round(r.bond), shared: r.shared, hits: r.hits, days: r.days, mentor: !!r.mentor, mentorDone: !!r.mentorDone })),
     memories: g.state.story.memories.filter((m) => m.kind === 'relation').map((m) => `${m.day}:${m.text.key.split('.').pop()}`),
+    hw: {
+      started: consolesStarted, engineVersions,
+      consoles: (g.state.hardware?.consoles ?? []).map((id) => g.state.world.consoles!.find((c) => c.id === id)!).map((c) => ({ id: c.id, units: c.units, net: c.earned - c.spent, verdict: c.verdict, launchDay: c.launchDay })),
+      hardwareNet: Object.values(g.state.company.books ?? {}).reduce((a, y) => a + (y.in.hardware ?? 0) - (y.out.hardware ?? 0), 0),
+      engine: g.state.company.engine?.version ?? 0, licensees: g.state.company.engine?.licensees?.length ?? 0, licenceEarned: g.state.company.engine?.licenceEarned ?? 0,
+      stage: g.state.company.stage ?? 1,
+      rivalsOut: Object.values(g.state.world.makers ?? {}).filter((m) => m.out).length,
+      rivalConsoles: (g.state.world.consoles ?? []).filter((c) => c.owner !== 'player' && c.owner !== 'static').length,
+    },
     state: g.state,
   };
 }

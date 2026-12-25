@@ -3905,4 +3905,5 @@ export const es: Record<string, string> = {
   "decor.needs_tech": "Hay que investigarlo",
   "error.item_needs_tech": "Este mueble necesita una investigación del estudio.",
   "mood.facility.hw_lab": "Ese prototipo… ¡algún día estará en todas las casas!",
+  "hw.why.no_funds": "Sin dinero para fabricar: no salen unidades nuevas hasta salir de números rojos (y la línea sigue costando).",
 };

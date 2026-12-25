@@ -330,4 +330,43 @@ describe('the ecosystem (D-190)', () => {
     const r = buy();
     expect(r.ok || (r as { error: string }).error.startsWith('place_')).toBe(true);
   });
+
+  it('HW7: a console keeps the generation it was designed in (not rebuilt with dearer parts at launch)', () => {
+    const g = studio();
+    // Designed a few months before the next generation begins; launched after it.
+    const nextGen = 365 * 4 - 120; // year 5 (G2) starts at day 1460
+    g.state.day = nextGen;
+    const d = design({ price: 299 });
+    const before = playerStats(g.state, d);
+    g.dispatch({ type: 'start_console', design: d });
+    days(g, g.state.hardware!.project!.work + 10);
+    const c = liveConsoles(g.state)[0]!;
+    expect(c.gen).toBe(before.gen);
+    expect(c.unitCost).toBeLessThanOrEqual(before.unitCost); // parts only got cheaper meanwhile
+  });
+
+  it('HW7: in the red, the studio cannot pay for new units (only its stock sells); keeping it on sale still costs', () => {
+    const g = studio();
+    g.dispatch({ type: 'start_console', design: design() });
+    days(g, g.state.hardware!.project!.work + 10);
+    const c = liveConsoles(g.state)[0]!;
+    days(g, 60); // the first run is sold by now
+    g.state.company.money = -100_000;
+    const units = c.units, stock = c.stock, spent = c.spent;
+    days(g, 14);
+    expect(c.units - units).toBeLessThanOrEqual(stock);
+    expect(c.why).toBe('no_funds');
+    expect(c.spent).toBeGreaterThan(spent); // the line's weekly cost goes on: retiring is the way out
+  });
+
+  it('HW7: an old console leaves the shops — the same console sells less in its ninth year than in its third', async () => {
+    const { marketShares: shares } = await import('../../src/sim/systems/hardware');
+    const g = studio();
+    g.dispatch({ type: 'start_console', design: design() });
+    days(g, g.state.hardware!.project!.work + 10);
+    const c = liveConsoles(g.state)[0]!;
+    // Alone on the market (no rivals to blame), even with more buyers every year.
+    const at = (age: number) => shares({ ...g.state, day: c.launchDay + age * 365 } as GameState, [{ ...c }])[c.id]!;
+    expect(at(8)).toBeLessThan(at(2) * 0.6);
+  });
 });

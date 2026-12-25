@@ -63,7 +63,9 @@ export const HW = {
     /** The shops keep this share of each console's price (less with an own distribution network). */
     retailCut: 0.25, retailCutOwn: 0.15,
     /** A console's unit cost falls this much a year on sale (bigger runs, cheaper parts), down to the floor. */
-    costFall: 0.05, costFloor: 0.6,
+    costFall: 0.03, costFloor: 0.75,
+    /** Keeping a console on sale: its production line, repairs, support and logistics, every week (HW7: without it a console was pure profit for years). */
+    lineWeekly: 60000,
     /** Own manufacturing makes each unit this much cheaper. */
     mfgCut: 0.15,
     /** A heat problem: reliability falls by this much per 100 % of watts beyond the cooling. */
@@ -93,6 +95,8 @@ export const HW = {
     priceW: { budget: 3, family: 1.9, core: 1.2, portable: 1.7, enthusiast: 0.6 } as Record<string, number>,
     refPrice: 220, refPriceGrowth: 0.015,
     catalogueW: 0.55, fitW: 0.6, reliabilityW: 14, brandW: 1, pushW: 0.5, noveltyW: 0.5,
+    /** Appeal lost per year beyond `activeYears` on sale (measured: without it a console still sold well 8 years on, HW7). */
+    ageW: 0.45,
     /** A handheld for a desk player (and the other way round) is a poor fit. */
     handheldMismatch: 2.4, portableNoHandheld: 3,
     /** Digital-only consoles before the online era are a hard sell; after it, a small plus. */
