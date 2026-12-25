@@ -1,5 +1,5 @@
 import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lessons';
-import { creditsOf, gamesOf } from '../sim/systems/crew';
+import { creditName, creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
 import { gameEconomics, investments } from '../sim/systems/finance';
@@ -2321,7 +2321,7 @@ export class GameUI {
         ),
       ),
       // 0.37.0 (D-108): the people who made it.
-      ((cr) => cr.length ? h('div.hint.credits', { id: 'res-credits' }, h('b', null, `${t('res.credits')}: `), cr.slice(0, 6).map((c) => t('res.credits.hours', { name: this.state.empirians.find((e) => e.id === c.id)?.name ?? '—', hours: c.hours })).join(' · ')) : null)(creditsOf(p)),
+      ((cr) => cr.length ? h('div.hint.credits', { id: 'res-credits' }, h('b', null, `${t('res.credits')}: `), cr.slice(0, 6).map((c) => t('res.credits.hours', { name: creditName(this.state, c.id) ?? '—', hours: c.hours })).join(' · ')) : null)(creditsOf(p)),
       // UX: the three main reasons in sight; every reason with its causes, and the product's life, folded.
       r.weeklySales.length ? h('div.sales', { title: t('res.sales_chart') }, ...r.weeklySales.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null,
       h('div.section.res-why', null, h('label', null, t('res.why')),

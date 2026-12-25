@@ -37,6 +37,18 @@ export function creditsOf(p: Project): { id: string; hours: number }[] {
   return Object.entries(p.crew ?? {}).map(([id, hours]) => ({ id, hours })).sort((a, b) => b.hours - a.hours || (a.id < b.id ? -1 : 1));
 }
 
+/**
+ * The name to credit: someone still in the studio, or someone who left (their farewell is remembered
+ * with the name — `resigned:<id>` or `farewell:<id>`). null if unknown.
+ */
+export function creditName(s: GameState, id: string): string | null {
+  const e = s.empirians.find((x) => x.id === id);
+  if (e) return e.name;
+  const m = s.story.memories.find((x) => x.fact === `resigned:${id}` || x.fact === `farewell:${id}`);
+  const name = m?.text.params?.name;
+  return typeof name === 'string' ? name : null;
+}
+
 /** Did this person work on the game? (Old saves without credits: released while they were in the studio.) */
 export function workedOn(s: GameState, e: Empirian, p: Project): boolean {
   if (p.crew) return (p.crew[e.id] ?? 0) > 0;

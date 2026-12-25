@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll } from '../../src/sim/systems/progress';
-import { compactCrew, creditsOf, crewRelease, dreamSpark, gamesOf, workedOn } from '../../src/sim/systems/crew';
+import { compactCrew, creditName, creditsOf, crewRelease, dreamSpark, gamesOf, workedOn } from '../../src/sim/systems/crew';
+import { fire } from '../../src/sim/systems/team';
+import { resign } from '../../src/sim/systems/hr';
 import { dreamOf, favouriteOf } from '../../src/sim/systems/careerPath';
 import { SIM_CONFIG } from '../../src/sim/config';
 import type { Empirian, Project } from '../../src/sim/model/state';
@@ -86,5 +88,17 @@ describe('crew and credits (D-108)', () => {
     const e = g.state.empirians[1]!;
     g.state.projects.push({ id: 'P-old', name: 'Old', topicId: 'kart', crew: { [g.state.founderId]: 100 }, result: { averageScore: 9, releasedDay: 3 } } as unknown as Project);
     expect(favouriteOf(g.state, e)).toBe(null);
+  });
+
+  // Pulido: someone who left before the game came out was credited as «—» on the results card.
+  it('the credits keep the name of someone who left the studio (resigned or let go)', () => {
+    const g = studio(3);
+    const [, a, b] = g.state.empirians;
+    resign(g.state, a!, () => {});
+    expect(fire(g.state, b!.id, () => {})).toBeNull();
+    expect(creditName(g.state, a!.id)).toBe('C1');
+    expect(creditName(g.state, b!.id)).toBe('C2');
+    expect(creditName(g.state, g.state.founderId)).toBe('A');
+    expect(creditName(g.state, 'E-nobody')).toBeNull();
   });
 });
