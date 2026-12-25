@@ -43,6 +43,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(400);
   check('the catalogue offers search, filters and order', (await page.isVisible('#catalog-search')) && (await page.isVisible('[data-catalog="filter"]')) && (await page.isVisible('[data-catalog="sort"]')));
   const all = await page.$$eval('#products-list .product', (xs) => xs.length);
+  // Pulido: four years in, the catalogue was 28 screens long. The newest games are open; the rest are folded and counted.
+  { const open = await page.$$eval('#products-list .product', (xs) => xs.filter((x) => !x.closest('details:not([open])')).length);
+    check('the newest games are in sight, the older ones folded and counted', open === 6 && all > 6 && (await page.isVisible('#products-older > summary')) && new RegExp(String(all - 6)).test(await page.textContent('#products-older > summary')), `open ${open} of ${all}`); }
   await page.fill('#catalog-search', 'rally');
   await page.waitForTimeout(200);
   const names = await page.$$eval('#products-list .product .name', (xs) => xs.map((x) => x.textContent));

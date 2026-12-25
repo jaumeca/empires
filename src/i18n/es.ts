@@ -3522,4 +3522,5 @@ export const es: Record<string, string> = {
   "tut.decorate_menu": "Con lo que ganes, mejora tu oficina: abre el Menú, elige Decorar y coloca algo que te guste.",
   "hud.second_free": "2.º equipo libre",
   "pp.second_new": "El 2.º equipo está libre: darle un juego",
+  "products.older": "Ver los otros {n} juegos",
 };

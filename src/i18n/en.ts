@@ -3503,4 +3503,5 @@ export const en: Record<string, string> = {
   "tut.decorate_menu": "With what you earn, improve your office: open the Menu, choose Decorate and place something you like.",
   "hud.second_free": "2nd team free",
   "pp.second_new": "The 2nd team is free: give it a game",
+  "products.older": "See the other {n} games",
 };

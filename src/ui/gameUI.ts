@@ -153,6 +153,8 @@ const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32)
 const phaseLabel = (phase: string) => t(`phase.${phase}`);
 const projectName = (p: Project) => p.name || t('project.unnamed');
 const CATALOG_TOOLS_AT = 6;
+/** Pulido: games in sight in the catalogue before the rest fold (without a search or filter). */
+const CATALOG_OPEN = 6;
 
 /**
  * Game UI layer: discreet HUD + modal cards (GDD §7). Reads state, sends commands.
@@ -3138,7 +3140,15 @@ export class GameUI {
       return out;
     };
     const list = h('ul.products-list', { id: 'products-list' });
-    const fill = () => { const items = filtered(); list.replaceChildren(...(items.length ? items : [h('li.hint', null, t('products.no_match'))])); };
+    // Pulido: a long career made this list dozens of screens long. Without a search, the newest games are in sight and
+    // the rest folded (counted); a search or a filter shows everything that matches.
+    const fill = () => {
+      const items = filtered();
+      const fold = !f.query.trim() && f.filter === 'all' && items.length > CATALOG_OPEN;
+      list.replaceChildren(...(!items.length ? [h('li.hint', null, t('products.no_match'))]
+        : fold ? [...items.slice(0, CATALOG_OPEN), h('li.products-more', null, this.more('products-older', t('products.older', { n: items.slice(CATALOG_OPEN).filter((x) => x.classList.contains('product')).length }), h('ul.products-list', null, ...items.slice(CATALOG_OPEN))))]
+        : items));
+    };
     const seg = <K extends 'filter' | 'sort'>(key: K, values: readonly (typeof f)[K][]) => h('div.seg.small', { dataset: { catalog: key } }, ...values.map((v) => h(`button${f[key] === v ? '.on' : ''}`, { dataset: { value: v }, onclick: (ev: Event) => { f[key] = v; for (const b of (ev.currentTarget as HTMLElement).parentElement!.children) b.classList.toggle('on', b === ev.currentTarget); fill(); } }, t(`products.${key}.${v}`))));
     const tools = rel.length >= CATALOG_TOOLS_AT ? h('div.catalog-tools', null,
       h('input.catalog-search', { id: 'catalog-search', type: 'search', placeholder: t('products.search'), 'aria-label': t('products.search'), value: f.query, oninput: (ev: Event) => { f.query = (ev.target as HTMLInputElement).value; fill(); } }),
