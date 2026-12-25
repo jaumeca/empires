@@ -23,6 +23,8 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 - Nuevas: `knowhow.test.ts` y `ecProgress.test.ts`. Ampliadas: etapas, esquema 17 y la migración del recuerdo y el titular.
 - Dos pruebas de no-dominancia pasan a 10 semillas con los mismos límites; por qué, en §5.3.
 - e2e nuevo `economy.cjs` (18/18). `hardware.cjs` importa el guardado real de 0.45 por el menú.
+- e2e en la compilación final: research, tree, finance, topics, wizard, saves, progression, industry, platforms, menu, ui045, uxgoals (170/170), hardware (46/46), pets, petcare, compact y economy en verde; audit limpio; webprod 13/13; firstminutes sin errores.
+- `uxgoals` fallaba desde la actualización de hardware: Juegos en móvil apaisado ocupaba 1,52 pantallas. La causa era la rejilla de la cabecera lateral, que dejaba unos 210 px vacíos al final de cada ventana. Arreglado; ahora ocupa 1,08 pantallas.
 
 **Riesgos:** R-021 (saturación tardía) y R-022 (temas que se abren pronto). Rendimiento de la simulación +10 % en una carrera de 10 años.
 
