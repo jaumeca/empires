@@ -43,6 +43,13 @@ export type SimEvent =
   | { type: 'community'; what: 'request' | 'fulfilled' | 'ignored' | 'meetup'; projectId?: string; severity: 'info' }
   | { type: 'year_closed'; year: number; income: number; costs: number; profit: number; tax: number; severity: 'important' }
   | { type: 'research_done'; techId: string; level: number; severity: 'important' }
+  /** HW (D-184): the studio reached a new stage. */
+  | { type: 'studio_stage'; stage: number; severity: 'important' }
+  /** HW (D-189): a new version of the studio's engine is ready. */
+  | { type: 'engine_built'; version: number; gen: number; severity: 'important' }
+  /** HW (D-186/D-187): the studio's console — development finished and launched, a weekly report, retired. */
+  | { type: 'console_launched'; consoleId: string; first: boolean; severity: 'decisive' }
+  | { type: 'console_retired'; consoleId: string; severity: 'important' }
   | { type: 'announced'; projectId: string; severity: 'important' }
   | { type: 'surprise'; projectId: string; severity: 'info' }
   | { type: 'work_anniversary'; empirianId: string; years: number; severity: 'info' }

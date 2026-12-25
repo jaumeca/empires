@@ -304,7 +304,7 @@ describe('pets: time, saving and balance', () => {
     const back = deserialize(JSON.stringify(s));
     expect(back.schemaVersion).toBe(SCHEMA_VERSION);
     expect(back.office.pets).toBeUndefined();
-    expect(SCHEMA_VERSION).toBe(15);
+    expect(SCHEMA_VERSION).toBe(16); // HW (D-183): the technology update bumped it
   });
 
   it('the statue and the pet Nico are independent', () => {

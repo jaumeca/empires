@@ -5,6 +5,16 @@ import { PLATFORM_MAKER } from '../content/brands';
 import { dayOfYear, yearOf } from '../sim/core/calendar';
 
 /**
+ * HW (D-187): names of the consoles designed during the game (the player's and the rivals'), so texts with
+ * {x:platform} read them. The interface keeps it up to date from the state (the simulation stores only ids).
+ */
+const dynamicNames = new Map<string, { name: string; maker: string }>();
+export function setDynamicPlatformNames(names: Record<string, { name: string; maker: string }>): void {
+  dynamicNames.clear();
+  for (const [id, v] of Object.entries(names)) dynamicNames.set(id, v);
+}
+
+/**
  * Minimal internationalization. The simulation never contains player-facing
  * text: it stores TextRefs ({ key, params }) and the UI translates them here.
  *
@@ -90,10 +100,12 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'publisher': return t(`publisher.${v}`);
       case 'distributor': return t(`distributor.${v}`);
       case 'territory': return t(`territory.${v}`);
-      case 'platform': return t(`platform.${v}.name`);
+      case 'platform': return dynamicNames.get(String(v))?.name ?? t(`platform.${v}.name`); // HW: consoles designed in the game have their own names
+      case 'sstage': return t(`sstage.${v}`); // HW (D-184): the studio's stage
+      case 'hwmaker': return lookup(`brand.${v}.name`) !== undefined ? t(`brand.${v}.name`) : t(`company.${v}`); // HW (D-188)
       // Prerelease 1 (D-128): fictional brands, and the maker of a platform.
       case 'brand': return t(`brand.${v}.name`);
-      case 'maker': return t(`brand.${PLATFORM_MAKER[String(v)] ?? 'paneo'}.name`);
+      case 'maker': { const dyn = dynamicNames.get(String(v)); if (dyn) return t('hw.maker_of', { maker: dyn.maker }); return t(`brand.${PLATFORM_MAKER[String(v)] ?? 'paneo'}.name`); }
       case 'ckind': return t(`ckind.${v}`);
       case 'trait': return t(`trait.${v}`);
       case 'debt': return t(`debt.${v}`);

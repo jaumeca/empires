@@ -50,10 +50,10 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { idleTools, idleToolsCost, openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { hwBranchesOpen, idleTools, idleToolsCost, openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
-import { TECH_BRANCHES, TECHS } from '../content/tech';
+import { HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, payRatio, salaryRange, teamGaps, type MeetingKind } from '../sim/systems/hr';
@@ -3790,7 +3790,10 @@ export class GameUI {
       if (!res.ok) return this.toast(t(`error.${res.error}`));
       this.closeModal(true);
     } }, t(lvl ? 'research.refine_short' : 'research.start_short', { cost: researchCost(s, techId), days: days(researchWork(s, techId)) }));
-    const open = TECHS.filter((tech) => { const b = researchBlock(s, tech.id); return techLevel(s, tech.id) < 2 && b !== 'tech_requires' && b !== 'tech_office'; });
+    const open = TECHS.filter((tech) => { const b = researchBlock(s, tech.id); return techLevel(s, tech.id) < 2 && b !== 'tech_requires' && b !== 'tech_office' && b !== 'tech_later'; });
+    // HW (D-183): the hardware branches show once the studio can reach them; until then, one line says they will come.
+    const hwOpen = hwBranchesOpen(s);
+    const branches = TECH_BRANCHES.filter((b) => hwOpen || !HW_BRANCHES.includes(b));
     const sp = studioSpecialty(s);
     const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(), this.hubHead('studio', 'research'),
       h('h2', null, t('research.title')),
@@ -3814,14 +3817,15 @@ export class GameUI {
         h('p.sub', null, t('research.sub')),
         sp ? null : h('p.hint', null, t('research.specialty_none')),
         // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
-        h('div.tech-tree', null, ...TECH_BRANCHES.map((branch) => h('div.tech-branch', { dataset: { branch } },
+        hwOpen ? null : h('p.hint', { id: 'research-later' }, t('research.later_branches')),
+        h('div.tech-tree', null, ...branches.map((branch) => h('div.tech-branch', { dataset: { branch } },
           h('h3', null, t(`tech.branch.${branch}`)),
           ...TECHS.filter((tech) => tech.branch === branch).map((tech) => {
             const lvl = techLevel(s, tech.id);
             const block = researchBlock(s, tech.id);
             const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).map((id) => t(`tech.${id}.name`)).join(', ') })
               : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : null;
-            return h(`div.tech${lvl ? '.owned' : ''}${tech.tier === 2 ? '.tier2' : ''}`, { dataset: { techInfo: tech.id, tier: String(tech.tier) } },
+            return h(`div.tech${lvl ? '.owned' : ''}${tech.tier >= 2 ? `.tier${tech.tier}` : ''}`, { dataset: { techInfo: tech.id, tier: String(tech.tier) } },
               h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
               h('div.d', null, t(`tech.${tech.id}.desc`)),
               tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,

@@ -3,7 +3,8 @@ import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { Empirian, GameState, Project } from '../model/state';
-import { getTech, TECH_BRANCHES, TECHS, type TechBranch, type TechUnlock } from '../../content/tech';
+import { getTech, HW_BRANCHES, TECH_BRANCHES, TECHS, type TechBranch, type TechUnlock } from '../../content/tech';
+import { HW } from '../hwConfig';
 import { TOPICS, type TopicDef } from '../../content/topics';
 import { hashUnit } from './features';
 import { unlocked } from './progress';
@@ -35,6 +36,22 @@ export function techEffect(s: GameState, kind: 'testing' | 'bigCoordination' | '
   return v;
 }
 
+/** HW (D-183): work multiplier for a feature (procedural generation makes open worlds and editors cheaper). */
+export function techFeatureWork(s: GameState, featureId: string): number {
+  let m = 1;
+  for (const t of TECHS) { const lvl = techLevel(s, t.id); if (lvl && t.effect.featureWork?.includes(featureId)) m *= 1 - HW.featureWorkCut * Math.min(1, lvl) * (lvl > 1 ? 1.3 : 1); }
+  return m;
+}
+
+/**
+ * HW (D-183): the hardware branches appear once the studio has a record (games out) — or already has one
+ * of their tools. Before, the research window stays as it was: the update does not crowd the early game.
+ */
+export function hwBranchesOpen(s: GameState): boolean {
+  const own = s.projects.filter((p) => p.result && !p.commission).length;
+  return own >= HW.branchesGames || TECHS.some((t) => HW_BRANCHES.includes(t.branch) && techLevel(s, t.id) > 0);
+}
+
 /** Risk multiplier for a feature (1 = no tool for it). */
 export function techFeatureRisk(s: GameState, featureId: string): number {
   let m = 1;
@@ -59,6 +76,7 @@ function toolUsedBy(t: (typeof TECHS)[number], p: Project): boolean {
   let any = false;
   const hit = (ok: boolean): void => { any = any || ok; };
   if (e.featureRisk) hit(e.featureRisk.some((f) => feats.includes(f)));
+  if (e.featureWork) hit(e.featureWork.some((f) => feats.includes(f)));
   if (e.testing || e.featureBugs || e.integration || e.prototypeCost) hit(complex);
   if (e.deepCeiling) hit(p.direction === 'deep');
   if (e.familyComplexity) hit(p.audience === 'family');
@@ -88,6 +106,7 @@ export function researchBlock(s: GameState, id: string): string | null {
   let t;
   try { t = getTech(id); } catch { return 'unknown_tech'; }
   if (techLevel(s, t.id) >= MAX_LEVEL) return 'tech_maxed';
+  if (HW_BRANCHES.includes(t.branch) && !hwBranchesOpen(s)) return 'tech_later'; // HW (D-183)
   // 0.36.0 (D-102): the tree — a tier-2 tool needs its tier-1 tools and sometimes a bigger office.
   if (t.requires?.some((id) => techLevel(s, id) < 1)) return 'tech_requires';
   if (t.office && (OFFICE_RANK[s.office.size ?? 'room'] ?? 0) < (OFFICE_RANK[t.office] ?? 0)) return 'tech_office';

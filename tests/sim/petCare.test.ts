@@ -519,7 +519,7 @@ describe('balance and saving', () => {
     s.checksum = checksum(JSON.stringify(s.state));
     const back = deserialize(JSON.stringify(s));
     expect(back.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(15);
+    expect(SCHEMA_VERSION).toBe(16); // HW (D-183): the technology update bumped it
     expect(back.office.pets!.map((p) => p.id)).toEqual(PETS.map((p) => p.id));
     for (const p of back.office.pets!) { expect(p.bonds).toBeUndefined(); expect(p.uses).toBeUndefined(); }
   });

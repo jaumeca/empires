@@ -124,4 +124,9 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
   // 0.44.0 (D-155): toys, beds and bowls (a new kind of item), and each pet's fondness, favourites and treats
   // (all optional fields): nothing to convert; the number tells an older version not to open it and lose them.
   14: (s) => ({ ...s, schemaVersion: 15 }),
+  // HW (D-183 to D-190): the technology update. Everything new is optional (the engine, the stage, the hardware
+  // business, the consoles and makers of the industry); an older save opens where it was: an own engine it already
+  // researched becomes version 1 on its first day, the stage and generation are set silently, and the established
+  // consoles enter the market model. The number tells an older version not to open it and lose them.
+  15: (s) => ({ ...s, schemaVersion: 16 }),
 };

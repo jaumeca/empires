@@ -473,7 +473,10 @@ export type NewsKind =
   // 0.37.0 (D-109): the indie label.
   | 'indie_pitch' | 'indie_hit' | 'indie_ok' | 'indie_flop'
   | 'commission_hit' | 'late_fame'
-  | 'rival_rivalry' | 'rival_reference' | 'rival_focus' | 'rival_growing' | 'rival_stalling' | 'rival_shift' | 'rival_fading';
+  | 'rival_rivalry' | 'rival_reference' | 'rival_focus' | 'rival_growing' | 'rival_stalling' | 'rival_shift' | 'rival_fading'
+  // HW (D-183 to D-190): technology, engines and the hardware industry.
+  | 'tech_generation' | 'studio_stage' | 'console_announced' | 'console_launched' | 'console_hit' | 'console_flop' | 'console_retired'
+  | 'console_leader' | 'maker_enters' | 'maker_exits' | 'engine_licensed' | 'engine_version';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -533,6 +536,112 @@ export interface World {
   expoYear?: number;
   /** 0.36.0 (D-107): the industry era already announced. */
   era?: 'garage' | 'online' | 'worlds';
+  /** HW (D-187): every console on (or off) the market — the established ones, the rivals' and the studio's — by id. */
+  consoles?: Record<string, ConsoleState>;
+  /** HW (D-188): companies that make hardware (their cash, research and mood). */
+  makers?: Record<string, MakerState>;
+  /** HW (D-185): the technology generation already announced. */
+  techGen?: number;
+}
+
+/** HW (D-186): what the player (or a rival) decides when designing a console. */
+export interface ConsoleDesign {
+  name: string;
+  positioning: import('../../content/hardware').Positioning;
+  style: import('../../content/hardware').ShellStyle;
+  color: string;
+  cpu: string; gpu: string; memory: string; storage: string; cooling: string;
+  /** Parts of the previous generation: cheaper, less powerful. */
+  oldParts?: boolean;
+  media: import('../../content/hardware').Media;
+  controller: import('../../content/hardware').Controller;
+  rumble?: boolean;
+  /** Shop price. */
+  price: number;
+  /** Share of each game sold on it that other studios pay (0.1–0.3). */
+  royalty: number;
+  firstRun: import('../../content/hardware').FirstRun;
+  /** Launch marketing: 0 none, 1 campaign, 2 big campaign. */
+  marketing: 0 | 1 | 2;
+}
+
+/** HW (D-187): a console on the market (or retired): its life in numbers. */
+export interface ConsoleState {
+  id: string;
+  /** 'player', a maker id, or 'static' for the established consoles of content/platforms.ts. */
+  owner: string;
+  maker: string;
+  name: string;
+  handheld: boolean;
+  gen: number;
+  design?: ConsoleDesign;
+  /** Measured at launch (systems/hardware.ts consoleStats). */
+  power: number; unitCost: number; reliability: number;
+  price: number; royalty: number;
+  launchDay: number;
+  /** Retired (no new games, no new units). */
+  endDay?: number;
+  successorOf?: string;
+  /** Installed base (units sold), units in stock, units sold per week (last 26). */
+  units: number; stock: number; weekly: number[];
+  /** Money it made and cost (player and rivals): hardware margin, royalties, setup. */
+  earned: number; spent: number;
+  /** Games made for it by other studios (a running estimate) and by the studio. */
+  thirdParty: number;
+  /** Marketing push (decays weekly) and the share it had last week (0..1). */
+  push: number; share: number;
+  /** Why it is doing well or badly (strongest reason last week). */
+  why?: string;
+  /** The established consoles' audience multiplier from the competition (static only). */
+  pressure?: number;
+}
+
+/** HW (D-188): a company in the hardware business. */
+export interface MakerState {
+  cash: number;
+  /** The generation it can build (its research). */
+  gen: number;
+  /** Its consoles, oldest first. */
+  consoles: string[];
+  /** After a flop: cautious until this day (cheaper next time), or out of the business. */
+  cautiousUntil?: number; out?: boolean;
+  /** Its next console is being made (launch day). */
+  nextDay?: number;
+  log?: { day: number; kind: string; console?: string }[];
+}
+
+/** HW (D-186): the studio's console in development. */
+export interface ConsoleProject {
+  design: ConsoleDesign;
+  startDay: number;
+  /** Engineering work (points) done and needed: progress comes from the week's budget and the studio's research. */
+  work: number; done: number;
+  /** Weekly engineering cost while in development, and what has been spent. */
+  weekly: number; spent: number;
+  causeId: string;
+}
+
+/** HW: the studio's hardware business. */
+export interface HardwareState {
+  project?: ConsoleProject | null;
+  /** Its consoles (ids in world.consoles), oldest first. */
+  consoles: string[];
+  /** A fund for other studios: third-party games come faster until this day. */
+  devFundUntil?: number;
+  seq: number;
+}
+
+/** HW (D-189): the studio's own engine. */
+export interface EngineState {
+  version: number;
+  /** The technology generation it was built for. */
+  gen: number;
+  /** Graphics capacity from the studio's research when it was built (0..1.4). */
+  gfx: number;
+  builtDay: number;
+  /** Rivals licensing it now, and what it brought in. */
+  licensees?: string[];
+  licenceEarned?: number;
 }
 
 export interface ContractOffer {
@@ -693,7 +802,7 @@ export interface GameState {
     /** 0.30.0 (D-091): the studio's own technology: tech id → level (0.5 partial, 1, 2). */
     tech?: Record<string, number>;
     /** 0.36.0 (D-103): the research branch the studio is known for (last announced). */
-    specialty?: 'graphics' | 'ai' | 'design' | 'sound' | 'tools' | 'optimization' | 'production' | 'quality';
+    specialty?: import('../../content/tech').TechBranch;
     /** 0.31.0 (D-092): the books by year and category (last 25 years). */
     books?: { year: number; in: Partial<Record<string, number>>; out: Partial<Record<string, number>> }[];
     /** 0.28.0: since when the natural next goal has been waiting (the HUD rotates after a while). */
@@ -741,6 +850,10 @@ export interface GameState {
     museum?: import('../systems/museum').MuseumPiece[];
     /** 0.38.0 (D-118): the year of the last late recognition (at most one a year). */
     lateFameYear?: number;
+    /** HW (D-189): the studio's own engine (absent until it is researched). */
+    engine?: EngineState;
+    /** HW (D-184): the studio's stage already announced (1 small studio … 4 technology empire). */
+    stage?: number;
   };
   founderId: string;
   empirians: Empirian[];
@@ -748,6 +861,8 @@ export interface GameState {
   activeProjectId: string | null;
   /** 0.30.0 (D-091): a research project in progress (an activity like a contract). */
   research?: { techId: string; work: number; done: number; startDay: number; causeId: string } | null;
+  /** HW (D-186): the studio's hardware business (absent until it has one). */
+  hardware?: HardwareState;
   /** 0.30.0 (D-090): the second team's own game, made at the same time (absent/null = none). */
   secondProjectId?: string | null;
   pendingDecision: PendingDecision | null;

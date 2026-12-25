@@ -1,4 +1,5 @@
 import { crewRelease } from './crew';
+import { stageWeek, techGenWeek } from './techgen';
 import { territoriesWeek } from './distribution';
 import { commissionRelease } from './commissions';
 import { superPriceBonus, superReach } from './superproduction';
@@ -187,6 +188,8 @@ export function marketWeek(state: GameState, emit: EventSink): void {
   fameWeek(state);
   communityWeek(state, emit); // 0.33.0 (D-096)
   platformsWeek(state, emit); // 0.34.0 (D-099): the platforms' lives in the newspaper
+  techGenWeek(state, emit); // HW (D-185): technology generations
+  stageWeek(state, emit); // HW (D-184): the studio's stage
   // Topic trends drift a little each week (contemporary market, D-021).
   for (const t of BASE_TOPICS) {
     const cur = state.topicTrends[t.id] ?? 1;

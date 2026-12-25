@@ -1,5 +1,5 @@
 import { book } from './finance';
-import { techEffect, techFeatureRisk } from './research';
+import { techEffect, techFeatureRisk, techFeatureWork } from './research';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { GameState, Project } from '../model/state';
@@ -133,7 +133,7 @@ export function setupFeatures(state: GameState, p: Project, ids: string[], proto
   p.featureTrouble = defs.filter((f) => hashUnit(state.seed, p.id, f.id) < effectiveRisk(state, f)).map((f) => f.id);
   // 0.34.0 (D-098): features have to be integrated with each other (work and bugs grow with how many there are).
   const integ = integrationFactor(defs.length, state);
-  p.requiredPoints = Math.round(p.requiredPoints + base(p) * defs.reduce((a, f) => a + f.work, 0) * integ + (prototype ? base(p) * FEATURE_CFG.prototypeWork : 0));
+  p.requiredPoints = Math.round(p.requiredPoints + base(p) * defs.reduce((a, f) => a + f.work * techFeatureWork(state, f.id), 0) * integ + (prototype ? base(p) * FEATURE_CFG.prototypeWork : 0));
   const complexity = defs.reduce((a, f) => a + f.complexity, 0) * integ;
   if (complexity > 0) p.bugRateMods.push({ factor: 1 + complexity * (1 - Math.min(0.8, techEffect(state, 'featureBugs'))), causeId }); // 0.30.0: optimisation tools
   if (prototype) {
