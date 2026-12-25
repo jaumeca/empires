@@ -50,7 +50,7 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTechPath, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { genreSpecialty, knowHow, knowLevel, KNOW, KNOW_SKILLS, type KnowArea } from '../sim/systems/knowhow';
+import { knowHow, knowLevel, KNOW, KNOW_SKILLS, type KnowArea } from '../sim/systems/knowhow';
 import { ENGINE_VERSION, hwBranchesOpen, idleTools, idleToolsCost, openTopics, topicOpened, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
@@ -3890,7 +3890,7 @@ export class GameUI {
   private knowBox(): HTMLElement | null {
     const s = this.state;
     const rows = knowHow(s);
-    const sp = s.company.genreSpecialty && genreSpecialty(s) === s.company.genreSpecialty ? s.company.genreSpecialty : null;
+    const sp = s.company.genreSpecialty ?? null;
     const gives = (area: string, level: number): string => {
       if (!level) return '';
       const pct = (per: number) => Math.round(per * level * 100);
@@ -3900,7 +3900,7 @@ export class GameUI {
         case 'platforms': return t('know.gives.platforms', { n: pct(KNOW.platformsWork) });
         case 'production': return t('know.gives.production', { n: pct(KNOW.productionWork) });
         case 'marketing': return t('know.gives.marketing', { n: pct(KNOW.marketingHype) });
-        default: return t('know.gives.family', { n: (KNOW.familyScore * level).toFixed(2) });
+        default: return t('know.gives.family', { n: KNOW.familyScore * level });
       }
     };
     const how = (area: string) => t(`know.how.${(KNOW_SKILLS as readonly string[]).includes(area) ? area : 'family'}`);

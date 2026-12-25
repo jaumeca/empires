@@ -1,4 +1,5 @@
 import type { GameState } from '../model/state';
+import { dailyCosts } from './funds';
 import { SIM_CONFIG } from '../config';
 import { yearOf } from '../core/calendar';
 
@@ -70,7 +71,8 @@ export function financeOutlook(s: GameState): { recurringMonth: number; recurrin
   const row = bookYear(s, yearOf(s.day));
   const recurringYear = row ? RECURRING_OUT.reduce((a, c) => a + (row.out[c] ?? 0), 0) : 0;
   const oneOffYear = row ? total(row.out) - recurringYear - (row.out.tax ?? 0) : 0;
-  const recurringMonth = monthlyFixed(s);
+  // Living, office rent and upkeep, tool licences, salaries and loan instalments, as a month (known from day one).
+  const recurringMonth = Math.round(dailyCosts(s) * 30);
   // The income of the last weeks (what the bank looks at), as a month.
   const w = s.company.incomeWeeks ?? [];
   const incomeMonth = w.length ? Math.round((w.reduce((a, b) => a + b, 0) / w.length) * (30 / 7)) : 0;

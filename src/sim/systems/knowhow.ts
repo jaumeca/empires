@@ -44,8 +44,18 @@ const GRAPHICS_BRANCHES = new Set(['graphics']);
 const released = (s: GameState) => s.projects.filter((p) => p.result && !p.commission);
 const visualsOf = (p: Project) => p.big?.visuals ?? p.visuals ?? 'standard';
 
-/** Experience points per area (pure). */
+/** Experience points per area (pure). Remembered for the same state, day and history (several calls a day). */
+let memo: { s: GameState; key: string; pts: Record<string, number> } | null = null;
 export function knowPoints(s: GameState): Record<string, number> {
+  let done = 0;
+  for (const p of s.projects) if (p.result) done++;
+  const key = `${s.day}|${s.projects.length}|${done}|${Object.values(s.company.tech ?? {}).reduce((a, v) => a + v, 0)}|${s.hardware?.consoles.length ?? 0}`;
+  if (memo && memo.s === s && memo.key === key) return memo.pts;
+  const pts = computeKnowPoints(s);
+  memo = { s, key, pts };
+  return pts;
+}
+function computeKnowPoints(s: GameState): Record<string, number> {
   const pts: Record<string, number> = {};
   const add = (k: string, v: number) => { pts[k] = (pts[k] ?? 0) + v; };
   for (const p of released(s)) {
@@ -128,22 +138,23 @@ export function genreSpecialty(s: GameState): TopicCategory | null {
   const [cat, n] = best;
   return levelOf(pts[cat] ?? 0) >= KNOW.specialtyLevel && n / recent.length >= KNOW.specialtyShare ? (cat as TopicCategory) : null;
 }
-/** Sales reach for a game of the studio's specialty (its fans know it for this). */
+/** Sales reach for a game of the studio's specialty (its fans know it for this). Reads the weekly value (cheap). */
 export function specialtyReach(s: GameState, p: Project): number {
-  const sp = genreSpecialty(s);
+  const sp = s.company.genreSpecialty;
   return sp && safeTopic(p.topicId)?.category === sp ? 1 + KNOW.specialtyReach : 1;
 }
 
-/** Weekly: a new specialty is news and a memory (once per family). */
+/** Weekly: the specialty is worked out once; a new one is news and a memory (once per family, ever). */
 export function knowWeek(s: GameState, emit: EventSink): void {
   const sp = genreSpecialty(s);
-  if (!sp || s.company.genreSpecialty === sp) return;
-  const first = s.company.genreSpecialty === undefined;
+  const was = s.company.genreSpecialty;
+  if ((sp ?? undefined) === was) return;
+  if (!sp) { delete s.company.genreSpecialty; return; }
   s.company.genreSpecialty = sp;
-  if (first && s.day < 30) return;
-  addNews(s, 'studio_genre', { family: sp, company: s.company.name }, 'major', emit);
+  if (was === undefined && s.day < 30) return;
   // Its own id: a new kind of memory must not shift the shared counter (and with it the hashed draws of projects).
-  remember(s, `genre:${sp}`, 'legacy', { key: 'memory.genre', params: { family: sp } }, { tone: 1, id: `Mg-${sp}` }, emit);
+  const m = remember(s, `genre:${sp}`, 'legacy', { key: 'memory.genre', params: { family: sp } }, { tone: 1, id: `Mg-${sp}` }, emit);
+  if (m) addNews(s, 'studio_genre', { family: sp, company: s.company.name }, 'major', emit);
 }
 
 /** A know-how requirement (of a tech or a topic) and whether the studio meets it. */

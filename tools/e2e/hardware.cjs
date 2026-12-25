@@ -148,11 +148,11 @@ async function oldSave(browser) {
   const page = npAware(await ctx.newPage());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/?debug`);
-  // ?debug may open straight into a game: then Load is in the game menu.
-  await page.waitForSelector('#title, #hud-menu', { timeout: 15000 });
-  if (await page.isVisible('#title-load')) await page.click('#title-load');
-  else { await closeAll(page); await page.click('#hud-menu'); await page.waitForTimeout(300); if (await page.isVisible('#menu-load')) await page.click('#menu-load'); }
+  // `&menu` opens the title screen (as menu.cjs does): Load › Import.
+  await page.goto(`${base}/?debug&menu`);
+  await page.waitForSelector('#title', { timeout: 15000 });
+  await page.waitForTimeout(600);
+  await page.click('#title-load');
   await page.waitForSelector('#load-import', { timeout: 8000 });
   const chooser = page.waitForEvent('filechooser', { timeout: 8000 });
   await page.click('#load-import');

@@ -130,20 +130,27 @@ describe('company know-how (D-197): experience by doing, kept by the studio', ()
     for (let i = 0; i < 5; i++) game(g, 'kart', {}, 8);
     const fam = TOPICS.find((t) => t.id === 'kart')!.category;
     expect(genreSpecialty(g.state)).toBe(fam);
-    expect(specialtyReach(g.state, g.state.projects[0]!)).toBeCloseTo(1 + KNOW.specialtyReach);
-    const other = { ...g.state.projects[0]!, topicId: 'cat-puzzle' } as Project;
-    expect(specialtyReach(g.state, other)).toBe(1);
+    expect(specialtyReach(g.state, g.state.projects[0]!)).toBe(1); // until the week works it out
     g.state.day = 400;
     const evs: SimEvent[] = [];
     const ids = g.state.nextId;
     knowWeek(g.state, (e) => evs.push(e));
     knowWeek(g.state, (e) => evs.push(e));
+    expect(specialtyReach(g.state, g.state.projects[0]!)).toBeCloseTo(1 + KNOW.specialtyReach);
+    const other = { ...g.state.projects[0]!, topicId: 'cat-puzzle' } as Project;
+    expect(specialtyReach(g.state, other)).toBe(1);
     expect(g.state.world.news.filter((x) => x.kind === 'studio_genre')).toHaveLength(1);
     expect(g.state.story.memories.filter((m) => m.fact === `genre:${fam}`)).toHaveLength(1);
     expect(g.state.nextId).toBe(ids); // its own ids: the hashed draws of later projects do not shift
-    // Spreading out loses it (the last games are mostly another family).
+    // Spreading out loses it (the last games are mostly another family); coming back is not news again.
     for (let i = 0; i < 9; i++) game(g, 'cat-puzzle', {}, 8);
     expect(genreSpecialty(g.state)).not.toBe(fam);
+    knowWeek(g.state, () => {});
+    expect(g.state.company.genreSpecialty).not.toBe(fam);
+    for (let i = 0; i < 9; i++) game(g, 'kart', {}, 8);
+    knowWeek(g.state, () => {});
+    expect(g.state.company.genreSpecialty).toBe(fam);
+    expect(g.state.world.news.filter((x) => x.kind === 'studio_genre' && x.params.family === fam)).toHaveLength(1);
   });
 
   it('research work for the studio’s strong area is a little quicker, never free', () => {

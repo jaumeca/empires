@@ -63,6 +63,31 @@ Los mecanismos ya existían y se mantienen:
 
 Lo nuevo es que ahora hacen falta, y las simulaciones comprueban que un estudio que rectifica se recupera (escenario C′).
 
+### 2.5 Pagar por encima del mercado
+
+Medido con 10 semillas (`hr.test.ts`): pagar 1,4 veces el sueldo de mercado no compensa nunca
+(mejor caso +1,8 %). Pagar 1,2 veces a veces sí (+3,8 %), porque la moral y la fama del estudio
+sostienen la productividad. Probé a subir el efecto en la moral (`payMorale` 50, tope 16) y en
+la fama (`salaryFame` 0,4), y ninguno cambió el resultado, así que los devolví a sus valores.
+La prueba de RR. HH. usa ahora la estrategia KM (1,2×) en lugar de KH (1,4×).
+
+**Conclusión:** pagar algo más es una opción razonable; pagar mucho más es un lujo. Queda
+pendiente de juego real.
+
+### 2.6 Fijos frente a puntuales, y previsión (D-193)
+
+La ventana de finanzas separa:
+
+- **Gastos fijos** (`RECURRING_OUT`): vida, sueldos, gastos de funcionamiento, oficina, cuotas e intereses.
+- **Gastos puntuales**: presupuestos, marketing, investigación, hardware, ediciones, plataformas, eventos.
+
+Debajo, una previsión del mes:
+
+- ingresos al ritmo de las últimas semanas, menos los fijos;
+- si el resultado es negativo, cuántos meses dura el dinero.
+
+Se calcula con `financeOutlook()` en `finance.ts`, una función pura comprobada en `ecProgress.test.ts`.
+
 ## 3. Mascotas (D-195)
 
 Caras de adoptar y baratas de mantener:
@@ -86,10 +111,174 @@ Reglas, comprobadas por las pruebas:
 
 Las mascotas ya adoptadas en partidas antiguas no cambian.
 
-## 4. Conocimiento (know-how), especialización y desbloqueos
+## 4. Investigación, conocimiento, desbloqueos y especialización (D-197, D-198)
 
-Ver §6 (se completa con la implementación).
+Cuatro cosas distintas que se complementan:
 
-## 5. Resultados de las simulaciones
+| | Qué es | Cómo se consigue | Qué da |
+|---|---|---|---|
+| **Investigación** | Trabajo deliberado para descubrir algo | Dinero y días de trabajo (árbol de tecnologías) | Herramientas y posibilidades concretas |
+| **Conocimiento** | Experiencia acumulada haciendo | Publicar juegos, lanzar en consolas, campañas, investigar, consolas propias | Lo mismo, mejor o más barato (efectos pequeños y acotados) |
+| **Desbloqueos** | Posibilidades que se abren al cumplir requisitos visibles | Juegos y reputación, investigación **o** conocimiento | Temas, tecnologías, etapas |
+| **Especialización** | Por lo que se conoce al estudio | Una familia de nivel 3 que sea ≥40 % de los últimos 10 juegos | +6 % de alcance en esa familia; titular y recuerdo |
 
-Ver §7 (se completa con las medidas).
+### 4.1 Conocimiento
+
+- **Dónde está:** `src/sim/systems/knowhow.ts`.
+- **Cómo se calcula:** es una función pura del historial. No guarda nada salvo la especialidad ya anunciada, y una partida antigua tiene desde el primer día el conocimiento que se ganó.
+- **Si alguien se va:** se queda en la empresa. No es como la experiencia de cada persona por temática.
+- **Niveles:** 5, con 1, 3, 6, 10 y 16 puntos.
+
+| Área | Puntos por | Efecto por nivel (máx. nivel 5) |
+|---|---|---|
+| Familia de juegos (13) | 0,5 + nota/20 por juego propio publicado (los encargos no cuentan) | +0,04 de nota en sus juegos (máx. +0,2) |
+| Gráficos | Juego con gráficos cuidados +1; con motor propio +0,5; tecnología gráfica +1 | −4 % de trabajo en investigación gráfica y versiones del motor |
+| Hardware | Tecnología de hardware +1; consola lanzada +3 | −4 % de trabajo en investigación de hardware y desarrollo de consolas |
+| Plataformas | +0,5 por consola en la que sale cada juego | −3 % de trabajo en adaptaciones |
+| Producción | Mediano +0,5; grande +1,5; superproducción +3 | −4 % de trabajo en juegos grandes |
+| Marketing | Campaña +1 (grande +1,5) | +6 % de expectación por euro |
+
+Con todo al máximo, nada es más de un 20 % más barato. Lo comprueba `knowhow.test.ts`.
+
+La primera calibración (nota +0,06 por nivel) subía el dinero de un estudio de una sola familia un
+17 % en 4 años y aumentaba el ruido de las pruebas de no-dominancia; se rebajó a 0,04.
+
+### 4.2 Desbloqueos con requisitos visibles
+
+**Tecnologías que piden experiencia** (`needsKnow`, bloqueo `tech_needs_know`). La ventana de
+investigación dice qué falta, por ejemplo «Necesita experiencia: Gráficos nivel 2 (tenéis nivel 1)».
+
+| Tecnología | Experiencia |
+|---|---|
+| Motor 3D | Gráficos 1 |
+| Motor de iluminación | Gráficos 2 |
+| Línea de superproducción | Producción 2 |
+| Sensores de movimiento | Hardware 2 |
+| Arquitectura a medida | Hardware 3 |
+
+**Temas que se abren también por experiencia en su familia** (lo que llegue antes). El asistente
+de nuevo juego muestra los dos próximos temas y qué los abre.
+
+| Tema | Juegos (y reputación) | o experiencia |
+|---|---|---|
+| Ciudad de neón | 4 | Futurista 2 |
+| Hotel encantado | 6 | Misterio 2 |
+| Escuela de magia | 7 | Fantasía 2 |
+| Viajes en el tiempo | 8 (rep. 45) | Futurista 3 |
+| Hospital divertido | 8 | Gestión 2 |
+| Estación espacial | 9 (rep. 50) | Ciencia ficción 3 |
+| Lógica de los sueños | 10 (rep. 55) | Experimental 2 |
+
+Así un especialista con poca reputación puede abrir los temas avanzados de su familia.
+
+### 4.3 Seis etapas (D-198)
+
+Cada etapa sale de hechos que el jugador ve. La migración 16 → 17 conserva la etapa ya anunciada
+(1→1, 2→2, 3→4, 4→6), su recuerdo y su titular.
+
+| Etapa | Identidad | Paso para llegar |
+|---|---|---|
+| 1. Pequeño estudio independiente | Fundador y pocas personas; juegos pequeños | — |
+| 2. Estudio en crecimiento | Investigación, primer motor o ramas de hardware | Abrir la investigación |
+| 3. Empresa profesional | Equipo estable y catálogo | Equipo de 4, ocho juegos propios y oficina de estudio |
+| 4. Compañía tecnológica | Tecnología propia | Hardware avanzado, licencias, consola en desarrollo, o motor propio con equipo de 6 |
+| 5. Gran empresa de videojuegos | Grandes producciones | Equipo de 9 en una sede, con un juego grande o una consola |
+| 6. Imperio tecnológico | Plataforma propia | Consola a la venta, con juegos recientes o motor licenciado, y equipo de 9 |
+
+### 4.4 Rivales que progresan (D-199)
+
+Cada rival sigue un camino tecnológico según su estilo (`rivalTechEdge` en `industry.ts`). Es una
+función pura de la generación: nada se guarda y es igual en partidas antiguas.
+
+| Rival | Estilo | Camino | Efecto por generación (desde G2, hasta 4 generaciones) |
+|---|---|---|---|
+| Nimbus Games | Innovador | Motor propio | +0,06 de nota |
+| PixelForge | Superventas | Motor con licencia | +0,04 |
+| ByteBakery | Seguro | Una generación por detrás | −0,04 |
+| LoopLab | Indie | Herramientas sencillas | −0,06 |
+
+- **En conjunto:** está centrado en cero, así que la industria es igual de fuerte; lo que cambia es quién lidera cuando avanza la tecnología.
+- **Noticias:** cada generación hay una nueva («Nimbus Games estrena motor…»; desde G3, «ByteBakery esperará…»).
+- **Ficha del rival:** muestra su camino.
+- **Ya existía:** los fabricantes de consolas compiten con hardware propio (D-188).
+
+## 5. Resultados de las simulaciones (final, con todo integrado)
+
+Se reproduce con `EMPIRES_REPORT=1 npx vitest run tools/sim-runner/ecscen.report.ts --silent=false`
+(semillas 1300+; 4 semillas a 1–10 años, 3 semillas a 20 años). Cifras en euros, medias.
+
+- **Dinero:** al final de cada periodo.
+- **Ingresos y gastos:** del último año, sin préstamos.
+- **Etapa:** 1–6.
+- **Conocimiento ≥3:** áreas con nivel 3 o más.
+
+### 5.1 Escenarios A–F a 1, 3, 5 y 10 años
+
+| Escenario | Año 1 | Año 3 | Año 5 | Año 10 | Último año (ingresos / gastos) | Equipo | Etapa | Conocimiento ≥3 |
+|---|---|---|---|---|---|---|---|---|
+| **A** Principiante (prudente, juegos pequeños) | 74 k | 776 k | 1,79 M | 3,43 M | 762 k / 290 k | 2 | 2 | 3 |
+| **B** Buena gestión (crece, investiga, juegos grandes) | 52 k | 441 k | 1,93 M | 8,57 M | 3,84 M / 1,71 M | 9 | 5 | 6 |
+| **C** Mala gestión (contrata pronto, juegos precipitados, campañas caras) | 19 k | 272 k | 477 k | 0,81 M | 970 k / 783 k | 5 | 3 | 4 |
+| **C′** C que rectifica al tercer año | 24 k | 778 k | 2,01 M | 5,76 M | 1,63 M / 697 k | 5 | 3 | 4,8 |
+| **D** Especialista en tecnología (motor propio, licencias) | 58 k | 405 k | 2,23 M | 8,92 M | 2,63 M / 851 k | 6 | 4 | 4 |
+| **E** Fabricante de consolas | 73 k | 92 k | 577 k | 3,74 M | 2,00 M / 1,30 M | 6 | 4 | 6 |
+| **F** A con mascotas (4 a los 5 años) | 69 k | 752 k | 1,74 M | 3,35 M | 687 k / 303 k | 2 | 2 | 3 |
+
+Lectura:
+
+- **La gestión importa en todo momento.** A los 10 años, la buena gestión (B) multiplica por 10,6 a la mala (C).
+  - Antes de la revisión las dos acababan con lo mismo (4,8 M frente a 4,6–7,6 M, §1).
+  - C nunca quiebra: su peor momento es −5 k. Pero apenas crece, porque gana 970 k y gasta 783 k al año.
+- **Recuperación sin dinero gratis:** C′ repite los errores de C durante dos años, recorta y cambia de rumbo, y a los 10 años tiene 5,76 M. Más que A, menos que B.
+- **El tamaño rinde si se gestiona.**
+  - B, con 9 personas, gana más del doble que A, con 2.
+  - C, con 5 mal usadas, gana menos que A.
+- **Especializarse en tecnología** (D) rinde como crecer (B), por otro camino: menos equipo, más investigación, motor licenciado.
+- **Consolas** (E): el año 3 es el valle (92 k), por el desarrollo de la primera; a los 10 años alcanza a A.
+- **Mascotas** (F): 4 mascotas cuestan unos 80 k en 10 años, un 2–3 % del dinero de A. Se notan al adoptarlas y apenas después.
+- **Etapas diferenciadas:**
+  - A se queda en «estudio en crecimiento» (2);
+  - C, en «empresa profesional» (3);
+  - D y E, en «compañía tecnológica» (4);
+  - B llega a «gran empresa» (5).
+  - Ninguno llega a «imperio» (6) en 10 años: hace falta consola propia y equipo de 9.
+- **Conocimiento:** todos tienen especialidad hacia el año 3 (deportes o aventura). B y E dominan 6 áreas.
+
+### 5.2 Escenario G: 20 años
+
+| Escenario | Año 20 | Último año (ingresos / gastos) | Juegos | Nota media | Etapa |
+|---|---|---|---|---|---|
+| A Principiante | 6,61 M | 658 k / 296 k | 80 | 8,53 | 2 |
+| B Buena gestión | 23,26 M | 3,77 M / 1,84 M | 110 | 8,54 | 5 |
+| E Fabricante de consolas | 22,45 M | 38,0 M / 33,1 M | 160 | 7,97 | 4 |
+
+- El fabricante de consolas mueve diez veces más dinero que B, con un margen estrecho (13 %), y a los 20 años alcanza a B. Alto riesgo y alta recompensa, como pedía D-191.
+- **Lo que no cambia:** pasado el año 10, el dinero sigue creciendo de forma lineal y la nota media se queda en 8,5. Faltan objetivos caros a largo plazo; queda como riesgo (§6).
+
+### 5.3 Pruebas de no-dominancia afectadas
+
+Dos pruebas antiguas pasaban por la elección de semillas, no por el diseño:
+
+| Prueba | Límite | Antes de esta revisión | Con la revisión |
+|---|---|---|---|
+| «Adaptar todo» frente a solo PC | 1,08× | 1,145 en 10 semillas | 1,035 |
+| La investigación adecuada paga, pero menos del 25 % | 25 % | 27,7 % en 10 semillas | 13,3 % |
+
+- **Adaptar todo:** en el estado anterior, con las 2 semillas de la prueba daba 1,01. Con la revisión: 1,081 con el conocimiento y 1,035 con `portLaunch` 0,6.
+- **Investigación adecuada:** en el estado anterior, con las 6 semillas de la prueba daba 23,9 %.
+- **Cambio en las pruebas:** las dos usan ahora 10 semillas, con los mismos límites; está documentado en cada prueba.
+
+### 5.4 Rendimiento
+
+ECB a 10 años, una carrera: 8,7 s antes de esta revisión y 9,6 s después (+10 %).
+
+- **Medida aproximada:** las carreras no son idénticas (con el conocimiento cambian los juegos) y se midió con e2e en paralelo.
+- **Mitigación:** el conocimiento se calcula unas 2 veces al día de juego y se recuerda mientras no cambia el historial. La especialidad se calcula una vez por semana.
+
+## 6. Riesgos y pendientes
+
+- **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.
+- **R-022 — Temas:** todos los temas se abren hacia el año 3 por número de juegos (D-140). La vía del conocimiento solo adelanta los que piden reputación.
+- **Pagar por encima del mercado** (§2.5): pendiente de juego real.
+- **R-020** (recompensa de las consolas a 30 años) sigue abierto. A 20 años E alcanza a B.
+- **Calibración:** sale del simulador con bots, no de partidas reales. Hay que jugarla.

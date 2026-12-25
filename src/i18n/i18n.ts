@@ -69,6 +69,10 @@ export function fmtNum1(n: number): string {
   return n.toLocaleString(INTL[locale], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+export function fmtNum2(n: number): string {
+  return n.toLocaleString(INTL[locale], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function lookup(key: string): string | undefined {
   return CATALOGS[locale][key] ?? CATALOGS.es[key];
 }
@@ -91,6 +95,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'money': return fmtMoney(Number(v));
       case 'int': return fmtInt(Number(v));
       case 'num1': return fmtNum1(Number(v));
+      case 'num2': return fmtNum2(Number(v)); // EC (D-197): small score bonuses
       case 'pct': return fmtInt(Number(v) * 100);
       case 'price': return fmtPrice(Number(v));
       case 'topic': return t(`topic.${v}.name`);

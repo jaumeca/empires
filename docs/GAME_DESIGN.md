@@ -993,7 +993,7 @@ Diseño completo, árbol y medidas en `docs/HARDWARE.md`.
 ### 39.1 Árbol ampliado y etapas `[IMPLEMENTADO]` (D-183, D-184)
 - Cuatro ramas nuevas (Hardware, Plataforma, Periféricos, Empresa) y un nivel 3. Cada tecnología desbloquea algo concreto.
 - No basta el dinero: requisitos previos, oficina mínima, 8 juegos propios y tiempo de investigación.
-- Cuatro etapas del estudio, anunciadas una vez a partir de hechos.
+- Cuatro etapas del estudio, anunciadas una vez a partir de hechos (seis desde D-198, §40.3).
 
 ### 39.2 Generaciones `[IMPLEMENTADO]` (D-185)
 - G1–G6, con envejecimiento gradual y piezas que se abaratan.
@@ -1023,6 +1023,37 @@ Diseño completo, árbol y medidas en `docs/HARDWARE.md`.
 - Compatibilidad hacia atrás con efecto propio en el catálogo: la tecnología existe y desbloquea la opción, pero su efecto es modesto.
 - Periféricos vendidos aparte.
 - Que los rivales elijan el motor del estudio por algo más que su calidad.
+
+## 40. Economía, progresión y desbloqueos `[IMPLEMENTADO]` (D-193 a D-199, [PROPUESTA])
+Diseño, tablas y medidas en `docs/ECONOMIA.md`.
+
+### 40.1 Economía que importa siempre `[IMPLEMENTADO]` (D-193, D-194, D-196)
+- Las ventas dependen de la recepción, en una escala donde un juego no paga un año.
+- El mercado madura: lo pequeño rinde menos con las eras y lo grande más.
+- La tecnología envejece: el motor cubre la expectativa de cada generación.
+- Las finanzas separan gastos fijos y puntuales y dan una previsión del mes.
+
+### 40.2 Conocimiento y especialidad `[IMPLEMENTADO]` (D-197)
+- La experiencia de la empresa por familia de juegos y en gráficos, hardware, plataformas, producción y marketing.
+- Efectos pequeños y acotados.
+- Especialidad por familia; tecnologías y temas que se abren por experiencia.
+- Bloque «Conocimiento del estudio» en Tecnología, con lo que da cada nivel y cómo crece.
+
+### 40.3 Seis etapas `[IMPLEMENTADO]` (D-198)
+- Pequeño estudio independiente, estudio en crecimiento, empresa profesional, compañía tecnológica, gran empresa e imperio tecnológico.
+- Cada una sale de hechos visibles y dice qué falta para la siguiente.
+
+### 40.4 Mascotas `[IMPLEMENTADO]` (D-195)
+- Caras de adoptar (2 800–4 500 €) y baratas de mantener (1–2 € al día).
+
+### 40.5 Rivales que progresan `[IMPLEMENTADO]` (D-199)
+- Motor propio, licencia, retraso o herramientas sencillas según su estilo.
+- Titulares en cada generación; el camino de cada uno en su ficha.
+
+### 40.6 Fuera de esta revisión `[FUTURO]`
+- Objetivos caros a largo plazo contra la saturación tardía (R-021).
+- Umbrales de temas más altos, con la experiencia como vía principal (R-022).
+- Oficina que cambia de aspecto con el conocimiento y la especialidad. Hoy cambia con las mudanzas de sede (D-132) y con el laboratorio y el museo del hardware (D-186); esta revisión no ha añadido nada visual.
 
 ## 22. Contradicciones y tensiones identificadas
 

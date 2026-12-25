@@ -4,6 +4,28 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-25 — Revisión de economía, progresión y desbloqueos (EC1–EC6, commits locales, sin publicar)
+
+**Qué:**
+- **Diagnóstico medido antes de tocar nada** (`econdiag.report.ts`): las ventas apenas dependían de la nota y un juego pagaba un año de gastos.
+- **Economía:** ventas reescaladas y más sensibles a la nota (D-196); mercado que madura (D-194); expectativa técnica por generación (D-193).
+- **Mascotas** caras de adoptar y baratas de mantener (D-195).
+- **Conocimiento:** know-how de la empresa con especialidad, y 5 tecnologías y 7 temas ligados a la experiencia (D-197).
+- **Seis etapas** con migración 16 → 17 (D-198).
+- **Rivales** con camino tecnológico (D-199).
+- **Finanzas:** gastos fijos frente a puntuales y previsión del mes.
+- **Herramientas:** escenarios A–G en `ecscen.report.ts`; estrategias de bots prudentes y con plazos según el equipo en `careers.ts`.
+
+**Medidas:** `docs/ECONOMIA.md` §5. A 10 años: B 8,57 M, D 8,92 M, C′ 5,76 M, E 3,74 M, A 3,43 M, F 3,35 M, C 0,81 M. A 20 años: B 23,3 M, E 22,5 M, A 6,6 M.
+
+**Pruebas:**
+- Vitest: 1057/1057.
+- Nuevas: `knowhow.test.ts` y `ecProgress.test.ts`. Ampliadas: etapas, esquema 17 y la migración del recuerdo y el titular.
+- Dos pruebas de no-dominancia pasan a 10 semillas con los mismos límites; por qué, en §5.3.
+- e2e nuevo `economy.cjs` (18/18). `hardware.cjs` importa el guardado real de 0.45 por el menú.
+
+**Riesgos:** R-021 (saturación tardía) y R-022 (temas que se abren pronto). Rendimiento de la simulación +10 % en una carrera de 10 años.
+
 ## 2026-12-25 — Progresión tecnológica e industria del hardware (HW1–HW7, commits locales, sin publicar)
 
 **Qué:**

@@ -1514,18 +1514,62 @@ compañías). Estudio › **Hardware** (al investigar consolas o tener una). En 
 nueva versión; en el asistente de juego, la elección de motor cuando el estudio llega a la etapa tecnológica.
 En móvil, la ficha del diseñador pasa arriba y todo cabe en una columna (e2e en 390 × 844).
 
-### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Pendiente del propietario**
+### D-193 — Expectativa técnica por generación, y gastos fijos frente a puntuales [PROPUESTA]
+- **Expectativa técnica:** desde G2 el público espera más tecnología, −0,35 puntos de nota por generación. El motor la cubre según su calidad: el básico nada, Vértice un 60 %, un motor propio al día toda. Va en `economy.ts` y la reseña lo explica.
+- **Finanzas:** la ventana separa gastos fijos (vida, sueldos, funcionamiento, oficina, préstamos) de puntuales, con una previsión del mes y los meses que dura el dinero a ese ritmo (`financeOutlook`).
+- Detalle en `docs/ECONOMIA.md` §2.3 y §2.6.
+
+### D-194 — El mercado madura: el público de cada tamaño cambia con las eras [PROPUESTA]
+- Juegos pequeños: público ×1 → 0,8 → 0,62.
+- Medianos: ×1,9 → 1,9 → 1,8.
+- Grandes: ×3,0 → 3,3 → 3,6.
+- Lo pequeño deja de ser la mejor estrategia para siempre (`EC.sizeAudience`).
+
+### D-195 — Mascotas caras de adoptar y baratas de mantener [PROPUESTA]
+- **Adoptar:** 2 800–4 500 €.
+- **Mantener:** 1–2 € al día.
+- **Accesorios:** 50–420 €.
+- Las mascotas ya adoptadas no cambian. Tabla en `docs/ECONOMIA.md` §3.
+
+### D-196 — Ventas ligadas a la recepción, en otra escala [PROPUESTA]
+- Público base 2000 → 1100.
+- Exponente de la nota 2,2 → 2,5: un 7 vende el 53 % de un 9.
+- Encargos 40 → 20 por punto de trabajo.
+- Adaptaciones tardías `portLaunch` 0,7 → 0,6. Medido en 10 semillas: «adaptar todo» rendía un 8 % más que solo PC, y ahora un 3,5 %.
+- Pagar 1,2× a veces compensa y 1,4× nunca (§2.5).
+
+### D-197 — Conocimiento de la empresa, especialidad y desbloqueos por experiencia [PROPUESTA]
+- **Conocimiento:** experiencia por familia de juegos y en gráficos, hardware, plataformas, producción y marketing, con 5 niveles. Es una función pura del historial, se queda aunque la gente se vaya y vale en partidas antiguas sin migrar.
+- **Efectos:** pequeños y acotados, como máximo un 20 % más barato o +0,2 de nota.
+- **Especialidad:** familia de nivel 3 que sea ≥40 % de los últimos 10 juegos; da +6 % de alcance y se anuncia una vez.
+- **Desbloqueos por experiencia:** 5 tecnologías la exigen y 7 temas se abren también por ella. La interfaz muestra qué falta.
+- Detalle en `docs/ECONOMIA.md` §4.
+
+### D-198 — Seis etapas del estudio [PROPUESTA]
+- **Etapas:** pequeño estudio, en crecimiento, empresa profesional, compañía tecnológica, gran empresa e imperio tecnológico. Cada una sale de hechos visibles (equipo, juegos, oficina, tecnología, consola).
+- **Partidas antiguas:** el esquema 17 renumera la etapa anunciada (1→1, 2→2, 3→4, 4→6), su recuerdo y su titular.
+
+### D-199 — Rivales con camino tecnológico [PROPUESTA]
+- **Caminos:** el innovador tiene motor propio (+0,06 de nota por generación), el superventas licencia (+0,04), el seguro va por detrás (−0,04) y el indie usa herramientas sencillas (−0,06). Hasta 4 generaciones.
+- **En conjunto:** centrado en cero.
+- **Visibilidad:** titulares en cada generación y el camino de cada uno en su ficha.
+
+### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
 tamaño de la sede, y medir con `longgame.report.ts` en 8 semillas antes de decidir. Cambia el
 equilibrio de toda la partida; no se ha tocado.
+**Revisión EC:** el diagnóstico medido mostró que la causa principal no eran los costes, sino unas ventas
+que apenas dependían de la nota y una escala que pagaba un año de gastos con un solo juego. Se reescalaron
+las ventas (D-196), el mercado madura (D-194), la tecnología envejece (D-193) y se añadieron conocimiento,
+etapas y rivales que progresan (D-197 a D-199). Medidas en `docs/ECONOMIA.md` §5.
 
 ### Q-016 — ¿Debe castigarse más el juego malo? — **Pendiente del propietario**
 Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana de números rojos explica
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).
