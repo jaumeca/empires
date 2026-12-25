@@ -10,6 +10,7 @@ import { sequelBlock } from '../../src/sim/systems/sequels';
 import { createNewGame, DEFAULT_APPEARANCE, getProject } from '../../src/sim/state';
 import { getTopic } from '../../src/content/topics';
 import { estimateDays } from '../../src/sim/systems/contracts';
+import { dailyCosts } from '../../src/sim/systems/funds';
 import { canPlace } from '../../src/sim/systems/office';
 import { employees, freeWorkstations } from '../../src/sim/systems/team';
 import type { GameState, Rot } from '../../src/sim/model/state';
@@ -71,8 +72,12 @@ export interface Strategy {
   commissions?: 'always' | 'short';
   /** 0.38.0 (D-113): take games abroad — always with the distributor, always alone, or decline. */
   distribution?: 'partner' | 'self';
-  /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. */
-  hire?: number;
+  /** GT.1: hire up to this many employees (best skill per euro), buying desks as needed. EC: or a number that depends on the studio. */
+  hire?: number | ((s: GameState) => number);
+  /** EC: a sensible boss in trouble — below two months of costs, lets the newest hire go (one every two weeks) and takes client work. */
+  prudent?: boolean | ((s: GameState) => boolean);
+  /** EC (D-195): adopt these pets once the money is above the given amount. */
+  pets?: { id: string; atMoney: number }[];
   /** M7: keep every salary at this share of what is fair (the slider), within its range. */
   pay?: number;
   /** HW (D-189): the engine of each game (once the choice exists); 'best' = own if built, else licensed for medium+ games. */
@@ -88,6 +93,9 @@ interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
 const game = (topicId: string, size: 'small' | 'medium' | 'large' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size: size as 'small', budget, days });
 const kart = () => game('kart');
+/** EC: a game whose deadline a sensible player sets from the team's pace (production plus about as much again of polish). */
+const planned = (s: GameState, topicId: string, size: 'small' | 'medium' | 'large', budget: number): Next =>
+  game(topicId, size, budget, Math.max(35, Math.min(220, Math.round(estimateDays(s, SIM_CONFIG.work.requiredPoints[size] ?? 220, 0.5) * 1.8))));
 const trendTopic = (s: GameState) => s.world.trends.find((x) => s.day - x.startDay <= 14 && s.day < x.peakDay)?.topicId ?? 'kart';
 
 /** GT.6: the product most worth looking after now (null = none). 0.28.0: special editions first when `editions`. */
@@ -140,6 +148,7 @@ export const STRATEGIES: Strategy[] = [
   { name: 'K realistic + hire 2', hire: 2, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
   { name: 'KH K, the team paid 1.4× what is fair (M7)', hire: 2, pay: 1.4, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
   { name: 'KL K, the team paid 0.75× what is fair (M7)', hire: 2, pay: 0.75, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
+  { name: 'KM K, the team paid 1.2× what is fair (EC: generous, within reason)', hire: 2, pay: 1.2, next: (s, c) => (c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()), shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'sofa' }, { defId: 'plant_tall' }] },
   { name: 'L small games + hire 1', hire: 1, next: () => kart() },
   // GT.6: between games, patch a buggy hit and give good games new content when they can.
   { name: 'M games + look after products', next: (s) => careFor(s) ?? kart() },
@@ -214,6 +223,37 @@ export const STRATEGIES: Strategy[] = [
     research: ['build_pipeline', 'own_engine', 'chip_design', 'memory_systems', 'storage_tech', 'cooling_systems', 'graphics_hw', 'system_os', 'console_architecture', 'disc_drive', 'controller_design'],
     console: { design: (s) => { const d = defaultDesign(s, 'Titán'); return { ...d, positioning: 'premium', cpu: 'cpu_high', gpu: 'gpu_high', memory: 'memory_fast', storage: 'storage_large', cooling: 'cooling_fan', price: 199, royalty: 0.3, firstRun: 'medium', marketing: 2 }; }, cushion: 0 },
     next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
+  // EC (D-193 to D-199): the scenarios of the economy review (docs/ECONOMIA.md).
+  { prudent: true, name: 'ECA beginner: careful hires, small games, a mistake now and then, an engine when it matters', hire: 1, engine: 'best',
+    next: (s, c) => (c.games > 0 && c.games % 5 === 4 ? game('cooking') : c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()),
+    shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }] },
+  { completeResearch: true, prudent: true, name: 'ECB good management: grows with its money, researches, engine, plans by its pace, bigger games', engine: 'best', engineUpkeep: true, platforms: (s, n) => goodPlatforms(s, n),
+    hire: (s) => (s.company.money > 1500000 ? 8 : s.company.money > 500000 ? 6 : s.company.money > 150000 ? 4 : s.company.money > 40000 ? 2 : 1),
+    research: ['test_suite', 'optimization', 'build_pipeline', 'own_engine', 'shader_lab', 'engine_3d'],
+    next: (s, c) => (unlocked(s, 'bigproduction') && employees(s).length >= 5 && s.company.money > 300000 ? { ...planned(s, c.games % 2 ? 'pirates' : 'kart', 'large', 30000), big: { visuals: 'high', qa: true, campaign: 1 } } as Next
+      : c.games >= 2 && s.company.money > 14000 ? planned(s, c.games % 2 ? 'pirates' : 'kart', 'medium', 4000) : kart()),
+    shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }, { defId: 'test_lab' }, { defId: 'training_room' }] },
+  { prudent: true, name: 'ECT team of 5 planning by its pace (TN with sensible deadlines)', hire: 5, engine: 'best',
+    next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? planned(s, c.games % 2 ? 'pirates' : 'kart', 'medium', 3000) : kart()) },
+  { name: 'ECC bad management: hires early, spends on the office, rushed medium games of a cold topic, big campaigns', hire: 4,
+    announce: { promise: 'date', campaign: 2 },
+    platforms: (s) => ['pc', ...availablePlatforms(s).filter((d) => d.id !== 'pc').map((d) => d.id)].slice(0, 3),
+    next: () => game('cooking', 'medium', 8000, 70),
+    shopping: [{ defId: 'pc_workstation', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'sofa' }, { defId: 'whiteboard' }, { defId: 'arcade' }, { defId: 'plant_tall' }, { defId: 'lamp_floor' }, { defId: 'pinball' }, { defId: 'foosball' }] },
+  { prudent: (s) => s.day >= 730, name: 'ECR ECC that learns: the same mistakes for two years, then a sensible boss (cuts costs, client work, kart games by its pace)',
+    hire: (s) => (s.day < 730 ? 4 : 2), announce: { promise: 'date', campaign: 2 },
+    platforms: (s) => (s.day < 730 ? ['pc', ...availablePlatforms(s).filter((d) => d.id !== 'pc').map((d) => d.id)].slice(0, 3) : null),
+    next: (s, c) => (s.day < 730 ? game('cooking', 'medium', 8000, 70) : c.games >= 2 && s.company.money > 30000 ? planned(s, 'kart', 'medium', 3000) : kart()),
+    shopping: [{ defId: 'pc_workstation', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'sofa' }, { defId: 'whiteboard' }, { defId: 'arcade' }] },
+  { completeResearch: true, prudent: true, name: 'ECD tech specialist: graphics tree and own engine first, licensed out (HG with a prudent boss)', hire: 5, engine: 'best', engineUpkeep: true, research: ['shader_lab', 'own_engine', 'engine_3d', 'lighting_engine', 'engine_licensing'], next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? { ...planned(s, c.games % 2 ? 'pirates' : 'kart', 'medium', 3000), visuals: techUnlock(s, 'visuals_medium') ? 'high' : undefined } as Next : kart()) },
+  { completeResearch: true, prudent: true, name: 'ECE console maker (HC with a prudent boss)', hire: 5, engine: 'best', engineUpkeep: true, ownPlatform: true, platforms: (s, n) => goodPlatforms(s, n),
+    research: ['build_pipeline', 'own_engine', 'chip_design', 'memory_systems', 'storage_tech', 'cooling_systems', 'system_os', 'console_architecture', 'disc_drive', 'controller_design'],
+    console: { design: (s) => ({ ...defaultDesign(s, 'Brisa'), firstRun: 'small', marketing: 1 }), cushion: 400000, again: true, retire: true },
+    next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? planned(s, c.games % 2 ? 'pirates' : 'kart', 'medium', 3000) : kart()) },
+  { prudent: true, name: 'ECF ECA with pets: one early, more as the studio grows', hire: 1, engine: 'best',
+    pets: [{ id: 'nico', atMoney: 15000 }, { id: 'bigotes', atMoney: 120000 }, { id: 'lucky', atMoney: 400000 }, { id: 'garfield', atMoney: 1000000 }],
+    next: (s, c) => (c.games > 0 && c.games % 5 === 4 ? game('cooking') : c.games > 0 && (c.lastScore < 6.5 || s.company.money < 7000) && s.contracts.offers.length && !c.justContracted ? { kind: 'contract' } : c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()),
+    shopping: [{ defId: 'pc_dev', mount: true }, { defId: 'chair_ergo', mount: true }, { defId: 'coffee_machine' }, { defId: 'whiteboard' }] },
   { name: 'G early trends + growth', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game(trendTopic(s), 'medium', 3000, 98) : game(trendTopic(s))) },
 ];
 
@@ -272,6 +312,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   const ctx: Ctx = { games: 0, lastScore: 10 };
   let minMoney = g.state.company.money;
   let consolesStarted = 0, consolesCancelled = 0, engineVersions = 0;
+  let fireRetryDay = 0, fired = 0;
   let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0, labelBets = 0, commissions = 0, rightsBought = 0, distributed = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
@@ -315,7 +356,14 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
     }
     // Hiring between jobs (GT.1): buy a desk if needed, then the best skill per euro.
     // A player can hire at any time (also mid-project); since D-062 the team unlocks with the 2nd launch.
-    if (st.hire && s.day >= hireRetryDay && !s.pendingDecision && employees(s).length < st.hire && s.hiring.candidates.length && s.company.money > 15000) {
+    const hireTo = typeof st.hire === 'function' ? st.hire(s) : st.hire ?? 0;
+    // EC: a sensible boss in trouble cuts costs before the money runs out.
+    if ((typeof st.prudent === 'function' ? st.prudent(s) : st.prudent) && s.company.money < dailyCosts(s) * 60 && employees(s).length > 0 && s.day >= fireRetryDay && !s.pendingDecision) {
+      fireRetryDay = s.day + 14;
+      const last = [...employees(s)].sort((a, b) => (b.hiredDay ?? 0) - (a.hiredDay ?? 0))[0]!;
+      if (g.dispatch({ type: 'fire', empirianId: last.id }).ok) { fired++; hireRetryDay = s.day + 120; continue; }
+    }
+    if (hireTo && s.day >= hireRetryDay && !s.pendingDecision && employees(s).length < hireTo && s.hiring.candidates.length && s.company.money > 15000) {
       hireRetryDay = s.day + 7; // one attempt per week at most (never loops without time passing)
       if (!freeWorkstations(s).length) {
         const before = s.company.money;
@@ -328,6 +376,9 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       if (g.dispatch({ type: 'hire', candidateId: best.id }).ok) hires++;
       continue;
     }
+    // EC (D-195): pets, once the money allows.
+    const pet = (st.pets ?? []).find((x) => !(s.office.pets ?? []).some((q) => q.id === x.id) && s.company.money > x.atMoney);
+    if (pet && g.dispatch({ type: 'adopt_pet', pet: pet.id }).ok) continue;
     // Shopping between jobs, keeping a cushion for the next game.
     // M3: a computer model is bought once it goes on sale for the studio (the rest of the list goes on meanwhile).
     const shopAt = shop.findIndex((it) => !(it.mount && getItemDef(it.defId).category === 'computer' && !computerOpen(s, it.defId)));
@@ -401,7 +452,9 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
         const o = st.commissions === 'always' || s.company.money < 40000 ? [...b.offers].sort((x, y) => fee(y) - fee(x))[0] : undefined;
         if (o && g.dispatch({ type: 'commission_accept', offerId: o.id, name: `W${ctx.games}` }).ok) { pid = g.state.activeProjectId; commissions++; continue; }
       }
-      const n = st.next(s, ctx);
+      const n0 = st.next(s, ctx);
+      // EC: in trouble, a sensible boss takes client work first.
+      const n: Next = (typeof st.prudent === 'function' ? st.prudent(s) : st.prudent) && s.company.money < dailyCosts(s) * 45 && s.contracts.offers.length && !ctx.justContracted && n0.kind === 'game' ? { kind: 'contract' } : n0;
       if (n.kind === 'support') { if (g.dispatch({ type: 'start_support', projectId: n.projectId, kind: n.job, platformId: n.platformId }).ok) { supports++; continue; } }
       if (n.kind === 'contract' && s.contracts.offers.length) {
         const best = [...s.contracts.offers].sort((a, b) => b.payment / estimateDays(s, b.work, b.focus) - a.payment / estimateDays(s, a.work, a.focus))[0]!;
@@ -426,7 +479,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   }
   const f = g.state.empirians[0]!;
   return {
-    money: g.state.company.money, minMoney, labelBets, commissions, rightsBought, distributed, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
+    fired, money: g.state.company.money, minMoney, labelBets, commissions, rightsBought, distributed, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
     spentOffice, hires, salaries: g.state.hiring.salariesPaid, team: g.state.empirians.length, rep: g.state.company.reputation, skill: `${f.skills.tech.toFixed(1)}/${f.skills.design.toFixed(1)}/${f.skills.creativity.toFixed(1)}/${f.skills.management.toFixed(1)}`, decisions,
     unlockDays: g.state.progress?.days ?? {},
     relations: (g.state.relations ?? []).map((r) => ({ bond: Math.round(r.bond), shared: r.shared, hits: r.hits, days: r.days, mentor: !!r.mentor, mentorDone: !!r.mentorDone })),

@@ -53,7 +53,7 @@ async function run(browser, label, ctxOpts, touch) {
   const m0 = await page.evaluate(() => window.__empires.game.state.company.money);
   for (const id of IDS) { await page.click(`[data-adopt="${id}"]`); await page.waitForTimeout(250); }
   const after = await page.evaluate(() => ({ pets: window.__empires.game.state.office.pets, money: window.__empires.game.state.company.money, disabled: [...document.querySelectorAll('#decor-pets [data-adopt]')].every((b) => b.disabled) }));
-  check(`${label}: all four adopted (paid for), and the buttons say they already live here`, after.pets?.length === 4 && after.money === m0 - 900 && after.disabled, `${after.pets?.length} pets, ${m0 - after.money} paid`);
+  check(`${label}: all four adopted (paid for), and the buttons say they already live here`, after.pets?.length === 4 && after.money === m0 - 14000 && after.disabled, `${after.pets?.length} pets, ${m0 - after.money} paid`);
   const dup = await page.evaluate(() => window.__empires.game.dispatch({ type: 'adopt_pet', pet: 'nico' }));
   check(`${label}: no duplicates`, !dup.ok && (await page.evaluate(() => window.__empires.game.state.office.pets.length)) === 4);
   await page.click('#decor-done');

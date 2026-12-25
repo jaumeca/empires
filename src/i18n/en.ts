@@ -3887,4 +3887,6 @@ export const en: Record<string, string> = {
   "error.item_needs_tech": "This piece needs a research of the studio.",
   "mood.facility.hw_lab": "That prototype… one day it'll be in every home!",
   "hw.why.no_funds": "No money to make units: no new ones until the studio is out of the red (and the line still costs).",
+  "factor.tech_old": "Dated technology: players expect this generation's graphics and the basic engine no longer delivers.",
+  "factor.tech_behind": "The engine falls a little short of what this generation expects.",
 };

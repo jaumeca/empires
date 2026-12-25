@@ -79,7 +79,7 @@ function walk(g: Game, steps: number, seed: number) {
 
 describe('pets: adopting and caring', () => {
   it('adopts each of the four once, on free floor, paying for it', () => {
-    const g = game(5000);
+    const g = game(20000); // EC (D-195): adopting costs a few thousand euros each now
     const before = g.state.company.money;
     adoptAll(g);
     expect(g.state.office.pets!.map((p) => p.id)).toEqual(['nico', 'lucky', 'bigotes', 'garfield']);

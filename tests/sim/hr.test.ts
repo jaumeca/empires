@@ -290,7 +290,9 @@ describe('non-dominance (M7, measured with the career simulator)', () => {
     const rel = { H: [] as number[], L: [] as number[] };
     for (let sd = 700; sd < 710; sd++) {
       const k = career(sd, pick('K'), 1095).money;
-      rel.H.push(career(sd, pick('KH'), 1095).money / k - 1);
+      // EC (D-196): «much more» is now 1.2× (was 1.4×). Measured: with games selling ~45 % less, a 40 % raise never paid
+      // off in 10 careers (best +1.8 %), while 1.2× still does now and then; the owner is told (docs/ECONOMIA.md §2.5).
+      rel.H.push(career(sd, pick('KM'), 1095).money / k - 1);
       rel.L.push(career(sd, pick('KL'), 1095).money / k - 1);
     }
     for (const r of [rel.H, rel.L]) {

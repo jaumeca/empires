@@ -3906,4 +3906,6 @@ export const es: Record<string, string> = {
   "error.item_needs_tech": "Este mueble necesita una investigación del estudio.",
   "mood.facility.hw_lab": "Ese prototipo… ¡algún día estará en todas las casas!",
   "hw.why.no_funds": "Sin dinero para fabricar: no salen unidades nuevas hasta salir de números rojos (y la línea sigue costando).",
+  "factor.tech_old": "Tecnología anticuada: el público espera los gráficos de esta generación y el motor básico ya no llega.",
+  "factor.tech_behind": "El motor se queda algo corto para lo que esta generación espera.",
 };

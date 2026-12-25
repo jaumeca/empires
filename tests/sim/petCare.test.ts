@@ -498,7 +498,7 @@ describe('balance and saving', () => {
     for (const d of ITEMS.filter((x) => x.layer === 'pet')) expect((d.effects?.ambiance ?? 0) / d.price, d.id).toBeLessThan(best);
   });
 
-  it('four pets cost a reasonable amount a day (and their things nothing a day)', () => {
+  it('pets are expensive to adopt and cheap to keep (and their things cost nothing a day)', () => {
     const g = game();
     const base = officeEffects(g.state.office).upkeep;
     adoptAll(g);
@@ -506,8 +506,12 @@ describe('balance and saving', () => {
     const daily = officeEffects(g.state.office).upkeep - base;
     expect(daily).toBe(PETS.reduce((a, p) => a + p.upkeep, 0));
     expect(daily).toBeLessThanOrEqual(10);
+    // EC (D-195, the owner's rule): expensive to adopt, cheap to keep (was: everything under 1 500 €).
+    const cheapest = Math.min(...PETS.map((p) => p.price));
+    expect(cheapest).toBeGreaterThanOrEqual(2000); // a real decision for a small studio
+    expect(daily * 365).toBeLessThan(cheapest); // a year of all four costs less than adopting one
     const everything = PETS.reduce((a, p) => a + p.price, 0) + ITEMS.filter((d) => d.layer === 'pet').reduce((a, d) => a + d.price, 0);
-    expect(everything).toBeLessThan(1500);
+    expect(everything).toBeLessThan(20000); // the whole family and all their things: within a good first year
   });
 
   it('a 0.43 save (schema 14) with pets opens: pets as they were, no favourites invented', () => {

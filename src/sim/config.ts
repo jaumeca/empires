@@ -237,7 +237,8 @@ export const SIM_CONFIG = {
     maxOffers: 3,
     /** 0.20.0: a recommended client pays a bit better. */
     referralPay: 1.05,
-    ratePerPoint: 40,
+    // EC (D-196): 40 → 20, in proportion to the games' audience (client work stays the safe, lower-yield path).
+    ratePerPoint: 20,
     /** Extra days on top of the estimate (min, max share). */
     slack: [0.05, 0.5] as [number, number],
     /** Average efficiency assumed by estimates (fatigue builds up over a job). */

@@ -1,5 +1,7 @@
 import { crewRelease } from './crew';
 import { licensingWeek } from './engine';
+import { sizeAudience, techBar } from './economy';
+import { EC } from '../ecConfig';
 import { hardwareWeek } from './hardware';
 import { stageWeek, techGenWeek } from './techgen';
 import { territoriesWeek } from './distribution';
@@ -63,7 +65,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   const previewPenalty = p.previewGiven === 'give_build' && shippedBugs >= C.events.previewBugThreshold ? C.events.previewBugPenalty : 0;
   // 0.25.0: critics expect more as the industry matures (gradual; explained when it matters).
   const bar = CRITIC_BAR * industryMaturity(state.day);
-  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar;
+  // EC (D-193): players expect the technology of the generation; the engine covers it (or not).
+  const tbar = techBar(state, p);
+  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar - tbar;
   // 0.23.0: a sequel is judged against its original.
   const verdict = sequelVerdict(state, p, raw);
   // 0.28.0 (D-086): what the audience makes of it, and how the creative choices fit together.
@@ -140,6 +144,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
     factors.push({ amount: -dc, text: { key: 'factor.debt', params: { level: debtLevel(debtOf(p)) } }, causes: [...new Set([...(p.debtCauses ?? []), ...crunch])] });
   }
   if (bar >= 0.15) factors.push({ amount: -bar, text: { key: 'factor.industry_bar' }, causes: [] });
+  if (tbar >= 0.1) factors.push({ amount: -tbar, text: { key: p.engine === 'licensed' || p.engine === 'own' ? 'factor.tech_behind' : 'factor.tech_old' }, causes: [] });
   if (idv.key) factors.push({ amount: idv.amount, text: { key: idv.key }, causes: entriesFor(state, p.id, ['project_started']).map((e) => e.id) });
   if (verdict.key) {
     const started0 = entriesFor(state, p.id, ['project_started']).map((e) => e.id);
@@ -219,14 +224,14 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     }
     const w = r.weeklySales.length;
     const topic = getTopic(p.topicId);
-    const appeal = Math.pow(r.averageScore / 10, 2.2) * 1.6;
+    const appeal = Math.pow(r.averageScore / 10, EC.appealExp) * 1.6; // EC (D-196): sales follow the reception more closely
     const visibility = 0.8 + 0.6 * (1 - Math.exp(-p.hype / 1.6)) + (state.company.reputation / 100) * 0.5;
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
     const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0) + superPriceBonus(p);
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
     const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p) * eraReach(state, p);
     let units = Math.round(
-      C.market.baseAudience * (C.market.sizeAudience[p.size] ?? 1) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
+      EC.baseAudience * sizeAudience(state, p.size) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
     // 0.33.0 (D-096): good games keep part of their players; the community buys in the first week.
     const fans = w === 0 ? communityBuyers(state, p) : 0;

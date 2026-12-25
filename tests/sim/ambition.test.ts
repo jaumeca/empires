@@ -100,8 +100,9 @@ describe('different kinds of project (D.4 / D-060)', () => {
     expect(good).toBeGreaterThan(standard * 0.9);
     expect(good).toBeLessThan(standard * 1.25);
     expect(misfit).toBeLessThan(kartStandard * 0.9);
-    // A solo indie game with a round idea is viable and cheap.
-    expect(avg(0, { size: 'small', days: 49, features: ['story'], topic: 'pirates', focus: 0.45 })).toBeGreaterThan(200);
+    // A solo indie game with a round idea is viable and cheap: it pays its maker's living several times over.
+    // EC (D-196): was "> 200 €/day", set on the old scale (games sold ~1.8× more); now 3× the daily living cost.
+    expect(avg(0, { size: 'small', days: 49, features: ['story'], topic: 'pirates', focus: 0.45 })).toBeGreaterThan(SIM_CONFIG.economy.dailyLivingCost * 3);
   });
 
   it('clients remember: good work makes regulars who pay more; a let-down client stays away for a while', () => {

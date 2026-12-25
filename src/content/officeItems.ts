@@ -228,15 +228,15 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'nico_statue', category: 'decor', price: 380, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'nico_statue', effects: { ambiance: 1.1 } },
   // --- 0.44.0 (D-155): for the pets — toys, beds and bowls. One cell each, nobody's way blocked. No
   // effect on work; a little atmosphere from the beds. Their value is in what the pets do with them.
-  { id: 'pet_ball', category: 'pet', price: 15, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_ball', petUse: { kind: 'toy', for: 'dog' } },
-  { id: 'pet_rope', category: 'pet', price: 20, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_rope', petUse: { kind: 'toy', for: 'dog', pair: true } },
-  { id: 'pet_mouse', category: 'pet', price: 15, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_mouse', petUse: { kind: 'toy', for: 'cat' } },
-  { id: 'pet_yarn', category: 'pet', price: 15, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_yarn', petUse: { kind: 'toy', for: 'any' } },
-  { id: 'pet_bed_small', category: 'pet', price: 70, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_bed_small', petUse: { kind: 'bed', for: 'dog', maxSize: 1 }, effects: { ambiance: 0.2 } },
-  { id: 'pet_bed_large', category: 'pet', price: 110, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_bed_large', petUse: { kind: 'bed', for: 'dog', maxSize: 2 }, effects: { ambiance: 0.3 } },
-  { id: 'pet_bed_cat', category: 'pet', price: 90, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bed_cat', petUse: { kind: 'bed', for: 'cat', maxSize: 2 }, effects: { ambiance: 0.3 } },
-  { id: 'pet_bowl_food', category: 'pet', price: 25, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_food', petUse: { kind: 'food', for: 'any' } },
-  { id: 'pet_bowl_water', category: 'pet', price: 20, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_water', petUse: { kind: 'water', for: 'any' } },
+  { id: 'pet_ball', category: 'pet', price: 60, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_ball', petUse: { kind: 'toy', for: 'dog' } },
+  { id: 'pet_rope', category: 'pet', price: 75, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_rope', petUse: { kind: 'toy', for: 'dog', pair: true } },
+  { id: 'pet_mouse', category: 'pet', price: 55, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_mouse', petUse: { kind: 'toy', for: 'cat' } },
+  { id: 'pet_yarn', category: 'pet', price: 50, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_yarn', petUse: { kind: 'toy', for: 'any' } },
+  { id: 'pet_bed_small', category: 'pet', price: 280, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_bed_small', petUse: { kind: 'bed', for: 'dog', maxSize: 1 }, effects: { ambiance: 0.2 } },
+  { id: 'pet_bed_large', category: 'pet', price: 420, size: { w: 1, d: 1 }, layer: 'pet', rotatable: true, model: 'pet_bed_large', petUse: { kind: 'bed', for: 'dog', maxSize: 2 }, effects: { ambiance: 0.3 } },
+  { id: 'pet_bed_cat', category: 'pet', price: 340, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bed_cat', petUse: { kind: 'bed', for: 'cat', maxSize: 2 }, effects: { ambiance: 0.3 } },
+  { id: 'pet_bowl_food', category: 'pet', price: 90, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_food', petUse: { kind: 'food', for: 'any' } },
+  { id: 'pet_bowl_water', category: 'pet', price: 70, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_water', petUse: { kind: 'water', for: 'any' } },
   // --- Later
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', minStage: 'hq', effects: { testing: 1.2 } }, // M6: no longer a «later» teaser — a compact test bench for the HQ (weaker than the lab, a third of its floor)
 ];
