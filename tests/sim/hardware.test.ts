@@ -4,7 +4,7 @@ import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import { unlockAll } from '../../src/sim/systems/progress';
 import {
-  consoleBlock, consoleStats, devPlan, hardwareWeek, marketShares, platformOf, PROJECT_ID, playerStats, staticPressure, liveConsoles,
+  consoleBlock, consoleStats, defaultDesign, devPlan, previewLaunch, unitMargin, hardwareWeek, marketShares, platformOf, PROJECT_ID, playerStats, staticPressure, liveConsoles,
 } from '../../src/sim/systems/hardware';
 import { availablePlatforms } from '../../src/sim/systems/platforms';
 import { worldWeek } from '../../src/sim/systems/world';
@@ -151,6 +151,9 @@ describe('launch and platform (D-186/D-187)', () => {
     expect(p.result).toBeTruthy(); // out long before the console
     expect(p.result!.platforms!.shares[c.id]).toBeGreaterThan(0);
     expect(p.result!.platforms!.launchTitle).toContain(c.id);
+    // The first console becomes a piece of the studio's museum.
+    days(g, 1);
+    expect(g.state.company.museum?.some((m) => m.kind === 'first_console' && m.params?.name === c.name)).toBe(true);
   });
 
   it('it sells week by week, against the others; money comes in as margin and royalties', () => {
@@ -301,5 +304,30 @@ describe('the ecosystem (D-190)', () => {
     expect(a.g.dispatch({ type: 'retire_console', consoleId: a.c.id }).ok).toBe(true);
     expect(a.c.stock).toBe(0);
     expect(availablePlatforms(a.g.state).some((x) => x.id === a.c.id)).toBe(false);
+  });
+
+  it('the designer starts from a design the studio can make, and its forecast follows the choices', () => {
+    const g = studio();
+    const d = defaultDesign(g.state, 'Uno');
+    expect(consoleBlock(g.state, d)).toBeNull();
+    const base = previewLaunch(g.state, d);
+    expect(base.weekly).toBeGreaterThan(0);
+    // Dearer sells less; below cost loses on every unit.
+    expect(previewLaunch(g.state, { ...d, price: d.price * 2 }).weekly).toBeLessThan(base.weekly);
+    expect(unitMargin(g.state, { ...d, price: 49 })).toBeLessThan(0);
+    // Read-only: nothing in the state changed.
+    const before = JSON.stringify(g.state);
+    previewLaunch(g.state, d);
+    expect(JSON.stringify(g.state)).toBe(before);
+  });
+
+  it('the hardware lab needs the research', () => {
+    const g = studio();
+    g.state.company.tech = {};
+    const buy = () => g.dispatch({ type: 'buy_item', defId: 'hw_lab', x: 1, z: 1, rot: 0 });
+    expect(buy()).toMatchObject({ ok: false, error: 'item_needs_tech' });
+    g.state.company.tech = Object.fromEntries(ALL_HW.map((t) => [t, 1]));
+    const r = buy();
+    expect(r.ok || (r as { error: string }).error.startsWith('place_')).toBe(true);
   });
 });

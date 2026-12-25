@@ -50,7 +50,7 @@ import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels
 import { RIVAL_STYLE, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
-import { hwBranchesOpen, idleTools, idleToolsCost, openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { ENGINE_VERSION, hwBranchesOpen, idleTools, idleToolsCost, openTopics, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
@@ -80,12 +80,15 @@ import {
 } from '../render/palette';
 import { clear, h } from './dom';
 import { showPetsPanel } from './panels/petsPanel';
+import { hardwareTabOpen, showHardwarePanel, showIndustryPanel } from './panels/hardwarePanel';
 import type { PanelHost } from './panels/host';
 import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { busy as busyFor } from '../sim/systems/products';
-import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, setLocale, t, tr, type Locale } from '../i18n/i18n';
+import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
+import { PROJECT_ID } from '../sim/systems/hardware';
+import { defaultEngine, engineBehind, engineCapacity, engineChoices, engineQuality, licenceFee, type EngineChoice } from '../sim/systems/engine';
 
 /** Prerelease 1 (D-131): how the game opens (see main.ts). */
 export type StartMode = 'title' | 'new' | 'play' | 'quick';
@@ -130,6 +133,23 @@ const brandBadge = (id: string | undefined, size = 18): HTMLElement | null => {
   if (!b) return null;
   return h(`span.brand-badge.${b.shape}`, { 'aria-hidden': 'true', dataset: { brand: b.id }, style: { background: b.color, width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.6)}px` } }, t(`brand.${b.id}.name`).charAt(0));
 };
+/** HW (D-187): the company that makes a console made during the game (rivals: their id; the studio: none). */
+const consoleMaker = (s: GameState, id: string): string | undefined => {
+  const c = s.world.consoles?.find((x) => x.id === id);
+  return c && c.owner !== 'player' ? c.maker : undefined;
+};
+/** HW (D-187): texts read the names of the consoles made during the game (kept in step with the state). */
+let namesKey = '';
+export function syncConsoleNames(s: GameState): void {
+  const list = (s.world.consoles ?? []).filter((c) => c.owner !== 'static');
+  const key = `${list.length}|${s.hardware?.project?.design.name ?? ''}|${list.map((c) => c.name).join(',')}`;
+  if (key === namesKey) return;
+  namesKey = key;
+  const names: Record<string, { name: string; maker: string }> = {};
+  for (const c of list) names[c.id] = { name: c.name, maker: c.owner === 'player' ? 'player' : c.maker };
+  if (s.hardware?.project) names[PROJECT_ID] = { name: s.hardware.project.design.name, maker: 'player' };
+  setDynamicPlatformNames(names);
+}
 /** UX (D-170): a floating notice — its text and level (for the queue), where it leads, how it is drawn. */
 interface FloatItem extends Floating { go?: NoticeGo; build: () => HTMLElement }
 
@@ -338,6 +358,7 @@ export class GameUI {
   private goalSeen: string | null = null;
 
   renderHud(force = false): void {
+    syncConsoleNames(this.state);
     const s = this.state;
     const p = getActiveProject(s);
     // Structure is rebuilt only when it changes; values are patched in place so
@@ -555,6 +576,7 @@ export class GameUI {
       // Like the old Team button: once hiring opens (or someone was hired). Before, Studio is the books.
       hiringUnlocked(s) || s.empirians.length > 1 ? { id: 'team', ic: 'team' as IconName, label: t('hub.tab.team'), open: () => this.showTeam() } : null,
       unlocked(s, 'research') ? { id: 'research', ic: 'flask' as IconName, label: t('hub.tab.research'), open: () => this.showResearch() } : null,
+      hardwareTabOpen(s) ? { id: 'hardware', ic: 'code' as IconName, label: t('hub.tab.hardware'), open: () => this.showHardware() } : null,
       { id: 'finance', ic: 'coin' as IconName, label: t('hub.tab.finance'), open: () => this.showFinance() },
       s.office.pets?.length ? { id: 'pets', ic: 'heart' as IconName, label: t('hub.tab.pets'), open: () => this.showPets() } : null,
     ].filter((x): x is NonNullable<typeof x> => !!x);
@@ -562,6 +584,7 @@ export class GameUI {
       unlocked(s, 'products') ? { id: 'products', ic: 'box' as IconName, label: t('hub.tab.products'), open: () => this.showProducts() } : null,
       unlocked(s, 'newspaper') ? { id: 'daily', ic: 'news' as IconName, label: t('hub.tab.daily'), open: () => this.showDaily() } : null,
       unlocked(s, 'newspaper') && Object.keys(s.world.rivals ?? {}).length ? { id: 'rivals', ic: 'trophy' as IconName, label: t('hub.tab.rivals'), open: () => this.showRivals() } : null,
+      platformsOpen(s) ? { id: 'industry', ic: 'rocket' as IconName, label: t('hub.tab.industry'), open: () => this.showIndustry() } : null,
       { id: 'story', ic: 'book' as IconName, label: t('hub.tab.story'), open: () => this.showStory() },
     ].filter((x): x is NonNullable<typeof x> => !!x);
   }
@@ -714,6 +737,18 @@ export class GameUI {
         case 'project_started': this.sfx('start'); break;
         case 'award': this.sfx('award'); this.services.haptic?.('success'); break;
         case 'research_done': this.sfx('tech'); break;
+        case 'console_launched': {
+          // HW (D-186): the studio's console reaches the shops — the first one is an event in the office.
+          this.sfx('celebrate');
+          this.services.haptic?.('success');
+          this.services.save();
+          const c = this.state.world.consoles?.find((x) => x.id === e.consoleId);
+          if (e.first && c && !this.modal) this.showConsoleParty(c.id);
+          else if (c) this.toast(t('hw.celebrate.title', { name: c.name }), 'rocket', { go: 'hardware' });
+          break;
+        }
+        case 'engine_built': this.sfx('tech'); this.toast(t('ledger.engine.version', { version: e.version, gen: e.gen }), 'code', { go: 'research' }); break;
+        case 'studio_stage': this.sfx('celebrate'); this.toast(t('hw.stage', { stage: t(`stage.title.${e.stage}`) }), 'star', { go: 'hardware' }); break;
         case 'office_expanded': this.sfx('expand'); break;
         case 'move_available':
           // D-141: the next building is within reach — a note, once per stage.
@@ -1025,6 +1060,7 @@ export class GameUI {
       case 'daily': this.showDaily(); break;
       case 'pets': this.showPets(); break;
       case 'research': this.showResearch(); break;
+      case 'hardware': this.showHardware(); break;
       case 'products': this.showProducts(); break;
       case 'contracts': this.showContracts(); break;
       case 'move': this.showExpand(); break;
@@ -1620,7 +1656,10 @@ export class GameUI {
       direction: undefined as 'accessible' | 'deep' | 'experimental' | undefined,
       publisher: undefined as string | undefined,
       platforms: ['pc'] as string[],
+      engine: defaultEngine(s) as EngineChoice,
     };
+    // HW (D-189): the engine is a choice once the studio is in the technology stage (before: as always).
+    const engineOpen = !!s.company.engine || hwBranchesOpen(s);
     const est = h('div.row', { id: 'np-estimate' });
     let onRefresh = () => {}; // D-143: the wizard's summary line follows every change
     const budgetLbl = h('span');
@@ -1636,7 +1675,7 @@ export class GameUI {
       const mid = estimateNow().productionDays[1] / 1.25;
       plan.days = Math.max(PROJECT_LIMITS.minDays, Math.min(PROJECT_LIMITS.maxDays, Math.ceil((mid * 1.5) / 7) * 7));
     };
-    const startCmd = () => ({ type: 'start_project' as const, ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined });
+    const startCmd = () => ({ type: 'start_project' as const, ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined, engine: engineOpen ? plan.engine : undefined });
     const refresh = () => {
       const e = estimateNow();
       clear(est);
@@ -1869,13 +1908,13 @@ export class GameUI {
           const fit = d.kind === 'pc' ? null : share >= 0.35 ? 'good' : share >= 0.15 ? 'ok' : 'bad';
           const stage = platformStage(d, s.day);
           const cost = platformCost(s, ['pc', d.id], plan.size as ProjectSize);
-          return h(`button.tile${on ? '.on' : ''}`, { dataset: { platform: d.id }, title: t(`platform.${d.id}.desc`), onclick: () => {
+          return h(`button.tile${on ? '.on' : ''}`, { dataset: { platform: d.id }, title: platformDesc(d.id), onclick: () => {
             if (on && plan.platforms.length === 1) return;
             plan.platforms = on ? plan.platforms.filter((x) => x !== d.id) : [...plan.platforms, d.id].slice(-SIM_CONFIG.platforms.maxPlatforms);
             plan.platforms.sort((a, b) => avail.findIndex((x) => x.id === a) - avail.findIndex((x) => x.id === b));
             drawPlatforms(); refresh();
           } },
-            h('div.t', null, brandBadge(PLATFORM_MAKER[d.id]), ' ', t(`platform.${d.id}.name`)),
+            h('div.t', null, brandBadge(PLATFORM_MAKER[d.id] ?? consoleMaker(s, d.id)), ' ', platformName(d.id)),
             h('div.d', null, d.kind === 'pc' ? t(`platform.kind.${d.kind}`) : `${t(`platform.kind.${d.kind}`)} · ${t(`platform.stage.${stage}`)}`),
             h('div.chips', null,
               fit ? h(`span.chip.${fit === 'good' ? 'good' : fit === 'bad' ? 'bad' : ''}`, { dataset: { fit } }, t(`np.platform.fit_${fit}`)) : null,
@@ -1924,9 +1963,16 @@ export class GameUI {
       const looks = plan.size === 'medium' ? (['standard', ...(techUnlock(s, 'visuals_medium') ? ['high'] : []), ...(techUnlock(s, 'visuals_showcase') ? ['showcase'] : [])] as const) : ['standard'];
       if (!looks.includes(plan.visuals as never)) plan.visuals = 'standard';
       const sound = techUnlock(s, 'soundtrack') > 0;
-      if (looks.length < 2 && !sound) { techBox.style.display = 'none'; plan.soundtrack = false; return; }
+      if (looks.length < 2 && !sound && !engineOpen) { techBox.style.display = 'none'; plan.soundtrack = false; return; }
       techBox.style.display = '';
       techBox.append(h('label', null, t('np.tech')));
+      if (engineOpen) {
+        const choices = engineChoices(s);
+        techBox.append(h('div.hint', null, t('np.engine')),
+          h('div.seg', { id: 'np-engine' }, ...choices.map((c) => h('button', { class: plan.engine === c ? 'on' : '', dataset: { engine: c }, onclick: () => { plan.engine = c; drawTechBox(); refresh(); } },
+            t(`np.engine.${c}`, { cost: licenceFee(plan.size), version: s.company.engine?.version ?? 1 })))),
+          h('div.hint', null, t(`np.engine.hint_${plan.engine}`)));
+      }
       if (looks.length > 1) techBox.append(h('div.hint', null, t('np.big.visuals')), seg(looks.map((v) => [v, t(v === 'showcase' ? 'np.visuals.showcase' : `np.big.visuals.${v}`)] as [string, string]), () => plan.visuals, (v) => { plan.visuals = v as 'standard' | 'high' | 'showcase'; }), h('div.hint', null, t('np.visuals.hint')));
       if (sound) techBox.append(h('label.check', null, h('input', { type: 'checkbox', id: 'np-soundtrack', checked: plan.soundtrack, onchange: (e: Event) => { plan.soundtrack = (e.target as HTMLInputElement).checked; } }), ` ${t('np.soundtrack', { cost: soundtrackCost(plan.size) })}`), h('div.hint', null, t('np.soundtrack.hint')));
     };
@@ -1994,7 +2040,7 @@ export class GameUI {
         row('topic', 'game', `${t(`topic.${plan.topicId}.name`)}${studio ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
         row('production', 'production', [t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'), planning ? t('np.sum.budget', { budget: plan.budget }) : '', t('np.sum.days', { days: plan.days })].filter(Boolean).join(' · ')),
         planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.sequelOf ? t('np.sum.sequel') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
-        market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => t(`platform.${id}.name`)).join(', ') : '', dealsOpen(s) ? (plan.publisher ? t(`publisher.${plan.publisher}`) : t('np.deal.none')) : ''].filter(Boolean).join(' · ')) : null,
+        market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => platformName(id)).join(', ') : '', dealsOpen(s) ? (plan.publisher ? t(`publisher.${plan.publisher}`) : t('np.deal.none')) : ''].filter(Boolean).join(' · ')) : null,
       ].filter((x): x is HTMLDivElement => !!x));
     };
     // Always in sight: the plan in one line and the estimate.
@@ -2315,7 +2361,7 @@ export class GameUI {
         h('div', null,
           h('div.chip', null, icon('box', 16), t('res.units', { n: r.totalUnits })), ' ',
           h('div.chip.good', null, icon('coin', 16), t('res.revenue', { n: r.revenue })),
-          r.platforms ? h('div.hint', { id: 'res-platforms' }, t('res.platforms', { list: Object.keys(r.platforms.shares).map((id) => t(`platform.${id}.name`)).join(', ') }),
+          r.platforms ? h('div.hint', { id: 'res-platforms' }, t('res.platforms', { list: Object.keys(r.platforms.shares).map((id) => platformName(id)).join(', ') }),
             ...(r.platforms.launchTitle ?? []).map((id) => h('span.chip.good', null, t('res.platforms.launch_title', { platform: id }))),
             ...(r.platforms.cert ?? []).map((id) => h('span.chip.bad', null, t('res.platforms.cert', { platform: id })))) : null,
           p.deal?.lateWeeks && !p.commission ? h('div.hint.warn', { id: 'res-deal-late' }, t('res.deal_late', { publisher: p.deal.publisherId, weeks: p.deal.lateWeeks, share: Math.round(p.deal.share * 100) })) : null,
@@ -3099,7 +3145,7 @@ export class GameUI {
           h('span.chip', null, icon('box', 16), t('res.units', { n: r.totalUnits })),
           h('span.chip.good', null, icon('coin', 16), t('res.revenue', { n: r.revenue })),
           bugs ? h('span.chip.bad', null, icon('bug', 16), t('products.bugs', { count: bugs })) : null,
-          ...(p.platforms ?? []).filter((id) => id !== 'pc' || (p.platforms ?? []).length > 1).map((id) => h('span.chip', { dataset: { onPlatform: id } }, t(`platform.${id}.name`))),
+          ...(p.platforms ?? []).filter((id) => id !== 'pc' || (p.platforms ?? []).length > 1).map((id) => h('span.chip', { dataset: { onPlatform: id } }, platformName(id))),
           h('span.chip', { dataset: { version: productVersion(p) } }, t('products.version', { version: productVersion(p) })),
           // 0.38.0 (D-112/D-113): whose it is, and where else it sells.
           p.commission && !p.commission.rightsBack ? h('span.chip', { dataset: { owner: p.commission.clientId } }, icon('briefcase', 16), t('products.client', { client: p.commission.clientId })) : null,
@@ -3248,6 +3294,28 @@ export class GameUI {
     showPetsPanel(this.panelHost, focus, confirmHome);
   }
 
+  /** HW (D-186): the first console is on sale — a moment, with its colour, before the windows. */
+  private showConsoleParty(consoleId: string): void {
+    const c = this.state.world.consoles?.find((x) => x.id === consoleId);
+    if (!c) return;
+    const card = h('div.card.hw-party', { id: 'console-party' },
+      h('div.hw-party-box', { style: { background: c.design?.color ?? '#2b2d42' } }, icon('rocket', 48)),
+      h('h2', null, t('hw.celebrate.title', { name: c.name })),
+      h('p', null, t('hw.celebrate.body', { run: c.stock + c.units })),
+      h('div.actions', null, h('button.big-btn.mint', { id: 'console-party-ok', onclick: () => { this.closeModal(true); this.showHardware(); } }, t('hw.celebrate.ok'))));
+    this.openModal('console-party', card, { pause: true });
+  }
+
+  /** HW (D-186): the studio's hardware (its consoles and the designer). */
+  showHardware(): void {
+    showHardwarePanel(this.panelHost);
+  }
+
+  /** HW (D-187): the console industry (visible once platforms exist for the studio). */
+  showIndustry(): void {
+    showIndustryPanel(this.panelHost);
+  }
+
   showMuseum(focus?: string): void {
     const s = this.state;
     const pieces = [...(s.company.museum ?? [])].sort((a, b) => a.day - b.day);
@@ -3291,7 +3359,7 @@ export class GameUI {
         h('h2', null, t('rivals.title')), tabs,
         h('p.sub', null, t('brands.sub')),
         h('div.brand-list', null, ...BRANDS.map((b) => {
-          const made = PLATFORMS.filter((p) => PLATFORM_MAKER[p.id] === b.id && p.id !== 'pc' && p.launchDay <= s.day + 120).map((p) => t(`platform.${p.id}.name`));
+          const made = PLATFORMS.filter((p) => PLATFORM_MAKER[p.id] === b.id && p.id !== 'pc' && p.launchDay <= s.day + 120).map((p) => platformName(p.id));
           return h('section.brand-sheet', { dataset: { brand: b.id } },
             h('div.row', null, brandBadge(b.id, 28), h('div', null, h('h3', null, t(`brand.${b.id}.name`)), h('div.d', null, t(`brand.kind.${b.kind}`)))),
             h('p.hint', null, t(`brand.${b.id}.motto`)),
@@ -3778,6 +3846,25 @@ export class GameUI {
     );
   }
 
+  /** HW (D-189): the studio's engine — its version, how it ages, who licenses it — and its next version. */
+  private engineBox(days: (work: number) => number): HTMLElement | null {
+    const s = this.state;
+    const e = s.company.engine;
+    if (!e) return techUnlock(s, 'own_engine') || !hwBranchesOpen(s) ? null : h('p.hint', { id: 'research-engine' }, t('research.engine_none'));
+    const behind = engineBehind(s);
+    const block = researchBlock(s, ENGINE_VERSION);
+    return h('div.section.engine', { id: 'research-engine' },
+      h('p', null, icon('code', 16), ` ${t('research.engine', { version: e.version, gen: e.gen })}`),
+      h('p.d', null, t('research.engine_quality', { q: engineQuality(s).toFixed(2), cap: engineCapacity(s).toFixed(2) })),
+      behind ? h('p.warn', null, t('research.engine_behind', { n: behind })) : null,
+      e.licensees?.length ? h('p.d', null, t('research.engine_licensees', { n: e.licensees.length, money: e.licenceEarned ?? 0 })) : null,
+      block !== 'engine_current' ? h('button.big-btn.mint.small', { id: 'engine-version', disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+        const res = this.game.dispatch({ type: 'start_research', techId: ENGINE_VERSION });
+        if (!res.ok) return this.toast(t(`error.${res.error}`));
+        this.closeModal(true);
+      } }, t('research.engine_version', { cost: researchCost(s, ENGINE_VERSION), days: days(researchWork(s, ENGINE_VERSION)) })) : null);
+  }
+
   showResearch(): void {
     const s = this.state;
     const r = s.research;
@@ -3802,6 +3889,7 @@ export class GameUI {
       idle.length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idle.length, cost: idleToolsCost(s) })) : null,
       r ? h('div.section.research-now', null, h('p', null, icon('flask', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
       sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : null,
+      this.engineBox(days),
       open.length ? ((rows) => h('div.section', null, h('div.label', null, t('research.open_now')),
         h('div.tech-open', null, ...rows.slice(0, 4)),
         rows.length > 4 ? this.more('research-more-open', t('research.more_open', { n: rows.length - 4 }), h('div.tech-open', null, ...rows.slice(4))) : null))(

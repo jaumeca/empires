@@ -446,6 +446,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       try { def = getItemDef(cmd.defId); } catch { return fail('unknown_item'); }
       if (def.locked) return fail('item_locked');
       if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
+      if (def.needsTech && !techUnlock(state, def.needsTech)) return fail('item_needs_tech');
       if (def.layer === 'mount') return fail('not_placeable');
       if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
       // A new desk comes with the basic computer and chair: the money must cover all of it.

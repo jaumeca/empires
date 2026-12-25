@@ -16,7 +16,7 @@ import { cultTail } from './identity';
  */
 export type MuseumKind =
   | 'first_game' | 'first_hit' | 'first_award' | 'cult' | 'first_saga' | 'first_super' | 'big_flop'
-  | 'tech' | 'anniversary' | 'first_commission' | 'abroad' | 'rights' | 'million';
+  | 'tech' | 'anniversary' | 'first_commission' | 'abroad' | 'rights' | 'million' | 'first_console';
 export interface MuseumPiece {
   /** Stable key (one per milestone; anniversaries by year): never from the shared id counter. */
   id: string;
@@ -75,6 +75,9 @@ export function newPieces(s: GameState): MuseumPiece[] {
   const back = s.projects.find((p) => p.commission?.rightsBack);
   if (back) add('rights', 'rights', s.day, { game: back.name }, back);
   if (s.company.money >= K().million) add('million', 'million', s.day, {});
+  // HW (D-186): the studio's first console on sale.
+  const firstConsole = s.world.consoles?.find((c) => c.id === s.hardware?.consoles[0]);
+  if (firstConsole) add('first_console', 'first_console', firstConsole.launchDay, { name: firstConsole.name });
   // Anniversaries: the studio's years (each one, once).
   for (const y of K().anniversaries) if (s.day >= y * 365) add(`anniversary:${y}`, 'anniversary', y * 365, { years: y });
   return out;

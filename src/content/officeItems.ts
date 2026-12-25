@@ -10,6 +10,7 @@
  *  - inspiration (whiteboard), rest, coffee: only the best item of each kind counts.
  *  - ambiance: decoration adds up with strong diminishing returns.
  */
+import type { TechUnlock } from './tech';
 export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige' | 'pet';
 
 export interface ItemEffects {
@@ -43,6 +44,8 @@ export interface ItemDef {
   price: number;
   /** Recurring daily cost (electricity, coffee beans…). */
   upkeep?: number;
+  /** HW (D-186): only once the studio has researched this (an unlock id of a technology). */
+  needsTech?: TechUnlock;
   /** Footprint in grid cells at rot 0 (computers/chairs mount on a desk: no footprint). */
   size: { w: number; d: number };
   /**
@@ -155,6 +158,8 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'test_lab', category: 'facility', price: 9000, upkeep: 25, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 17, pose: 'stand' }, rotatable: true, model: 'test_lab', use: 'browse', effects: { testing: 1.35 } },
   { id: 'training_room', category: 'facility', price: 12000, upkeep: 20, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 17, pose: 'stand' }, rotatable: true, model: 'training_room', use: 'board', effects: { learning: 1.2 } },
   { id: 'sound_booth', category: 'facility', price: 8000, upkeep: 15, size: { w: 2, d: 2 }, layer: 'solid', reserve: { w: 2, d: 1 }, rotatable: true, model: 'sound_booth', effects: { polish: 1.15 } },
+  // HW (D-186): the hardware lab — the latest console (or the one in development) sits on its bench.
+  { id: 'hw_lab', category: 'facility', price: 15000, upkeep: 20, size: { w: 3, d: 2 }, layer: 'solid', reserve: { w: 3, d: 1 }, spot: { x: 9, z: 17, pose: 'stand' }, rotatable: true, model: 'hw_lab', use: 'browse', needsTech: 'console', effects: { inspiration: 1.1, ambiance: 1 } },
   { id: 'studio_museum', category: 'facility', price: 20000, size: { w: 4, d: 2 }, layer: 'solid', reserve: { w: 4, d: 1 }, spot: { x: 12, z: 17, pose: 'stand' }, rotatable: true, model: 'studio_museum', showcase: true, use: 'browse', effects: { ambiance: 2.2 } },
   // Prestige (D-082): for a studio proud of what it built; no return beyond the atmosphere (with diminishing returns).
   { id: 'trophy_cabinet', category: 'prestige', price: 4500, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'trophy_cabinet', effects: { ambiance: 1.4 } },

@@ -76,7 +76,7 @@ export function consoleStats(d: ConsoleDesign, day: number, o: StatsOpts = {}): 
     + SHELLS[d.style].cost + (handheld ? HANDHELD.cost : 0) + C().assembly;
   if (o.mfg) cost *= 1 - C().mfgCut;
   const unitCost = Math.round(cost);
-  return { power, gen, unitCost, reliability: Math.round(rel * 1000) / 1000, watts, cooling: capacity, recPrice: Math.round(unitCost * 1.12 / 10) * 10 - 1, handheld, problems };
+  return { power, gen, unitCost, reliability: Math.round(rel * 1000) / 1000, watts, cooling: capacity, recPrice: Math.round(unitCost * 1.08 / (1 - C().retailCut) / 10) * 10 - 1 /* covers the cost and the shops' cut, with a small margin */, handheld, problems };
 }
 
 function playerOpts(s: GameState): StatsOpts {
@@ -230,17 +230,32 @@ function launch(s: GameState, owner: string, maker: string, d: ConsoleDesign, st
 // ------------------------------------------------------------- platforms
 
 /** The established consoles' ConsoleState (they compete in the same market). */
-function ensureStatic(s: GameState): void {
-  const w = (s.world.consoles ??= []);
+/**
+ * The established consoles not registered yet (read-only). One registered late (an older saved game)
+ * starts with the players its audience already had, so its base is not counted from zero.
+ */
+export function staticMissing(s: GameState): ConsoleState[] {
+  const w = s.world.consoles ?? [];
+  const out: ConsoleState[] = [];
   for (const p of PLATFORMS) {
     const spec = STATIC_SPECS[p.id];
     if (!spec || s.day < p.launchDay || w.some((c) => c.id === p.id)) continue;
-    w.push({
+    const late = s.day - p.launchDay > 14;
+    out.push({
       id: p.id, owner: 'static', maker: MAKERS.find((m) => m.line && p.id.startsWith(m.line))?.id ?? 'hanami', name: '', handheld: !!spec.handheld, gen: spec.gen,
       power: spec.power * Math.pow(1 / HW.genAge, spec.gen - 1), unitCost: Math.round(spec.price * 0.85), reliability: 0.985, price: spec.price, royalty: p.licence,
-      launchDay: p.launchDay, endDay: p.endDay, units: 0, stock: 0, weekly: [], earned: 0, spent: 0, thirdParty: 0, push: 0, share: 0,
+      launchDay: p.launchDay, endDay: p.endDay, units: late ? Math.round(p.market * staticLife(p, s.day) * M().unitsPerMarket) : 0, stock: 0, weekly: [], earned: 0, spent: 0, thirdParty: 0, push: 0, share: 0,
     });
   }
+  return out;
+}
+function ensureStatic(s: GameState): void {
+  const add = staticMissing(s);
+  if (add.length) (s.world.consoles ??= []).push(...add);
+}
+/** Every console known now, the established ones included even before the first week registers them (read-only). */
+export function knownConsoles(s: GameState): ConsoleState[] {
+  return [...(s.world.consoles ?? []), ...staticMissing(s)];
 }
 
 /** Installed base that still plays (older units fade from the audience). */
@@ -721,4 +736,54 @@ export function liveConsoles(s: GameState): ConsoleState[] {
 }
 export function consoleById(s: GameState, id: string): ConsoleState | undefined {
   return s.world.consoles?.find((c) => c.id === id);
+}
+
+/**
+ * The designer's forecast: what this design would sell in its first weeks if it came out today against
+ * the consoles on sale now (with the launch titles already planned for it). Read-only.
+ */
+export function previewLaunch(s: GameState, d: ConsoleDesign): { weekly: number; share: number } {
+  const st = playerStats(s, d);
+  const planned = s.projects.filter((p) => p.platforms?.includes(PROJECT_ID)).length;
+  const hypo: ConsoleState = {
+    id: '__preview', owner: 'player', maker: 'player', name: d.name, handheld: st.handheld, gen: st.gen, design: d,
+    power: st.power, unitCost: st.unitCost, reliability: st.reliability, price: d.price, royalty: d.royalty,
+    launchDay: s.day, units: 0, stock: 0, weekly: [], earned: 0, spent: 0, thirdParty: 2 + planned * M().ownGameWeight,
+    push: C().push[d.marketing] ?? 0.35, share: 0,
+  };
+  const others = knownConsoles(s).filter((c) => onSale(c, s.day));
+  const u = marketShares(s, [...others, hypo]);
+  const total = Object.values(u).reduce((a, b) => a + b, 0) || 1;
+  return { weekly: u.__preview ?? 0, share: Math.round(((u.__preview ?? 0) / total) * 1000) / 1000 };
+}
+
+/** Margin on each unit sold at this price today (after the shops' cut). */
+export function unitMargin(s: GameState, d: ConsoleDesign): number {
+  const cut = techUnlock(s, 'retail') ? C().retailCutOwn : C().retailCut;
+  return Math.round(d.price * (1 - cut) - playerStats(s, d).unitCost);
+}
+
+/** Power within its generation (1 = the best parts of today's generation). */
+export function relPower(s: GameState, c: { power: number; gen: number }): number {
+  return Math.round(c.power * genPower(c.gen, s.day) / Math.pow(1 / HW.genAge, techGen(s.day) - 1) * 100) / 100;
+}
+
+/** A sensible first design with what the studio can use now (the designer starts from it). */
+export function defaultDesign(s: GameState, name = ''): ConsoleDesign {
+  const pick = (ids: string[]) => ids.find((id) => partOpen(s, id)) ?? ids[ids.length - 1]!;
+  const d: ConsoleDesign = {
+    name, positioning: 'core', style: 'minimal', color: '#2b2d42',
+    cpu: pick(['cpu_standard', 'cpu_value']), gpu: pick(['gpu_standard', 'gpu_value']), memory: pick(['memory_standard', 'memory_value']),
+    storage: pick(['storage_standard', 'storage_small']), cooling: pick(['cooling_fan', 'cooling_passive']),
+    media: techUnlock(s, 'media_disc') ? 'disc' : techUnlock(s, 'media_digital') ? 'digital' : 'cartridge',
+    controller: techUnlock(s, 'pad_ergonomic') ? 'ergonomic' : 'basic', rumble: techUnlock(s, 'pad_rumble') > 0,
+    price: 0, royalty: 0.2, firstRun: 'small', marketing: 1,
+  };
+  d.price = playerStats(s, d).recPrice;
+  return d;
+}
+
+/** The rivals' consoles announced and not out yet (the industry view shows them). */
+export function upcomingConsoles(s: GameState): { maker: string; name: string; day: number }[] {
+  return Object.entries(s.world.makers ?? {}).filter(([, m]) => m.next && m.nextDay !== undefined && !m.out).map(([id, m]) => ({ maker: id, name: m.next!.name, day: m.nextDay! })).sort((a, b) => a.day - b.day);
 }

@@ -1285,3 +1285,35 @@ html.touch .pp-switch button { min-height: 44px; }
   .team .candidate > details.more.mini > summary { padding: 0 4px; }
   .team .candidate .cand-head .big-btn { padding: 6px 12px; }
 }
+
+/* HW (D-186/D-187): industry, hardware and the console designer. */
+.hw-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--edge); vertical-align: middle; margin-right: 6px; flex: none; }
+.hw-list { display: flex; flex-direction: column; gap: 8px; }
+.hw-row { border: 2px solid var(--edge); border-radius: 12px; padding: 8px 10px; background: var(--paper); }
+.hw-row.mine { border-color: var(--mint-dark); background: #effaf5; }
+.hw-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hw-share { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.hw-share .bar { min-width: 60px; }
+.hw-why { margin-top: 4px; }
+.hw-mine .actions { flex-wrap: wrap; gap: 6px; }
+.hw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; align-items: start; }
+.hw-sheet { position: sticky; top: 0; border: 2px solid var(--edge); border-radius: 12px; padding: 10px; background: var(--paper-2); }
+.hw-sheet-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.hw-stats { list-style: none; margin: 0; padding: 0; }
+.hw-stats li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--edge); font-size: calc(13px * var(--ts, 1)); }
+.hw-stats b.bad, .hw-sheet .warn { color: var(--coral-dark, #c0392b); }
+.tiles.small { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.tiles .tile:disabled { opacity: 0.5; cursor: not-allowed; }
+.hw-colors { gap: 6px; flex-wrap: wrap; }
+.hw-color { width: 30px; height: 30px; border-radius: 8px; border: 3px solid var(--edge); cursor: pointer; }
+.hw-color.on { outline: 3px solid var(--mint-dark); outline-offset: 2px; }
+.hw-steps { margin-bottom: 8px; }
+.hw-party { text-align: center; max-width: 420px; }
+.hw-party-box { width: 120px; height: 72px; margin: 4px auto 12px; border-radius: 18px; border: 4px solid var(--edge); display: grid; place-items: center; animation: hw-pop 0.6s ease-out; }
+@keyframes hw-pop { 0% { transform: scale(0.4) rotate(-8deg); } 70% { transform: scale(1.1) rotate(2deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .hw-party-box { animation: none; } }
+@media (max-width: 640px) {
+  .hw-grid { grid-template-columns: 1fr; }
+  .hw-sheet { position: static; order: -1; }
+  .hw-stats li { font-size: 12px; }
+}

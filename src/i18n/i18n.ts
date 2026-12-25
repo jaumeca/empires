@@ -13,6 +13,16 @@ const dynamicNames = new Map<string, { name: string; maker: string }>();
 export function consoleName(name: string): string {
   return name.startsWith('@') ? t(`hw.cname.${name.slice(1)}`) : name;
 }
+/** A platform's name (fixed, or a console made during the game). */
+export function platformName(id: string): string {
+  const dyn = dynamicNames.get(id);
+  return dyn ? consoleName(dyn.name) : t(`platform.${id}.name`);
+}
+/** A platform's one-line description (a console made during the game: who makes it). */
+export function platformDesc(id: string): string {
+  const dyn = dynamicNames.get(id);
+  return dyn ? t('hw.platform_desc', { maker: dyn.maker }) : t(`platform.${id}.desc`);
+}
 export function setDynamicPlatformNames(names: Record<string, { name: string; maker: string }>): void {
   dynamicNames.clear();
   for (const [id, v] of Object.entries(names)) dynamicNames.set(id, v);

@@ -868,7 +868,7 @@ export const SIM_CONFIG = {
     hit: 8, flop: 4.5, million: 1000000, anniversaries: [1, 5, 10, 15, 20, 25] as readonly number[],
     crewKept: 8, slots: 8, visitChance: 0.06, nostalgiaMorale: 2,
     /** Display order (the first milestones first). */
-    order: ['first_game', 'first_hit', 'first_award', 'first_saga', 'cult', 'first_super', 'big_flop', 'tech', 'first_commission', 'abroad', 'rights', 'million', 'anniversary'] as readonly string[],
+    order: ['first_game', 'first_hit', 'first_award', 'first_saga', 'cult', 'first_super', 'big_flop', 'tech', 'first_commission', 'abroad', 'rights', 'million', 'first_console', 'anniversary'] as readonly string[],
   },
   /** 0.37.0 (D-110): small reactions from each person's own history (morale points). */
   reactions: { promotedMorale: 5, eagerMorale: 3, waryMorale: 2, pulledMorale: 4, shuffleMorale: 5, shuffleDays: 30, shuffleMoves: 3 },

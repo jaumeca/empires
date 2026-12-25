@@ -1,4 +1,4 @@
-import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
+import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, hwLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, filingCabinet, foosball, fridge, giantController, glassDisplay, hifi, ideaWall, kitchenTable, lampGlobe, laptop, lockers, loveseat, napPod, painting, pinball, plantSlim, posterPixel, printer, rugRunner, rugSquare, cactusPot, standingClock, wasteBin } from './catalogP1';
 import { P } from '../palette';
 import { coffeeTable, consoleTable, displayTable, nicoStatue, topBooks, topFigure, topFrame, topGlobe, topLamp, topPlant, topTrophy, topVase } from './tabletop';
@@ -446,6 +446,8 @@ export function itemModel(model: string): ItemModel {
       return { parts: [{ grid: monstera(), at: [0, 0, 0] }] };
     case 'framed_cover':
       return { parts: [{ grid: framedCover(null), at: [0, 0, 1] }] };
+    case 'hw_lab':
+      return { parts: [{ grid: hwLab(), at: [0, 0, 0] }] };
     case 'test_lab':
       return { parts: [{ grid: testLab(), at: [0, 0, 0] }] };
     case 'training_room':

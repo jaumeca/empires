@@ -2,7 +2,7 @@ import { ScreenDeck, type ScreenMode } from './screens';
 import { CameraRig } from './cameraRig';
 import { personalItem, teamPennant, deskMat, deskMatAt, deskObjectsPlaced, DESK_MAT_COLORS } from './models/personal';
 import { productArt, productBox, type ProductArt } from './productArt';
-import { framedCover, museumPiece } from './models/collection';
+import { consolePrototype, framedCover, museumPiece } from './models/collection';
 import { displayedPieces } from '../sim/systems/museum';
 import { gestureGap, hash01, idleGesture, reactionTo, type Gesture, type Persona } from './gestures';
 import type { Expression } from './face';
@@ -27,7 +27,7 @@ import { PET_ITEM_MODELS } from './models/petItems';
 import { petFloor, planPet, type PetContext } from '../sim/systems/pets';
 import { petDef, type PetAct, type PetId } from '../content/pets';
 import { buildCorkBoard, buildPoster, buildRoomShell, ROOM, stageWindows, type RoomStage } from './models/furniture';
-import { CLOTH_COLORS, P, PALETTE_HEX } from './palette';
+import { CLOTH_COLORS, P, PALETTE_HEX, SHELL_PALETTE } from './palette';
 import { meshVoxels, VOXEL, type VoxelGrid } from './voxel';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -517,6 +517,8 @@ export class OfficeScene {
     this.pickables = this.pickables.filter((p) => p.userData.kind !== 'museum');
     this.museumMeshes.clear();
     if (this.lastState) this.syncMuseum(this.lastState);
+    this.labKey = '';
+    if (this.lastState) this.syncLab(this.lastState);
     // Walkability, rug areas and points of interest for the Empirians.
     this.blocked = blockedCells(office);
     this.petsDirty = true; // pets re-check their spot and route against the new furniture
@@ -1031,6 +1033,7 @@ export class OfficeScene {
     }
     this.syncProducts(state.projects);
     this.syncMuseum(state);
+    this.syncLab(state);
   }
 
   /** Where to go in free time: tired → rest, thirsty → drink, curious → shelf/whiteboard, sociable → near others, low → plant/window. */
@@ -1188,6 +1191,12 @@ export class OfficeScene {
           }
           break;
         }
+        case 'console_launched':
+        case 'studio_stage':
+          // HW (D-184/D-186): the studio's console in the shops, or a new stage — everyone celebrates.
+          this.burstConfetti(this.lastState ? this.actors.get(this.lastState.founderId) ?? actor : actor);
+          this.react('good', null, now, { flash: ['joyful', 3], bubble: 'star', includeSource: true });
+          break;
         case 'office_expanded':
           // A new, bigger studio: everyone celebrates.
           this.burstConfetti(actor);
@@ -1335,6 +1344,32 @@ export class OfficeScene {
    * cases (inside their footprint: no new obstacle for anyone), in the order
    * they were earned. Rebuilt only when a piece arrives or a museum moves.
    */
+  /** HW (D-186): on each hardware lab's bench, the studio's latest console (or the one in development) in its colour. */
+  private labMeshes: Mesh[] = [];
+  private labKey = '';
+  private syncLab(state: GameState): void {
+    const labs = state.office.items.filter((it) => it.defId === 'hw_lab');
+    const latestId = state.hardware?.consoles[state.hardware.consoles.length - 1];
+    const latest = state.world.consoles?.find((c) => c.id === latestId);
+    const d = state.hardware?.project?.design ?? latest?.design;
+    const handheld = d?.positioning === 'handheld';
+    const key = `${labs.map((l) => l.uid).join(',')}|${d ? `${d.color}|${d.style}|${handheld}` : ''}`;
+    if (key === this.labKey) return;
+    this.labKey = key;
+    for (const m of this.labMeshes) { m.removeFromParent(); m.geometry.dispose(); }
+    this.labMeshes = [];
+    if (!d) return;
+    for (const it of labs) {
+      const inner = this.itemGroups.get(it.uid)?.group.children[0];
+      if (!inner) continue;
+      const m = new Mesh(meshVoxels(consolePrototype(SHELL_PALETTE.get(d.color) ?? P.plastic, d.style, handheld), { jitter: 0.02 }), VOXEL_MATERIAL);
+      m.position.set(5 * VOXEL, 7 * VOXEL, 2 * VOXEL);
+      m.castShadow = true;
+      inner.add(m);
+      this.labMeshes.push(m);
+    }
+  }
+
   private syncMuseum(state: GameState): void {
     const museums = state.office.items.filter((it) => it.defId === 'studio_museum');
     const slots: { inner: Object3D; at: [number, number, number] }[] = [];

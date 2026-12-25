@@ -2,6 +2,8 @@
  * Master palette (ART_DIRECTION §4.3). Voxel grids store indices into this list.
  * Index 0 is reserved for "empty". Colors are sRGB hex.
  */
+import { SHELL_COLORS } from '../content/hardware';
+
 export const PALETTE_HEX: number[] = [0x000000];
 const byName = new Map<string, number>();
 
@@ -130,6 +132,9 @@ export const ACCESSORY_COUNT = 10;
 export const BEARD_COUNT = 9;
 export const BROWS_COUNT = 4;
 export const GLASSES_COUNT = 5;
+
+/** HW (D-186): the console shells' colours (content/hardware.ts SHELL_COLORS), for the prototypes in the office. */
+export const SHELL_PALETTE = new Map<string, number>(SHELL_COLORS.map((c, i) => [c, add(`shell${i}`, parseInt(c.slice(1), 16))]));
 
 export function paletteIndex(name: string): number {
   const i = byName.get(name);

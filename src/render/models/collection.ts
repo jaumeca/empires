@@ -198,6 +198,35 @@ export function testLab(): VoxelGrid {
   return g;
 }
 
+/** HW (D-186): the hardware lab — a workbench with tools, a parts rack and a test screen; the prototype sits on top (scene). 3×2 cells. */
+export function hwLab(): VoxelGrid {
+  const g = new VoxelGrid(18, 18, 12);
+  g.box(0, 6, 0, 18, 7, 9, P.woodMid); // bench top
+  for (const x of [0, 16]) g.box(x, 0, 0, x + 2, 6, 9, P.metalDark);
+  g.box(0, 7, 0, 18, 16, 1, P.metal); // pegboard
+  for (const [x, y] of [[2, 12], [5, 10], [8, 13], [12, 11], [15, 13]] as const) g.box(x, y, 1, x + 1, y + 2, 2, P.ink); // tools
+  g.box(13, 7, 1, 17, 12, 4, P.ink); g.box(14, 8, 4, 16, 11, 5, P.screenGlow); // test screen
+  g.box(1, 7, 1, 4, 8, 4, P.leafDark); for (const x of [1, 3]) g.set(x, 8, 2, P.mustard); // circuit board
+  g.box(1, 0, 9, 17, 1, 12, P.metal); // mat
+  return g;
+}
+
+/** HW (D-186): a console prototype in its shell colour (and the style's silhouette), with its pad. */
+export function consolePrototype(color: number, style: string, handheld: boolean): VoxelGrid {
+  const g = new VoxelGrid(8, 6, 6);
+  if (handheld) {
+    g.box(1, 0, 2, 7, 1, 5, color); g.box(3, 1, 2, 5, 2, 4, P.screenGlow); g.set(1, 1, 3, P.ink); g.set(6, 1, 3, P.coral);
+    return g;
+  }
+  const tall = style === 'futuristic' || style === 'industrial' ? 3 : style === 'compact' ? 1 : 2;
+  g.box(0, 0, 0, 6, tall, 4, color);
+  if (style === 'futuristic') g.box(0, tall - 1, 4, 6, tall, 4, P.screenGlow);
+  if (style === 'retro') g.box(1, tall, 1, 5, tall + 1, 3, P.ink);
+  g.set(5, 1, 4 - 1, P.mint); // power light
+  g.box(6, 0, 4, 8, 1, 6, P.plastic); // pad
+  return g;
+}
+
 /** Training room: rows of small desks facing a board with a diagram. 3×2 cells. */
 export function trainingRoom(): VoxelGrid {
   const g = new VoxelGrid(18, 18, 12);
@@ -304,6 +333,7 @@ export function museumPiece(kind: string): VoxelGrid {
     case 'first_commission': g.box(0, 1, 1, 4, 4, 3, P.woodMid); g.box(1, 4, 1, 3, 5, 3, P.woodDark); g.set(2, 2, 1, P.mustard); break; // a briefcase
     case 'abroad': g.box(1, 1, 1, 3, 2, 3, P.woodDark); g.box(0, 2, 0, 4, 5, 4, P.sky); g.set(1, 3, 0, P.leaf); g.set(2, 4, 0, P.leaf); break; // a globe
     case 'rights': g.box(1, 1, 1, 3, 2, 3, P.mustard); g.box(1, 2, 1, 2, 5, 2, P.mustard); g.set(2, 4, 1, P.mustard); break; // a key
+    case 'first_console': g.box(0, 1, 1, 4, 3, 3, P.ink); g.set(1, 3, 1, P.coral); g.set(2, 3, 2, P.mint); g.box(1, 3, 2, 3, 4, 3, P.metal); break; // a little console with its pad
     case 'million': g.box(0, 1, 0, 4, 2, 4, P.mustard); g.box(1, 2, 1, 3, 3, 3, P.amberGlow); g.set(2, 3, 2, P.mustard); break; // a pile of coins
     default: g.box(1, 1, 1, 3, 4, 3, P.cream);
   }

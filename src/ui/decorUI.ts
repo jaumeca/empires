@@ -9,6 +9,7 @@ import { iconUrl, type IconName } from '../render/icons';
 import type { OfficeScene, SurfacePoint, TapTarget } from '../render/officeScene';
 import { fmtMoney, t } from '../i18n/i18n';
 import { achievementForItem, isUnlocked } from '../sim/systems/story';
+import { techUnlock } from '../sim/systems/research';
 import { DEFAULT_STYLE, FLOOR_STYLES, STYLE_PRICE, WALL_STYLES } from '../content/officeStyles';
 import { atLeast, NEXT_SIZE, type OfficeSize } from '../content/officeSizes';
 import { FLOOR_FINISH, hexToCss, PALETTE_HEX, WALL_FINISH } from '../render/palette';
@@ -851,8 +852,8 @@ export class DecorUI {
       const isInstalled = d.layer === 'mount' && installed.has(d.id);
       const earned = isUnlocked(s, d.id);
       const ach = achievementForItem(d.id);
-      const stageOk = !d.minStage || atLeast(s.office.size as OfficeSize | undefined, d.minStage);
-      const label = d.locked ? t('decor.locked') : !earned ? t('decor.not_earned') : !stageOk ? t(`decor.needs_stage.${d.minStage}`) : isInstalled ? t('decor.installed') : d.layer === 'mount' ? t('decor.install') : t('decor.buy');
+      const stageOk = (!d.minStage || atLeast(s.office.size as OfficeSize | undefined, d.minStage)) && (!d.needsTech || techUnlock(s, d.needsTech) > 0);
+      const label = d.locked ? t('decor.locked') : !earned ? t('decor.not_earned') : d.needsTech && !techUnlock(s, d.needsTech) ? t('decor.needs_tech') : !stageOk ? t(`decor.needs_stage.${d.minStage}`) : isInstalled ? t('decor.installed') : d.layer === 'mount' ? t('decor.install') : t('decor.buy');
       const affordable = s.company.money >= d.price;
       return h(`div.decor-item${earned ? '' : '.unearned'}`, { dataset: { item: d.id }, title: earned ? t(`item.${d.id}.desc`) : t('decor.earn_with', { goal: t(`ach.${ach!.id}.goal`) }) },
         h('div.t', null, earned ? t(`item.${d.id}.name`) : t('decor.secret')),
