@@ -975,6 +975,15 @@ La oficina y los Empirians son los protagonistas; la interfaz acompaña.
 - **Cada ventana responde primero a «¿cómo voy?»** con una acción principal; lo demás, en apartados plegados que dicen qué contienen (cerrados al principio, recordados en el navegador).
 - Ninguna función se ha quitado: el mapa de dónde está cada cosa está en `docs/UX_SIMPLIFICACION.md` §4. Revisa parte de 38.3–38.6 (la campana, los nombres temporales de iconos y el objetivo salen de la barra).
 
+### 38.10 Pulido tras partidas reales `[IMPLEMENTADO]` (D-177 a D-182, [PROPUESTA])
+Hallazgos y pruebas en `docs/PULIDO.md`.
+- El tutorial ya no se atasca en un paso de «mirar alrededor».
+- Los avisos de progreso de un juego se sustituyen en lugar de llegar tarde.
+- «Comprar un escritorio» lleva a los escritorios.
+- Los créditos recuerdan a quien se fue.
+- El aviso de agotamiento dice quién y qué hacer.
+- El catálogo pliega los juegos antiguos.
+
 ### 38.8 Fuera de 0.45 `[FUTURO]`
 Se conservan para versiones futuras, sin dependencias añadidas: D5 ventanas laterales generalizadas; D6 decoración estacional y vistas exteriores; D7 cámara de momentos; F1 dinastía; F2 dioramas de los juegos creados; F3 plataforma tecnológica propia; F4 invención de géneros; F5 campus visible; F6 postal del estudio. Tampoco hay visitantes ni estaciones nuevas: primero hay que medir el rendimiento en móviles reales (`docs/DEVICE_TESTING.md`).
 

@@ -56,7 +56,10 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   // (Picking of the shelf mesh is covered by the scene since v0.1; here, what a tap on it does.)
   // The results card opens ~1.8 s after a launch: give delayed cards time to appear, then close them.
   for (let i = 0; i < 12; i++) { if (await page.isVisible('.backdrop')) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await answerAll(); } await page.waitForTimeout(250); }
-  // The world runs in real time: a decision can arrive at any moment (e.g. a critic after a launch). Answer it first.
+  // The world runs in real time: a decision can arrive at any moment (e.g. a critic after a launch). Pause the
+  // clock (what is tested is the tap, not the timing — a question arriving in between used to make this flaky),
+  // then answer what is pending.
+  await page.evaluate(() => window.__empires.ui.setSpeed(0));
   await page.evaluate(() => { const E = window.__empires, g = E.game; for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[0].id }); } E.ui.setSpeed(0); });
   for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
   await page.evaluate(() => window.__empires.scene.onTap({ kind: 'shelf' }));

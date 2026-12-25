@@ -4,6 +4,40 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-25 — Pulido tras partidas reales (sobre la UX, commits locales, sin publicar)
+
+**Qué:**
+- Cuatro partidas en la interfaz real con un bot de tres estilos (nuevo, normal y malas decisiones) y un estudio de 4 años importado.
+- Hallazgos en `docs/PULIDO.md`, separando lo comprobado de lo que es opinión.
+- Seis mejoras con un commit y una prueba cada una (fallaba antes, pasa después):
+  - tutorial que no se atasca (D-177);
+  - avisos de progreso al día (D-178);
+  - «Comprar un escritorio» (D-179);
+  - créditos con nombre (D-180);
+  - aviso de agotamiento útil (D-181);
+  - catálogo plegado (D-182).
+- Herramienta nueva: `tools/sim-runner/pulido.report.ts` (frecuencia de preguntas y partida de 4 años como guardado).
+
+**Sin cambios** de equilibrio ni de formato de guardado; sin dependencias nuevas.
+
+**Pruebas (ejecutadas en esta sesión):**
+- `tsc` limpio; compilación correcta.
+- 997/997 pruebas unitarias.
+- Batería e2e completa (`run-all.sh`, 70 pruebas): 69 pasan a la primera, con la auditoría de interfaz limpia, `webprod` 13/13, `firstminutes` sin errores y `uxgoals` 170/170.
+- `story` falló 2 comprobaciones por tiempo, una vez de cada dos: llegaba una pregunta (una crítica) justo antes de tocar la estantería.
+  - Se corrigió la prueba pausando el reloj antes del toque, sin cambiar lo que comprueba.
+  - Después pasó 3/3.
+- Repetición de la partida 1 en móvil vertical: 2 juegos, 0 errores. Avisos de progreso en orden («Mitad», «Ya se ve el final», «Producción terminada»). La guía avanza a publicar y decorar.
+- Repetición de la partida 3 en móvil vertical: 5 juegos, 0 errores. El aviso nombra a quien está agotado («A Alex…», «A Olivia…»).
+- Partida de 4 años en portátil y móvil: recarga en el mismo día; 0 errores.
+
+**No comprobado:**
+- el sonido (el navegador de pruebas no tiene audio);
+- el rendimiento con GPU real;
+- dispositivos físicos.
+
+**Pendiente del propietario:** Q-015 (economía a largo plazo, R-018) y Q-016 (dificultad); D-169 a D-182; Q-014.
+
 ## 2026-12-25 — Simplificación de la interfaz (sobre 0.45.0, commits locales, sin publicar)
 
 **Qué:** análisis con capturas y medidas «antes» (3 tamaños, jugador nuevo y partida avanzada), diseño y

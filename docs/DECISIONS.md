@@ -1429,7 +1429,42 @@ Si hay candidatos y un puesto libre, el lanzador (☰) muestra el primer candida
 «Contratar»: contratar en 2 toques en móvil (antes de la simplificación, 2; después, 3). El resto de
 candidatos y la comparación con el equipo siguen en Estudio › Equipo.
 
-> **Pendientes de confirmar por el propietario:** D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`).
+### D-177 — Los pasos del tutorial de «mirar alrededor» no bloquean la guía (pulido) [PROPUESTA]
+«Toca a Alex» y «Acelera el tiempo» se dan por hechos 5 días después de empezar el primer juego, y
+«Historia» y «Contratar» se completan al hacerlo (dos lanzamientos o la primera contratación). Antes, si
+el jugador no tocaba al personaje, la guía se quedaba en el primer paso para siempre (PL-01 en
+`docs/PULIDO.md`).
+
+### D-178 — Los avisos de progreso de un juego se sustituyen (pulido, amplía D-170) [PROPUESTA]
+Los hitos de progreso de un mismo juego (25 %, 50 %, 75 % y «pulido») comparten tema: uno nuevo sustituye al
+que esperaba en la cola o al que se está mostrando. Así no llega «Mitad del camino» cuando ya está terminado.
+
+### D-179 — «Comprar un escritorio» abre la estantería de escritorios (pulido) [PROPUESTA]
+
+### D-180 — Los créditos recuerdan a quien se fue (pulido, amplía D-108) [PROPUESTA]
+Si alguien dimite o es despedido, los créditos de sus juegos siguen mostrando su nombre (sale del recuerdo
+de su despedida), en lugar de «—».
+
+### D-181 — El aviso de agotamiento nombra a la persona y el remedio (pulido) [PROPUESTA]
+«A Alex no le quedan fuerzas: más bugs y menos avance. Con un ritmo tranquilo las recupera». Tocarlo abre
+el proyecto, donde se cambia el ritmo.
+
+### D-182 — El catálogo pliega los juegos antiguos (pulido, amplía bloque 17) [PROPUESTA]
+Sin búsqueda ni filtro, «Tus juegos» muestra los 6 más recientes; el resto queda en «Ver los otros N juegos».
+Con 49 juegos se pasa de 28 pantallas a 3,6.
+
+### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Pendiente del propietario**
+El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
+casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
+tamaño de la sede, y medir con `longgame.report.ts` en 8 semillas antes de decidir. Cambia el
+equilibrio de toda la partida; no se ha tocado.
+
+### Q-016 — ¿Debe castigarse más el juego malo? — **Pendiente del propietario**
+Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana de números rojos explica
+bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
+opcional al crear la partida. Afecta a la visión del juego.
+
+> **Pendientes de confirmar por el propietario:** D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).
