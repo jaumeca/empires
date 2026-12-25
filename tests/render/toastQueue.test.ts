@@ -58,4 +58,30 @@ describe('ToastQueue', () => {
     expect(q.offer(n('b'))).toBe('merged');
     expect(q.waiting).toHaveLength(1);
   });
+
+  // Pulido: at 8x a game's progress notices used to queue up and show after the fact («Halfway there» while
+  // production was already over). A newer notice about the same thing replaces the older one.
+  it('a newer notice on the same topic replaces the one waiting', () => {
+    const q = new ToastQueue();
+    q.offer(n('news'));
+    q.offer({ ...n('halfway'), topic: 'progress:p1' });
+    q.offer({ ...n('almost'), topic: 'progress:p1' });
+    expect(q.waiting.map((x) => x.text)).toEqual(['almost']);
+  });
+
+  it('a newer notice on the topic showing cuts it short and goes next', () => {
+    const q = new ToastQueue();
+    q.offer({ ...n('halfway'), topic: 'progress:p1' });
+    q.offer(n('news'));
+    expect(q.offer({ ...n('done'), topic: 'progress:p1' })).toBe('supersede');
+    expect(q.next()?.text).toBe('done');
+  });
+
+  it('topics of different games do not replace each other', () => {
+    const q = new ToastQueue();
+    q.offer(n('now'));
+    q.offer({ ...n('a half'), topic: 'progress:a' });
+    q.offer({ ...n('b half'), topic: 'progress:b' });
+    expect(q.waiting).toHaveLength(2);
+  });
 });

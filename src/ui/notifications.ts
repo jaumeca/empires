@@ -89,8 +89,11 @@ export class NoticeTray {
 export interface Floating {
   text: string;
   level: NoticeLevel;
+  /** What it is about (e.g. one game's progress): a newer notice on the same topic replaces an older one. */
+  topic?: string;
 }
-export type Offer = 'show' | 'queued' | 'merged' | 'tray';
+/** `supersede`: the notice showing is about the same topic and is now old news — end it; this one is next. */
+export type Offer = 'show' | 'queued' | 'merged' | 'tray' | 'supersede';
 
 export class ToastQueue<T extends Floating = Floating> {
   static readonly MAX_WAITING = 3;
@@ -111,6 +114,14 @@ export class ToastQueue<T extends Floating = Floating> {
     if (!this.current) {
       this.current = item;
       return 'show';
+    }
+    if (item.topic) {
+      // Old news about the same thing leaves the line; if it is the one showing, this one goes straight after it.
+      this.line = this.line.filter((x) => x.topic !== item.topic);
+      if (this.current.topic === item.topic) {
+        this.line.unshift(item);
+        return 'supersede';
+      }
     }
     if (item.level === 'secondary') return 'tray';
     if (item.level === 'important') {

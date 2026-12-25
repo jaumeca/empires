@@ -370,7 +370,7 @@ export class GameUI {
         if (mark > prev) {
           this.milestones.set(p.id, mark);
           const first = s.projects.filter((q) => q.phase === 'released').length === 0;
-          if (first || mark === 50) this.toast(t(`ms.${mark}`, { project: projectName(p) }), mark === 25 ? 'idea' : mark === 50 ? 'star' : 'rocket');
+          if (first || mark === 50) this.toast(t(`ms.${mark}`, { project: projectName(p) }), mark === 25 ? 'idea' : mark === 50 ? 'star' : 'rocket', { topic: `progress:${p.id}` });
         }
       }
       if (r.bar) r.bar.style.width = `${Math.round((p.phase === 'polish' ? 1 : prog) * 100)}%`;
@@ -792,7 +792,7 @@ export class GameUI {
           if (e.phase === 'polish') this.sfx('phase'); // 0.37.0: production is done (once per game)
           // 0.28.0 (audit): explained in the first games; afterwards the project bar shows the phase.
           if (this.state.projects.filter((p) => p.result).length >= 3) break;
-          if (e.phase === 'polish') this.toast(t('toast.polish'), 'star');
+          if (e.phase === 'polish') this.toast(t('toast.polish'), 'star', { topic: `progress:${e.projectId}` });
           else if (e.phase === 'production') this.toast(t('toast.production'), 'idea');
           break;
         case 'energy_low':
@@ -1048,7 +1048,7 @@ export class GameUI {
     this.services.sound?.play(s);
   }
 
-  toast(text: string, ic: IconName = 'alert', opts: { level?: NoticeLevel; go?: NoticeGo } = {}): void {
+  toast(text: string, ic: IconName = 'alert', opts: { level?: NoticeLevel; go?: NoticeGo; topic?: string } = {}): void {
     // 0.45.0 (D4): every notice also goes to the tray (the same one twice is one entry, counted).
     const c = classify(ic, this.state.setupComplete && !!getActiveProject(this.state));
     const level = opts.level ?? c.level;
@@ -1057,7 +1057,7 @@ export class GameUI {
       this.tray.push({ text, icon: ic, level, go, day: this.state.day });
       this.updateDot();
     }
-    this.float({ text, level, go, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) });
+    this.float({ text, level, go, topic: opts.topic, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) });
   }
 
   /**
@@ -1081,6 +1081,7 @@ export class GameUI {
       return;
     }
     if (offer === 'show') this.drawFloat(item);
+    else if (offer === 'supersede') this.endFloat();
   }
   private drawFloat(item: FloatItem): void {
     this.floatEl?.remove();
