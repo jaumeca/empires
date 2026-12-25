@@ -1178,7 +1178,9 @@ html.touch details.more.mini > summary { min-height: 44px; }
 }
 /* Phones sideways: a destination's head (title, goal, tabs) becomes a column at the left, the content scrolls beside it. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .card:has(> .hub-head) { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); column-gap: 14px; align-content: start; width: min(820px, 100%); }
+  .card:has(> .hub-head) { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); column-gap: 14px; align-content: start; width: min(820px, 100%);
+    /* EC: the head spans 60 rows; without a flexible last row its height was spread over the empty ones (~210 px of blank scroll). */
+    grid-template-rows: repeat(59, auto) minmax(0, 1fr); }
   .card:has(> .hub-head) > .hub-head { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 0; align-self: start; margin: 0; }
   .card:has(> .hub-head) > :not(.hub-head):not(.close) { grid-column: 2; }
   .hub-head .hub-tabs { flex-direction: column; }
