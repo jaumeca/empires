@@ -32,9 +32,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await closeAll();
   await page.click('#hud-research');
   await page.waitForTimeout(400);
-  const branches = await page.$$eval('#research-card .tech-branch', (xs) => xs.map((x) => x.dataset.branch));
+  // UX (D-173): the whole tree (what each tool needs and does) is in its «More» section.
+  await page.openMore('#research-tree .tech-branch');
+  const branches = await page.$$eval('#research-card .tech-branch', (xs) => xs.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.dataset.branch));
   check('the research window shows the eight branches', branches.length === 8, branches.join(','));
-  check('a tier-2 tool says what it needs first', /Necesita|Needs/.test(await page.textContent('#research-card [data-tech="lighting_engine"]')));
+  check('a tier-2 tool says what it needs first', /Necesita|Needs/.test(await page.textContent('#research-card [data-tech-info="lighting_engine"]')));
   check('no specialty yet', !(await page.isVisible('#research-specialty')));
   await page.screenshot({ path: path.join(out, 'tree.png') });
   await closeAll();

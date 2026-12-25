@@ -71,6 +71,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(400);
   check('next to a game, the window explains the second team does it', /segundo equipo|second team/i.test(await page.textContent('#research-card')));
   // D-151: the game in production has no online play — the network code goes unused and says what it costs.
+  await page.openMore('[data-idle="netcode"]'); // UX (D-173): the whole tree is folded
   check('an unused tool is flagged with its extra cost', await page.isVisible('[data-idle="netcode"]') && /Sin uso|Unused/.test(await page.textContent('[data-idle="netcode"]')));
   check('…and the window sums up the unused tools', await page.isVisible('#research-idle'));
   await page.click('[data-research="test_suite"]');

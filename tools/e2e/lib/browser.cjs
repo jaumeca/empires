@@ -24,7 +24,12 @@ function available(engine = name) {
   try { return fs.existsSync(pw[engine].executablePath()); } catch { return false; }
 }
 
-let wrapped = type;
+const { wrapBrowser } = require('./player.cjs');
+
+let wrapped = Object.create(type);
+// UX (D-169…D-174): every page reaches controls the way a player does (see player.cjs).
+wrapped.launch = async (opts) => wrapBrowser(await type.launch(opts));
+wrapped.name = () => name;
 if (name !== 'chromium') {
   wrapped = Object.create(type);
   wrapped.launch = (opts = {}) => {
@@ -33,7 +38,7 @@ if (name !== 'chromium') {
       process.exit(3);
     }
     const { args, ...rest } = opts;
-    return type.launch({ ...rest, args: (args || []).filter((a) => !/^--(use-gl|use-angle|enable-unsafe-swiftshader|enable-features|disable-gpu)/.test(a)) });
+    return type.launch({ ...rest, args: (args || []).filter((a) => !/^--(use-gl|use-angle|enable-unsafe-swiftshader|enable-features|disable-gpu)/.test(a)) }).then(wrapBrowser);
   };
   wrapped.name = () => name;
 }

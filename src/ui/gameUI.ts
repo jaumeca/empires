@@ -38,6 +38,7 @@ import { debtLevel } from '../sim/systems/debt';
 import { FAME_ASPECTS, fameLevel, fameOf } from '../sim/systems/reputation';
 import { profileFor } from '../sim/systems/ambition';
 import { isFresh, sizeNeeds, unlocked } from '../sim/systems/progress';
+import type { UnlockId } from '../sim/model/state';
 import { nextGoal, pendingGoals } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
 import { scoreBand } from '../sim/systems/scoreBand';
@@ -217,7 +218,7 @@ export class GameUI {
     this.decor = new DecorUI(root, scene, {
       state: () => this.game.state,
       dispatch: (cmd) => this.game.dispatch(cmd),
-      toast: (text, ic) => this.toast(text, ic),
+      toast: (text, ic, opts) => this.toast(text, ic, opts),
       sfx: (s) => this.sfx(s),
       save: () => this.services.save(),
       expand: () => this.showExpand(),
@@ -518,8 +519,20 @@ export class GameUI {
 
   // ------------------------------------------------------------ destinations
   /** UX (D-169): the Studio (team, research, finances, pets) — opens on the team. */
+  /** Applicants waiting while the studio still has room (shown as a number on Team, as the old Team button did). */
+  private applicantsWaiting(): number {
+    const s = this.state;
+    return s.hiring.candidates.length && employees(s).length < maxEmployees(s) ? s.hiring.candidates.length : 0;
+  }
+
+  /** A tab whose feature was unlocked in the last days carries the small «new» mark (inside the window, not on the bar). */
+  private tabFresh(id: string): boolean {
+    const u = ({ team: 'team', research: 'research', products: 'products', daily: 'newspaper' } as Record<string, UnlockId>)[id];
+    return !!u && isFresh(this.state, u);
+  }
+
   showStudio(): void {
-    this.showTeam();
+    (this.hubTabsOf('studio')[0]?.open ?? (() => this.showFinance()))();
   }
 
   /** UX (D-169): Games (catalogue, newspaper, competition, story) — once a game is out. */
@@ -534,7 +547,8 @@ export class GameUI {
   private hubTabsOf(group: 'studio' | 'games'): { id: string; ic: IconName; label: string; open: () => void }[] {
     const s = this.state;
     if (group === 'studio') return [
-      { id: 'team', ic: 'team' as IconName, label: t('hub.tab.team'), open: () => this.showTeam() },
+      // Like the old Team button: once hiring opens (or someone was hired). Before, Studio is the books.
+      hiringUnlocked(s) || s.empirians.length > 1 ? { id: 'team', ic: 'team' as IconName, label: t('hub.tab.team'), open: () => this.showTeam() } : null,
       unlocked(s, 'research') ? { id: 'research', ic: 'flask' as IconName, label: t('hub.tab.research'), open: () => this.showResearch() } : null,
       { id: 'finance', ic: 'coin' as IconName, label: t('hub.tab.finance'), open: () => this.showFinance() },
       s.office.pets?.length ? { id: 'pets', ic: 'heart' as IconName, label: t('hub.tab.pets'), open: () => this.showPets() } : null,
@@ -559,9 +573,11 @@ export class GameUI {
     return h('div.hub-head', { dataset: { hub: group } },
       h('div.hub-title', null, icon(group === 'studio' ? 'home' : 'box', 20), h('span', null, t(group === 'studio' ? 'hub.studio' : 'hub.games')),
         group === 'studio' ? h('button.chip.hub-bell', { id: 'hub-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', unread ? t('hub.notices_n', { n: unread }) : t('notices.button')) : null),
-      g ? h('button.goal-line', { id: 'hub-goal', onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      // The move proposal (it was a chip in the bar): here, with the goal.
+      group === 'studio' && this.state.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      g ? h('button.goal-line', { id: 'hub-goal', dataset: { goal: g.id }, onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
       tabs.length > 1 ? h('div.hub-tabs', { role: 'tablist', 'aria-label': t(group === 'studio' ? 'hub.studio' : 'hub.games') }, ...tabs.map((tb) =>
-        h(`button.hub-tab${tb.id === current ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(tb.id === current), dataset: { hubTab: tb.id }, onclick: () => { if (tb.id !== current) tb.open(); } }, icon(tb.ic, 18), h('span', null, tb.label)))) : null);
+        h(`button.hub-tab${tb.id === current ? '.on' : ''}${this.tabFresh(tb.id) ? '.fresh' : ''}`, { role: 'tab', 'aria-selected': String(tb.id === current), dataset: { hubTab: tb.id }, onclick: () => { if (tb.id !== current) tb.open(); } }, icon(tb.ic, 18), h('span', null, tb.label), tb.id === 'team' && this.applicantsWaiting() ? h('span.n', null, String(this.applicantsWaiting())) : null))) : null);
   }
 
   /**
@@ -573,13 +589,14 @@ export class GameUI {
     const g = nextGoal(s);
     const unread = this.tray.unread();
     const tile = (id: string, ic: IconName, label: string, onclick: () => void, extra?: string) =>
-      h('button.hub-tile', { id: `hub-${id}`, dataset: { hub: id }, onclick }, icon(ic, 24), h('span.t', null, label), extra ? h('span.n', null, extra) : null);
+      h(`button.hub-tile${this.tabFresh(id) ? '.fresh' : ''}`, { id: `hub-${id}`, dataset: { hub: id }, onclick }, icon(ic, 24), h('span.t', null, label), extra ? h('span.n', null, extra) : null);
     const studio = this.hubTabsOf('studio');
     const games = released(s) > 0 ? this.hubTabsOf('games') : [];
-    const free = s.hiring.candidates.length && employees(s).length < maxEmployees(s) ? String(s.hiring.candidates.length) : undefined;
+    const free = this.applicantsWaiting() ? String(this.applicantsWaiting()) : undefined;
     const card = h('div.card.narrow.hub-card', { id: 'hub' }, this.closeBtn(),
       h('h2', null, s.company.name),
-      g ? h('button.goal-line', { id: 'hub-goal', onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      s.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      g ? h('button.goal-line', { id: 'hub-goal', dataset: { goal: g.id }, onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
       h('div.hub-group', null, h('div.label', null, t('hub.studio')),
         h('div.hub-tiles', null, ...studio.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open, tb.id === 'team' ? free : undefined)))),
       games.length ? h('div.hub-group', null, h('div.label', null, t('hub.games')),
@@ -764,7 +781,7 @@ export class GameUI {
           this.toast(t('pc.new_models', { list: e.ids.map((id) => t(`item.${id}.name`)).join(', ') }), 'code');
           break;
         case 'topics_opened': // D-140
-          this.toast(t('toast.topics_opened', { list: e.topicIds.map((id) => t(`topic.${id}.name`)).join(', ') }), 'idea');
+          this.toast(t('toast.topics_opened', { list: e.topicIds.map((id) => t(`topic.${id}.name`)).join(', ') }), 'idea', { level: 'info' });
           break;
         case 'open_ended': { // D-138
           const q = getProject(this.state, e.projectId);
@@ -803,7 +820,7 @@ export class GameUI {
         case 'lesson': {
           // Prerelease 1 (D-135): a colleague says what the studio has just learned (a note, never a window).
           const l = studioLessons(this.state).find((x) => x.id === e.lessonId);
-          if (l) { const w = this.lessonWords(l); this.toast(t('lesson.toast', { name: w.name, say: w.say }), 'idea'); }
+          if (l) { const w = this.lessonWords(l); this.toast(t('lesson.toast', { name: w.name, say: w.say }), 'idea', { level: 'info' }); }
           break;
         }
         case 'achievement':
@@ -1114,8 +1131,13 @@ export class GameUI {
   }
 
   // ---------------------------------------------------------------- modals
+  private modalPaused = false;
   private openModal(kind: string, card: HTMLElement, opts: { pause?: boolean; cls?: string } = {}): void {
+    // Moving from a window that paused (Team) to one that does not (Pets, a tab away): time runs again.
+    const pausedBefore = !!this.modal && this.modalPaused;
     this.closeModal(false, true);
+    if (opts.pause === false && pausedBefore && this.resumeSpeed && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
+    this.modalPaused = opts.pause !== false;
     this.logModal(`open ${kind}`);
     // 0.37.0 (audit): the «on sale» banner never covers a window — it moves behind it (still over the office).
     const banner = this.root.querySelector('#launch-banner');
@@ -3408,6 +3430,7 @@ export class GameUI {
     };
     const card = h('div.card.narrow.menu-card', { id: 'menu' }, this.closeBtn(),
       h('h2', null, t('menu.title')),
+      h('p.sub', { id: 'menu-company' }, this.state.company.name),
       ((line) => (line ? h('p.hint', { id: 'menu-saved' }, icon('check', 14), ' ', line) : null))(this.savedLine()),
       // A storage problem is the one thing about files that cannot wait.
       tab === 'game' ? this.storageWarn() : null,
@@ -3822,7 +3845,7 @@ export class GameUI {
     // Who speaks and what they say depends on the day (stable on a reload, no randomness in the sim).
     const d = this.state.day;
     const picks = people.length > 1 ? [people[d % people.length]!, people[(d + 1) % people.length]!] : [people[0]!];
-    picks.forEach((e, i) => setTimeout(() => this.toast(t('move.quote', { name: e.nickname || e.name, text: t(`move.quote.${to}.${(d + i) % n}`) }), 'chat'), 1600 + i * 2200));
+    picks.forEach((e, i) => setTimeout(() => this.toast(t('move.quote', { name: e.nickname || e.name, text: t(`move.quote.${to}.${(d + i) % n}`) }), 'chat', { level: 'info' }), 1600 + i * 2200));
   }
 
   /** Help (AW.A): short guide by topic, keyboard shortcuts on desktop, restart the tutorial. */

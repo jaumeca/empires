@@ -9,6 +9,7 @@
  * Usage: node tools/e2e/tabletop.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { waitNote } = require('./lib/notes.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-tabletop';
@@ -112,7 +113,8 @@ async function run(browser, label, ctxOpts, touch) {
   await page.waitForTimeout(200);
   await page.click('[data-buy="top_plant"]');
   await page.waitForTimeout(300);
-  const full = await page.evaluate(() => ({ placing: !!document.querySelector('#decor-confirm'), toast: document.querySelector('.toast:last-child')?.textContent || '' }));
+  // UX (D-170): notes come up one at a time — wait for this one.
+  const full = { placing: await page.evaluate(() => !!document.querySelector('#decor-confirm')), toast: (await waitNote(page, /llen/i, 12000)).text };
   check(`${label}: with the table full, a third object is not placed (clear message)`, !full.placing && /llen/i.test(full.toast), JSON.stringify(full));
   tops = await page.evaluate((h) => window.__empires.game.state.office.items.filter((i) => i.on?.host === h), table.uid);
   check(`${label}: two objects on one table`, tops.length === 2 && tops.map((t) => t.defId).sort().join() === 'top_lamp,top_trophy', JSON.stringify(tops.map((t) => [t.defId, t.on])));
@@ -180,7 +182,8 @@ async function run(browser, label, ctxOpts, touch) {
   check(`${label}: a table's sheet says how many objects it holds`, /2/.test(count), count);
   await page.click('#decor-sell');
   await page.waitForTimeout(400);
-  const after = await page.evaluate(() => ({ storage: (window.__empires.game.state.office.storage || []).map((x) => x.defId).sort(), onTables: window.__empires.game.state.office.items.filter((i) => i.on).length, toasts: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ') }));
+  const after = await page.evaluate(() => ({ storage: (window.__empires.game.state.office.storage || []).map((x) => x.defId).sort(), onTables: window.__empires.game.state.office.items.filter((i) => i.on).length, toasts: '' }));
+  after.toasts = (await waitNote(page, /guardado/i, 12000)).text;
   check(`${label}: selling the table keeps its objects in the storeroom (told so)`, after.storage.join() === 'top_lamp,top_trophy' && after.onTables === 0 && /guardado/i.test(after.toasts), JSON.stringify(after));
   // «Estatua de Nico»: in Decoration, bought, turned and moved like any piece, and kept on reload.
   await page.evaluate(() => { const d = window.__empires.ui.decor; d.selected = null; d.render(); });

@@ -37,6 +37,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('a second person joins', hired);
   for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); }
   await page.keyboard.press('t'); await page.waitForTimeout(300);
+  await page.openMore('.roles'); // UX (D-173): «More: … who does what»
   check('the team card shows who does what', await page.isVisible('.roles') && (await page.locator('.role-row').count()) === 2);
   const empId = (await st()).empirians[1].id;
   await page.click(`[data-role-of="${empId}"] [data-role="test"]`);
@@ -66,7 +67,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.keyboard.press('t'); await page.waitForTimeout(300);
   check('the card explains the current mix', await page.isVisible('#roles-mix'), await page.evaluate(() => { const s = window.__empires.game.state; const p = s.projects.find((x) => x.id === s.activeProjectId); return JSON.stringify(p && { ph: p.phase, w: p.workDone }); }));
   await page.click(`.member[data-member="${empId}"]`); await page.waitForTimeout(300);
-  check('the character sheet shows the role', /Pruebas|Testing/.test(await page.textContent('.card')));
+  { const txt = await page.evaluate(() => [...document.querySelectorAll('.backdrop .card')].map((c) => c.textContent).join(' ¦ '));
+    check('the character sheet shows the role', /Pruebas|Testing/.test(txt), txt.slice(0, 200)); }
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 
   // Save/load keeps the role; automatic split resets it.

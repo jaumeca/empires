@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/lessons.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { waitNote, shownAsNote } = require('./lib/notes.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -38,9 +39,10 @@ async function run(browser, label, ctxOpts) {
     s.story.seenReleases.push('P-e1', 'P-e2', 'P-e3', 'P-e4');
     E.ui.setSpeed(4);
   });
-  await page.waitForFunction(() => document.querySelector('.toasts')?.textContent.includes('Lo que hemos aprendido'), null, { timeout: 15000 }).catch(() => {});
-  const toast = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).find((x) => x.includes('Lo que hemos aprendido')) || '');
-  check(`${label}: after the releases, a colleague says what the studio learned (a note, not a window)`, !!toast && !(await page.isVisible('.backdrop')), toast);
+  // UX (D-170): one note at a time — wait for it to come up.
+  const note = await waitNote(page, 'Lo que hemos aprendido');
+  const toast = note.text || note.trayText || '';
+  check(`${label}: after the releases, a colleague says what the studio learned (a note, not a window)`, shownAsNote(note) && /Lo que hemos aprendido/.test(toast) && !(await page.isVisible('.backdrop')), `${note.text ? 'floating' : `tray (${note.level}, burst ${note.burst})`}: ${toast.slice(0, 100)}`);
   await page.evaluate(() => window.__empires.ui.setSpeed(0));
 
   await page.keyboard.press('h');

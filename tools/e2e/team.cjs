@@ -28,7 +28,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(500);
   let s = await st();
   check('applicants arrive', s.hiring.candidates.length === 3, String(s.hiring.candidates.length));
-  check('team button with badge', await page.isVisible('#hud-team .badge'));
+  // UX (D-169/D-170): no red badge on the bar; Studio's Team tab (or the phone launcher's tile) shows how many wait.
+  { await page.click((await page.isVisible('#hud-studio')) ? '#hud-studio' : '#hud-more'); await page.waitForTimeout(400);
+    const n = (await page.textContent('[data-hub-tab="team"] .n, #hub-team .n').catch(() => '')) || '';
+    check('Team shows the number of applicants', n.trim() === String(s.hiring.candidates.length), `«${n}»`);
+    await page.evaluate(() => window.__empires.ui.closeModal(true)); await page.waitForTimeout(200); }
 
   await page.keyboard.press('t');
   await page.waitForTimeout(400);

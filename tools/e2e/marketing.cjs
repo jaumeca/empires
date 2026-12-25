@@ -31,6 +31,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => window.__empires.ui.setSpeed(0));
   // Windows waiting in the queue (the first game's results) can replace the panel: reopen it until it shows.
   for (let k = 0; k < 6 && !(await page.isVisible('#pp-announce')); k++) { await closeAll(); await page.evaluate(() => window.__empires.ui.showProjectPanel()); await page.waitForTimeout(500); }
+  await page.openMore('#pp-announce'); // UX (D-172): «More options: … announce»
   check('the next game can be announced from its panel', await page.isVisible('#pp-announce'));
   await page.evaluate(() => document.getElementById('pp-announce').click()); // the panel re-renders as the project advances
   await page.waitForTimeout(300);

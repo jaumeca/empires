@@ -56,7 +56,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await closeCards();
   s = await st();
   check('the first launch unlocks planning and the newspaper', s.progress.seen.includes('planning') && s.progress.seen.includes('newspaper'));
-  check('the newspaper button appears, marked as new', (await page.isVisible('#hud-news')) && (await page.evaluate(() => document.getElementById('hud-news').classList.contains('fresh'))));
+  // UX (D-169): the newspaper is a tab of «Games» (which appears with the first game), marked as new inside.
+  { const games = await page.isVisible('#hud-games'); if (games) { await page.click('#hud-games'); await page.waitForTimeout(400); }
+    const fresh = await page.evaluate(() => !!document.querySelector('[data-hub-tab="daily"].fresh'));
+    check('the newspaper appears in Games, marked as new', games && fresh, `games ${games} fresh ${fresh}`);
+    await closeCards(); }
   await page.screenshot({ path: path.join(out, 'after-first-launch.png') });
   for (let i = 0; i < 6 && !(await page.isVisible('#start-project')); i++) { await closeCards(); if (await page.isVisible('#hud-new-project')) await page.click('#hud-new-project'); await page.waitForTimeout(500); }
   const planned = await page.evaluate(() => ({ features: document.querySelectorAll('button.feature').length, locked: document.querySelectorAll('button.feature.locked').length, ranges: document.querySelectorAll('.card input[type=range]').length }));

@@ -1195,7 +1195,7 @@ html.touch details.more.mini > summary { min-height: 44px; }
   .team .offers > details.more { grid-column: 1 / -1; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .team-row .member { flex-direction: row; max-width: none; flex: 0 1 auto; gap: 6px; padding: 3px 8px 3px 4px; }
+  .team-row .member { flex-direction: row; max-width: none; flex: 0 1 auto; gap: 6px; padding: 3px 8px 3px 4px; min-height: 44px; }
   .team-row .member canvas { width: 30px !important; height: 30px !important; }
   .team .candidate .hint { display: none; }
 }
@@ -1208,3 +1208,10 @@ html.touch details.news-body > summary { min-height: 44px; }
 /* UX: no text cut in the decoration dock — names and effect chips wrap instead of ending in «…». */
 .decor-dock .decor-item .t { white-space: normal; overflow: visible; line-height: 1.15; }
 .decor-dock .decor-item .row { flex-wrap: wrap; overflow: visible; }
+.goal-line.move-line { margin-top: 4px; width: 100%; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pets-menu .pets-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pets-menu .pet-card .pet-actions .big-btn { padding-left: 8px; padding-right: 8px; }
+}
+.hub-tab { position: relative; }
+.hub-tab .n { position: absolute; top: 2px; right: 4px; background: var(--ink); color: #fff; border-radius: 999px; min-width: 18px; padding: 0 5px; font-size: calc(11px * var(--ts, 1)); line-height: 18px; }

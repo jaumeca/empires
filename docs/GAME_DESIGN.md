@@ -968,6 +968,13 @@ Lo importante arriba (fecha, calidad, bugs y lo que opina quien lo lleva); el in
 ### 38.7 Accesibilidad `[IMPLEMENTADO]` (D-163)
 Tres tamaños de texto, movimiento reducido (sigue al sistema) y estados con símbolo además de color.
 
+### 38.9 Interfaz simplificada: la oficina primero `[IMPLEMENTADO]` (D-169 a D-174, [PROPUESTA])
+La oficina y los Empirians son los protagonistas; la interfaz acompaña.
+- **Barra en una fila:** dinero y día, pausa y velocidad, y abajo el proyecto o la acción principal. En ordenador, cuatro destinos con nombre: **Estudio** (Equipo, Tecnología, Finanzas, Mascotas), **Juegos** (Catálogo, Diario, Competencia, Historia), **Decorar** y **Menú**. En móvil, un solo botón **Menú** con un lanzador de baldosas.
+- **Una sola llamada de atención:** un aviso flotante a la vez (los demás esperan o van a la bandeja) y como mucho un punto en la barra.
+- **Cada ventana responde primero a «¿cómo voy?»** con una acción principal; lo demás, en apartados plegados que dicen qué contienen (cerrados al principio, recordados en el navegador).
+- Ninguna función se ha quitado: el mapa de dónde está cada cosa está en `docs/UX_SIMPLIFICACION.md` §4. Revisa parte de 38.3–38.6 (la campana, los nombres temporales de iconos y el objetivo salen de la barra).
+
 ### 38.8 Fuera de 0.45 `[FUTURO]`
 Se conservan para versiones futuras, sin dependencias añadidas: D5 ventanas laterales generalizadas; D6 decoración estacional y vistas exteriores; D7 cámara de momentos; F1 dinastía; F2 dioramas de los juegos creados; F3 plataforma tecnológica propia; F4 invención de géneros; F5 campus visible; F6 postal del estudio. Tampoco hay visitantes ni estaciones nuevas: primero hay que medir el rendimiento en móviles reales (`docs/DEVICE_TESTING.md`).
 

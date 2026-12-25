@@ -31,6 +31,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   for (let k = 0; k < 3; k++) { await page.waitForTimeout(300); await closeAll(); }
   await page.evaluate(() => window.__empires.ui.showTeam());
   await page.waitForTimeout(300);
+  await page.openMore('#team-teams'); // UX (D-173): «More: … two teams»
   check('the team window offers two teams', await page.isVisible('#team-teams'));
   const pills = await page.locator('[data-team-toggle]').count();
   check('…every employee (not the founder) can be moved', pills === 3, String(pills));

@@ -5,6 +5,7 @@
  * Usage: node tools/e2e/topics.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { waitNote, shownAsNote } = require('./lib/notes.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -30,9 +31,10 @@ async function run(browser, label, ctxOpts) {
     s.company.reputation = 60;
     E.ui.setSpeed(4);
   });
-  await page.waitForFunction(() => document.querySelector('.toasts')?.textContent.includes('Nuevos temas'), null, { timeout: 15000 }).catch(() => {});
-  const toast = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).find((x) => x.includes('Nuevos temas')) || '');
-  check(`${label}: newly opened topics are announced in a note`, /Vida en la isla/.test(toast) && /Reinos de dragones/.test(toast), toast.slice(0, 120));
+  // UX (D-170): one note at a time — wait for it to come up.
+  const note = await waitNote(page, 'Nuevos temas');
+  const toast = note.text || note.trayText || '';
+  check(`${label}: newly opened topics are announced in a note`, shownAsNote(note) && /Vida en la isla/.test(toast) && /Reinos de dragones/.test(toast), `${note.text ? 'floating' : `tray (${note.level}, burst ${note.burst})`}: ${toast.slice(0, 120)}`);
   await page.evaluate(() => { const E = window.__empires; E.ui.setSpeed(0); E.ui.showNewProject(); });
   await page.waitForTimeout(500);
   const chips = await page.evaluate(() => [...document.querySelectorAll('#np-tcats [data-tcat]')].map((c) => c.dataset.tcat));

@@ -33,8 +33,9 @@ const company = (page) => page.evaluate(() => { try { return __readSave('empires
   // Prerelease 1 (D-131): the game opens on the main menu, which offers to continue it.
   check('the main menu offers to continue the old game', (await hasTitle(page)) && (await page.isVisible('#title-continue')) && (await page.textContent('#title-save')).includes(v1Name));
   await pastTitle(page);
-  const hud = await page.textContent('#ui');
-  check('old v1 save loads after an update', hud.includes(v1Name), v1Name);
+  // UX (D-169): the studio's name is in the menu (no longer beside the money).
+  const shownName = async () => { await page.click('#hud-menu'); await page.waitForTimeout(300); const n = (await page.textContent('#menu-company').catch(() => '')) || ''; await page.keyboard.press('Escape'); await page.waitForTimeout(200); return n; };
+  check('old v1 save loads after an update', (await shownName()) === v1Name, v1Name);
   check('no founder-creation screen for an existing game', !(await page.isVisible('#start-game')));
 
   // 2. Closing / hiding the page saves (migrated to the current schema).
@@ -48,7 +49,7 @@ const company = (page) => page.evaluate(() => { try { return __readSave('empires
   await page.goto(base + '/?fresh&seed=3');
   await page.waitForTimeout(1500);
   await pastTitle(page);
-  check('?fresh without debug keeps the game', (await page.textContent('#ui')).includes(v1Name) && (await company(page)) === v1Name);
+  check('?fresh without debug keeps the game', (await shownName()) === v1Name && (await company(page)) === v1Name);
 
   // 4. Debug sessions are sandboxed.
   await page.goto(base + '/?debug&fresh&seed=4');
@@ -91,9 +92,10 @@ const company = (page) => page.evaluate(() => { try { return __readSave('empires
   // 0.39.0 (D-120): replacing the game in progress asks first (the game's own window).
   if (await page.waitForSelector('#confirm-yes', { timeout: 3000 }).then(() => true, () => false)) await page.click('#confirm-yes');
   // The import reloads the page: wait until the HUD is back (up to 10 s) instead of a fixed time.
-  for (let i = 0; i < 40 && !(((await page.textContent('#ui').catch(() => '')) || '').includes(v1Name)); i++) await page.waitForTimeout(250);
-  const got = await company(page); const ui = await page.textContent('#ui');
-  check('import restores the exported game', got === v1Name && ui.includes(v1Name), `got ${got} want ${v1Name} url ${page.url()} ui ${ui.slice(0, 80)}`);
+  for (let i = 0; i < 40 && !((await company(page).catch(() => '')) === v1Name && (await page.isVisible('#hud-money').catch(() => false))); i++) await page.waitForTimeout(250);
+  await pastTitle(page).catch(() => {});
+  const got = await company(page); const ui = await shownName().catch(() => '');
+  check('import restores the exported game', got === v1Name && ui === v1Name, `got ${got} want ${v1Name} url ${page.url()} menu shows «${ui}»`);
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);

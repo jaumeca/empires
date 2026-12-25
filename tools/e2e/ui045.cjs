@@ -30,9 +30,10 @@ const setup = (page) => page.evaluate(() => {
   E.ui.setSpeed(1);
 });
 const hudIssues = (page) => page.evaluate(() => {
-  const els = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-bottom > *')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none');
+  const els = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-top > .status-pill, .hud-right > *, .hud-nav > *, .hud-bottom > *')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none');
   const bad = [];
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    if (els[i].contains(els[j]) || els[j].contains(els[i])) continue; // a group and its own buttons
     const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
     if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`${els[i].id || els[i].className}×${els[j].id || els[j].className}`);
   }
@@ -83,7 +84,12 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
   {
     const { ctx, page } = await open(360, 740, { touch: true });
     check('narrow phone: the day is inside the money pill, the calendar pill is hidden', (await shown(page, '.day-mini')) && !(await shown(page, '.day-pill')), await page.textContent('#hud-money'));
-    check('…the goal shows a star and a number (full text kept for screen readers)', (await shown(page, '#hud-goal .goal-count')) && !(await shown(page, '#hud-goal .goal-text')) && ((await page.getAttribute('#hud-goal', 'aria-label')) || '').length > 5);
+    // UX (D-169): the goal left the bar; it is in the launcher (and Studio), in full words.
+    { const inBar = await shown(page, '#hud-goal');
+      await page.tap('#hud-more'); await page.waitForSelector('#hub');
+      const goal = ((await page.textContent('#hub-goal').catch(() => '')) || '').trim();
+      await page.evaluate(() => window.__empires.ui.closeModal(true));
+      check('…the goal is not in the bar; the launcher shows it in full words', !inBar && goal.length > 10, goal); }
     check('…one pause/play button and a speed menu instead of five buttons', (await shown(page, '#hud-playpause')) && (await shown(page, '#hud-speed-menu')) && !(await shown(page, '.speeds button[data-speed="2"]')));
     await calm(page);
     await page.tap('#hud-playpause');
@@ -103,12 +109,18 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
     check('…the speed menu sets 4x', (await page.evaluate(() => { const E = window.__empires; return E.game.clock.speed === 4 || (E.game.clock.speed === 0 && E.ui.lastPlaySpeed === 4); })) && !(await page.isVisible('#speed-pop')));
 
     // D2: labels the first sessions, flask for research, long press.
-    check('icon buttons show their names the first sessions', (await page.locator('.hud-tr .icon-label').count()) >= 6, await page.locator('.hud-tr .icon-label').allTextContents().then((x) => x.join(',')));
-    check('research has the flask icon (not the idea bulb)', await page.evaluate(() => { const b = document.querySelector('#hud-research canvas, #hud-research img'); return !!b && b.dataset.icon === 'flask'; }));
+    // UX (D-169): every destination on the bar carries its full name, always (not only the first sessions).
+    const names = await page.evaluate(() => [...document.querySelectorAll('.hud .nav-btn')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => { const l = b.querySelector('.nav-label'); return l && l.getBoundingClientRect().height > 0 ? l.textContent.trim() : ''; }));
+    check('every button on the bar for a destination shows its full name', names.length >= 1 && names.every((n) => n.length >= 3), names.join(','));
     await page.evaluate(() => window.__empires.ui.setSpeed(0));
     await calm(page);
-    await page.waitForSelector('#hud-team', { state: 'visible' });
-    const box = await page.locator('#hud-team').boundingBox();
+    await page.tap('#hud-more'); await page.waitForSelector('#hub');
+    check('research has the flask icon (not the idea bulb)', await page.evaluate(() => { const b = document.querySelector('#hub-research canvas, #hub-research img'); return !!b && b.dataset.icon === 'flask'; }));
+    await page.evaluate(() => window.__empires.ui.closeModal(true));
+    await page.evaluate(() => window.__empires.ui.setSpeed(0));
+    await calm(page);
+    await page.waitForSelector('#hud-more', { state: 'visible' });
+    const box = await page.locator('#hud-more').boundingBox();
     const cdp = await ctx.newCDPSession(page);
     const pt = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
@@ -116,14 +128,14 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
     const tip = await page.evaluate(() => { const e = document.querySelector('.icon-tip'); return e ? e.textContent : null; });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(250);
-    check('a long press on a button says what it is, and does not open it', !!tip && /Equipo|Team/.test(tip) && !(await page.isVisible('.backdrop')), String(tip));
+    check('a long press on a button says what it is, and does not open it', !!tip && /Menú|Menu/.test(tip) && !(await page.isVisible('.backdrop')), String(tip));
     await ctx.close();
   }
   {
     const { ctx, page } = await open(360, 740, { touch: true });
-    const again = await page.locator('.hud-tr .icon-label').count();
+    const again = await page.evaluate(() => [...document.querySelectorAll('.hud .nav-btn .nav-label')].filter((l) => l.getBoundingClientRect().height > 0).length);
     await ctx.close();
-    check('…(a new session counts again; after 3 sessions they go — unit-tested)', again >= 6);
+    check('…(names stay in later sessions too)', again >= 1);
   }
 
   // 3. Notice tray and project panel (laptop).
@@ -133,16 +145,19 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
     await calm(page);
     await page.evaluate(() => { const u = window.__empires.ui; u.tray.markAllRead(); u.toast('Prueba importante', 'alert'); u.toast('Prueba importante', 'alert'); u.toast('Dinero recibido', 'coin'); });
     await page.waitForTimeout(200);
-    const badge = await page.textContent('#hud-bell .badge').catch(() => null);
-    check('the bell shows how many notices are unread', !!badge && Number(badge.replace('+', '')) >= 2, String(badge));
-    await page.click('#hud-bell');
+    // UX (D-169): the tray is reached from Studio's head («Notices (n)»); the bar has one dot, no counter.
+    const dot = await page.evaluate(() => !!document.querySelector('#hud-studio .dot, #hud-more .dot'));
+    await page.click('#hud-studio'); await page.waitForSelector('#hub-notices');
+    const chip = (await page.textContent('#hub-notices')) || '';
+    check('Studio shows how many notices are unread (and the bar a single dot)', dot && /\((\d+)\)/.test(chip) && Number(/\((\d+)\)/.exec(chip)[1]) >= 2, `dot ${dot} «${chip.trim()}»`);
+    await page.click('#hub-notices');
     await page.waitForSelector('#notices');
     const items = await page.$$eval('#notices .notice', (els) => els.map((e) => ({ t: e.textContent, level: e.dataset.level, go: e.dataset.go })));
     const dupe = items.filter((i) => i.t.includes('Prueba importante'));
     check('the tray lists the notices, the same one twice is one entry counted', dupe.length === 1 && /×2/.test(dupe[0].t), JSON.stringify(dupe));
     check('…with levels (important / info / secondary) shown with a symbol', items.some((i) => i.level === 'important') && items.some((i) => i.level === 'info') && (await page.locator('#notices .notice-sym').count()) === items.length);
     await page.screenshot({ path: path.join(out, 'notices.png') });
-    check('…opening it marks them read', !(await page.isVisible('#hud-bell .badge')));
+    check('…opening it marks them read', await page.evaluate(() => window.__empires.ui.tray.unread('important') === 0 && window.__empires.ui.tray.unread() === 0));
     await page.click('#notices .notice[data-go="finance"] button');
     await page.waitForTimeout(300);
     check('tapping a notice opens what it is about (money → finances)', await page.isVisible('#finance, .card.finance, [data-modal="finance"]').catch(() => false) || (await page.evaluate(() => !!document.querySelector('.backdrop') && /Finanzas|Finance|Ingresos|dinero/i.test(document.querySelector('.backdrop').textContent))));
@@ -154,11 +169,13 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
 
     await page.evaluate(() => window.__empires.ui.showProjectPanel());
     await page.waitForSelector('#pp-summary');
+    const detailsOpenAtFirst = await page.evaluate(() => !!document.querySelector('#pp-details')?.open);
     const inds = await page.$$eval('#pp-summary .pp-ind', (els) => els.map((e) => ({ sym: e.querySelector('.pp-sym').textContent, aria: e.getAttribute('aria-label') })));
     check('project panel: date, quality and bugs on top, each with a symbol and its state in words', inds.length === 3 && inds.every((i) => /[✓!✕]/.test(i.sym) && /:/.test(i.aria)), JSON.stringify(inds));
     check('…the lead says how it is going', ((await page.textContent('#pp-say')) || '').length > 15, await page.textContent('#pp-say'));
     check('…interest in words with a trend arrow', /[↑↓→]/.test((await page.textContent('#pp-hype')) || ''), await page.textContent('#pp-hype'));
-    check('…the details fold (open on a wide screen) and keep the advanced data', (await page.locator('#pp-details').count()) === 1 && (await page.locator('#pp-details .chip').count()) >= 4);
+    // UX (D-171): the details start folded on every screen and keep the advanced data.
+    check('…the details fold (closed at first, also on a wide screen) and keep the advanced data', (await page.locator('#pp-details').count()) === 1 && !detailsOpenAtFirst && (await page.locator('#pp-details .chip').count()) >= 4);
     const rel = await page.getAttribute('#pp-release', 'class');
     check('…«publish now» of an unfinished game is a secondary action', /ghost/.test(rel || '') && !/coral/.test(rel || ''), rel);
     await page.screenshot({ path: path.join(out, 'project-panel.png') });

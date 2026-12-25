@@ -12,6 +12,7 @@
  *
  * Usage: node tools/e2e/transfer.cjs http://localhost:4173 <outDir>
  */
+const { waitNote } = require('./lib/notes.cjs');
 const { chromium } = require('./lib/browser.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const path = require('path');
@@ -161,10 +162,10 @@ async function importInto(page, file, buttonSel) {
   check('the file picker is part of the page while open (iOS reports the choice)', pickB.inPage);
   await B.waitForSelector('#hud-menu', { timeout: 15000 });
   await B.waitForTimeout(1500);
-  const toastB = await B.textContent('.toasts').catch(() => '');
+  const toastB = (await waitNote(B, /importad|imported/i, 12000)).text; // UX (D-170): one note at a time
   check('B opens the imported game and says so', /importad|imported/i.test(toastB || ''), (toastB || '').slice(0, 60));
-  const hudB = await B.evaluate(() => ({ text: document.querySelector('.hud-tl')?.innerText ?? '', speed: document.querySelector('.speeds .on, .speeds [aria-pressed="true"]')?.textContent ?? '' }));
-  check('the HUD shows the same day and money as on the computer', hudB.text.replace(/\s/g, '').includes(String(built.money).replace(/\B(?=(\d{3})+(?!\d))/g, '.')) && new RegExp(`D[ií]a ?${built.day - Math.floor((built.day - 1) / 365) * 365}\\b`).test(hudB.text), hudB.text.replace(/\n/g, ' | ').slice(0, 90));
+  const hudB = await B.evaluate(() => ({ text: document.querySelector('#hud-money')?.innerText ?? '', speed: document.querySelector('.speeds .on, .speeds [aria-pressed="true"]')?.textContent ?? '' }));
+  check('the HUD shows the same day and money as on the computer', hudB.text.replace(/\s/g, '').includes(String(built.money).replace(/\B(?=(\d{3})+(?!\d))/g, '.')) && new RegExp(`D[ií]a ?${built.day - Math.floor((built.day - 1) / 365) * 365}\\b`, 'i').test(hudB.text), hudB.text.replace(/\n/g, ' | ').slice(0, 90));
   const storedB = await B.evaluate(() => __readSave('empires.save.auto').state);
   const dB = firstDiff(fileA.state, storedB);
   check('B stored exactly the game that left A (every field)', !dB, dB || '');

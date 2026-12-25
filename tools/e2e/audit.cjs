@@ -47,7 +47,8 @@ function measure(arg) {
   const touch = typeof arg === 'object' ? arg.touch : arg;
   const TAP = typeof arg === 'object' ? arg.tap : 32;
   const W = innerWidth, H = innerHeight;
-  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; };
+  // Inside a closed «More» (details) a control is not rendered, though Chromium may still give it a box: not on screen.
+  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05 && !el.closest('details:not([open]) > :not(summary)'); };
   const label = (el) => (el.id ? `#${el.id}` : '') + (el.dataset && Object.keys(el.dataset).length ? `[${Object.entries(el.dataset).map(([k, v]) => `${k}=${v}`).join(',')}]` : '') + ` «${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 24)}»`;
   const issues = [];
   const doc = document.scrollingElement;
@@ -85,7 +86,7 @@ function measure(arg) {
   }
   // 0.39.0: HUD pieces must never cover each other (top bars, bottom bar).
   {
-    const hud = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-bottom > *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; });
+    const hud = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-top > .status-pill, .hud-right > *, .hud-nav > *, .hud-bottom > *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; });
     for (let a = 0; a < hud.length; a++) for (let b = a + 1; b < hud.length; b++) {
       if (hud[a].contains(hud[b]) || hud[b].contains(hud[a])) continue;
       const ra = hud[a].getBoundingClientRect(), rb = hud[b].getBoundingClientRect();

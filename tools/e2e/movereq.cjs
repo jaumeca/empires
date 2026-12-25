@@ -5,6 +5,7 @@
  * Usage: node tools/e2e/movereq.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { waitNote } = require('./lib/notes.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -40,7 +41,9 @@ async function run(browser, label, ctxOpts) {
   // Money arrives: a note, and the button shows it is ready.
   await page.evaluate(() => { const E = window.__empires; E.game.state.company.money = 200000; E.game.tick(); for (let i = 0; i < 8; i++) E.game.tick(); E.ui.closeAll?.(); });
   await page.waitForTimeout(400);
-  const toast = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '));
+  // UX (D-170): one note at a time — wait for it to come up.
+  const note = await waitNote(page, 'oficina más grande');
+  const toast = note.text || (note.tray ? '(only in the tray)' : '');
   check(`${label}: a note says a bigger office is available`, /oficina más grande/.test(toast), toast.slice(0, 160));
   await openDecor();
   const ready = await page.evaluate(() => ({ dot: !!document.querySelector('#decor-expand .dot'), cls: document.querySelector('#decor-expand')?.className }));

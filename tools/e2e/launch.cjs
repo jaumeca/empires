@@ -26,8 +26,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(600);
   await page.evaluate(() => { window.__empires.game.dispatch({ type: 'tutorial', action: 'skip' }); window.__empires.ui.setSpeed(0); });
   await page.waitForTimeout(400);
-  check('the HUD shows the next natural goal (make your first game)', (await page.getAttribute('#hud-goal', 'data-goal')) === 'first_game');
-  await page.click('#hud-goal');
+  // UX (D-169): the goal lives in Studio's head (and the phone launcher), one tap from the bar.
+  await page.click((await page.isVisible('#hud-studio')) ? '#hud-studio' : '#hud-more');
+  await page.waitForTimeout(300);
+  check('Studio shows the next natural goal (make your first game)', (await page.getAttribute('#hub-goal', 'data-goal')) === 'first_game');
+  await page.click('#hub-goal');
   await page.waitForTimeout(300);
   check('…and tapping it opens what it is about', (await ui()).modal === 'new-project');
   await page.click('.card .close');

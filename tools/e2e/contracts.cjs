@@ -28,7 +28,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(500);
   let s = await st();
   check('offers available after a few days', s.contracts.offers.length > 0, String(s.contracts.offers.length));
-  check('contracts button visible with badge', await page.isVisible('#hud-contracts .badge'));
+  // UX (D-170): the number of offers is part of the button's label, not a red badge.
+  { const n = await page.evaluate(() => window.__empires.game.state.contracts.offers.length); const label = (await page.textContent('#hud-contracts').catch(() => '')) || '';
+    check('contracts button visible with the number of offers', (await page.isVisible('#hud-contracts')) && label.includes(`(${n})`) && n > 0, `«${label.trim()}», offers ${n}`); }
 
   await page.tap('#hud-contracts');
   await page.waitForTimeout(400);

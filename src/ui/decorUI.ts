@@ -30,7 +30,7 @@ import { PETS } from '../content/pets';
 interface Host {
   state(): GameState;
   dispatch(cmd: Command): CommandResult;
-  toast(text: string, icon?: IconName): void;
+  toast(text: string, icon?: IconName, opts?: { level?: 'important' | 'info' | 'secondary' }): void;
   /** Sound (0.18.0), optional. */
   sfx?(s: 'buy' | 'place' | 'error' | 'coin'): void;
   save(): void;
@@ -488,7 +488,7 @@ export class DecorUI {
     this.host.sfx?.('coin');
     this.host.toast(t('decor.sold', { refund: this.host.state().company.money - before }), 'coin');
     // 0.43.0 (D-152): what stood on a sold table is kept, never sold with it.
-    if (carried) this.host.toast(t('decor.tops_stored', { n: carried }), 'decor');
+    if (carried) this.host.toast(t('decor.tops_stored', { n: carried }), 'decor', { level: 'info' }); // where the objects went: worth seeing
     this.selected = null;
     this.render();
   }

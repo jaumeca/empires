@@ -30,7 +30,7 @@ async function run(label, ctxOpts) {
   await page.evaluate(async () => { for (const k of Object.keys(localStorage)) if (k.startsWith('empires.debug.')) localStorage.removeItem(k); await new Promise((r) => { const d = indexedDB.deleteDatabase('empires'); d.onsuccess = d.onerror = d.onblocked = () => r(); }); });
   await open();
   // 1. The main menu with nothing saved.
-  const t0 = await page.evaluate(() => ({ cont: !!document.getElementById('title-continue'), btns: ['title-new', 'title-load', 'title-options', 'title-achievements', 'title-credits'].every((id) => !!document.getElementById(id)), slogan: document.querySelector('#title .slogan')?.textContent, hud: !!document.querySelector('.hud-tl') }));
+  const t0 = await page.evaluate(() => ({ cont: !!document.getElementById('title-continue'), btns: ['title-new', 'title-load', 'title-options', 'title-achievements', 'title-credits'].every((id) => !!document.getElementById(id)), slogan: document.querySelector('#title .slogan')?.textContent, hud: !!document.querySelector('.hud-tl, .hud-top') }));
   check(`${label}: main menu with logo and slogan; New game, Load, Options, Achievements, Credits; no Continue yet`, t0.btns && !t0.cont && /Little People/.test(t0.slogan ?? ''), JSON.stringify(t0));
   check(`${label}: …over the office, with the HUD hidden`, !t0.hud && (await page.isVisible('#stage canvas')));
   check(`${label}: menu buttons are big enough to tap (≥ 44 px)`, await page.evaluate(() => [...document.querySelectorAll('#title .big-btn')].every((b) => b.getBoundingClientRect().height >= 44)));

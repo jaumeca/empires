@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/moves.cjs http://localhost:4173 <outDir>
  */
 const { chromium, devices } = require('./lib/browser.cjs');
+const { waitNote } = require('./lib/notes.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-moves';
@@ -68,7 +69,7 @@ async function run(browser, label, ctxOpts) {
   s = await st();
   check(`${label}: moved and stored the loose furniture`, s.size === 'studio' && s.storage > 0, JSON.stringify(s));
   await page.waitForTimeout(2600);
-  const quote = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '));
+  const quote = (await waitNote(page, /[«“].+[»”] — /, 20000)).text; // UX (D-170): one note at a time
   check(`${label}: the team comments on the new place`, /[«“].+[»”] — /.test(quote), quote.slice(0, 160));
   await page.screenshot({ path: path.join(out, `${label}-studio.png`) });
   // The stored furniture, placed again for free.

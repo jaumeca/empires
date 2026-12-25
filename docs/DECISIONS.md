@@ -1106,6 +1106,8 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Versión:** 0.40.0 en `package.json` (Android e iOS sincronizados con `sync-version.cjs`); el menú muestra «EMPIRES v0.40.0 · Prerelease 1 · commit · fecha». **No se publica ni se despliega** (rama de desarrollo).
 - `[FUTURO]` seguir dividiendo las ventanas largas que quedan (ficha del Empirian, finanzas, panel del proyecto en estudios grandes) con el mismo criterio.
 
+- **Revisión propuesta (2026-12-24, D-169):** la barra pasa a una fila con cuatro destinos (Estudio, Juegos, Decorar, Menú) y un solo botón Menú en móvil; ver `docs/UX_SIMPLIFICACION.md`.
+
 ### D-137 — Fondos: reserva antes de gastar, préstamo explícito y números rojos (actualización de mejoras)
 - **Fecha:** 2026-12-20 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
 - **Problema:** se podía empezar un juego gastando todo el dinero; los sueldos, el alquiler y los gastos de vida seguían corriendo y el dinero caía bajo cero sin aviso ni explicación. No había bancarrota, pero sí una espiral silenciosa.
@@ -1320,6 +1322,7 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - **Bandeja de avisos (D4):** campana en el HUD y botón en el Diario. Últimos **30** avisos (solo en memoria de la sesión, sin tocar el guardado); el mismo aviso repetido es una entrada con contador; tres niveles (importante «!», informativo «i», secundario «·», símbolo + color); tocar uno abre lo que trata (proyecto, equipo, finanzas, mascotas, investigación…). Un corazón no lleva a ningún sitio por defecto (se usa para muchas cosas).
 - **Panel del proyecto (D3):** arriba fecha, calidad y bugs con estado en símbolo y palabra (✓ bien / ! atención / ✕ problema) y una frase de quien lleva el juego (el problema más urgente primero); interés en palabras con flecha de tendencia (desde la última vez que se miró); «Más datos» plegable (abierto en pantallas ≥ 900 px) con todo lo de antes. «Publicar ya (incompleto)» pasa a botón secundario y su confirmación enumera las consecuencias (contenido, bugs, crítica, promesa anunciada).
 - Lógica pura y probada: `src/ui/notifications.ts`, `iconHints.ts`, `projectSummary.ts`, `a11y.ts` (`tests/render/uiLogic045.test.ts`); e2e `tools/e2e/ui045.cjs` (6 tamaños × 3 escalas de texto, con y sin etiquetas).
+- **Revisión propuesta (2026-12-24, D-169–D-171):** la campana y los nombres temporales de iconos salen de la barra; «Más datos» queda cerrado también en ≥ 900 px; los avisos flotantes pasan a uno cada vez.
 
 ### D-163 — Accesibilidad básica (D8)
 - **Fecha:** 2026-12-22 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
@@ -1371,6 +1374,46 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
   3. **El recorte de deuda de «Base sólida» llega cuando casi no hay deuda.** La decisión sale al 20–50 % de la producción, con 1,1 puntos de deuda de media, y `max(0, deuda − 8)` solo puede quitar eso. Al final queda 0,3 por debajo de «Hacerlo bien». **Esta parte de la opción está prácticamente vacía.**
 - **Detector:** nuevo escenario `team-ready` (equipo de 3, juego mediano con dirección profunda, publicado una semana después de entrar en pulido), para que el tiempo cuente. Con él `tech_shortcut` sale **intercambio** y sin opciones casi iguales: es el único escenario del detector donde el tiempo ganado o perdido llega a medirse.
 - **Probado y descartado sin tu aprobación:** que el código sobre una base sólida acumule menos deuda (−30 % y −15 %). Sí cumple la promesa (deuda final 17 → 12; el juego siguiente hereda 4,9 en vez de 6,8). Pero cuando sobra tiempo, «Base sólida» pasa a **dominar** a «Hacerlo bien» en 3 de 6 escenarios (`team-large`, `direction-deep` y `direction-experimental`, con ambos valores), porque su único coste es tiempo. Se ha revertido.
+
+### D-169 — Barra de juego en una fila con cuatro destinos (UX, cambia parte de D-136 y D-162)
+- **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
+- **Siempre a la vista:** dinero y día en una pastilla (abre Finanzas), pausa + menú de velocidad (1x–8x; teclas Espacio y 1–4 igual), y abajo el proyecto o la acción principal (nuevo proyecto, encargos, Publicar).
+- **Ordenador y tableta (≥ 700 px de ancho y > 520 px de alto):** cuatro destinos con icono y nombre completo: **Estudio** (Equipo, Tecnología, Finanzas, Mascotas), **Juegos** (Catálogo, Diario, Competencia, Historia; aparece con el primer juego publicado), **Decorar** y **Menú**.
+- **Móvil:** un solo botón **Menú** que abre un lanzador con baldosas grandes (los mismos destinos, Decorar, Avisos, Partida), el objetivo y la propuesta de mudanza.
+- Fuera de la barra: el objetivo (lanzador, cabecera de Estudio y un aviso cuando cambia), la campana (Avisos en Estudio y en el lanzador), la propuesta de mudanza (aviso + cabecera de Estudio + lanzador + Decorar › Mudanza) y los nombres temporales de iconos de D-162 (los destinos ya llevan nombre siempre).
+- Un único globo: un punto en Estudio (ordenador) o en Menú (móvil) cuando hay un aviso importante sin leer o candidatos esperando con mesa libre. El botón de encargos muestra su número como texto «(n)», no como insignia roja.
+- En ordenador, Estudio, Juegos, el proyecto, los avisos y las fichas se abren como panel lateral a la derecha y dejan la oficina a la vista.
+- **Excepción medida:** con dos juegos a la vez en ordenador hay 9 controles (8 + la pastilla del 2.º equipo).
+
+### D-170 — Un solo aviso flotante a la vez (UX, amplía D-162)
+- **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
+- Cola única (`ToastQueue`, probada en `tests/render/toastQueue.test.ts`): se ve un aviso; los siguientes esperan (máximo 3); los secundarios van solo a la bandeja; uno importante se adelanta; el mismo texto se funde. Los desbloqueos y los objetivos usan la misma cola.
+- La bandeja muestra los 6 últimos; el resto en «Avisos anteriores».
+
+### D-171 — «Más detalles» cerrados por defecto, también en ordenador (UX, cambia parte de D-162)
+- **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
+- Cada ventana responde primero a «¿cómo voy?» y «¿qué puedo hacer?», con una acción principal. Lo demás va en apartados plegables cuyo título dice qué hay dentro. Cerrados por defecto en todos los tamaños (D-162 abría «Más datos» en ≥ 900 px).
+- Si el jugador abre uno, se recuerda **en este navegador** (`localStorage` `empires.ui.more`, preferencia de interfaz; no toca la partida ni el guardado).
+
+### D-172 — Panel del proyecto: solo el ritmo a la vista (UX)
+- **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
+- A la vista: los tres indicadores, la frase de quien lo dirige y el ritmo de trabajo. En «Más opciones»: pruebas, fecha, presupuesto, anunciar, publicar ya y los datos.
+- Acción principal fija: «Seguir trabajando» o, con el juego listo, «Publicar» (con «Seguir puliendo»). Ya no hay botones fijos que tapen la fecha.
+
+### D-173 — Ventanas con resumen primero (UX)
+- **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
+- **Equipo:** caras, huecos y peticiones; dos candidatos con su botón Contratar (comparación y resto de candidatos plegados); reuniones, reparto de tareas y dos equipos en «Más».
+- **Finanzas:** caja, autonomía, próximo pago y beneficio del año; pagos de la semana, banco (a la vista en números rojos), cuentas por año y sello indie plegados.
+- **Tecnología** (antes «Investigación y tecnología propia»): lo que se investiga, licencias sin uso y las 4 herramientas más baratas que se pueden investigar, una línea cada una; el árbol completo plegado.
+- **Diario:** 4 noticias (la primera completa); anteriores e industria plegadas. **Mascotas:** ánimo, energía y 4 acciones; el resto plegado. **Ficha del Empirian:** tarea, habilidades, ordenador y lo que pide respuesta; sueldo, historia, juegos y relaciones plegados.
+- Ninguna función se elimina; el mapa completo está en `docs/UX_SIMPLIFICACION.md` §4.
+
+### D-174 — Menú de partida sin datos técnicos a la vista (UX, cambia parte de D-131)
+- **Fecha:** 2026-12-24 · **Estado:** [PROPUESTA] aplicada; pendiente de confirmación del propietario
+- Guardar, Ranuras y Menú principal a la vista; exportar, importar y el espacio ocupado (KB, copia duradera) en «Archivos». El aviso de poco espacio sigue a la vista si lo hay.
+- «Nueva partida» pequeña y discreta al final (sigue pidiendo confirmación). La versión sigue siempre visible (D-131).
+
+> **Pendientes de confirmar por el propietario:** D-169 a D-174 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).
