@@ -19,4 +19,21 @@ export const EC = {
     online: { small: 0.8, medium: 1.9, large: 3.3 },
     worlds: { small: 0.62, medium: 1.8, large: 3.6 },
   } as Record<string, Record<string, number>>,
+  /**
+   * R-021 (D-200): fame raises the bar. A release moves the reputation by (score − par) × 4. The par is 5
+   * up to a known name (reputation 60) and grows to 5 + 3 = 8 at the top: good games keep a famous studio
+   * famous; middling ones wear it down (it used to stick at 100 from year 3). A young studio is unaffected.
+   */
+  famePar: 3,
+  fameFrom: 60,
+  /**
+   * R-021 (D-200): the formula tires. Each earlier game on the same topic among the studio's last few
+   * costs this much score (players have seen it), up to the cap. Variety (or a new topic of the same
+   * family, where the know-how still counts) keeps it fresh.
+   */
+  formulaWindow: 5,
+  formulaPerRepeat: 0.12,
+  /** From this generation on the whole penalty applies (half of it in between; none in G1). */
+  formulaGen: 3,
+  formulaCap: 0.48,
 };

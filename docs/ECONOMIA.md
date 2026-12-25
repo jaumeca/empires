@@ -275,6 +275,24 @@ ECB a 10 años, una carrera: 8,7 s antes de esta revisión y 9,6 s después (+10
 - **Medida aproximada:** las carreras no son idénticas (con el conocimiento cambian los juegos) y se midió con e2e en paralelo.
 - **Mitigación:** el conocimiento se calcula unas 2 veces al día de juego y se recuerda mientras no cambia el historial. La especialidad se calcula una vez por semana.
 
+### 5.5 Mitigación de R-021 y R-022 (D-200, D-201)
+Medido con los mismos escenarios: 4 semillas hasta 10 años y 3 hasta 20.
+
+| Escenario | 10 años antes | 10 años ahora | 20 años antes | 20 años ahora |
+|---|---|---|---|---|
+| A Principiante | 3,43 M | 3,05 M | 6,61 M | 5,20 M (ingresos/año: de 701 k a 497 k) |
+| B Buena gestión | 8,57 M | 7,60 M | 23,3 M | 20,5 M |
+| C Mala gestión | 0,81 M | 0,36 M (una semilla acaba en −94 k, sin deuda) | — | — |
+| C′ Rectifica | 5,76 M | 4,99 M | — | — |
+| D Especialista | 8,92 M | 8,09 M | — | — |
+| E Consolas | 3,74 M | 3,08 M | 22,5 M | 15,3 M |
+| F Mascotas | 3,35 M | 2,94 M | — | — |
+
+- La diferencia entre buena y mala gestión pasa de 10,6× a 21×.
+- Repetir la misma fórmula ya no da ingresos estables: bajan.
+- Temas abiertos en el año 3: de 15 a 19 (antes 22). Todos en el año 5.
+- **Sin resolver:** el dinero de B sigue creciendo de forma lineal. Falta un gasto grande opcional a largo plazo (R-021).
+
 ## 6. Riesgos y pendientes
 
 - **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.

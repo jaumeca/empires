@@ -63,9 +63,28 @@ describe('more topics', () => {
     for (let i = 0; i < 9; i++) released(s, 'cooking');
     s.company.reputation = 60;
     day(s);
+    // R-022 (D-201): ten games no longer open everything — the advanced topics wait for more games or for experience.
+    expect(openTopics(s).some((t) => t.id === 'dream-logic')).toBe(false);
+    for (let i = 0; i < 14; i++) released(s, 'cooking');
+    day(s);
     expect(openTopics(s).length).toBe(TOPICS.filter((t) => !t.requires).length);
     s.company.reputation = 10; // fame comes and goes; an opened topic stays
     expect(openTopics(s).some((t) => t.id === 'dream-logic')).toBe(true);
+  });
+
+  it('R-022 (D-201): an advanced topic opens late by count, or much earlier with experience in its family', () => {
+    const late = studio();
+    for (let i = 0; i < 6; i++) released(late.state, 'cooking');
+    day(late.state);
+    expect(openTopics(late.state).some((t) => t.id === 'pharaohs')).toBe(false); // 14 games, or Historical level 2
+    const known = studio(7);
+    for (let i = 0; i < 6; i++) released(known.state, 'castles', 8);
+    day(known.state);
+    expect(openTopics(known.state).some((t) => t.id === 'pharaohs')).toBe(true);
+    // Most topics still open by count early: only the advanced half waits.
+    const early = TOPICS.filter((t) => t.opens && t.opens.games <= 6).length;
+    expect(early).toBeGreaterThanOrEqual(8);
+    expect(TOPICS.filter((t) => t.opens && t.opens.games >= 10).length).toBeGreaterThanOrEqual(10);
   });
 
   it('a locked topic cannot be chosen; an opened one is a real game with its own reviews', () => {

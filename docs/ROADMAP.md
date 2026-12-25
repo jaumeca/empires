@@ -12,7 +12,7 @@
 >
 > Escenarios A–G medidos a 1, 3, 5, 10 y 20 años en `docs/ECONOMIA.md` §5: a 10 años la buena gestión tiene 8,6 M y la mala 0,8 M (antes, lo mismo). Partidas 0.44 y 0.45 probadas (unitarias y e2e con el guardado real de año 9).
 >
-> **Pendiente del propietario:** jugarla y confirmar D-193 a D-199; R-021 (saturación tardía); R-022 (temas que se abren pronto).
+> **Pendiente del propietario:** jugarla y confirmar D-193 a D-199; D-200 y D-201 (mitigación de R-021 y R-022).
 >
 > **Siguiente tarea recomendada:** partida de prueba de unas 2 horas desde cero y otra con el guardado de año 9, para confirmar el ritmo del dinero y de las etapas.
 >
@@ -393,8 +393,8 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | R-018 | 🟦 **Parcial en 0.36.0 (D-102…D-107); 0.37.0 añade el sello indie (D-109), modesto a propósito:** destinos que importan (árbol, superproducciones), medido en `docs/balance/`. **Dinero acumulado** (bloque 9): incluso con impuestos y revisión salarial (D-092) quedan 5,7–7,2 M a 10 años | Reescalar ingresos o costes de forma global requiere decisión del propietario (afecta a la progresión D-062) |
 | R-019 | 🟦 **Coste de crecer en Prerelease 1** (medido en 0.40.0, `docs/balance/r022-10y-0.40.txt` y `r022-20y-0.40.txt`): los estudios con equipo acaban con un 10–14 % menos de dinero que en 0.39 (20 años: 2 contratados 17,4 → 15,8 M; imperio 19,9 → 17,0 M), aunque ingresan más al año y sacan mejor nota. Causa probable, **sin aislar**: el gasto en oficinas y mudanzas por etapas (D-132) y el equipo completo de cada mesa nueva (D-134). El fundador en solitario (16,4 M) les supera en dinero, pero no a las grandes producciones (18,9 M) ni al imperio; no hay estrategia dominante. | Decisión del propietario tras jugar: dejarlo así (crecer es caro y da calidad) o abaratar alquileres o mudanzas. No se ha tocado la economía sin su aprobación. |
 | R-020 | 🟦 **Recompensa de las consolas a 30 años** (medido en HW7, `docs/HARDWARE.md` §12): el fabricante sensato acaba con 90–95 M frente a 19–27 M sin consolas; a 20 años es alto riesgo (25 / 26 / 6 / 25 M frente a 12 M). | Decisión del propietario tras jugar: dejarlo (el «imperio tecnológico» es la meta de la etapa 6 desde D-198) o subir `HW.console.lineWeekly` / `HW.market.ageW` y volver a medir con `hardware.report.ts`. |
-| R-021 | 🟦 **Saturación tardía** (medido en la revisión EC, `docs/ECONOMIA.md` §5.2): desde el año 10 la nota media se queda en ~8,5 y el dinero crece de forma lineal (A 6,6 M y B 23,3 M a 20 años). | Decisión del propietario tras jugar. Opciones: reputación que se desgasta, expectativas que crecen con la fama, objetivos caros a largo plazo. Medir con `ecscen.report.ts` (EC_YEARS=20). |
-| R-022 | 🟦 **Temas que se abren pronto:** todos los temas se abren hacia el año 3 por número de juegos (D-140); la vía del conocimiento (D-197) solo adelanta los que piden reputación. | Propuesta: subir los umbrales de juegos de los temas avanzados y dejar la experiencia como vía principal; medir el ritmo de descubrimiento. |
+| R-021 | 🟨 **Saturación tardía**, mitigada en parte por D-200 (la fama exige y la fórmula cansa). Antes, a 20 años: A 6,6 M y B 23,3 M. Ahora: A 5,2 M (sus ingresos bajan de 701 k a 497 k al año) y B 20,5 M. El dinero de B sigue creciendo de forma lineal. | Falta un gasto grande opcional a largo plazo. Decidirlo tras jugar. Medir con `ecscen.report.ts` (EC_YEARS=20). |
+| R-022 | 🟩 **Temas que se abren pronto**, resuelto por D-201. Hacia el año 3 hay entre 15 y 19 temas abiertos (antes 22) y todos hacia el año 5. Los avanzados se abren antes con experiencia en su familia. | Confirmar el ritmo jugando. |
 
 ## Preguntas abiertas
 

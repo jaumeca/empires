@@ -29,6 +29,19 @@ export function techBar(s: GameState, p: Project): number {
 }
 
 /** Audience multiplier of a game size in the current era. */
+/** R-021 (D-200): score lost because the studio's last games were on this same topic (0 for games made to order). */
+export function formulaFatigue(s: GameState, topicId: string, exceptId?: string): number {
+  const recent = s.projects.filter((q) => q.result && !q.commission && q.id !== exceptId).sort((a, b) => a.result!.releasedDay - b.result!.releasedDay).slice(-EC.formulaWindow);
+  const n = recent.filter((q) => q.topicId === topicId).length;
+  // A mature market tires of a formula; a young one is still discovering games (none in G1, full from formulaGen).
+  const era = Math.max(0, Math.min(1, (techGen(s.day) - 1) / (EC.formulaGen - 1)));
+  return Math.min(EC.formulaCap, Math.round(n * EC.formulaPerRepeat * era * 100) / 100);
+}
+/** R-021 (D-200): what a release must score to keep the reputation where it is (5 up to a known name, 8 at the top). */
+export function famePar(reputation: number): number {
+  return 5 + EC.famePar * Math.max(0, Math.min(100, reputation) - EC.fameFrom) / (100 - EC.fameFrom);
+}
+
 export function sizeAudience(s: GameState, size: string): number {
   return EC.sizeAudience[eraOf(s.day)]?.[size] ?? 1;
 }

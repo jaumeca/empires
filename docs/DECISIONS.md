@@ -1554,6 +1554,17 @@ En móvil, la ficha del diseñador pasa arriba y todo cabe en una columna (e2e e
 - **En conjunto:** centrado en cero.
 - **Visibilidad:** titulares en cada generación y el camino de cada uno en su ficha.
 
+### D-200 — La fama exige y la fórmula cansa (R-021) [PROPUESTA]
+- **Listón de la fama:** un lanzamiento mueve la reputación en (nota − listón) × 4. El listón es 5 hasta reputación 60 (igual que antes) y sube hasta 8 con reputación 100. Un estudio famoso sigue siéndolo con buenos juegos; con juegos medianos, la fama se desgasta.
+- **Cansancio de la fórmula:** cada juego anterior del mismo tema entre los 5 últimos (sin contar encargos) resta 0,12 de nota, hasta un máximo de 0,48. En G1 no se aplica, en G2 se aplica la mitad y a partir de G3 entero. El estudio lo ve como factor de la nota: «Otro juego de X: el público ya lo ha visto muchas veces».
+- **Por qué:** desde el año 10 la nota se quedaba en ~8,5 y el dinero crecía de forma lineal. Medido en `docs/ECONOMIA.md` §5.5.
+- **Valores:** en `src/sim/ecConfig.ts` (`famePar`, `fameFrom`, `formula*`).
+
+### D-201 — Temas avanzados: tarde por número, antes por experiencia (R-022) [PROPUESTA]
+- Los 13 temas avanzados piden ahora de 10 a 24 juegos (antes de 4 a 10). Todos tienen además una vía por experiencia en su familia (nivel 2 o 3), que los abre mucho antes.
+- Los temas de 1 a 6 juegos no cambian: el arranque es igual.
+- **Por qué:** todos los temas se abrían hacia el año 3. Ahora, en los escenarios, se abren entre 15 y 19 hacia el año 3 y los 22 hacia el año 5.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

@@ -3895,6 +3895,7 @@ export const en: Record<string, string> = {
   "stage.title.6": "Technology empire",
   "stage.next.5": "Next stage: your own console on sale, with recent games or a licensed engine, and a team of 9.",
   "stage.next.6": "You have reached the top. Now, stay there.",
+  "factor.formula_tired": "Another {topic:topic} game: players have seen it many times.",
   "factor.know_family": "The studio knows {family:family} games inside out: the experience shows.",
   "error.tech_needs_know": "The studio lacks the experience to research this.",
   "news.studio_genre.title": "{company}, {family:family} specialists",

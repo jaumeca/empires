@@ -1,7 +1,7 @@
 import { crewRelease } from './crew';
 import { familyBonus, knowWeek, specialtyReach } from './knowhow';
 import { licensingWeek } from './engine';
-import { sizeAudience, techBar } from './economy';
+import { formulaFatigue, famePar, sizeAudience, techBar } from './economy';
 import { EC } from '../ecConfig';
 import { hardwareWeek } from './hardware';
 import { stageWeek, techGenWeek } from './techgen';
@@ -70,7 +70,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   const tbar = techBar(state, p);
   // EC (D-197): the studio's experience in this game's family (company know-how, stays when people leave).
   const know = familyBonus(state, p.topicId);
-  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar - tbar + know;
+  // R-021 (D-200): another game on the same topic as the last ones — players have seen it.
+  const tired = p.commission ? 0 : formulaFatigue(state, p.topicId, p.id);
+  const raw = quality - bugPenalty - incompletePenalty - previewPenalty + repMod - bar - tbar + know - tired;
   // 0.23.0: a sequel is judged against its original.
   const verdict = sequelVerdict(state, p, raw);
   // 0.28.0 (D-086): what the audience makes of it, and how the creative choices fit together.
@@ -147,6 +149,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
     factors.push({ amount: -dc, text: { key: 'factor.debt', params: { level: debtLevel(debtOf(p)) } }, causes: [...new Set([...(p.debtCauses ?? []), ...crunch])] });
   }
   if (bar >= 0.15) factors.push({ amount: -bar, text: { key: 'factor.industry_bar' }, causes: [] });
+  if (tired >= 0.1) factors.push({ amount: -tired, text: { key: 'factor.formula_tired', params: { topic: p.topicId } }, causes: [] });
   if (know >= 0.1) factors.push({ amount: know, text: { key: 'factor.know_family', params: { family: getTopic(p.topicId).category } }, causes: [] });
   if (tbar >= 0.1) factors.push({ amount: -tbar, text: { key: p.engine === 'licensed' || p.engine === 'own' ? 'factor.tech_behind' : 'factor.tech_old' }, causes: [] });
   if (idv.key) factors.push({ amount: idv.amount, text: { key: idv.key }, causes: entriesFor(state, p.id, ['project_started']).map((e) => e.id) });
@@ -166,7 +169,8 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
 
   p.phase = 'released';
   p.result = { releasedDay: state.day, price: p.price, reviews, averageScore, weeklySales: [], totalUnits: 0, revenue: 0, explanation };
-  state.company.reputation = Math.max(0, Math.min(100, state.company.reputation + (averageScore - 5) * 4));
+  // R-021 (D-200): the par grows with fame — a famous studio stays famous with good games, not with any game.
+  state.company.reputation = Math.max(0, Math.min(100, state.company.reputation + (averageScore - famePar(state.company.reputation)) * 4));
   founder.activity = 'celebrating';
   gainXp(state, founder, 'management', C.progression.managementPerRelease, emit);
   relationsRelease(state, p, emit);
