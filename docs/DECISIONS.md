@@ -1565,6 +1565,12 @@ En móvil, la ficha del diseñador pasa arriba y todo cabe en una columna (e2e e
 - Los temas de 1 a 6 juegos no cambian: el arranque es igual.
 - **Por qué:** todos los temas se abrían hacia el año 3. Ahora, en los escenarios, se abren entre 15 y 19 hacia el año 3 y los 22 hacia el año 5.
 
+### D-202 — Dos ramas permanentes: `desarrollo` y `despliegue` [CONFIRMADO por el titular, 2026-12-25]
+- `desarrollo`: todo el trabajo. `despliegue`: la última versión validada, en código fuente. Se integra con fast-forward o merge, nunca forzado.
+- `production-web` se mantiene **solo como canal técnico** de Hostinger, con archivos compilados desde `despliegue`. Hostinger la copia tal cual sin compilar, así que no puede llevar código fuente. El titular eligió esta opción el 2026-12-25.
+- `claude/friendly-ptolemy-klybh8` queda contenida por completo en `desarrollo` y se conserva hasta que el titular autorice borrarla.
+- Detalle y flujo en `docs/RAMAS.md`.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

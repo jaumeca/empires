@@ -2,9 +2,11 @@
 
 Videojuego premium de simulación y gestión en el que pequeños personajes voxel, los **Empirians**, construyen software en oficinas en miniatura y levantan un imperio tecnológico.
 
-**Estado:** v0.5.0 — v0.1 jugable + "A Living Studio" (experiencia del fundador, oficina personalizable, Empires Daily, eventos, encargos) + primera contratación (Growing Together). Versión web para ordenador con soporte táctil. Pendiente: validación en móviles reales.
+**Estado:** versión candidata **0.46.0** (compilación 4600): hardware y consolas, motores, investigación y conocimiento, seis etapas, economía revisada, mascotas, rivales que evolucionan. La web pública sirve 0.44.0 (`docs/WEB_RELEASES.md`).
 
-**Despliegue web:** rama `production-web`, instrucciones en [`docs/DEPLOY_WEB.md`](docs/DEPLOY_WEB.md), versiones en [`docs/WEB_RELEASES.md`](docs/WEB_RELEASES.md).
+**Ramas:** `desarrollo` (trabajo) y `despliegue` (última versión validada); ver [`docs/RAMAS.md`](docs/RAMAS.md).
+
+**Despliegue web:** se compila desde `despliegue` y se publica en el canal técnico `production-web`, que Hostinger copia tal cual. Instrucciones en [`docs/DEPLOY_WEB.md`](docs/DEPLOY_WEB.md), versiones en [`docs/WEB_RELEASES.md`](docs/WEB_RELEASES.md). iPhone y iPad: [`docs/IOS_RELEASE.md`](docs/IOS_RELEASE.md).
 
 ![La oficina](docs/screenshots/g08-development.jpg)
 

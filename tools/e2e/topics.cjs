@@ -22,11 +22,11 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(1500);
   await page.click('#start-game');
   await page.waitForTimeout(400);
-  // Twelve released games and some fame: every newer topic opens at the next day.
+  // Twenty-four released games and some fame: every newer topic opens at the next day (R-022, D-201: the advanced ones ask for up to 24).
   await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
     g.dispatch({ type: 'tutorial', action: 'skip' }); E.unlockAll(); E.ui.setSpeed(0);
-    for (let i = 0; i < 12; i++) s.projects.push({ id: `P-t${i}`, name: `Juego ${i}`, topicId: 'kart', size: 'small', phase: 'released', features: [], crew: {}, decisionsTaken: [], bugs: { hidden: 0, known: 0, fixed: 0 }, result: { releasedDay: 1, price: 9.99, reviews: [], averageScore: 7, weeklySales: [], totalUnits: 100, revenue: 900, explanation: [], salesEnded: true } });
+    for (let i = 0; i < 24; i++) s.projects.push({ id: `P-t${i}`, name: `Juego ${i}`, topicId: 'kart', size: 'small', phase: 'released', features: [], crew: {}, decisionsTaken: [], bugs: { hidden: 0, known: 0, fixed: 0 }, result: { releasedDay: 1, price: 9.99, reviews: [], averageScore: 7, weeklySales: [], totalUnits: 100, revenue: 900, explanation: [], salesEnded: true } });
     s.story.seenReleases.push(...s.projects.map((p) => p.id));
     s.company.reputation = 60;
     E.ui.setSpeed(4);

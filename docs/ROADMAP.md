@@ -4,6 +4,13 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-25, versión candidata 0.46.0, compilación 4600):** cierre de la gran actualización: hardware y consolas, componentes, motores, investigación y conocimiento, desbloqueos, seis etapas, economía, mascotas, rivales que evolucionan e interfaz móvil.
+> - **Ramas (D-202, `docs/RAMAS.md`):** `desarrollo` y `despliegue`, en el mismo commit validado. `production-web` es solo el canal técnico de Hostinger y sigue en 0.44.0: **la web no está publicada**.
+> - **Pruebas:** 1060/1060 unitarias; `run-all.sh` con 63 guiones e2e en verde tras corregir `topics` (su preparación daba por hecho el umbral antiguo de temas). `uxgoals` falló una vez por sincronización y luego dio 170/170 dos veces. Auditoría de interfaz limpia, webprod 13/13, firstminutes sin errores.
+> - **Economía:** escenarios de 4 semillas a 1–10 años y de 3 semillas a 20 años (`docs/ECONOMIA.md` §5.5). R-021 mitigado en parte (D-200); R-022 resuelto (D-201).
+> - **iOS:** `npx cap sync ios` correcto y versión 0.46.0 (4600) con `top.empires`. **Sin compilar**: hace falta un Mac con Xcode 26 (`docs/VALIDATION_0.46.md`).
+> - **Siguiente:** pruebas manuales en web, iPhone y iPad (`docs/PRUEBAS_0.46.md`); publicar la web cuando el titular lo autorice (`docs/DEPLOY_WEB.md`).
+
 > **Estado (2026-12-25, revisión de economía, progresión y desbloqueos):** hecha en commits locales (**sin push ni publicar**; `production-web` intacta). Incluye:
 > - ventas ligadas a la recepción en otra escala (D-196); mercado que madura (D-194); expectativa técnica por generación (D-193);
 > - mascotas caras de adoptar y baratas de mantener (D-195);

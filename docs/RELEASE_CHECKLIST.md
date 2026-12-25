@@ -3,7 +3,7 @@
 > Para cada versión candidata. Marca cada punto. **[C]** lo hace o comprueba Claude Code en el entorno de desarrollo; **[T]** lo hace el titular (cuentas, firma, dispositivos, decisiones legales). Estado de 0.39.0: `docs/RELEASE_READINESS.md`.
 
 ## 1. Código y pruebas
-- [ ] [C] Árbol de trabajo limpio en `claude/friendly-ptolemy-klybh8`; `production-web` sin tocar.
+- [ ] [C] Árbol de trabajo limpio en `desarrollo`, integrado en `despliegue` (`docs/RAMAS.md`); `production-web` sin tocar.
 - [ ] [C] Pruebas unitarias:
   ```bash
   npm test
@@ -54,7 +54,7 @@
 ## 4. Web (`docs/WEB_RELEASE.md`, `docs/DEPLOY_WEB.md`)
 - [ ] [T] Rellenar los datos del titular en `public/privacidad/index.html` y `public/privacy/index.html`, y decidir la redirección de `www` en `public/.htaccess` (D-126).
 - [ ] [C] Candidata y comprobación previa: `node tools/release/release.mjs candidate`, luego `node tools/release/web-preflight.cjs dist --package`, que debe dar «RESULTADO: correcto». Después, `node tools/e2e/webprod.cjs dist /tmp/webprod` sobre esa misma `dist/`.
-- [ ] [T] Aprobar la versión y llevarla a `production-web`.
+- [ ] [T] Aprobar la versión y publicar en `production-web` los archivos compilados desde `despliegue`.
 - [ ] [T] Activar SSL en hPanel, compilar ese commit y subir el contenido de `dist/` (con `.htaccess`, `sw.js` y el manifiesto).
 - [ ] [T] Comprobar: el juego carga, el menú muestra la versión, la 404 propia, el manifiesto y el service worker, y el modo avión.
 - [ ] [T] Comprobar que `/privacidad/` y `/privacy/` muestran la política con los datos del titular (van incluidas en el paquete).

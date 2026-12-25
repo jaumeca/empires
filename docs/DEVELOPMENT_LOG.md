@@ -4,6 +4,20 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-25 — Versión candidata 0.46.0 y dos ramas permanentes
+
+### Hecho
+- **R-021 y R-022:** la fama exige y la fórmula cansa (D-200); temas avanzados por número de juegos o experiencia (D-201). Medido a 10 y 20 años (`docs/ECONOMIA.md` §5.5).
+- **Versión 0.46.0, compilación 4600:** en `package.json` y en el proyecto de Xcode. `sync-version.cjs` confirma iOS y Android.
+- **Ramas (D-202):** se crea `desarrollo` con los 34 commits de `claude/friendly-ptolemy-klybh8` y se sube con push normal; `despliegue` se integra con fast-forward. `production-web` se conserva como canal técnico de Hostinger, por decisión del titular. Las ramas antiguas no se han borrado.
+- **Documentación:** `docs/RAMAS.md`, `docs/PRUEBAS_0.46.md` y `docs/VALIDATION_0.46.md`, nuevos. Actualizados `CLAUDE.md`, `README.md`, `DEPLOY_WEB`, `IOS_RELEASE`, `CONTINUAR_DESARROLLO`, `RELEASE_CHECKLIST`, `ROADMAP`, `DECISIONS` y `GAME_DESIGN` §40.7.
+
+### Resultados reales
+- **Unitarias:** 1060/1060.
+- **e2e:** `run-all.sh` (63 guiones). `topics` falló 2 comprobaciones porque su preparación usaba 12 juegos y daba por hecho que abrían todos los temas: ahora usa 24 y da 12/12. `uxgoals` falló 1 comprobación por sincronización (una decisión del juego abrió encima del menú) y en las dos repeticiones dio 170/170. El resto, en verde a la primera.
+- **Auditoría:** limpia. **webprod:** 13/13. **firstminutes:** 0 errores.
+- **iOS:** `npx cap sync ios` correcto (4 plugins, sin cambios en archivos versionados). No se puede compilar en Linux.
+
 ## 2026-12-25 — Revisión de economía, progresión y desbloqueos (EC1–EC6, commits locales, sin publicar)
 
 **Qué:**

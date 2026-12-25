@@ -11,6 +11,13 @@
 - **Claude Code:** desarrollador principal y arquitecto técnico. Propone, implementa, documenta y avisa de riesgos.
 - **ChatGPT:** colabora con el propietario en diseño de mecánicas e ideas. Sus propuestas llegan a través del propietario y se tratan como propuestas, no como decisiones, hasta que el propietario las confirme.
 
+## Ramas (D-202, `docs/RAMAS.md`)
+
+- **`desarrollo`**: todo el trabajo de Claude Code. Commits y push normal aquí.
+- **`despliegue`**: la última versión validada, en código fuente. Solo recibe `desarrollo` por integración normal, después de pasar las pruebas. Es la fuente de la compilación web y de las apps.
+- **`production-web`** no es una rama de trabajo: es el canal técnico que Hostinger copia tal cual (solo archivos compilados de `despliegue`). No se borra ni se edita a mano.
+- No existe `main`. Nunca force push. No crear otras ramas.
+
 ## Antes de trabajar (obligatorio)
 
 1. Inspecciona el estado del repositorio (`git status`, `git log`, estructura de carpetas).
@@ -45,7 +52,8 @@
 ## Prohibido sin autorización expresa del propietario
 
 - Publicar, desplegar o subir a tiendas (App Store, Google Play, web, dominio).
-- Fusionar ramas o crear pull requests.
+- Crear pull requests, o integrar en `despliegue` sin las pruebas en verde.
+- Publicar en la web (enviar a `production-web`) sin autorización del titular.
 - Elegir definitivamente motor, framework o herramientas (ver `docs/DECISIONS.md`).
 - Instalar dependencias nuevas fuera de lo aprobado para la tarea en curso.
 - Cambios irreversibles: borrar historial, reescribir ramas compartidas, cambiar el formato de guardado sin migración, cambiar licencias.

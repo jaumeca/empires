@@ -1050,6 +1050,11 @@ Diseño, tablas y medidas en `docs/ECONOMIA.md`.
 - Motor propio, licencia, retraso o herramientas sencillas según su estilo.
 - Titulares en cada generación; el camino de cada uno en su ficha.
 
+### 40.7 La fama exige y la fórmula cansa; temas avanzados por experiencia `[IMPLEMENTADO]` (D-200, D-201, [PROPUESTA])
+- Con mucha fama solo los juegos buenos la mantienen. El listón de la reputación sube de 5 a 8 a partir de reputación 60.
+- Repetir tema entre los últimos 5 juegos resta nota desde la segunda generación, y se explica en las reseñas.
+- Los temas avanzados piden de 10 a 24 juegos, o experiencia en su familia, que los abre mucho antes.
+
 ### 40.6 Fuera de esta revisión `[FUTURO]`
 - Objetivos caros a largo plazo contra la saturación tardía (R-021).
 - Umbrales de temas más altos, con la experiencia como vía principal (R-022).

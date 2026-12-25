@@ -9,6 +9,7 @@
  *     (unit, e2e, gallery, upgrade) then run against exactly this `dist/`.
  *
  *   node tools/release/release.mjs stamp <candidate.json>
+ *     (D-202: the candidate is built from `despliegue`; production-web only receives the compiled files.)
  *     In the release worktree (production-web with the source merged): writes
  *     `release.json` (version, source commit, date, bundle hash). A build of the
  *     release branch names the SOURCE commit (not the release commit: no

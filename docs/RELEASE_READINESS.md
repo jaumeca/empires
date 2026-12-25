@@ -1,5 +1,7 @@
 # EMPIRES 0.39.0 — Estado de publicación (Release Candidate)
 
+> Documento histórico de 0.39.0. Ramas actuales: `desarrollo` y `despliegue` (`docs/RAMAS.md`).
+
 > 2026-12-18 · rama `claude/friendly-ptolemy-klybh8` · **no publicada**: `production-web` sigue en 0.35.0, sin tocar. Detalle por función en `docs/PLATFORM_MATRIX.md`.
 
 ## Los tres estados

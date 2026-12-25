@@ -2,6 +2,8 @@
 
 > Desde el 2026-12-19, con autorización expresa del titular para el lanzamiento web, Claude Code puede publicar enviando a `production-web`. Sin esa autorización, publica el titular. Nunca se tocan DNS, el dominio ni la configuración de Hostinger.
 
+> **Ramas (D-202, `docs/RAMAS.md`):** la versión se compila desde **`despliegue`** (código fuente validado). `production-web` es solo el canal técnico que Hostinger copia: recibe los archivos compilados, nunca código fuente.
+
 ## Cómo se publica de verdad (comprobado el 2026-12-19)
 
 | Qué | Valor |
@@ -15,7 +17,7 @@
 **Cómo se descubrió:** hasta el 2026-12-19, `production-web` contenía el código fuente. Hostinger lo copiaba tal cual: empires.top servía el `index.html` de desarrollo (página en blanco desde el 2026-12-05, error «MIME type video/mp2t» al cargar `/src/app/main.ts`) y dejaba legible todo el repositorio (`CLAUDE.md`, `package.json`, `docs/`…). La fecha de los archivos publicados coincidía con el commit de `production-web` con segundos de diferencia, y `/.git/` respondía 403 (existe y está protegido).
 
 ### Publicar una versión (lo hace Claude Code con autorización del titular, o el titular)
-1. En la rama de desarrollo, desde un commit limpio y con todas las pruebas en verde:
+1. En **`despliegue`** (ya integrada desde `desarrollo`), desde un commit limpio y con todas las pruebas en verde:
    ```bash
    node tools/release/release.mjs candidate
    ```
@@ -53,7 +55,7 @@
 
 | Qué | Valor |
 |---|---|
-| Rama | **`production-web`**: desde el 2026-12-19, solo archivos compilados (ver arriba). El desarrollo va en `claude/friendly-ptolemy-klybh8`; no hay `main` |
+| Ramas | `desarrollo` (trabajo) y `despliegue` (versión validada, de donde se compila). `production-web`: canal técnico de Hostinger, solo archivos compilados. No hay `main` (`docs/RAMAS.md`) |
 | Node.js | **22.x, versión 22.12 o superior** (Vite 8 no funciona con Node 18 ni con 22.0–22.11) |
 | npm | **11** recomendado (el proyecto declara `npm@11.21.1`). **npm 10 también instala bien con `npm ci`** (comprobado con 10.9.9: solo avisa por la versión) |
 | Instalación | `npm ci` |
