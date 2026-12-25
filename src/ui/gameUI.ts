@@ -796,7 +796,8 @@ export class GameUI {
           else if (e.phase === 'production') this.toast(t('toast.production'), 'idea');
           break;
         case 'energy_low':
-          this.toast(t('toast.energy_low'), 'sweat');
+          // Pulido: who, and what helps (a relaxed pace drains far less energy) — opens the project to change it.
+          this.toast(t('toast.energy_low', { name: this.state.empirians.find((x) => x.id === e.empirianId)?.name ?? '' }), 'sweat', { go: getActiveProject(this.state) ? 'project' : undefined });
           break;
         case 'money_low':
           this.toast(t('toast.money_low'), 'alert');

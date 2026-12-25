@@ -54,7 +54,7 @@ export const es: Record<string, string> = {
   // ---- Toasts
   'toast.polish': '¡Producción terminada! Ahora toca pulir y probar.',
   'toast.production': 'Concepto listo: ¡a producir!',
-  'toast.energy_low': 'Tu Empirian está agotado: más bugs y menos avance.',
+  'toast.energy_low': 'A {name} no le quedan fuerzas: más bugs y menos avance. Con un ritmo tranquilo las recupera.',
   'toast.money_low': '¡Cuidado! Te queda poco dinero.',
   'toast.sales_week': '{project}: {units:int} copias esta semana (+{revenue:money})',
   'toast.shelf_one': 'Tu estantería guarda {count} juego publicado. Toca una caja para verla.',

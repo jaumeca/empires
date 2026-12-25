@@ -112,4 +112,15 @@ describe('typography per language (0.39.0)', () => {
     const bad = Object.entries(en).filter(([, v]) => /[«»]/.test(v)).map(([k]) => k);
     expect(bad).toEqual([]);
   });
+
+  // Pulido: «Your Empirian is exhausted» named nobody and said nothing about what helps.
+  it('the exhausted notice names the person and the remedy, in both languages', () => {
+    for (const loc of ['es', 'en'] as const) {
+      setLocale(loc);
+      const text = t('toast.energy_low', { name: 'Olivia' });
+      expect(text).toContain('Olivia');
+      expect(text).toMatch(loc === 'es' ? /ritmo tranquilo/ : /relaxed pace/);
+    }
+    setLocale('es');
+  });
 });

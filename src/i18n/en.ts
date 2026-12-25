@@ -49,7 +49,7 @@ export const en: Record<string, string> = {
 
   'toast.polish': 'Production done! Time to polish and test.',
   'toast.production': 'Concept ready: into production!',
-  'toast.energy_low': 'Your Empirian is exhausted: more bugs, less progress.',
+  'toast.energy_low': '{name} is exhausted: more bugs, less progress. A relaxed pace lets them recover.',
   'toast.money_low': 'Careful! You are running low on money.',
   'toast.sales_week': '{project}: {units:int} copies this week (+{revenue:money})',
   'toast.shelf_one': 'Your shelf holds {count} released game. Tap a box to see it.',
