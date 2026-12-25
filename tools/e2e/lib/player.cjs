@@ -10,6 +10,8 @@
  * - a control inside a closed «More» (details) → its summary;
  * - a control inside a hidden tab of the plan → that tab (as npAware);
  * - a speed button (`[data-speed="N"]`) → the speed menu first; `[data-speed="0"]` → the pause button;
+ * - the second team's line inside the main game's pill (`#hud-second`, `#hud-side`, `#hud-second-new`) → the
+ *   pill, then its button in the project panel (D-175);
  * - a retired top-bar button (`#hud-team`, `#hud-research`, `#hud-products`, `#hud-news`, `#hud-pets`,
  *   `#hud-bell`, `#hud-goal`, `#hud-move`) → the route that replaced it (Studio or Games and the tab, or Menu and the
  *   tile on a phone); `#hud-menu` / `#hud-decor` on a phone → Menu and the tile.
@@ -29,6 +31,11 @@ const ROUTES = {
   '#hud-products': ['#hud-games', 'products', '#hub-products'],
   '#hud-news': ['#hud-games', 'daily', '#hub-daily'],
 };
+/**
+ * The second team (D-175): with a main game, its line lives inside the main game's pill — a player taps the
+ * pill, then the button in the project panel: the game's tab, its job, or «give it a game».
+ */
+const SECOND = { '#hud-second': '#pp-tab-second', '#hud-side': '#pp-side', '#hud-second-new': '#pp-second-new' };
 /** Shown only on wide screens: on a phone they are tiles behind «Menu». */
 const PHONE_TILES = { '#hud-menu': '#hub-menu', '#hud-decor': '#hub-decor' };
 
@@ -60,6 +67,11 @@ async function reach(page, orig, sel) {
     if (sp[1] === '0') return (await page.evaluate(() => window.__empires?.game.clock.speed === 0).catch(() => false)) ? null : '#hud-playpause';
     if (await shown(page, '#hud-speed-menu')) { await orig.click('#hud-speed-menu'); await wait(page, 150); }
     return sel;
+  }
+  // The second team's line inside the main game's pill.
+  if (SECOND[sel] && (await page.$(`#hud-project ${sel}`).catch(() => null))) {
+    await orig.click('#hud-project'); await wait(page);
+    return SECOND[sel];
   }
   // Retired buttons and wide-screen-only destinations.
   if (ROUTES[sel] && !(await page.$(sel).catch(() => null))) {

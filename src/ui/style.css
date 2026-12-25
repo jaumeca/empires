@@ -1184,7 +1184,7 @@ html.touch details.more.mini > summary { min-height: 44px; }
   html.touch .hub-head .hub-tab { min-height: 44px; }
   .hub-head .hub-title { padding-right: 0; }
   .hub-head .hub-title .hub-bell { margin-left: 0; }
-  .card:has(> .hub-head) > h2 { padding-right: 44px; }
+  .card:has(> .hub-head) > h2, .card:has(> .hub-head) > h2 + p.sub { padding-right: 44px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .tech-open { grid-template-columns: 1fr 1fr; }
@@ -1250,4 +1250,36 @@ html.touch .np-summary button.link, html.touch button.link[data-edit] { min-heig
   .card.results > .res-right { padding-right: 40px; }
   .card.results .res-why ul.why li { font-size: calc(13px * var(--ts, 1)); padding: 6px 8px; }
   .card.results .res-left > .sales { margin: 6px 0; }
+}
+/* UX (D-175): the second team, a line inside the main game's pill (one control, not two). */
+.project-pill.with-second { flex-wrap: wrap; row-gap: 4px; border-radius: 22px; }
+.pill-second { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--ts, 1)); font-weight: 800; color: var(--ink-soft); border-top: 2px dashed var(--edge); padding-top: 4px; text-align: left; }
+.pill-second .t { flex: 0 1 auto; min-width: 0; line-height: 1.2; }
+.pill-second .bar.mini { flex: 1 1 40px; min-width: 40px; max-width: 120px; height: 8px; border-width: 1px; }
+.pill-second.free { color: var(--mint-dark); }
+.pp-switch { margin: 6px 0 2px; }
+.pp-switch button { flex: 1 1 0; min-width: 0; }
+.goal-line.pp-second { margin: 6px 0 2px; width: 100%; flex: none; }
+html.touch .pp-switch button { min-height: 44px; }
+/* UX (D-176): the first candidate, with its hire button, in the launcher. */
+.hub-hire { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; margin: 4px 0 8px; }
+.hub-hire canvas { width: 36px !important; height: 36px !important; flex: none; }
+.hub-hire .who { flex: 1; min-width: 0; }
+.hub-hire .who .t { font-weight: 900; }
+.hub-hire .who .d { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 700; }
+.hub-hire .big-btn { flex: none; }
+/* UX: the team on a phone sideways — a candidate's card in two short rows (who + hire; traits + compare). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .team .candidate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 8px; }
+  .team .candidate > .cand-head { flex: 1 0 100%; flex-wrap: nowrap; gap: 8px; }
+  .team .offers { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .team .candidate { min-width: 0; }
+  .team .candidate .mini-skills { flex-wrap: wrap; gap: 2px 5px; margin-top: 1px; font-size: calc(12px * var(--ts, 1)); }
+  .team .candidate .mini-skills svg { width: 12px; height: 12px; }
+  .team .candidate > .row { flex: 1 1 auto; gap: 4px; margin: 0; }
+  .team .candidate > .row .chip { font-size: calc(11px * var(--ts, 1)); padding: 2px 6px; }
+  .team .candidate > details.more.mini { flex: 0 0 auto; margin: 0; }
+  .team .candidate > details.more.mini[open] { flex-basis: 100%; }
+  .team .candidate > details.more.mini > summary { padding: 0 4px; }
+  .team .candidate .cand-head .big-btn { padding: 6px 12px; }
 }

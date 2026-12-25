@@ -226,7 +226,7 @@ juegos a la vez con uno listo para publicar) se miden también y se informan apa
 | Publicar un juego terminado | 2 | 2 | 2 | 2 | — |
 | Empezar un juego nuevo | 1 | 1 | 1 | 1 | — |
 | Decorar | 1 | 1 | 2 | 1 | En móvil, el límite de 6 controles |
-| Contratar a un candidato | 2 | 2 | 3 | 2 | En móvil, el límite de 6 controles (☰ → Equipo → Contratar); el aviso de candidatos lleva directo (2) |
+| Contratar a un candidato | 2 | 2 | 2 | 2 | — (☰ muestra el primer candidato con «Contratar», D-176) |
 | Ver las finanzas | 1 | 1 | 1 | 1 | — |
 | Ver los avisos | 1 | 1 | 2 | 2 | Un sitio para los avisos en lugar de tres |
 
@@ -285,7 +285,7 @@ Capturas comparadas en `docs/ux/antes-despues-{portrait,landscape,laptop}.jpg`.
 | Tras el primer juego | ordenador | 12 → **8** | 1 → 1 | 2 → **0** | 4 → **1** |
 | Avanzada (2 juegos) | móvil vertical | 12 → **6** | 5 → **1** | 3 → **0** | 2 → **1** |
 | Avanzada (2 juegos) | móvil horizontal | 15 → **6** | 3 → **1** | 3 → **0** | 1 → 1 |
-| Avanzada (2 juegos) | ordenador | 15 → **9** ⚠ | 1 → 1 | 3 → **0** | 3 → **≤1** |
+| Avanzada (2 juegos) | ordenador | 15 → **8** | 1 → 1 | 3 → **0** | 3 → **≤1** |
 
 ### 6.2 Ventanas (palabras · pantallas de desplazamiento con los apartados cerrados)
 
@@ -308,11 +308,11 @@ Capturas comparadas en `docs/ux/antes-despues-{portrait,landscape,laptop}.jpg`.
 | Objetivo | Resultado | Cómo se comprueba |
 |---|---|---|
 | Móvil ≤ 6 controles, una fila | ✅ 5–6, una fila (vertical y horizontal, también con dos juegos) | `uxgoals.cjs` |
-| Ordenador ≤ 8 controles | ⚠ 7–8; **9** cuando el 2.º equipo tiene su botón (libre u ocupado) | `uxgoals.cjs` lo admite como excepción explícita |
+| Ordenador ≤ 8 controles | ✅ 7–8, también con dos juegos o el 2.º equipo libre u ocupado (su línea va dentro de la pastilla del proyecto, D-175) | `uxgoals.cjs`, sin excepciones |
 | Un aviso flotante a la vez | ✅ | `uxgoals.cjs`, `tests/render/toastQueue.test.ts` |
-| Ventanas ≤ 1,5 pantallas en móvil | ✅ en vertical; ✅ en horizontal en la partida de `uxgoals`; ⚠ Equipo horizontal 1,65 en la partida más cargada (5 personas, dos juegos, peticiones) | `uxgoals.cjs` (vertical y horizontal) + `measure.cjs` |
-| Acciones comunes ≤ 2 toques | ⚠ todas salvo contratar en móvil (3: Menú › Equipo › Contratar; el aviso de candidatos lleva directo) | tabla 3.7 y `uxgoals.cjs` |
-| Ninguna acción más lejos sin motivo | ⚠ velocidad en ordenador 1 → 2 clics; decorar, diario, avisos e investigar +1 en móvil — motivos en 3.7 | tabla 3.7 |
+| Ventanas ≤ 1,5 pantallas en móvil | ✅ en vertical y en horizontal (Equipo horizontal 1,29; tarjetas de candidato en dos filas cortas) | `uxgoals.cjs` (vertical y horizontal) |
+| Acciones comunes ≤ 2 toques | ✅ todas, también contratar (☰ › Contratar) y el juego del 2.º equipo (pastilla › su pestaña) | tabla 3.7 y `uxgoals.cjs` |
+| Ninguna acción más lejos sin motivo | ⚠ velocidad en ordenador 1 → 2 clics; decorar, diario, avisos e investigar +1 en móvil; el juego del 2.º equipo 1 → 2 — motivos en 3.7 y D-175 | tabla 3.7 |
 | 44 px, sin cortes ni tapados, también al 130 % | ✅ en la barra y en todas las ventanas medidas (móvil); el plan del juego corregido en el recorrido | `uxgoals.cjs`, `ui045.cjs`, auditoría |
 
 ### 6.4 Recorrido del jugador nuevo (repetido al final)

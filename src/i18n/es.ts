@@ -3520,4 +3520,6 @@ export const es: Record<string, string> = {
   "pet.menu.adopt_n": "Adoptar ({n})",
   "pet.menu.tips": "Cómo se llevan y consejos",
   "tut.decorate_menu": "Con lo que ganes, mejora tu oficina: abre el Menú, elige Decorar y coloca algo que te guste.",
+  "hud.second_free": "2.º equipo libre",
+  "pp.second_new": "El 2.º equipo está libre: darle un juego",
 };

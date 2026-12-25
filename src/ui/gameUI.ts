@@ -449,29 +449,32 @@ export class GameUI {
     );
     this.updateDot();
     const bottom = h('div.hud-bottom');
+    const p2 = getSecondProject(s);
+    const p2Live = p2 && p2.phase !== 'released' ? p2 : null;
     if (p) {
       r.bar = h('i');
       r.bugs = h('span');
       r.days = h('span');
+      // UX (D-175): the second team is a line inside the project's pill (one control, not two); its game,
+      // its job or «free» — the project panel then switches to it, or gives it a game.
+      const side = sideActivity(s);
+      const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : side === 'support' ? t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) }) : '';
+      const second = p2Live
+        ? h('span.pill-second', { id: 'hud-second' }, icon('team', 14), h('span.t', null, `${t('hud.second_game')} · ${projectName(p2Live)}`), h('span.bar.mini', null, h('i', { style: { width: `${Math.round(Math.min(1, productionProgress(p2Live)) * 100)}%` } })))
+        : what ? h('span.pill-second', { id: 'hud-side' }, icon('team', 14), h('span.t', null, `${t('teams.side')}: ${what}`))
+        : !side && canStartSide(s) ? h('span.pill-second.free', { id: 'hud-second-new' }, icon('team', 14), h('span.t', null, t('hud.second_free')))
+        : null;
       bottom.append(
-        h('button.pill.project-pill', { id: 'hud-project', onclick: () => this.showProjectPanel(), 'aria-label': `${t('hud.open_project')}: ${projectName(p)}` },
+        h(`button.pill.project-pill${second ? '.with-second' : ''}`, { id: 'hud-project', onclick: () => this.showProjectPanel(), 'aria-label': `${t('hud.open_project')}: ${projectName(p)}${second ? ` · ${second.textContent}` : ''}` },
           h('div', null, h('div.name', null, projectName(p)), h('div.phase', null, phaseLabel(p.phase))),
           h(`div.bar${p.phase === 'polish' ? '.polish' : ''}`, null, r.bar),
           h('span.stat', { title: t('hud.known_bugs') }, icon('bug', 18), r.bugs),
           h('span.stat', { title: t('hud.days_to_launch') }, icon('clock', 18), r.days),
+          second,
         ),
       );
       // D-138: ready, or waiting with no date — publishing is always one clear button away.
       if (p.phase === 'polish' || p.openEndedSince !== undefined) bottom.append(h(`button.big-btn.coral${p.phase === 'polish' ? '.pulse' : ''}`, { id: 'hud-release', onclick: () => this.confirmRelease() }, t('hud.release')));
-      // 0.29.0 (D-089): what the second team is doing at the same time (its own game: below).
-      const side = sideActivity(s);
-      if (side === 'contract' || side === 'support' || side === 'research') {
-        const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
-        bottom.append(h('button.pill.side-pill', { id: 'hud-side', title: t('teams.side'), onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`)));
-      } else if (!side && canStartSide(s)) {
-        // The second team is free: give it a game of its own.
-        bottom.append(h('button.big-btn.ghost.small', { id: 'hud-second-new', onclick: () => this.showNewProject({ second: true }) }, icon('team', 16), t('np.second_team')));
-      }
     } else if (s.contracts.active) {
       const ct = s.contracts.active;
       r.bar = h('i');
@@ -504,14 +507,14 @@ export class GameUI {
         unlocked(s, 'contracts') ? h(`button.big-btn.ghost.badge-host${isFresh(s, 'contracts') ? '.fresh' : ''}`, { id: 'hud-contracts', onclick: () => this.showContracts() }, t('work.contracts'), s.contracts.offers.length ? h('span.count', null, ` (${s.contracts.offers.length})`) : null) : null,
       ].filter((x): x is HTMLButtonElement => !!x));
     }
-    // 0.30.0 (D-090): the second team's own game, whatever the main team is doing.
-    const p2 = getSecondProject(s);
-    if (p2 && p2.phase !== 'released') {
+    // 0.30.0 (D-090): the second team's own game, whatever the main team is doing (with a main game: inside its pill, D-175).
+    if (p2 && p2Live && !p) {
       bottom.append(h('button.pill.project-pill.second-pill', { id: 'hud-second', onclick: () => this.showProjectPanel(p2.id), 'aria-label': `${t('hud.open_project')}: ${projectName(p2)}` },
         h('div', null, h('div.name', null, `${t('hud.second_game')} · ${projectName(p2)}`), h('div.phase', null, phaseLabel(p2.phase))),
         h('div.bar', null, h('i', { style: { width: `${Math.round(Math.min(1, productionProgress(p2)) * 100)}%` } }))));
-      if (p2.phase === 'polish') bottom.append(h('button.big-btn.coral.small', { id: 'hud-release-second', onclick: () => this.confirmRelease(p2.id) }, t('hud.release')));
     }
+    // Ready to publish is always one clear button away, whichever team made it.
+    if (p2Live && p2Live.phase === 'polish') bottom.append(h('button.big-btn.coral.small', { id: 'hud-release-second', onclick: () => this.confirmRelease(p2Live.id) }, t('hud.release')));
     this.hud.append(bottom);
     // The guide's highlight follows the rebuilt buttons now, not one frame later (no flicker).
     this.tutorial?.reglow();
@@ -584,6 +587,26 @@ export class GameUI {
    * UX (D-169): phones — one button opens everything else: the next goal, the notices and the four
    * destinations with what is inside them (only what is open now), as big tiles.
    */
+  /**
+   * UX (D-176): someone wants to work here and there is a desk for them — the first candidate, with
+   * the hire button, right in the launcher (hiring in two taps on a phone: ☰ → Hire). The rest of the
+   * candidates, and the comparison with the team, stay in Studio › Team.
+   */
+  private hubHireRow(): HTMLElement | null {
+    const s = this.state;
+    const c = s.hiring.candidates[0];
+    if (!c || !this.applicantsWaiting() || !freeWorkstations(s).length) return null;
+    const poor = s.company.money < c.salary;
+    return h('div.hub-hire', { id: 'hub-hire-row', dataset: { candidate: c.id } },
+      this.portraitOf(c.appearance, 'happy'),
+      h('div.who', null, h('div.t', null, c.name), h('div.d', null, `${t(`trait.${c.trait}`)} · ${t('team.salary_week', { salary: c.salary })}`)),
+      h('button.big-btn.mint.small', { id: 'hub-hire', dataset: { hire: c.id }, disabled: poor, title: poor ? t('error.not_enough_money') : '', 'aria-label': `${t('team.hire')}: ${c.name}`, onclick: () => {
+        const r = this.game.dispatch({ type: 'hire', candidateId: c.id });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.closeModal(true);
+      } }, t('team.hire')));
+  }
+
   showHub(): void {
     const s = this.state;
     const g = nextGoal(s);
@@ -598,6 +621,7 @@ export class GameUI {
       s.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
       g ? h('button.goal-line', { id: 'hub-goal', dataset: { goal: g.id }, onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
       h('div.hub-group', null, h('div.label', null, t('hub.studio')),
+        this.hubHireRow(),
         h('div.hub-tiles', null, ...studio.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open, tb.id === 'team' ? free : undefined)))),
       games.length ? h('div.hub-group', null, h('div.label', null, t('hub.games')),
         h('div.hub-tiles', null, ...games.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open)))) : null,
@@ -2057,6 +2081,28 @@ export class GameUI {
     this.openModal('announce', card);
   }
 
+  /**
+   * UX (D-175): the second team, from the project panel (its pill line lives in the main game's pill):
+   * both games → a switch between them; the second team on a job → that job; free → give it a game.
+   */
+  private secondTeamRow(p: Project): HTMLElement | null {
+    const s = this.state;
+    const main = getActiveProject(s);
+    const p2 = getSecondProject(s);
+    if (!main) return null;
+    if (p2 && p2.phase !== 'released') {
+      const tab = (id: string, proj: Project, label: string) => h(`button${proj.id === p.id ? '.on' : ''}`, { id, 'aria-pressed': String(proj.id === p.id), onclick: () => { if (proj.id !== p.id) this.showProjectPanel(proj.id); } }, label);
+      return h('div.seg.pp-switch', { id: 'pp-switch', role: 'group', 'aria-label': t('teams.title') }, tab('pp-tab-main', main, projectName(main)), tab('pp-tab-second', p2, `${t('hud.second_game')} · ${projectName(p2)}`));
+    }
+    const side = sideActivity(s);
+    if (side === 'contract' || side === 'support' || side === 'research') {
+      const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
+      return h('button.goal-line.pp-second', { id: 'pp-side', onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`), h('span.go', { 'aria-hidden': 'true' }, '›'));
+    }
+    if (!side && canStartSide(s)) return h('button.goal-line.pp-second.free', { id: 'pp-second-new', onclick: () => this.showNewProject({ second: true }) }, icon('team', 16), h('span', null, t('pp.second_new')), h('span.go', { 'aria-hidden': 'true' }, '›'));
+    return null;
+  }
+
   showProjectPanel(projectId?: string): void {
     this.tutorial.mark('progress');
     const s = this.state;
@@ -2087,6 +2133,7 @@ export class GameUI {
     const card = h('div.card.project-panel', { id: 'project-panel' }, this.closeBtn(),
       h('h2', null, projectName(p)),
       h('p.sub', null, t('pp.sub', { topic: p.topicId, phase: phaseLabel(p.phase), day: s.day, deadline: p.deadlineDay })),
+      this.secondTeamRow(p),
       h('div.pp-summary', { id: 'pp-summary' },
         ind('pp-ind-date', 'clock', p.openEndedSince !== undefined ? t('hud.no_date') : t('pp.ind.days', { n: p.deadlineDay - s.day }), sum.date, t('pp.ind.date')),
         ind('pp-ind-quality', 'star', t('pp.ind.quality', { min: est.quality[0], max: est.quality[1] }), sum.quality, t('pp.ind.quality_label')),

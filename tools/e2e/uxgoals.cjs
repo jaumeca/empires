@@ -2,14 +2,14 @@
  * UX simplification (docs/UX_SIMPLIFICACION.md, D-169…D-174): the measurable goals, as checks.
  *
  * - Phone (portrait and landscape): at most 6 controls in the top and bottom bars while a game is in
- *   production, and the top bar in one row. Laptop: at most 8 with one game (two games at once: 9, the
- *   documented exception — the second team's pill).
+ *   production, and the top bar in one row. Laptop: at most 8 — also with two games at once or the second
+ *   team busy or free (its line lives inside the main game's pill, D-175).
  * - One floating notice at a time, however many arrive.
  * - Phone portrait: every main window fits in 1.5 screens with its «more» sections closed.
  * - No text cut off with «…» in the bars or the windows, also with the text at 130 %.
  * - Touch: the bars' controls and the windows' main buttons measure at least 44 px.
- * - Common actions within two taps from the office: finances, project, pause, speed, team, decorate,
- *   notices, games, menu (phone and laptop), each checked by tapping like a player.
+ * - Common actions within two taps from the office: finances, project, pause, speed, team, hire, decorate,
+ *   notices, games, menu, the second team's game (phone and laptop), each checked by tapping like a player.
  * Usage: node tools/e2e/uxgoals.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
@@ -102,10 +102,8 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
     const { ctx, page, errors } = await studio(browser, size);
     const m = await measure(page);
     await page.screenshot({ path: path.join(out, `${size}-office.png`) });
-    // The second team's own button (free: «the second team does it»; busy: what it does) is the one exception on a
-    // computer (documented in UX_SIMPLIFICACION §6): ≤8 without it, ≤9 with it. Phones: ≤6 counting everything.
-    const own = m.hudIds.filter((id) => !/^hud-second|^hud-side/.test(id)).length;
-    check(`${size}: ${phone ? '≤6' : '≤8 (+1 for the second team)'} controls in the bars with a game in production`, phone ? m.hudControls <= 6 : own <= 8 && m.hudControls <= 9, `${m.hudControls}: ${m.hudIds.join(', ')}`);
+    // Counting everything, the second team's line included (D-175: it is inside the main game's pill).
+    check(`${size}: ${phone ? '≤6' : '≤8'} controls in the bars with a game in production (second team free)`, m.hudControls <= (phone ? 6 : 8), `${m.hudControls}: ${m.hudIds.join(', ')}`);
     check(`${size}: the top bar is one row`, m.hudRows === 1, `rows ${m.hudRows}`);
     check(`${size}: nothing in the bars is cut off`, m.cut.length === 0, m.cut.join(' | '));
     check(`${size}: no badge counters (one dot at most)`, m.badges === 0, `badges ${m.badges}`);
@@ -142,6 +140,7 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
       ['pause (1 tap)', ['#hud-playpause'], null],
       ['speed ×2 (2 taps)', ['#hud-speed-menu', '[data-speed="2"]'], null],
       ['team (2 taps)', ['#hud-more', '#hub-team'], 'team'],
+      ['hire (2 taps)', ['#hud-more', '#hub-hire'], 'hire'],
       ['decorate (2 taps)', ['#hud-more', '#hub-decor'], 'decor'],
       ['notices (2 taps)', ['#hud-more', '#hub-notices'], 'notices'],
       ['games (2 taps)', ['#hud-more', '#hub-products'], 'products'],
@@ -152,6 +151,7 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
       ['pause (1 click)', ['#hud-playpause'], null],
       ['speed ×2 (2 clicks)', ['#hud-speed-menu', '[data-speed="2"]'], null],
       ['team (1 click)', ['#hud-studio'], 'team'],
+      ['hire (2 clicks)', ['#hud-studio', '.candidate [data-hire]:not([disabled])'], 'hire'],
       ['decorate (1 click)', ['#hud-decor'], 'decor'],
       ['notices (2 clicks)', ['#hud-studio', '#hub-notices'], 'notices'],
       ['games (1 click)', ['#hud-games'], 'products'],
@@ -160,11 +160,13 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
     for (const [what, sels, want] of ROUTES) {
       await reset(page);
       const speed0 = await page.evaluate(() => window.__empires.game.clock.speed);
+      const staff0 = await page.evaluate(() => window.__empires.game.state.empirians.length);
       const r = await taps(page, sels);
       // A decision popped up after the tap (it shows 650 ms after it is asked, and stops the clock): answer it like a player.
       if (r.ok && !want && (r.modal === 'decision' || (await page.evaluate(() => !!window.__empires.game.state.pendingDecision)))) { await page.waitForTimeout(900); await calm(page); await page.waitForTimeout(150); }
       let ok = r.ok;
-      if (ok && want === 'decor') ok = r.decor;
+      if (ok && want === 'hire') ok = await page.evaluate((n) => window.__empires.game.state.empirians.length === n + 1, staff0);
+      else if (ok && want === 'decor') ok = r.decor;
       else if (ok && want) ok = r.modal === want;
       else if (ok && what.startsWith('pause')) ok = await page.evaluate(() => window.__empires.game.clock.speed === 0);
       else if (ok && what.startsWith('speed')) ok = await page.evaluate(() => window.__empires.game.clock.speed === 2);
@@ -176,11 +178,16 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
     await ctx.close();
   }
 
-  // Two games at once on a laptop: the documented exception (9 = 8 + the second team's pill).
+  // Two games at once: still ≤8 on a laptop (the second game is a line in the main pill, D-175), and the
+  // second game two clicks away (the pill, then its tab in the project panel).
   {
     const { ctx, page } = await studio(browser, 'laptop', { two: true });
     const m = await measure(page);
-    check('laptop, two games: ≤9 controls in the bars (8 + the second team)', m.hudControls <= 9, `${m.hudControls}: ${m.hudIds.join(', ')}`);
+    check('laptop, two games: ≤8 controls in the bars', m.hudControls <= 8, `${m.hudControls}: ${m.hudIds.join(', ')}`);
+    check('laptop, two games: the second game shows in the main pill', await page.isVisible('#hud-project #hud-second'));
+    const r = await taps(page, ['#hud-project', '#pp-tab-second']);
+    const second = await page.evaluate(() => { const s = window.__empires.game.state; const p = s.projects.find((x) => x.id === s.secondProjectId); return !!p && document.querySelector('#project-panel h2')?.textContent === p.name; });
+    check('laptop, two games: the second game in 2 clicks', r.ok && second, r.ok ? '' : r.why);
     await ctx.close();
   }
   {

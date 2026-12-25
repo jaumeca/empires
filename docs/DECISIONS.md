@@ -1417,7 +1417,19 @@ Autorizadas por el propietario como "decisiones pequeñas, reversibles y coheren
 - Guardar, Ranuras y Menú principal a la vista; exportar, importar y el espacio ocupado (KB, copia duradera) en «Archivos». El aviso de poco espacio sigue a la vista si lo hay.
 - «Nueva partida» pequeña y discreta al final (sigue pidiendo confirmación). La versión sigue siempre visible (D-131).
 
-> **Pendientes de confirmar por el propietario:** D-169 a D-174 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`).
+### D-175 — El segundo equipo, una línea dentro de la pastilla del proyecto (UX, cambia parte de D-089/D-090) [PROPUESTA]
+Con un juego principal en marcha, lo que hace el segundo equipo (su juego, su encargo o «libre») ya no
+es un botón aparte abajo: es una línea dentro de la pastilla del proyecto. Al abrir el proyecto, arriba
+hay un selector entre los dos juegos, o un botón a lo que hace el 2.º equipo, o «darle un juego». El
+botón de publicar el juego del 2.º equipo sigue a un toque cuando está listo. Motivo: el ordenador
+quedaba con 9 controles (objetivo ≤ 8). Coste: abrir el juego del 2.º equipo pasa de 1 a 2 toques.
+
+### D-176 — Contratar desde el lanzador del móvil (UX) [PROPUESTA]
+Si hay candidatos y un puesto libre, el lanzador (☰) muestra el primer candidato con su botón
+«Contratar»: contratar en 2 toques en móvil (antes de la simplificación, 2; después, 3). El resto de
+candidatos y la comparación con el equipo siguen en Estudio › Equipo.
+
+> **Pendientes de confirmar por el propietario:** D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).
