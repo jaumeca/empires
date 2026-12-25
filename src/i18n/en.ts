@@ -666,7 +666,7 @@ export const en: Record<string, string> = {
   "team.expires": "Looking for a job until {day:when}",
   "team.hire": "Hire",
   "team.need_desk": "To hire you need a free workstation: buy a desk (it comes with a computer and a chair).",
-  "team.go_decor": "Go decorate",
+  "team.go_decor": "Buy a desk",
   "team.personality": "Personality",
   "team.fire": "Let go",
   "team.fire_confirm": "Let {name} go? They get {severance:money} in severance and the rest of the team will take it badly.",

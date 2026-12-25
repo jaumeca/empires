@@ -2856,7 +2856,7 @@ export class GameUI {
       ((needDesk, canMove) => needDesk || canMove ? h('div.row.between.desk-hint', null,
         h('span.hint', null, needDesk ? t('team.need_desk') : t('team.expand_hint')),
         h('div.row.desk-hint-btns', null,
-          needDesk ? h('button.big-btn.ghost.small', { id: 'team-buy-desk', onclick: () => { this.closeModal(); this.decor.open(); } }, icon('decor', 16), ` ${t('team.go_decor')}`) : null,
+          needDesk ? h('button.big-btn.ghost.small', { id: 'team-buy-desk', onclick: () => { this.closeModal(); this.decor.open('desk'); } }, icon('decor', 16), ` ${t('team.go_decor')}`) : null,
           canMove ? h('button.big-btn.ghost.small', { id: 'team-expand', title: t('team.expand_hint'), onclick: () => this.showExpand() }, t('expand.button')) : null)) : null)(
         !full && free === 0, !!NEXT_SIZE[s.office.size ?? 'room'] && unlocked(s, 'expansion') && (full || free === 0)),
     );

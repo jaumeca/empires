@@ -42,6 +42,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.click('#team-buy-desk');
   await page.waitForTimeout(300);
   check('shortcut to decoration mode', await page.isVisible('.decor-sheet'));
+  // Pulido: «buy a desk» opens the desks' shelf, not whatever shelf was open last (the computers, at first).
+  check('the shortcut opens the desks shelf, with the basic desk in sight', (await page.isVisible('[data-cat="desk"].on')) && (await page.isVisible('[data-buy="desk_basic"]')), await page.evaluate(() => document.querySelector('.decor [data-cat].on')?.dataset.cat ?? '-'));
   await page.click('[data-cat="desk"]');
   await page.click('[data-buy="desk_basic"]');
   let placed = false;

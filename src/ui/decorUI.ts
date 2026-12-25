@@ -97,8 +97,10 @@ export class DecorUI {
     return !!this.el;
   }
 
-  open(): void {
+  /** Opens the editor; `category` starts it on that shelf (e.g. the desks, when hiring needs a free one). */
+  open(category?: ItemCategory): void {
     if (this.el) return;
+    if (category) this.category = category;
     this.restore = this.host.pause();
     // A short landscape screen starts with the catalogue folded: the room first (D-133).
     this.collapsed = window.innerHeight < 500;

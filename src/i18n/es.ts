@@ -685,7 +685,7 @@ export const es: Record<string, string> = {
   "team.expires": "Busca trabajo hasta el {day:when}",
   "team.hire": "Contratar",
   "team.need_desk": "Para contratar necesitas un puesto libre: compra un escritorio (viene con ordenador y silla).",
-  "team.go_decor": "Ir a decorar",
+  "team.go_decor": "Comprar un escritorio",
   "team.personality": "Personalidad",
   "team.fire": "Despedir",
   "team.fire_confirm": "¿Despedir a {name}? Cobrará {severance:money} de indemnización y al resto del equipo le sentará mal.",
