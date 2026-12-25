@@ -27,11 +27,20 @@ export function createTutorial(): Tutorial {
   return { active: true, marks: [], base: { projects: 0, released: 0, decisions: 0, purchases: 0 } };
 }
 
+/** Days a look-around step (meet the founder, the speeds) keeps asking once the first game is under way. */
+const LOOK_AROUND_DAYS = 5;
+
 export function stepDone(state: GameState, step: TutorialStep): boolean {
   const t = state.tutorial;
   const c = counts(state);
   const active = state.projects.find((p) => p.id === state.activeProjectId);
+  // Pulido: look-around steps give way when the player has moved on — they never block the rest of the guide.
+  const firstStart = state.projects.slice(t.base.projects).reduce<number | null>((a, p) => (a === null || p.startDay < a ? p.startDay : a), null);
   switch (step) {
+    case 'meet':
+    case 'speed': return t.marks.includes(step) || (firstStart !== null && state.day - firstStart >= LOOK_AROUND_DAYS);
+    case 'story': return t.marks.includes(step) || c.released >= t.base.released + 2;
+    case 'hiring': return t.marks.includes(step) || state.hiring.hired > 0;
     case 'founder': return state.setupComplete;
     case 'first_game': return c.projects > t.base.projects;
     case 'progress': return t.marks.includes('progress') || (!!active && state.day - active.startDay >= 6) || c.released > t.base.released;

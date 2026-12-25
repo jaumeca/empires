@@ -123,4 +123,32 @@ describe('tutorial (AW.A)', () => {
     expect(currentStep(s)).toBe('meet');
     expect(TUTORIAL_STEPS).toHaveLength(11);
   });
+
+  // Pulido: a player who never taps their character was told «tap Alex» for the whole game (seen at year 2),
+  // and the guide never got to decorating, the studio's story or hiring.
+  it('a look-around step the player ignores gives way once the first game is under way', () => {
+    const g = newGame(5);
+    setup(g);
+    g.dispatch({ type: 'start_project', name: 'Uno', topicId: 'kart', size: 'small', focus: 0.7, budget: 1000, days: 35, price: 9.99 });
+    expect(currentStep(g.state)).toBe('meet'); // still the first thing, right at the start
+    runUntil(g, () => g.state.day >= 8);
+    expect(stepDone(g.state, 'meet')).toBe(true);
+    expect(stepDone(g.state, 'speed')).toBe(true);
+    expect(currentStep(g.state)).not.toBe('meet');
+  });
+
+  it('the story step gives way after a second game is out, and hiring once someone is hired', () => {
+    const g = newGame(6);
+    setup(g);
+    for (const st of ['meet', 'speed', 'progress', 'reviews']) mark(g, st);
+    expect(stepDone(g.state, 'story')).toBe(false);
+    for (const n of ['Uno', 'Dos']) {
+      g.dispatch({ type: 'start_project', name: n, topicId: 'kart', size: 'small', focus: 0.7, budget: 1000, days: 35, price: 9.99 });
+      runUntil(g, () => !g.state.activeProjectId);
+    }
+    expect(stepDone(g.state, 'story')).toBe(true);
+    expect(stepDone(g.state, 'hiring')).toBe(false);
+    g.state.hiring.hired = 1;
+    expect(stepDone(g.state, 'hiring')).toBe(true);
+  });
 });
