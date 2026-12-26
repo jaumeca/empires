@@ -4,6 +4,14 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-26 — Integración en `despliegue` y versión candidata 0.47.0
+
+- **Integración** autorizada por el titular: `despliegue` avanzó por fast-forward hasta `desarrollo` (2e09828). Comprobado desde `despliegue` antes de subir: compilación de producción, unitarias 1102/1102, e2e play 21/21, transfer 30/30, b7 40/40 y webprod 13/13.
+- **Versión 0.47.0** (compilación iOS 4700; Android `versionCode` 4700, calculado desde `package.json`), a petición del titular: `package.json`, `package-lock.json` y el proyecto de Xcode.
+- **Sin publicar:** la web sigue en 0.46.0 y no se ha compilado iOS.
+
+---
+
 ## 2026-12-26 — Notas del iPhone (D-203): bloques 7 (interfaz) y 8 (personajes), y batería final
 
 ### Hecho (D-210, D-211)
