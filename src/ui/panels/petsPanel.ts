@@ -117,6 +117,6 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
       pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,
       h('p.hint.small', null, t('pet.menu.tip'))),
   );
-  host.openModal('pets', card, { pause: false, cls: 'desk-side' });
+  host.openModal('pets', card, { cls: 'desk-side' }); // B1 (D-203): time stops here too
   if (focus) requestAnimationFrame(() => (card.querySelector(`[data-pet="${focus}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
 }

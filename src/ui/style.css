@@ -1088,13 +1088,14 @@ button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointe
   .status-pill .day { display: none; }
   .status-pill .day-mini { display: inline; font-size: calc(12px * var(--ts, 1)); font-weight: 800; color: var(--ink-soft); }
 }
-/* Very narrow phones or large text: money over the day (still one row). */
-@media (max-width: 380px) {
+/* Upright phones or large text: money over the day (still one row). B1 (D-203): the day is «Año 4 · Día 212» now. */
+@media (max-width: 520px) {
   .status-text { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; }
   .status-pill { padding: 3px 10px; gap: 6px; }
   .status-pill .money { font-size: calc(15px * var(--ts, 1)); }
 }
 @media (max-width: 460px) { html.text-l .status-text, html.text-xl .status-text { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; } }
+@media (max-width: 360px) { .status-pill { padding: 3px 8px; gap: 5px; } .status-pill .day-mini { margin-left: 0; letter-spacing: -0.2px; } }
 @media (max-width: 360px) { html.text-xl .status-pill > img { display: none; } html.text-xl #hud-more .nav-label { font-size: calc(10px * var(--ts, 1)); } }
 
 /* Destination windows: their tabs, and the Studio's goal and notices. */

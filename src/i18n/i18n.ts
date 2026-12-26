@@ -33,7 +33,7 @@ export function setDynamicPlatformNames(names: Record<string, { name: string; ma
  * text: it stores TextRefs ({ key, params }) and the UI translates them here.
  *
  * Placeholders: {name} plain · {name:money} · {name:int} · {name:num1} (1 decimal)
- * · {name:date} (absolute day → «Año 1 — Día 234») · {name:when} («día 234 del año 1»)
+ * · {name:date} (absolute day → «Año 1 — Día 234») · {name:when} («día 234 del año 1») · {name:dshort} («Año 1 · Día 234»)
  * · {name:pct} (0.42 → 42) · {name:price} · {name:topic} (topic id → name) · {name:size} · {name:skill} · {name:trait}
  * Plurals: if a `count` param exists and `<key>_one` / `<key>_other` exist, they are used.
  */
@@ -106,6 +106,8 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       // M4: the calendar — {d:date} «Año 1 — Día 234» (titles, the HUD); {d:when} «día 234 del año 1» (in a sentence).
       case 'date': return t('cal.date', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });
       case 'when': return t('cal.when', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });
+      // B1 (D-203): {d:dshort} «Año 4 · Día 212» (next to the money, in the tray): never the total day count.
+      case 'dshort': return t('cal.short', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });
       case 'stage': return t(`office.${v}`); // M3: a building (room, studio, hq, campus)
       case 'company': return t(`company.${v}`);
       case 'rgame': { const [a, b, n] = String(v).split('-'); return `${t(`rgame.a.${a}`)} ${t(`rgame.b.${b}`)}${Number(n) > 1 ? ` ${n}` : ''}`; }

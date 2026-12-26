@@ -2760,7 +2760,7 @@ export class GameUI {
           h('button.big-btn.ghost.small', { id: 'cam-look', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id); } }, t('cam.look')),
           h('button.big-btn.mint.small', { id: 'cam-follow', onclick: () => { this.closeModal(true); this.scene.lookAtEmpirian(e.id, true); this.toast(t('cam.following', { name: e.name }), 'heart'); } }, t('cam.follow')))),
     );
-    this.openModal('empirian', card, { pause: false, cls: 'desk-side' });
+    this.openModal('empirian', card, { cls: 'desk-side' }); // B1 (D-203): time stops while you look at someone
   }
 
   /** M7: an open request (raise or promotion) with its three answers. */
