@@ -4,6 +4,31 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-26 — Notas del iPhone (D-203): bloques 7 (interfaz) y 8 (personajes), y batería final
+
+### Hecho (D-210, D-211)
+- **Ninguna ventana se desplaza:** `src/ui/windowPager.ts` parte la ventana que no cabe en páginas («‹ 2 / 3 ›»), con título, × y botones principales siempre a la vista. Solo oculta (no reconstruye): lo escrito o elegido no se pierde. Vuelve a partir al abrir un «Más», al girar y cuando algo crece dentro.
+- **44 px también con ratón** (antes, solo en táctil); ningún tamaño de letra cambiado.
+- **«‹ Volver»** a la ventana de la que venías, en su página; las pestañas comparten la vuelta; la × cierra todo. Se conservan la página al reconstruir, la pestaña de Historia/Rivales y el plan de un juego cerrado sin empezar (120 días).
+- **Estudio en móvil horizontal** en dos columnas (tareas | todos los destinos), en una sola página. **Equipo:** los candidatos antes de la sección de RR. HH.
+- **Avisos:** una negativa que responde a un toque, y una importación rechazada, salen al momento en vez de esperar detrás de otros.
+- **Traje** en la ropa (y en algunos candidatos con gestión ≥ 4, sin sorteos nuevos). **Personajes hechos a mano:** `src/content/customCharacters.ts`, vacío; guía en `docs/PERSONAJES.md`; datos de prueba solo en `tests/fixtures`.
+
+### Resultados reales
+- **Auditoría ampliada antes de arreglar** (iPhone vertical y horizontal, iPad, ordenador): 24 ventanas se desplazaban y 88 botones medían menos de 44 px en ordenador. Después, limpia.
+- **Unitarias:** 1102/1102 (nuevas `suit.test`, `customCharacters.test` y dos casos en `toastQueue.test`, que fallan antes).
+- **Primera batería completa** (76 suites, con los bloques 7 y 8): 10 suites fallaron. Causas: el «jugador» de las pruebas no pasaba página antes de abrir un «Más» (label, business, research, hr, pets); la ventana de resultados se salía de la pantalla en un móvil pequeño (fallo real del paginador); el Estudio horizontal pasaba a 3 páginas y Equipo dejaba a los candidatos en la 2.ª en portátil (uxgoals, «dos toques»); la caja del segundo equipo no iba a su página (b6); una importación rechazada esperaba detrás de otro aviso (transfer); las zonas listas se desplazaban en el panel de decorar (auditoría). Todo arreglado en el juego o haciendo que el jugador de las pruebas pase página como una persona; **ninguna comprobación eliminada ni rebajada**.
+- Segunda batería completa y auditoría en las 12 pantallas: ver la entrada de cierre más abajo en este mismo bloque (se rellena al acabar).
+
+### Riesgos y deuda
+- El paginador es general: una ventana nueva con una lista muy larga se partirá en muchas páginas (Ayuda: hasta 22 en móvil horizontal). Mejor que desplazar, pero conviene acortar textos largos.
+- Con la caja de un «Más» en otra página, el jugador debe pasar página antes de abrirlo (como en las pruebas).
+
+### Próxima tarea
+Probar en el iPhone real (lista en el informe final) y decidir la integración en `despliegue`.
+
+---
+
 ## 2026-12-26 — Notas del iPhone (D-203): bloque 6, tutorial y guía
 
 ### Hecho (D-209)

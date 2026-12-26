@@ -124,4 +124,7 @@ compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
 | `46232d3` | Escalera de tamaños en el plan, precio aparte, tecnologías presentadas | `tools/e2e/b5.cjs`, `tests/sim/techMoments.test.ts` |
 | `1c55429` | La guía regala la primera pieza y vuelve una vez por hito | `tests/sim/guide.test.ts` (fallan las 4 antes) |
 | `96518d3` | «Gratis» en la tienda, caja de hito con «Llévame», lista de tareas | `tools/e2e/b6.cjs` |
+| `cf7fe7a` | Ventanas que pasan página en vez de desplazarse, 44 px con ratón, «‹ Volver», nada se pierde | `tools/e2e/audit.cjs` (24 ventanas se desplazaban y 88 botones medían menos de 44 px antes), `tools/e2e/b7.cjs` |
+| `072874b` | Traje en la ropa y en algunos candidatos; sitio para personajes hechos a mano | `tests/sim/suit.test.ts`, `tests/sim/customCharacters.test.ts` (fallan antes), `tools/e2e/b8.cjs` |
+| `5d51b32` | Resultados que caben en un móvil pequeño, Estudio horizontal en una página, candidatos primero, avisos que responden al momento, zonas sin desplazar | `tools/e2e/audit.cjs`, `uxgoals.cjs`, `transfer.cjs`, `b6.cjs`; `tests/render/toastQueue.test.ts` (falla antes) |
 

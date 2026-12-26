@@ -11,7 +11,8 @@
 > - ✅ **Bloque 4, crear y cuidar juegos** (D-207): pantallas que caben con «−»/«+», nuevo o secuela primero, el ordenador lo enseña todo, ventana «Cuidar un juego» con ganancia/coste/días, solo juegos recientes, resumen al acabar las ventas. e2e `b4.cjs`; medido con `care.report.ts`.
 > - ✅ **Bloque 5, progresión** (D-208): algo nuevo cada año del 1 al 5 (medido con `years.report.ts`), cinco tamaños (minijuego … superproducción), encargos que crecen con el estudio, tecnologías presentadas en su momento y en el ordenador. e2e `b5.cjs`; medido con `money5.report.ts` y `care.report.ts`.
 > - ✅ **Bloque 6, tutorial y guía** (D-209): primera pieza gratis en la guía, una caja por hito que lleva al sitio, lista corta de tareas en el Estudio. e2e `b6.cjs`; `guide.test` (falla 4/4 antes).
-> - ⬜ Bloques 7 (interfaz sin scroll) y 8 (personajes).
+> - ✅ **Bloque 7, interfaz** (D-210): ninguna ventana se desplaza (páginas que caben), 44 px también con ratón, «‹ Volver» coherente, se conservan la página, la pestaña y el plan. e2e `b7.cjs`; auditoría ampliada.
+> - ✅ **Bloque 8, personajes** (D-211): traje en la ropa y en algunos candidatos; sitio para personajes hechos a mano (vacío, guía en `docs/PERSONAJES.md`). e2e `b8.cjs`; `suit.test`, `customCharacters.test`.
 
 > **Estado (2026-12-25, versión candidata 0.46.0, compilación 4600):** cierre de la gran actualización: hardware y consolas, componentes, motores, investigación y conocimiento, desbloqueos, seis etapas, economía, mascotas, rivales que evolucionan e interfaz móvil.
 > - **Ramas (D-202, `docs/RAMAS.md`):** `desarrollo` y `despliegue`, en el mismo commit validado. `production-web` es solo el canal técnico de Hostinger. **Web publicada el 2026-12-26** con autorización del titular (`dc09b3b`), comprobada en https://empires.top (`site-check` 14/14).

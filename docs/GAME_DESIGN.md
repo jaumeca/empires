@@ -1103,6 +1103,15 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - Cuando acaba, vuelve una vez en cada hito (primera mudanza posible, tecnologías, consolas, segundo equipo) y con «Llévame» te lleva al sitio.
 - El Estudio muestra una lista corta de tareas; cada una lleva a lo que pide.
 
+### 41.7 Interfaz sin desplazamiento `[IMPLEMENTADO]` (D-210)
+- Ninguna ventana se desplaza: si no cabe, pasa páginas («‹ 2 / 3 ›»), con el título y los botones principales siempre a la vista.
+- Ningún botón por debajo de 44 px, también con ratón; el texto no se ha reducido.
+- «‹ Volver» a la ventana de la que venías; la × cierra todo. Se conserva la página, la pestaña y el plan de un juego cerrado sin empezar.
+
+### 41.8 Personajes `[IMPLEMENTADO]` (D-211)
+- El traje es una prenda más; algunos candidatos con cabeza para la gestión llegan con él.
+- Un sitio sencillo para añadir personajes contratables hechos a mano (`docs/PERSONAJES.md`). El juego no trae ninguno.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |
