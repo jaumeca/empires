@@ -161,7 +161,10 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
       await reset(page);
       const speed0 = await page.evaluate(() => window.__empires.game.clock.speed);
       const staff0 = await page.evaluate(() => window.__empires.game.state.empirians.length);
-      const r = await taps(page, sels);
+      let r = await taps(page, sels);
+      // A decision popped up instead of the window (asked by the game just then, not by the tap): answer it like a
+      // player and take the same route again, once — it must still open in the same number of taps.
+      if (r.ok && want && want !== 'decor' && want !== 'hire' && r.modal === 'decision') { await page.waitForTimeout(900); await calm(page); await reset(page); r = await taps(page, sels); }
       // A decision popped up after the tap (it shows 650 ms after it is asked, and stops the clock): answer it like a player.
       if (r.ok && !want && (r.modal === 'decision' || (await page.evaluate(() => !!window.__empires.game.state.pendingDecision)))) { await page.waitForTimeout(900); await calm(page); await page.waitForTimeout(150); }
       let ok = r.ok;
