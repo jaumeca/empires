@@ -508,7 +508,8 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (err) return fail(`place_${err}`);
       const cost = kitCost(state.office, cmd.kit);
       if (state.company.money < cost) return fail('not_enough_money');
-      for (const p of kitPlacements(state.office, cmd.kit, cmd.x, cmd.z, cmd.rot)) {
+      const placed = kitPlacements(state.office, cmd.kit, cmd.x, cmd.z, cmd.rot);
+      for (const p of placed) {
         if (p.stored) {
           state.office.storage!.splice(storedIndex(state, p.defId), 1);
           if (!state.office.storage!.length) delete state.office.storage;
@@ -516,7 +517,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
         state.office.items.push({ uid: newId(state, 'I'), defId: p.defId, x: p.x, z: p.z, rot: p.rot, ...(getItemDef(p.defId).category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
       }
       if (cost > 0) book(state, 'office', -cost);
-      record(state, { kind: 'office', text: { key: 'ledger.office.kit', params: { kit: cmd.kit, price: cost } }, causes: [], tone: 0 });
+      record(state, { kind: 'office', text: { key: 'ledger.office.kit', params: { kit: cmd.kit, price: cost, item: placed[0]!.defId } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
     }

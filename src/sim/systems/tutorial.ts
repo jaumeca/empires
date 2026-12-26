@@ -19,7 +19,7 @@ function counts(state: GameState): Tutorial['base'] {
     projects: state.projects.length,
     released: state.projects.filter((p) => p.phase === 'released').length,
     decisions: state.projects.reduce((a, p) => a + p.decisionsTaken.length, 0),
-    purchases: state.ledger.filter((l) => l.kind === 'office' && l.text.key === 'ledger.office.bought').length,
+    purchases: state.ledger.filter((l) => l.kind === 'office' && (l.text.key === 'ledger.office.bought' || l.text.key === 'ledger.office.kit')).length, // B3: a ready-made zone counts
   };
 }
 

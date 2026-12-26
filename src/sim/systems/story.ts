@@ -172,7 +172,7 @@ export function storyDay(state: GameState, emit: EventSink): void {
   for (const l of state.ledger) {
     if (l.tick < st.scannedTick) continue; // same-tick entries are rescanned; facts dedupe
     if (DECISION_KINDS.has(l.kind)) remember(state, `ledger:${l.id}`, 'decision', l.text, { tone: l.tone, projectId: l.projectId, day: l.day }, emit);
-    if (l.kind === 'office' && l.text.key === 'ledger.office.bought') remember(state, 'first_decor', 'first_decor', { key: 'memory.first_decor', params: { item: String(l.text.params?.item ?? '') } }, { tone: 1, day: l.day }, emit);
+    if (l.kind === 'office' && (l.text.key === 'ledger.office.bought' || l.text.key === 'ledger.office.kit')) remember(state, 'first_decor', 'first_decor', { key: 'memory.first_decor', params: { item: String(l.text.params?.item ?? '') } }, { tone: 1, day: l.day }, emit);
   }
   st.scannedTick = state.tick;
   // Achievements (ML.3).

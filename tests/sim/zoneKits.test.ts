@@ -134,6 +134,17 @@ describe('ready-made zones (B3)', () => {
     expect(g.state.office.storage ?? []).toEqual([]);
   });
 
+  it('a zone counts as decorating for the guide (its step is done)', async () => {
+    const { currentStep, stepDone } = await import('../../src/sim/systems/tutorial');
+    const g = new Game(createNewGame(5));
+    g.dispatch({ type: 'setup_founder', name: 'A', companyName: 'A', appearance: DEFAULT_APPEARANCE });
+    g.state.company.money = 1e6;
+    expect(stepDone(g.state, 'decorate')).toBe(false);
+    expect(g.dispatch({ type: 'place_kit', kit: 'rest', ...spot(g.state.office, 'rest')! }).ok).toBe(true);
+    expect(stepDone(g.state, 'decorate')).toBe(true);
+    expect(currentStep(g.state)).not.toBe('decorate');
+  });
+
   it('is deterministic and survives a save', () => {
     const a = game(), b = game();
     for (const g of [a, b]) g.dispatch({ type: 'place_kit', kit: 'games', ...spot(g.state.office, 'games')! });
