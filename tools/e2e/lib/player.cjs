@@ -57,6 +57,18 @@ async function routeAvailable(page, sel) {
   }, [sel, r[1]]).catch(() => false);
 }
 
+/** B7 (D-210): a window that does not fit turns pages — tap «›» or «‹» until the page that holds `el` shows
+ *  (once the window has finished splitting again after something inside changed). */
+async function turnTo(page, orig, el) {
+  await page.waitForFunction(() => !window.__empires?.ui?.pager?.pending, null, { timeout: 3000 }).catch(() => {});
+  for (let i = 0; i < 12; i++) {
+    const dir = await el.evaluate((e) => { if (!e.closest('.pg-off')) return 0; const pg = window.__empires?.ui?.pager; if (!pg) return 0; const at = pg.pageOf(e); return at < 0 || at === pg.page ? 0 : at > pg.page ? 1 : -1; }).catch(() => 0);
+    if (!dir) break;
+    await orig.click(dir > 0 ? '.pg-bar .pg-next' : '.pg-bar .pg-prev');
+    await wait(page, 60);
+  }
+}
+
 /** Taps what a player taps before `sel`; returns the selector to use for the action itself. */
 async function reach(page, orig, sel) {
   if (typeof sel !== 'string') return sel;
@@ -103,6 +115,8 @@ async function reach(page, orig, sel) {
       const p = e.closest('[data-panel]');
       if (p && p.hidden) out.push({ tab: p.dataset.panel });
       else if (p && e.closest('[hidden]')) out.push({ grid: true });
+      // B4 (D-207): a grid that turns pages («‹ 1 de 2 ›») outside the plan, like «What next?».
+      else if (!p && e.hidden && e.parentElement?.nextElementSibling?.classList.contains('pager')) out.push({ grid: true });
       const closed = [];
       for (let d = e.closest('details'); d; d = d.parentElement?.closest('details')) if (!d.open && e !== d.querySelector(':scope > summary') && !d.querySelector(':scope > summary')?.contains(e)) closed.unshift(d);
       for (const d of closed) { if (!d.id) d.id = `more-${Math.random().toString(36).slice(2, 8)}`; out.push({ details: d.id }); }
@@ -116,15 +130,11 @@ async function reach(page, orig, sel) {
         await require('../np.cjs').turnPage(page, el);
       }
       else if (s.grid) await require('../np.cjs').turnPage(page, el);
-      else if (s.details) { await orig.click(`#${s.details} > summary`); await wait(page, 120); }
+      else if (s.details) { const sum = await page.$(`#${s.details} > summary`); if (sum) await turnTo(page, orig, sum); await orig.click(`#${s.details} > summary`); await wait(page, 120); }
     }
-    // B7 (D-210): a window that does not fit turns pages — tap «›» or «‹» until the page that holds it shows.
-    for (let i = 0; i < 12; i++) {
-      const dir = await el.evaluate((e) => { if (!e.closest('.pg-off')) return 0; const pg = window.__empires?.ui?.pager; if (!pg) return 0; const at = pg.pageOf(e); return at < 0 || at === pg.page ? 0 : at > pg.page ? 1 : -1; }).catch(() => 0);
-      if (!dir) break;
-      await orig.click(dir > 0 ? '.pg-bar .pg-next' : '.pg-bar .pg-prev');
-      await wait(page, 60);
-    }
+    // B7 (D-210): a window that does not fit turns pages — tap «›» or «‹» until the page that holds it shows
+    // (once the window has finished splitting again after a «More» opened).
+    await turnTo(page, orig, el);
   } catch { /* not there (yet): the original call decides */ }
   return sel;
 }
@@ -151,7 +161,9 @@ function playerAware(page) {
     if (typeof sel === 'string' && /^\[data-speed="?\d"?\]$/.test(sel) && !(await page.$(sel).catch(() => null))) return isVisible('#hud-playpause');
     if (typeof sel === 'string' && PHONE_TILES[sel] && !(await isVisible(sel, ...rest))) return isVisible('#hud-more');
     // B7 (D-210): something on another page of the window: a player looking for it turns the page.
-    if (typeof sel === 'string' && (await page.$(`${sel}`).then((e) => e && e.evaluate((x) => !!x.closest('.pg-off'))).catch(() => false))) await reach(page, orig, sel);
+    // Only the page is turned: a closed «More» stays closed (asking whether something shows is not opening it).
+    const el = typeof sel === 'string' ? await page.$(sel).catch(() => null) : null;
+    if (el && (await el.evaluate((x) => { if (!x.closest('.pg-off')) return false; for (let d = x.closest('details'); d; d = d.parentElement?.closest('details')) if (!d.open && d !== x && !d.querySelector(':scope > summary')?.contains(x)) return false; return true; }).catch(() => false))) await turnTo(page, orig, el);
     return isVisible(sel, ...rest);
   };
   // Reading or waiting for something inside a closed «More» opens it first, as a player would.

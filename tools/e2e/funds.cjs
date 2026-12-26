@@ -70,7 +70,13 @@ async function run(browser, label, ctxOpts) {
   const after = await page.evaluate(() => ({ money: window.__empires.game.state.company.money, loans: (window.__empires.game.state.company.loans || []).length, row: document.querySelector('#fin-loans [data-loan]')?.textContent || '', repay: !!document.querySelector('#fin-loans [data-repay]') }));
   check(`${label}: taking the loan pays in the chosen amount and lists it with what is still owed`, after.money === before + prev1.v && after.loans === 1 && after.repay && /Pendiente/.test(after.row), JSON.stringify(after));
   await page.screenshot({ path: path.join(out, `${label}-bank.png`), fullPage: true });
-  const tap = await page.evaluate(() => { const b = document.querySelector('#fin-loans [data-repay]').getBoundingClientRect(); const t = document.querySelector('#fin-loan [data-take]')?.getBoundingClientRect(); return b.height >= 44 && (!t || t.height >= 44); });
+  // B7 (D-210): a window that does not fit turns pages — each button is measured where the player sees it.
+  await page.isVisible('#fin-loans [data-repay]');
+  const tapB = await page.evaluate(() => document.querySelector('#fin-loans [data-repay]').getBoundingClientRect().height >= 44);
+  const hasT = await page.evaluate(() => !!document.querySelector('#fin-loan [data-take]'));
+  if (hasT) await page.isVisible('#fin-loan [data-take]');
+  const tapT = !hasT || (await page.evaluate(() => document.querySelector('#fin-loan [data-take]').getBoundingClientRect().height >= 44));
+  const tap = tapB && tapT;
   check(`${label}: the bank's buttons are easy to tap`, tap);
   const fits = await page.evaluate(() => { const c = document.querySelector('#finance-card'); return c ? c.scrollWidth <= c.clientWidth + 1 : false; });
   check(`${label}: the finance window fits without sideways scrolling`, fits);

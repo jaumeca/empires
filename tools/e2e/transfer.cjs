@@ -204,8 +204,11 @@ async function importInto(page, file, buttonSel) {
     const f = path.join(out, `bad-${label}.empires`);
     fs.writeFileSync(f, content);
     if (!(await C.isVisible('#load-import'))) { if (await C.isVisible('#title-load')) await C.click('#title-load'); await C.waitForSelector('#load-import'); }
+    // B1 (D-204): an important notice stays until tapped, so the previous refusal may still be on screen — read the new one.
+    const seen = await C.$$eval('.toast', (xs) => { for (const x of xs) x.dataset.seen = '1'; return xs.length; });
+    void seen;
     await importInto(C, f, '#load-import');
-    const toast = await C.waitForSelector('.toast', { timeout: 5000 }).then((el) => el.textContent(), () => '');
+    const toast = await C.waitForSelector('.toast:not([data-seen])', { timeout: 5000 }).then((el) => el.textContent(), () => '');
     await C.waitForTimeout(400);
     const still = await C.evaluate(() => __readSaveText('empires.save.auto'));
     const intact = !!still && firstDiff(JSON.parse(still).state, ownState) === null;
