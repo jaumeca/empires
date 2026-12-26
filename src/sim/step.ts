@@ -4,6 +4,7 @@ import { computersDay } from './systems/computers';
 import { book, closeYear } from './systems/finance';
 import { record } from './core/ledger';
 import { researchTick, techMomentsDay, techUpkeep, topicsDay } from './systems/research';
+import { guideDay } from './systems/tutorial';
 import { careerDay, favouriteDay } from './systems/careerPath';
 import { hrWeek, payMoodShift } from './systems/hr';
 import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
@@ -185,6 +186,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   lessonsDay(state, emit); // Prerelease 1 (D-135)
   topicsDay(state, emit); // D-140
   techMomentsDay(state, emit); // B5 (D-208)
+  guideDay(state); // B6 (D-209)
   computersDay(state, emit); // M3
   engineDay(state, emit); // HW (D-189)
   careerDay(state, emit);

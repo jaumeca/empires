@@ -21,7 +21,7 @@ import { inheritDebt } from './systems/debt';
 import { startingHype } from './systems/reputation';
 import { profileFor, profileHype } from './systems/ambition';
 import { fire, hire } from './systems/team';
-import { tutorialCommand } from './systems/tutorial';
+import { tutorialCommand, tutorialGift } from './systems/tutorial';
 import { prototypeCost, setupFeatures } from './systems/features';
 import { cleanName, sanitizeAppearance } from '../content/appearance';
 import { DEFAULT_STYLE, FLOOR_STYLES, STYLE_PRICE, WALL_STYLES } from '../content/officeStyles';
@@ -143,7 +143,7 @@ export type Command =
   | { type: 'give_bonus'; empirianId: string; weeks: number }
   | { type: 'promote'; empirianId: string }
   | { type: 'team_meeting'; kind: 'lunch' | 'one_on_one' | 'retro' }
-  | { type: 'tutorial'; action: 'mark' | 'skip' | 'restart' | 'finish'; step?: string }
+  | { type: 'tutorial'; action: 'mark' | 'skip' | 'restart' | 'finish' | 'moment'; step?: string }
   | { type: 'edit_empirian'; empirianId: string; name?: string; nickname?: string; appearance?: Appearance }
   | { type: 'set_office_style'; wall?: string; floor?: string }
   | { type: 'expand_office' }
@@ -465,9 +465,11 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (err) return fail(`place_${err}`);
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
       const uid = newId(state, 'I');
-      state.office.items.push({ uid, defId: def.id, ...placeAt(state, def.id, cmd.x, cmd.z, cmd.on), rot: cmd.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
+      const gift = tutorialGift(state, def); // B6 (D-209): the guide's first piece is free
+      state.office.items.push({ uid, defId: def.id, ...placeAt(state, def.id, cmd.x, cmd.z, cmd.on), rot: cmd.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}), ...(gift ? { gift: true } : {}) });
+      if (gift) state.tutorial.gift = def.id;
       // A new desk comes with the basic computer and chair (their price is included).
-      const paid = def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0);
+      const paid = gift ? 0 : def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0);
       book(state, 'office', -paid);
       record(state, { kind: 'office', text: { key: 'ledger.office.bought', params: { item: def.id, price: def.price } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });
@@ -559,7 +561,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const same = (pred: (d: ReturnType<typeof getItemDef>) => boolean) => state.office.items.filter((i) => pred(getItemDef(i.defId))).length;
       if (def.category === 'desk' && same((d) => d.category === 'desk') <= 1) return fail('last_desk');
       if (def.showcase && same((d) => !!d.showcase) <= 1) return fail('last_showcase');
-      let refund = Math.round(def.price * SELL_REFUND);
+      let refund = it.gift ? 0 : Math.round(def.price * SELL_REFUND); // B6 (D-209): a gift sells for nothing
       for (const m of [it.mounts?.computer, it.mounts?.chair]) if (m) refund += Math.round(getItemDef(m).price * SELL_REFUND);
       state.office.items.splice(idx, 1);
       book(state, 'office', refund);

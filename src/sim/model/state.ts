@@ -243,6 +243,10 @@ export interface Tutorial {
   /** Counts when the tutorial (re)started: steps compare against them so a restart is meaningful. */
   base: { projects: number; released: number; decisions: number; purchases: number };
   finishedDay?: number;
+  /** B6 (D-209): the item the guide gave away (its first purchase is free; absent until then). */
+  gift?: string;
+  /** B6 (D-209): milestone guides already shown (absent in older saves: filled with the ones already passed). */
+  moments?: string[];
 }
 
 export interface Hiring {
@@ -704,6 +708,8 @@ export interface PlacedItem {
   assignedTo?: string;
   /** Prerelease 1 (D-133): a desk made personal — small objects (DESK_DECOR ids, ≤ 2) and a mat colour. */
   personal?: { items: string[]; mat?: number };
+  /** B6 (D-209): the guide's gift (sold for nothing: it was free). */
+  gift?: boolean;
   /**
    * 0.43.0 (D-152): an object standing on a table — the table's uid and the slot of
    * its corner on the table's surface (half cells, in the table's own frame at rot 0).

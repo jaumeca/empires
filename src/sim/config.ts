@@ -906,6 +906,8 @@ export const SIM_CONFIG = {
    */
   mini: { maxDays: 42, maxPrice: 9.99, milestoneWeight: 0.5 },
   /** 0.36.0 (D-105): superproductions (systems/superproduction.ts). Measured with careers.ts (strategy SP). */
+  /** B6 (D-209): the guide's gift — the first piece bought while it teaches decorating is free, up to this price. */
+  tutorial: { giftMax: 600 },
   superprod: {
     minTeam: 8,
     minBudget: 150000,
