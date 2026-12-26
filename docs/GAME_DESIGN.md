@@ -1098,6 +1098,11 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - Los encargos de clientes crecen con el estudio: trabajos y clientes más grandes para equipos grandes, con la misma paga por trabajo.
 - Las tecnologías se presentan cuando quedan a tu alcance: «Nueva tecnología: X. Con esto podrás…», y el ordenador también las enseña.
 
+### 41.6 Tutorial y guía `[IMPLEMENTADO]` (D-209)
+- La guía regala la primera pieza de decoración (hasta 600 €): basta con elegirla y colocarla. Se puede omitir.
+- Cuando acaba, vuelve una vez en cada hito (primera mudanza posible, tecnologías, consolas, segundo equipo) y con «Llévame» te lleva al sitio.
+- El Estudio muestra una lista corta de tareas; cada una lleva a lo que pide.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

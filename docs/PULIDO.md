@@ -103,7 +103,7 @@ No hay cambios de equilibrio ni del formato de guardado; las partidas existentes
 Ver la entrada de `docs/DEVELOPMENT_LOG.md` de esta sesión: repetición de las partidas 1 y 3,
 compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
 
-## 6. Notas del iPhone (D-203), bloques 1–4
+## 6. Notas del iPhone (D-203), bloques 1–8
 
 | Commit | Mejora | Prueba |
 |---|---|---|
@@ -122,4 +122,6 @@ compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
 | `47e21c6` | Minijuego, agenda anual, superproducción en el año 5 | `tests/sim/ladder.test.ts` (4 de 5 fallan antes) |
 | `00573f6` | Encargos que crecen con el estudio | `tests/sim/contractsGrow.test.ts` (2 de 3 fallan antes) |
 | `46232d3` | Escalera de tamaños en el plan, precio aparte, tecnologías presentadas | `tools/e2e/b5.cjs`, `tests/sim/techMoments.test.ts` |
+| `1c55429` | La guía regala la primera pieza y vuelve una vez por hito | `tests/sim/guide.test.ts` (fallan las 4 antes) |
+| `96518d3` | «Gratis» en la tienda, caja de hito con «Llévame», lista de tareas | `tools/e2e/b6.cjs` |
 

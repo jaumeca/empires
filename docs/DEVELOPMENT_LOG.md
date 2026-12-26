@@ -4,6 +4,24 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-26 — Notas del iPhone (D-203): bloque 6, tutorial y guía
+
+### Hecho (D-209)
+- **Primera pieza gratis:** en el paso de decorar, la tienda marca «Gratis» lo que cuesta hasta 600 € (no puestos); colocarlo no cobra. Una vez, solo con la guía, y vendido no devuelve nada.
+- **Una caja por hito:** mudanza posible, investigación, hardware y segundo equipo. «Llévame» abre el sitio; «Ahora no» la guarda. Partidas antiguas: los hitos pasados cuentan como vistos.
+- **Lista de tareas** en el Estudio (hasta 3, botones de 44 px; en fila en pantallas bajas).
+
+### Resultados reales
+- **Unitarias:** 1094/1094 (nueva `guide.test`, 4/4 fallan en el commit anterior). Una prueba de tipografía falló al principio por usar «» en inglés; corregido el texto, no la prueba.
+- **e2e:** b6 56/56 (4 pantallas), tutorial 20/20, b3 24/24, uxgoals 170/170, navigation 51/51.
+- **Capturas** revisadas en las 4 pantallas. Arreglado al verlas o medirlas: en ordenador los botones de la caja medían menos de 44 px; en móvil horizontal la lista de tareas hacía el Estudio más alto que 1,5 pantallas (uxgoals), ahora van en fila; en horizontal la tienda abre plegada (la prueba toca la categoría, como haría el jugador).
+
+### Riesgos y deuda
+- El regalo es dinero (≤600 €, una vez); no se ha medido con el simulador porque los bots no siguen la guía.
+
+### Próxima tarea
+Bloque 7: interfaz sin scroll y navegación pulida.
+
 ## 2026-12-26 — Notas del iPhone (D-203): bloque 5, progresión de los años 1 a 5
 
 ### Hecho (D-208)
