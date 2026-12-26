@@ -71,7 +71,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('the new-game dialog shows the team\'s ideas', await page.isVisible('[data-idea="I-e2e"]'));
   await page.click('[data-idea="I-e2e"]');
   await page.waitForTimeout(300);
-  const follow = await page.evaluate(() => ({ topic: document.querySelector('.tile.on')?.dataset.topic, feat: !!document.querySelector('[data-feature="customization"].on'), on: !!document.querySelector('[data-idea="I-e2e"].on') }));
+  const follow = await page.evaluate(() => ({ topic: document.querySelector('[data-topic].on')?.dataset.topic, feat: !!document.querySelector('[data-feature="customization"].on'), on: !!document.querySelector('[data-idea="I-e2e"].on') }));
   check('…tapping one sets the plan to follow it', follow.topic === 'cooking' && follow.feat && follow.on, JSON.stringify(follow));
   await page.screenshot({ path: path.join(out, 'ideas.png') });
   await page.click('[data-topic="kart"]');

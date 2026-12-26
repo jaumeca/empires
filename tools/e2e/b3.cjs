@@ -36,8 +36,11 @@ async function fingerDrag(page, from, to, holdMs = 0, quick = false) {
   const pt = (p) => [{ x: p.x, y: p.y, id: 1 }];
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(from) });
   if (holdMs) await page.waitForTimeout(holdMs);
-  for (let i = 1; i <= 8; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt({ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 }) });
+  // A quick swipe is a few big moves (a real flick crosses the 10 px threshold in the first frame); with software
+  // rendering each simulated move can take 100–180 ms, so eight small ones would last as long as a deliberate hold.
+  const steps = quick ? 3 : 8;
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }) });
     if (!quick) await page.waitForTimeout(30);
   }
   const held = await page.evaluate(() => window.__empires.ui.decor.placement);

@@ -1466,3 +1466,8 @@ html.touch .pp-switch button { min-height: 44px; }
   .care-card > .actions { margin-top: 4px; }
 }
 @media (max-height: 500px) { .care-card .care-tabs { margin-right: 52px; } }
+/* B4 (D-207): the close button stays on top and the step header leaves it room (iPhone landscape hides the title). */
+.np-wizard > .close { z-index: 5; } /* above .np-overview (a flex item with z-index 3) */
+.np-wizard .np-head { padding-right: 48px; }
+@media (min-height: 501px) { .np-wizard .np-head { padding-right: 0; } } /* the title row holds the × there */
+.np-steps .np-step { white-space: nowrap; }
