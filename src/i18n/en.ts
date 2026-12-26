@@ -2435,6 +2435,7 @@ export const en: Record<string, string> = {
   "top.5": "Turtleneck",
   "top.6": "Dungarees",
   "top.7": "Vest and shirt",
+  "top.8": "Suit",
   "acc.6": "Beanie",
   "acc.7": "Headband",
   "acc.8": "Earrings",

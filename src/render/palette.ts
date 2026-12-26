@@ -127,7 +127,7 @@ export const PANTS_COLORS = [0x3f4a6b, 0x5b5f66, 0x8c5a3c, 0x2e2e33, 0x6a87b8, 0
 
 /** Catalog sizes; display names are i18n keys `hair.<i>`, `top.<i>`, `acc.<i>`, `beard.<i>`, `brows.<i>`, `glasses.<i>`. */
 export const HAIR_STYLE_COUNT = 14;
-export const TOP_COUNT = 8;
+export const TOP_COUNT = 9; // B8 (D-211): 8 = suit
 export const ACCESSORY_COUNT = 10;
 export const BEARD_COUNT = 9;
 export const BROWS_COUNT = 4;

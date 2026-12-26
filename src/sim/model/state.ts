@@ -87,6 +87,8 @@ export interface Empirian {
   hr?: EmpirianHr;
   /** M7: their own history in the studio (last few entries). */
   log?: EmpirianLogEntry[];
+  /** B8 (D-211): hired from the hand-made characters. */
+  customId?: string;
 }
 
 export type JobTitle = 'senior' | 'lead';
@@ -204,6 +206,8 @@ export interface Candidate {
   /** Weekly salary asked. */
   salary: number;
   expiresDay: number;
+  /** B8 (D-211): one of the hand-made characters (src/content/customCharacters.ts). Optional: older saves load unchanged. */
+  customId?: string;
 }
 
 /** Studio memories (ML.2): meaningful moments, derived from real facts. */
@@ -254,6 +258,8 @@ export interface Hiring {
   nextRefreshDay: number;
   hired: number;
   salariesPaid: number;
+  /** B8 (D-211): hand-made characters already offered once (they never come back). Optional. */
+  customSeen?: string[];
 }
 
 export type ProjectPhase = 'concept' | 'production' | 'polish' | 'released';

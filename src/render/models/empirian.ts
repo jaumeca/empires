@@ -100,6 +100,13 @@ export function buildEmpirianParts(look: Appearance): EmpirianParts {
     torso.box(2, 2, 0, 3, 6, 1, c.pants); torso.box(5, 2, 0, 6, 6, 1, c.pants);
     torso.set(2, 3, 4, P.mustard); torso.set(5, 3, 4, P.mustard); // buttons
     torso.box(3, 5, 4, 5, 6, 5, c.skin);
+  } else if (top === 8) {
+    // B8 (D-211): a suit — jacket with lapels over a white shirt and a tie.
+    torso.box(3, 2, 4, 5, 6, 5, P.white); // shirt
+    torso.box(4, 2, 4, 5, 6, 5, P.ink); // tie
+    torso.set(4, 5, 4, P.ink);
+    torso.box(2, 3, 4, 3, 6, 5, c.clothShade); torso.box(5, 3, 4, 6, 6, 5, c.clothShade); // lapels
+    torso.set(3, 1, 4, P.mustard); // button
   } else {
     torso.box(3, 1, 4, 5, 6, 5, P.white); // vest over a white shirt
     torso.box(3, 5, 4, 5, 6, 5, c.skin);
@@ -114,6 +121,7 @@ export function buildEmpirianParts(look: Appearance): EmpirianParts {
       if (y === 0) return c.skin; // hand
       if (shortSleeves) return y >= 3 ? (top === 3 ? P.cream : c.cloth) : c.skin;
       if (top === 7) return y === 1 ? P.cream : P.white; // shirt sleeves under the vest
+      if (top === 8) return y === 1 ? P.white : c.cloth; // jacket sleeves with the shirt cuff
       return y === 1 ? c.clothShade : c.cloth;
     });
     return g;

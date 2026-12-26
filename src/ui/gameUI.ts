@@ -90,7 +90,7 @@ import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { busy as busyFor } from '../sim/systems/products';
-import { fmtMoney, fmtNum1, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
+import { CATALOGS, fmtMoney, fmtNum1, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
 import { PROJECT_ID } from '../sim/systems/hardware';
 import { defaultEngine, engineBehind, engineCapacity, engineChoices, engineQuality, licenceFee, type EngineChoice } from '../sim/systems/engine';
 
@@ -3236,7 +3236,9 @@ export class GameUI {
           // UX (D-173): who they are, what they cost and the button; the comparison with the team, folded.
           return h('div.offer.candidate', { dataset: { candidate: c.id } },
             h('div.row.cand-head', null, this.portraitOf(c.appearance, 'happy'),
-              h('div', { style: { flex: '1', minWidth: '0' } }, h('div.t', null, c.name), skillMini(c.baseSkills)),
+              h('div', { style: { flex: '1', minWidth: '0' } }, h('div.t', null, c.name), skillMini(c.baseSkills),
+                // B8 (D-211): a hand-made character may bring a line of introduction (custom.<id>.intro in es/en).
+                c.customId && `custom.${c.customId}.intro` in CATALOGS.es ? h('div.d.custom-intro', null, t(`custom.${c.customId}.intro`)) : null),
               h('button.big-btn.mint.small', { dataset: { hire: c.id }, disabled: !!reason, title: reason ? t(`error.${reason}`) : '', onclick: () => {
                 const r = this.game.dispatch({ type: 'hire', candidateId: c.id });
                 if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');

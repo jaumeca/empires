@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { meshVoxels, VoxelGrid } from '../../src/render/voxel';
 import { buildEmpirianParts } from '../../src/render/models/empirian';
+import { TOP_COUNT } from '../../src/render/palette';
 import { EmpirianView } from '../../src/render/empirianView';
 import { findPath } from '../../src/render/officeScene';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
@@ -32,7 +33,7 @@ describe('Empirian model', () => {
   it('every customization combination builds non-empty parts', () => {
     for (let hair = 0; hair < 14; hair++)
       for (let acc = 0; acc < 10; acc++)
-        for (let top = 0; top < 8; top++) {
+        for (let top = 0; top < TOP_COUNT; top++) {
           const p = buildEmpirianParts({ ...DEFAULT_APPEARANCE, hairStyle: hair, accessory: acc, top });
           for (const part of [p.head, p.torso, p.armL, p.legL]) expect(part.grid.count()).toBeGreaterThan(0);
           if (hair !== 8 || acc !== 0) expect(p.hair.grid.count()).toBeGreaterThan(0); // bald, no accessory: nothing

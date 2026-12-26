@@ -8,6 +8,7 @@ import { nextFloat, nextInt, nextRange, pick } from '../core/rng';
 import type { Appearance, Candidate, Empirian, GameState, Hiring, PlacedItem, SkillId, TraitId } from '../model/state';
 import { EMPIRIAN_NAMES } from '../../content/names';
 import { sanitizeAppearance } from '../../content/appearance';
+import { CUSTOM_CHARACTERS, validRoster, type CustomCharacter } from '../../content/customCharacters';
 import { founderDesk, getItemDef, officeEffects, type OfficeEffects } from './office';
 import { rememberFarewell, rememberHire } from './story';
 import { forgetRelations } from './relations';
@@ -116,8 +117,15 @@ export function teamMoraleBonus(state: GameState): number {
 
 // -------------------------------------------------------------- applicants
 
-function makeCandidate(state: GameState): Candidate {
+export function makeCandidate(state: GameState, roster: readonly CustomCharacter[] = CUSTOM_CHARACTERS): Candidate {
   const r = state.rng.hiring;
+  // B8 (D-211): now and then, one of the hand-made characters (never twice). With none (as shipped), no draw at
+  // all: the random sequence — and every other outcome — is exactly the same as before.
+  if (roster.length) {
+    const used = new Set([...state.empirians.map((e) => e.customId), ...state.hiring.candidates.map((c) => c.customId), ...(state.hiring.customSeen ?? [])]);
+    const free = validRoster(roster).filter((c) => !used.has(c.id));
+    if (free.length && nextFloat(r) < K().customChance) return customCandidate(state, pick(r, free));
+  }
   // 0.36.0 (D-103): a known specialty draws applicants of its kind.
   const lean = specialtyProfile(state);
   const profile = lean && nextFloat(r) < SIM_CONFIG.tree.specialtyApplicant ? lean : pick(r, ['coder', 'designer', 'generalist'] as const);
@@ -138,10 +146,10 @@ function makeCandidate(state: GameState): Candidate {
   return {
     id: newId(state, 'H'),
     name: pick(r, names.length ? names : EMPIRIAN_NAMES),
-    appearance: candidateLooks({
+    appearance: suitFor(candidateLooks({
       skin: nextInt(r, 0, 7), hairStyle: nextInt(r, 0, 13), hairColor: nextInt(r, 0, 11), top: nextInt(r, 0, 7),
       topColor: nextInt(r, 0, 9), pantsColor: nextInt(r, 0, 5), accessory: nextFloat(r) < 0.5 ? 0 : nextInt(r, 1, 5),
-    }),
+    }), baseSkills.management),
     baseSkills,
     trait: pick(r, TRAITS),
     salary: Math.max(200, salary),
@@ -179,6 +187,7 @@ export function hire(state: GameState, candidateId: string, emit: EventSink): st
     xp: { tech: 0, design: 0, creativity: 0, management: 0 }, topicXp: {},
     energy: SIM_CONFIG.energy.max, morale: K().hireMorale, activity: 'idle',
     salary: c.salary, trait: c.trait, hiredDay: state.day,
+    ...(c.customId ? { customId: c.customId } : {}),
   };
   state.empirians.push(e);
   desk.assignedTo = id;
@@ -274,6 +283,28 @@ export function payroll(state: GameState): number {
  * from what was drawn, with no extra draws, so the random sequence (and every
  * other outcome) is the same as before; nextInt uses one draw whatever its range.
  */
+/** B8 (D-211): a hand-made character as an applicant (salary by the same rule as everyone's). */
+function customCandidate(state: GameState, c: CustomCharacter): Candidate {
+  const r = state.rng.hiring;
+  const avg = (Math.max(c.skills.tech, c.skills.design) + (c.skills.tech + c.skills.design) / 2) / 2;
+  const salary = Math.round(((K().salaryBase + K().salaryPerLevel * (avg - 3)) * livingCost(state)) / 10) * 10;
+  (state.hiring.customSeen ??= []).push(c.id);
+  return {
+    id: newId(state, 'H'), name: c.name, appearance: { ...c.appearance } as Appearance, baseSkills: { ...c.skills }, trait: c.trait,
+    salary: Math.max(200, salary), expiresDay: state.day + nextInt(r, K().candidateDays[0], K().candidateDays[1]), customId: c.id,
+  };
+}
+
+/**
+ * B8 (D-211): some applicants come in a suit — about half of those with a head for management, decided from
+ * the top already drawn (no extra draw: every other outcome stays the same).
+ */
+export const SUIT_TOP = 8;
+function suitFor(a: Appearance, management: number): Appearance {
+  if (management >= K().suitManagement && a.top < 4) a.top = SUIT_TOP;
+  return a;
+}
+
 function candidateLooks(a: Appearance): Appearance {
   const n = sanitizeAppearance(a); // legacy accessory 1/4/5 → glasses/beard slots
   if (n.beard) n.beard = 1 + ((a.hairColor + a.top * 3) % 8);

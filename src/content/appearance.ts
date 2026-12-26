@@ -8,7 +8,7 @@ export const APPEARANCE_LIMITS: Record<keyof Appearance, number> = {
   skin: 8,
   hairStyle: 14,
   hairColor: 12,
-  top: 8,
+  top: 9, // B8 (D-211): 8 = suit
   topColor: 10,
   pantsColor: 6,
   accessory: 10,

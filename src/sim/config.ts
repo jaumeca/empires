@@ -332,6 +332,10 @@ export const SIM_CONFIG = {
     cooldownDays: 60,
   },
   team: {
+    /** B8 (D-211): applicants with management at this level or more sometimes come in a suit (no extra draws). */
+    suitManagement: 4,
+    /** B8 (D-211): chance that an applicant is one of the hand-made characters still to appear. */
+    customChance: 0.25,
     candidatesPerRefresh: 3,
     refreshDays: 14,
     candidateDays: [14, 24] as [number, number],
