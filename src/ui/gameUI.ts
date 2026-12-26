@@ -1160,6 +1160,7 @@ export class GameUI {
     }
     if (offer === 'show') this.drawFloat(item);
     else if (offer === 'supersede') this.endFloat();
+    else if (this.floatEl?.classList.contains('sticky')) this.armFloat(this.floatEl); // B3: a waiting notice gives way
   }
   private drawFloat(item: FloatItem): void {
     this.floatEl?.remove();
@@ -1178,12 +1179,15 @@ export class GameUI {
     this.armFloat(el);
   }
   private armFloat(el: HTMLElement): void {
+    if (el.dataset.yield) return; // already giving way to the next one (B3)
     clearTimeout(this.floatTimer);
     // B1 (D-203): an important notice waits until it is tapped (it says so); the rest stay as long as
     // their text takes to read. Every one of them is in the tray, to read again.
     if (el.dataset.level === 'important') {
       el.classList.add('sticky');
       if (!el.querySelector('.toast-tap')) el.append(h('span.toast-tap', { 'aria-hidden': 'true' }, '×'));
+      // B3: …but only while nothing else is waiting: then it gives way once read (it stays in the tray).
+      if (this.floatQueue.waiting.length) { el.dataset.yield = '1'; this.floatTimer = window.setTimeout(() => this.endFloat(), readMs(el.textContent ?? '', true)); }
       return;
     }
     this.floatTimer = window.setTimeout(() => this.endFloat(), readMs(el.textContent ?? '', this.floatQueue.waiting.length > 0));

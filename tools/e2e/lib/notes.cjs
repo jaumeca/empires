@@ -9,7 +9,8 @@ async function waitNote(page, needle, timeout = 20000) {
   const flags = needle instanceof RegExp ? needle.flags : '';
   const got = await page.waitForFunction(([re, flags]) => {
     const r = new RegExp(re, flags);
-    const t = [...document.querySelectorAll('.toast')].map((x) => x.textContent).find((x) => r.test(x));
+    // B1 (D-203): a refusal right after a tap is shown under the button (.btn-why) instead of floating.
+    const t = [...document.querySelectorAll('.toast, .btn-why')].map((x) => x.textContent).find((x) => r.test(x));
     return t || false;
   }, [re, flags], { timeout, polling: 100 }).then((h) => h.jsonValue(), () => '');
   const info = await page.evaluate(([re, flags]) => {

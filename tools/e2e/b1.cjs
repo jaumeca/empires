@@ -1,6 +1,7 @@
 /**
  * Block 1 of the owner's iPhone notes (D-203), on a phone:
- *  1. after accepting a raise request, raising more with the slider works;
+ *  1. a raise always goes through, even right after another one (B2: raise requests became automatic
+ *     raises, so the first raise is now a voluntary one from the card, like the second);
  *  2. a refused button says why next to it (start a game without money);
  *  3. the office keeps its proportions when the stage changes size with no resize event;
  *  4. a character's card stops time, and closing it brings back the speed;
@@ -43,7 +44,6 @@ async function fresh(browser, w, h, seed) {
       s.hiring.candidates.push({ id: 'H0', name: 'Teo', appearance: { skin: 1, hairStyle: 2, hairColor: 1, top: 1, topColor: 1, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 6, design: 3, creativity: 5, management: 2 }, trait: 'sociable', salary: 400, expiresDay: 999 });
       g.dispatch({ type: 'hire', candidateId: 'H0' });
       const teo = s.empirians[1]; teo.hiredDay = s.day - 100; teo.skills.tech += 2;
-      teo.hr.ask = { kind: 'raise', day: s.day, amount: teo.salary + 120 };
       window.__teo = teo.id;
       E.ui.setSpeed(2);
     });
@@ -52,15 +52,17 @@ async function fresh(browser, w, h, seed) {
     const sp = await page.evaluate(() => window.__empires.game.clock.speed);
     check('4: a character\'s card stops time', sp === 0, `speed ${sp}`);
     const before = await page.evaluate(() => window.__empires.game.state.empirians[1].salary);
-    await page.tap('[data-request] [data-answer="accept"]');
-    await page.waitForTimeout(400);
+    const raise = async () => {
+      await page.evaluate(() => { const d = document.querySelector('#emp-hr-more'); if (d && d.tagName === 'DETAILS') d.open = true; else document.querySelector('#emp-hr-more summary, #emp-hr-more button')?.click(); });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => { const r = document.querySelector('#hr-salary'); r.value = String(Number(r.value) + 50); r.dispatchEvent(new Event('input', { bubbles: true })); });
+      await page.tap('#hr-salary-apply');
+      await page.waitForTimeout(400);
+    };
+    await raise();
     const accepted = await page.evaluate(() => window.__empires.game.state.empirians[1].salary);
-    check('1: accepting the request raises the salary', accepted > before, `${before} → ${accepted}`);
-    await page.evaluate(() => { const d = document.querySelector('#emp-hr-more'); if (d && d.tagName === 'DETAILS') d.open = true; else document.querySelector('#emp-hr-more summary, #emp-hr-more button')?.click(); });
-    await page.waitForTimeout(300);
-    await page.evaluate(() => { const r = document.querySelector('#hr-salary'); r.value = String(Number(r.value) + 50); r.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.tap('#hr-salary-apply');
-    await page.waitForTimeout(400);
+    check('1: a raise from the card raises the salary', accepted > before, `${before} → ${accepted}`);
+    await raise();
     const applied = await page.evaluate(() => window.__empires.game.state.empirians[1].salary);
     check('1: right after, raising more with the slider works', applied > accepted, `${accepted} → ${applied}`);
     await page.screenshot({ path: path.join(out, 'b1-salary.png') });
@@ -149,6 +151,13 @@ async function fresh(browser, w, h, seed) {
     check('6: a tap closes it', gone);
     const inTray = await page.evaluate(() => window.__empires.ui.tray.list().some((n) => n.text.includes('Prueba de aviso importante')));
     check('6: it can be read again in the notices', inTray);
+    // B3: an important notice that waits never blocks the next ones: it gives way after reading time.
+    await page.evaluate(() => window.__empires.ui.toast('Primer aviso importante que espera.', 'alert'));
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.__empires.ui.toast('Segundo aviso importante detrás.', 'alert'));
+    const second = await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((x) => x.textContent.includes('Segundo aviso importante')), null, { timeout: 9000, polling: 100 }).then(() => true, () => false);
+    check('6: a waiting important notice gives way to the next one (it is not lost: it is in the tray)', second && await page.evaluate(() => window.__empires.ui.tray.list().some((n) => n.text.includes('Primer aviso importante'))));
+    await page.evaluate(() => document.querySelectorAll('.toast').forEach((x) => x.click()));
     // A short notice leaves before a long one.
     await page.evaluate(() => window.__empires.ui.toast('Hecho.', 'check'));
     await page.waitForTimeout(4200);
