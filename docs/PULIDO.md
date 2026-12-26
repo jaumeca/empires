@@ -119,4 +119,7 @@ compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
 | `26db5e8` | Cuidar solo juegos recientes, fin de ventas, ganancia estimada, más efecto medido | `tests/sim/care.test.ts` (fallan las 4 antes) |
 | `0414371` | Creación por pantallas sin desplazamiento, «−»/«+», nuevo o secuela, ordenador completo, ventana de cuidar, resumen | `tools/e2e/b4.cjs` (falla en 0.46) |
 | `339c348` | La «×» de la creación se puede tocar en iPhone horizontal | `tools/e2e/play.cjs` (fallaba) |
+| `47e21c6` | Minijuego, agenda anual, superproducción en el año 5 | `tests/sim/ladder.test.ts` (4 de 5 fallan antes) |
+| `00573f6` | Encargos que crecen con el estudio | `tests/sim/contractsGrow.test.ts` (2 de 3 fallan antes) |
+| `46232d3` | Escalera de tamaños en el plan, precio aparte, tecnologías presentadas | `tools/e2e/b5.cjs`, `tests/sim/techMoments.test.ts` |
 

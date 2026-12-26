@@ -1092,6 +1092,12 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - Cuidar los juegos da algo menos de dinero que hacer juegos nuevos, pero mucha más fama.
 - Cuando un juego deja de venderse llega un aviso discreto con su resumen: gráfica y beneficio o pérdida. Se puede releer en «Tus juegos».
 
+### 41.5 Progresión de los años 1 a 5 `[IMPLEMENTADO]` (D-208)
+- Cada año trae algo nuevo de verdad: plataformas y encargos de editoras en el año 2, otros territorios en el 3, el sello indie en el 4 y la superproducción en el 5 (además de su hito de siempre).
+- Cinco tamaños con nombres crecientes: Minijuego, Pequeño, Mediano, Gran producción y Superproducción. El plan explica cada uno. El minijuego es rápido y barato, pero vende poco y cuenta como medio juego para los hitos.
+- Los encargos de clientes crecen con el estudio: trabajos y clientes más grandes para equipos grandes, con la misma paga por trabajo.
+- Las tecnologías se presentan cuando quedan a tu alcance: «Nueva tecnología: X. Con esto podrás…», y el ordenador también las enseña.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

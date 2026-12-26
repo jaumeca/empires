@@ -4,6 +4,28 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-26 — Notas del iPhone (D-203): bloque 5, progresión de los años 1 a 5
+
+### Hecho (D-208)
+- **Algo nuevo cada año:** plataformas y encargos de editoras esperan al año 2, otros territorios al 3, el sello al 4 y la superproducción se presenta en el 5. Antes, de los años 3 a 5 solo llegaban temas y ordenadores (medido con `years.report.ts`).
+- **Cinco tamaños:** Minijuego (nuevo), Pequeño, Mediano, Gran producción y Superproducción, con su explicación en el plan. El precio pasa a su propia pantalla.
+- **Encargos que crecen** con el equipo (trabajos y clientes más grandes, misma paga por trabajo).
+- **Tecnologías en su momento:** aviso «Nueva tecnología: X. Con esto podrás…», el ordenador la presenta y la investigación la pone primero con «Nuevo».
+
+### Resultados reales
+- **Unitarias:** 1090/1090. Nuevas: `ladder.test` (4 de 5 fallan antes), `contractsGrow.test` (2 de 3 fallan antes), `techMoments.test`. Actualizadas con la comprobación del año: `label.test`, `superproduction.test`. `history.test`: 5200 → 5250 B por producto (5210 medidos; mismas claves, otra trayectoria). `hr.test`: 10 → 20 carreras con las mismas reglas (ver D-208).
+- **e2e:** b5 31/31; tree 12/12, wizard 54/54 (actualizado: el tamaño se elige por su nombre y el precio va en otra pantalla), play 21/21, profiles 4/4, b4 26/26, bigproduction 10/10, tutorial 20/20, progression 15/15, funds 24/24, compact 14/14, contracts 10/10.
+- **Capturas** en iPhone vertical y horizontal, iPad y ordenador, revisadas. Arreglado al verlas: en horizontal la explicación del tamaño no cabía junto al precio (ahora van en pantallas distintas); en ordenador los botones de tamaño medían 40 px (ahora 44).
+- **Medidas** en `docs/ECONOMIA.md` §5.8.
+
+### Riesgos y deuda
+- Las grandes producciones no llevan año mínimo: con año 3 dejaban de compensar (`bigProduction.test`).
+- Los bots del simulador no investigan; la superproducción se presenta en el año 5, pero empezarla sigue pidiendo la herramienta, la sede y 8 personas.
+- Con el equipo «dos equipos» el dinero mínimo baja a −8,7 k en una semilla (encargos más largos).
+
+### Próxima tarea
+Bloque 6: tutorial y guía.
+
 ## 2026-12-26 — Notas del iPhone (D-203): bloque 4, crear y cuidar juegos
 
 ### Hecho (D-207)

@@ -324,6 +324,34 @@ Medido con los mismos escenarios: 4 semillas hasta 10 años y 3 hasta 20.
 - Cuidar los juegos deja de ser claramente peor y da un 51 % más de fama, pero no es la opción siempre mejor.
 - La reputación llega a 100 en todas las estrategias el segundo año: no distingue.
 
+### 5.8 Progresión de los años 1 a 5 (D-208, notas del iPhone, bloque 5)
+**Novedades por año** (`tools/sim-runner/years.report.ts`, 6 semillas; media de novedades: desbloqueos, oficinas, etapa, primer proyecto de cada tamaño, temas y ordenadores nuevos):
+
+| Estrategia | Año 1 | Año 2 | Año 3 | Año 4 | Año 5 |
+|---|---|---|---|---|---|
+| H realista, antes → ahora | 14,7 → 11,7 | 5,3 → 6,3 | 2,0 → 3,0 | 1,0 → 2,0 | 1,0 → 2,0 |
+| K realista + 2 contratados | 16,7 → 13,7 | 7,3 → 8,3 | 2,7 → 3,7 | 1,3 → 2,3 | 2,0 → 3,0 |
+| Q imperio | 18,2 → 15,0 | 7,8 → 9,0 | 2,5 → 3,5 | 1,5 → 2,5 | 2,0 → 3,0 |
+
+Antes, de los años 3 a 5 solo llegaban temas y ordenadores. Ahora todas las semillas tienen una novedad de verdad cada año: año 2 plataformas y encargos de editoras, año 3 otros territorios, año 4 sello indie, año 5 superproducción.
+
+**Dinero** (`tools/sim-runner/money5.report.ts`, 6 semillas, antes → ahora):
+
+| Estrategia | 2 años | 5 años |
+|---|---|---|
+| A solo juegos | 581 k → 582 k | 1,95 M → 1,96 M |
+| H realista | 501 k → 501 k | 1,99 M → 2,02 M |
+| K realista + 2 contratados (con encargos que crecen) | 491 k → 448 k | 1,68 M → 1,65 M |
+| Q imperio | 267 k → 266 k | 822 k → 781 k |
+| C solo encargos | 188 k → 188 k | 495 k → 495 k |
+| D mixto | 587 k → 580 k | 1,92 M → 1,98 M |
+| Y dos equipos | 396 k → 384 k | 1,47 M → 1,42 M |
+
+- La agenda anual mueve poco el dinero (±3 %; Q −5 % a 5 años).
+- Los encargos más grandes no son dinero fácil: el equipo que los usa gana algo menos (K −7 % a 2 años).
+
+**Minijuegos** (`care.report.ts`, 8 semillas, 2 años): «solo minijuegos tras el primero» 316 k frente a 549 k de A (0/8); «un minijuego cuando falta dinero» 517 k (1/8). No dominan.
+
 ## 6. Riesgos y pendientes
 
 - **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.
