@@ -249,6 +249,10 @@ export const SIM_CONFIG = {
     referralPay: 1.05,
     // EC (D-196): 40 → 20, in proportion to the games' audience (client work stays the safe, lower-yield path).
     ratePerPoint: 20,
+    /** B5 (D-208): the job grows with the team's speed: ×speed^pow, at most ×scaleMax; bigger clients from this team. */
+    scalePow: 0.7,
+    scaleMax: 3,
+    bigClientsTeam: 4,
     /** Extra days on top of the estimate (min, max share). */
     slack: [0.05, 0.5] as [number, number],
     /** Average efficiency assumed by estimates (fatigue builds up over a job). */

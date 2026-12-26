@@ -25,12 +25,26 @@ import { hashUnit } from './features';
 const K = () => SIM_CONFIG.contracts;
 
 export const CLIENTS = ['bakery', 'gym', 'museum', 'startup', 'school', 'florist'] as const;
+/** B5 (D-208): bigger clients call once the studio has a team of four. */
+export const BIG_CLIENTS = ['bank', 'airline', 'festival'] as const;
+const ALL_CLIENTS = [...CLIENTS, ...BIG_CLIENTS] as const;
+/** B5 (D-208): bigger kinds of work for bigger teams (`minTeam` people). */
 export const CONTRACT_KINDS = [
-  { id: 'website', focus: 0.45, work: [70, 130] as [number, number] },
-  { id: 'app', focus: 0.65, work: [110, 190] as [number, number] },
-  { id: 'bugfix', focus: 0.9, work: [50, 90] as [number, number] },
-  { id: 'prototype', focus: 0.35, work: [80, 150] as [number, number] },
+  { id: 'website', focus: 0.45, work: [70, 130] as [number, number], minTeam: 1 },
+  { id: 'app', focus: 0.65, work: [110, 190] as [number, number], minTeam: 1 },
+  { id: 'bugfix', focus: 0.9, work: [50, 90] as [number, number], minTeam: 1 },
+  { id: 'prototype', focus: 0.35, work: [80, 150] as [number, number], minTeam: 1 },
+  { id: 'game_port', focus: 0.6, work: [240, 400] as [number, number], minTeam: 3 },
+  { id: 'backend', focus: 0.75, work: [420, 700] as [number, number], minTeam: 6 },
 ] as const;
+
+/**
+ * B5 (D-208): client work grows with the studio — the job's size follows the team's speed (sub-linearly, capped),
+ * so a big team is not offered a two-day website. Pay stays per point of work: never easy money.
+ */
+export function contractScale(state: GameState, focus: number): number {
+  return Math.min(K().scaleMax, Math.max(1, Math.pow(teamSpeedFactor(state, focus), K().scalePow)));
+}
 
 export function createContracts(): Contracts {
   return { offers: [], active: null, nextRefreshDay: 3, completed: 0 };
@@ -53,10 +67,11 @@ export function clientOf(state: GameState, id: string) {
 /** Who asks for work: loyal clients come back; a client the studio let down stays away for a while. */
 function chooseClient(state: GameState): string {
   const rng = state.rng.people;
-  const loyal = CLIENTS.filter((c) => { const r = clientOf(state, c); return r.jobs >= A().loyalJobs && r.trust > 0; });
+  const pool: readonly string[] = state.empirians.length >= K().bigClientsTeam ? ALL_CLIENTS : CLIENTS;
+  const loyal = pool.filter((c) => { const r = clientOf(state, c); return r.jobs >= A().loyalJobs && r.trust > 0; });
   if (loyal.length && nextFloat(rng) < A().loyalChance) return pick(rng, loyal);
-  const open = CLIENTS.filter((c) => clientOf(state, c).trust > A().clientAwayBelow);
-  return pick(rng, open.length ? open : CLIENTS);
+  const open = pool.filter((c) => clientOf(state, c).trust > A().clientAwayBelow);
+  return pick(rng, open.length ? open : pool);
 }
 
 /** Changes a client's trust and counts the job; becoming a regular client is remembered. */
@@ -71,8 +86,8 @@ function noteClient(state: GameState, id: string, delta: number, job: boolean, e
 
 function makeOffer(state: GameState): ContractOffer {
   const rng = state.rng.people;
-  const kind = pick(rng, CONTRACT_KINDS);
-  const work = nextInt(rng, kind.work[0], kind.work[1]);
+  const kind = pick(rng, CONTRACT_KINDS.filter((k) => k.minTeam <= state.empirians.length));
+  const work = Math.round(nextInt(rng, kind.work[0], kind.work[1]) * contractScale(state, kind.focus));
   const days = estimateDays(state, work, kind.focus);
   const slack = 1 + nextRange(rng, K().slack[0], K().slack[1]);
   const rep = state.company.reputation;
