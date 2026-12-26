@@ -33,7 +33,7 @@ async function run(browser, label, ctxOpts) {
   check(`${label}: with the whole budget, the plan shows what is missing for the first days`, !!chip && chip.bad && chip.short > 0, JSON.stringify(chip));
   await page.click('#start-project');
   await page.waitForTimeout(300);
-  const refused = await page.evaluate(() => ({ toast: [...document.querySelectorAll('.toast')].map((x) => x.textContent).join(' | '), projects: window.__empires.game.state.projects.length, open: !!document.querySelector('#start-project') }));
+  const refused = await page.evaluate(() => ({ toast: [...document.querySelectorAll('.toast, .btn-why')].map((x) => x.textContent).join(' | ') /* B1 (D-204): the reason may be next to the button */, projects: window.__empires.game.state.projects.length, open: !!document.querySelector('#start-project') }));
   check(`${label}: it is refused with the reason (cost, reserve, what is missing), and nothing starts`, refused.projects === 0 && refused.open && /gastos|costs/i.test(refused.toast) && /Faltan|missing/i.test(refused.toast), refused.toast);
   await page.screenshot({ path: path.join(out, `${label}-plan.png`) });
   await page.evaluate(() => { const r = document.querySelector('#np-budget'); r.value = 1000; r.dispatchEvent(new Event('input', { bubbles: true })); });

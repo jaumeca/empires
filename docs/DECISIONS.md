@@ -1571,6 +1571,25 @@ En móvil, la ficha del diseñador pasa arriba y todo cabe en una columna (e2e e
 - `claude/friendly-ptolemy-klybh8` queda contenida por completo en `desarrollo` y se conserva hasta que el titular autorice borrarla.
 - Detalle y flujo en `docs/RAMAS.md`.
 
+### D-203 — Notas del iPhone: 33 cambios en 8 bloques [CONFIRMADO por el titular, 2026-12-26]
+Decisiones del titular tras jugar en el iPhone. Se aplican por bloques y en este orden:
+1. **Fallos:** subir el sueldo debe funcionar; un botón que no hace nada dice por qué al lado, con la solución; girar la pantalla no achata la oficina; tocar un personaje para el tiempo; junto al dinero, «Año 4 · Día 212»; los avisos duran según lo largo que sea el texto, los importantes esperan un toque y todos se pueden releer.
+2. **Equipo y sueldos:** fuera la negociación; los sueldos suben solos de vez en cuando, con un aviso discreto y agrupado que dice el motivo; se mantienen el despido y las subidas voluntarias; las marchas son raras, con causa clara, aviso previo y una forma sencilla de evitarlas; medir antes y después.
+3. **Decoración rehecha para el tacto:** la oficina siempre visible, arrastre natural, sitios válidos claros, girar/guardar/vender/deshacer a mano, comprar y colocar en pocos toques; efectos visibles sin números; zonas prefabricadas de unos 4 objetos con precio total, que usan lo guardado y luego se mueven por separado; la ficha del tutorial nunca tapa lo que hay que tocar.
+4. **Crear y cuidar juegos:** creación por pasos que caben en pantalla, con botones en vez de deslizadores; primero «Juego nuevo» o «Secuela»; el menú del ordenador muestra todo lo disponible, lo recomendado primero; menú claro de parche/DLC/adaptación (qué juego, qué ganas, coste, tiempo), con más efecto en beneficio y fama sin dominar a un juego nuevo; solo para juegos recientes, las reediciones de clásicos aparte; resumen al dejar de vender, sin interrumpir y releíble.
+5. **Progresión:** algo nuevo cada año del 1 al 5 (medido); al menos 5 tamaños de juego con nombres crecientes y diferencias reales, con migración; encargos que crecen con el estudio sin ser dinero fácil; tecnologías presentadas en su momento («con esto podrás…») y en el menú del ordenador.
+6. **Tutorial y guía:** se mantienen las cajas de guía; el tutorial hace comprar y colocar algo gratis (se puede saltar); reaparece una vez por hito (primera mudanza posible, tecnologías, consolas, segundo equipo) y lleva al sitio; una lista corta de tareas que lleva a cada una.
+7. **Interfaz:** sin scroll (pasos, pestañas o páginas), sin texto más pequeño ni botones de menos de 44 px; navegación pulida: siempre se sabe dónde estás, «atrás» coherente y nunca se pierde lo elegido.
+8. **Personajes:** traje en la ropa, que llevan algunos candidatos; un sitio sencillo para personajes contratables personalizados, sin inventar ninguno (solo datos de prueba que no llegan al juego).
+
+### D-204 — Bloque 1: cómo se resolvieron los fallos [PROPUESTA]
+- **Sueldo:** una subida pasa siempre; solo **bajar** el sueldo espera una semana desde el último cambio. Una segunda subida en la misma semana no da ánimo extra (para que subir de 10 en 10 no sea un truco). Causa verificada: la pista era cierta (`salary_recent` bloqueaba también las subidas justo después de aceptar una petición, y solo salía un aviso flotante).
+- **Motivo junto al botón:** cualquier negativa que llega justo después de tocar un botón (1,5 s) se escribe debajo de ese botón, con un pequeño temblor del botón, y también queda en los avisos. Vale para todas las ventanas sin tocar cada una. Los motivos más frecuentes dicen además cómo arreglarlo.
+- **Giro:** la escena sigue el tamaño real de su contenedor (no solo el evento `resize`), lo comprueba cada 20 fotogramas y reencuadra varias veces tras girar. Causa verificada en parte: con `resize` llegaba bien en el emulador; el fallo aparece cuando el tamaño cambia sin evento útil, como en iOS.
+- **Pausa:** la ficha de personaje y la de mascotas paran el tiempo como las demás ventanas; al cerrar vuelve la velocidad anterior, y una pausa manual se respeta.
+- **Fecha:** formato corto «Año 4 · Día 212» junto al dinero y en la bandeja; en frases, «día 212 del año 4». En móvil vertical, el dinero va encima de la fecha.
+- **Avisos:** duran lo que tarda en leerse el texto (≈ 230 palabras por minuto, de 3,5 a 12 s; algo menos si hay cola). Los importantes (alerta, crisis, bugs) se quedan con una × hasta que se tocan. Todos quedan en la bandeja de avisos (ya existía desde 0.45).
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
