@@ -41,7 +41,7 @@ import { FAME_ASPECTS, fameLevel, fameOf } from '../sim/systems/reputation';
 import { profileFor } from '../sim/systems/ambition';
 import { isFresh, sizeNeeds, unlocked } from '../sim/systems/progress';
 import type { UnlockId } from '../sim/model/state';
-import { nextGoal, pendingGoals } from '../sim/systems/goals';
+import { nextGoal, pendingGoals, type Goal } from '../sim/systems/goals';
 import { launchTier } from '../sim/systems/launch';
 import { scoreBand } from '../sim/systems/scoreBand';
 import { currentPrefs, reducedMotion, savePrefs, TEXT_SIZES } from './a11y';
@@ -235,6 +235,15 @@ export class GameUI {
       decorActive: () => this.decor.active,
       inTitle: () => this.titleMode,
       toast: (text, ic) => this.toast(text, ic),
+      // B6 (D-209): each milestone guide takes the player to its place.
+      goMoment: (m) => {
+        if (m === 'move') return this.showExpand();
+        if (m === 'tech' || m === 'consoles') return this.showResearch();
+        this.showTeam(); // the second team: its section, unfolded and in sight
+        const more = document.getElementById('team-more') as HTMLDetailsElement | null;
+        if (more) more.open = true;
+        document.getElementById('team-teams')?.scrollIntoView({ block: 'center' });
+      },
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
     // 0.21.0: back to the whole office (only shown when the camera moved or follows someone).
@@ -654,7 +663,7 @@ export class GameUI {
     const card = h('div.card.narrow.hub-card', { id: 'hub' }, this.closeBtn(),
       h('h2', null, s.company.name),
       s.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
-      g ? h('button.goal-line', { id: 'hub-goal', dataset: { goal: g.id }, onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      this.taskList(g),
       h('div.hub-group', null, h('div.label', null, t('hub.studio')),
         this.hubHireRow(),
         h('div.hub-tiles', null, ...studio.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open, tb.id === 'team' ? free : undefined)))),
@@ -1016,9 +1025,21 @@ export class GameUI {
     setTimeout(() => el.remove(), 2100);
   }
 
+  /**
+   * B6 (D-209): a short list of tasks (the next goal first, then up to two more), each one taking the player to it.
+   * Tasks with no place to go are left out of the list (except the first: it says what comes next).
+   */
+  private taskList(first: Goal | null): HTMLElement | null {
+    if (!first) return null;
+    const rest = pendingGoals(this.state).filter((x) => x.id !== first.id && !!x.action).slice(0, 2);
+    const line = (g: Goal, i: number) => h('button.goal-line', { id: i === 0 ? 'hub-goal' : `hub-task-${g.id}`, dataset: { goal: g.id }, onclick: () => { this.closeModal(); this.goToGoal(g); } },
+      icon(i === 0 ? 'star' : 'idea', 16), h('span', null, i === 0 ? t('hub.goal', { goal: tr(g.text) }) : tr(g.text)), h('span.go', { 'aria-hidden': 'true' }, '›'));
+    return h('div.task-list', { id: 'hub-tasks' }, rest.length ? h('div.label', null, t('hub.tasks')) : null, line(first, 0), ...rest.map((g, i) => line(g, i + 1)));
+  }
+
   /** Tapping the goal opens what it is about. */
-  private goToGoal(): void {
-    const g = nextGoal(this.state);
+  private goToGoal(goal?: Goal): void {
+    const g = goal ?? nextGoal(this.state);
     if (!g || this.modal) return;
     if (g.action === 'new_project') this.showNewProject();
     else if (g.action === 'project') this.showProjectPanel();

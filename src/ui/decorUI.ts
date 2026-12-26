@@ -5,6 +5,7 @@ import { LAYOUT_PLANS, LAYOUT_ZONES, LAYOUTS, type LayoutId } from '../sim/syste
 import type { Command, CommandResult } from '../sim/commands';
 import type { GameState, PlacedItem, Rot } from '../sim/model/state';
 import { canPlace, canPlaceTop, founderDesk, freeTopSpot, getItemDef, officeEffects, rotatedSize, SELL_REFUND, topsOn, topSize, type TopSpot } from '../sim/systems/office';
+import { tutorialGift } from '../sim/systems/tutorial';
 import { iconUrl, type IconName } from '../render/icons';
 import type { OfficeScene, SurfacePoint, TapTarget } from '../render/officeScene';
 import { fmtMoney, t } from '../i18n/i18n';
@@ -742,7 +743,7 @@ export class DecorUI {
           h('button.big-btn.mint', { id: 'decor-confirm', disabled: !!err, onclick: () => this.confirmPlacement() }, cost ? `${t('decor.confirm')} · ${fmtMoney(cost)}` : t('decor.confirm'))));
     }
     const def = getItemDef(p.defId);
-    const price = p.mode === 'buy' ? def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)
+    const price = p.mode === 'buy' ? (tutorialGift(this.host.state(), def) ? 0 : def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0))
       : p.mode === 'duplicate' ? this.duplicateCost(p.src!) : 0;
     return h('div.decor-dock.decor-place', null,
       h(`div.decor-hint${err ? '.bad' : ''}`, null, err ? t(`error.place_${err}`) : t(def.layer === 'top' ? (finePointer() ? 'decor.place_top_hint_mouse' : 'decor.place_top_hint_touch') : finePointer() ? 'decor.place_hint_mouse' : 'decor.place_hint_touch')),
@@ -1025,15 +1026,16 @@ export class DecorUI {
       const ach = achievementForItem(d.id);
       const stageOk = (!d.minStage || atLeast(s.office.size as OfficeSize | undefined, d.minStage)) && (!d.needsTech || techUnlock(s, d.needsTech) > 0);
       const label = d.locked ? t('decor.locked') : !earned ? t('decor.not_earned') : d.needsTech && !techUnlock(s, d.needsTech) ? t('decor.needs_tech') : !stageOk ? t(`decor.needs_stage.${d.minStage}`) : isInstalled ? t('decor.installed') : d.layer === 'mount' ? t('decor.install') : t('decor.buy');
-      const affordable = s.company.money >= d.price;
-      return h(`div.decor-item${earned ? '' : '.unearned'}`, { dataset: { item: d.id }, title: earned ? t(`item.${d.id}.desc`) : t('decor.earn_with', { goal: t(`ach.${ach!.id}.goal`) }) },
+      const gift = earned && stageOk && tutorialGift(s, d); // B6 (D-209): the guide's first piece is free
+      const affordable = gift || s.company.money >= d.price;
+      return h(`div.decor-item${earned ? '' : '.unearned'}${gift ? '.gift' : ''}`, { dataset: { item: d.id }, title: earned ? t(`item.${d.id}.desc`) : t('decor.earn_with', { goal: t(`ach.${ach!.id}.goal`) }) },
         h('div.t', null, earned ? t(`item.${d.id}.name`) : t('decor.secret')),
         h('div.d', null, earned ? t(`item.${d.id}.desc`) : t('decor.earn_with', { goal: t(`ach.${ach!.id}.goal`) })),
         h('div.row', null, ...(earned ? effectChips(d) : []).slice(0, 3).map((c) => h('span.chip.good', null, c)), d.category === 'awards' && earned ? h('span.chip.trait', null, t('decor.award_chip')) : null,
           d.layer === 'top' ? h('span.chip.trait', null, t('decor.on_table_chip')) : d.surface ? h('span.chip.trait', null, t('decor.surface_chip')) : null,
           d.petUse ? h('span.chip.trait', { dataset: { for: d.petUse.for } }, t(d.petUse.kind === 'bed' ? `pet.for.bed_${d.petUse.for}_${d.petUse.maxSize ?? 1}` : `pet.for.${d.petUse.for}`)) : null),
         h('div.row.between', null,
-          h('span.price', null, fmtMoney(d.price), d.upkeep ? h('span.upkeep', null, ` ${t('decor.upkeep', { upkeep: d.upkeep })}`) : null),
+          gift ? h('span.price.gift', { dataset: { gift: d.id } }, h('s', null, fmtMoney(d.price)), ` ${t('decor.gift')}`) : h('span.price', null, fmtMoney(d.price), d.upkeep ? h('span.upkeep', null, ` ${t('decor.upkeep', { upkeep: d.upkeep })}`) : null),
           h('button.big-btn.mint.small', { disabled: !!d.locked || !earned || !stageOk || isInstalled || !affordable, dataset: { buy: d.id }, onclick: () => this.buy(d) }, label),
         ),
       );

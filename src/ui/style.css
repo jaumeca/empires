@@ -1475,3 +1475,17 @@ html.touch .pp-switch button { min-height: 44px; }
 /* B5 (D-208): the size ladder — up to five rungs, wrapping into two rows where it must. */
 #np-sizes { flex-wrap: wrap; }
 #np-sizes button { flex: 1 1 auto; min-width: 28%; min-height: 44px; }
+
+/* B6 (D-209): the guide's buttons — 44 px everywhere (also with a mouse). */
+.coach .coach-actions button { min-height: 44px; }
+.coach .coach-actions button.link { padding: 0 10px; }
+.task-list { display: grid; gap: 6px; }
+.task-list .goal-line { min-height: 44px; }
+.decor-item .price.gift s { opacity: .6; }
+.decor-item .price.gift { color: var(--mint-ink, #1f7a5a); font-weight: 800; }
+/* On short screens (phone landscape), the tasks side by side: one row instead of three. */
+@media (max-height: 500px) {
+  .task-list { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .task-list > .label { display: none; }
+  .task-list .goal-line span:not(.go) { font-size: inherit; }
+}

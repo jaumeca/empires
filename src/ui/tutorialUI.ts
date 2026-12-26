@@ -1,11 +1,12 @@
 import type { Command, CommandResult } from '../sim/commands';
 import type { GameState } from '../sim/model/state';
 import { getFounder } from '../sim/state';
-import { currentStep, tutorialProgress, type TutorialStep } from '../sim/systems/tutorial';
+import { currentStep, guideMoment, tutorialProgress, type GuideMoment, type TutorialStep } from '../sim/systems/tutorial';
 import type { OfficeScene } from '../render/officeScene';
 import { iconUrl, type IconName } from '../render/icons';
 import { CATALOGS, t } from '../i18n/i18n';
 import { h } from './dom';
+import { SIM_CONFIG } from '../sim/config';
 
 const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
 const hasKey = (k: string) => k in CATALOGS.es;
@@ -24,6 +25,8 @@ export interface TutorialHost {
   /** 0.43.0: the main menu is on screen (the guide waits until the player is in the game). */
   inTitle?(): boolean;
   toast(text: string, ic?: IconName): void;
+  /** B6 (D-209): opens the place a milestone guide is about. */
+  goMoment?(m: GuideMoment): void;
 }
 
 interface StepView {
@@ -76,6 +79,13 @@ export class TutorialUI {
         return { text: k('tut.reviews'), world: shelf ? { item: shelf.uid } : undefined };
       // UX (D-169): on a phone the destinations live behind «Menú»; the guide points there, then inside.
       case 'decorate':
+        // B6 (D-209): the first piece is the guide's gift (until it is used).
+        if (!s.tutorial.gift) {
+          const g = (base: string) => t(desk && hasKey(`${base}_desktop`) ? `${base}_desktop` : base, { max: SIM_CONFIG.tutorial.giftMax });
+          if (this.host.decorActive()) return { text: g('tut.gift_open') };
+          if (modal === 'hub') return { text: g('tut.gift'), target: '#hub-decor' };
+          return shown('#hud-decor') ? { text: g('tut.gift'), target: '#hud-decor' } : { text: g('tut.gift_menu'), target: '#hud-more' };
+        }
         if (this.host.decorActive()) return { text: k('tut.decorate_open') };
         if (modal === 'hub') return { text: k('tut.decorate'), target: '#hub-decor' };
         return shown('#hud-decor') ? { text: k('tut.decorate'), target: '#hud-decor' } : { text: k('tut.decorate_menu'), target: '#hud-more' };
@@ -105,6 +115,15 @@ export class TutorialUI {
       this.host.toast(t('tut.finished'), 'star');
     }
     const modal = this.host.modalKind();
+    // B6 (D-209): once the first guide is done (or skipped), it comes back once at each milestone — only with no window open.
+    const moment = !step || !s.tutorial.active ? guideMoment(s) : null;
+    if (moment && !modal && !this.host.decorActive() && !this.host.inTitle?.()) {
+      const mk = `moment|${moment}`;
+      if (this.card && !this.card.isConnected) this.key = '#';
+      if (mk !== this.key) { this.key = mk; this.view = null; this.renderMoment(moment); }
+      this.place();
+      return;
+    }
     const show = step && !s.pendingDecision && !this.host.inTitle?.() && this.allowedWith(step, modal) && (!this.host.decorActive() || step === 'decorate');
     const v = show && step ? this.viewFor(step, s, modal) : null;
     const key = v ? `${step}|${v.text}|${v.target ?? ''}|${modal}` : '';
@@ -147,6 +166,19 @@ export class TutorialUI {
       this.arrow = h('div.tut-arrow');
       this.root.append(this.arrow);
     } else if (!v.world) { this.arrow?.remove(); this.arrow = null; }
+  }
+
+  /** B6 (D-209): a milestone guide — what is new and a button that takes the player there. */
+  private renderMoment(m: GuideMoment): void {
+    this.render(null, null);
+    const done = () => this.host.dispatch({ type: 'tutorial', action: 'moment', step: m });
+    this.card = h('div.coach.moment', { id: 'guide-moment', dataset: { moment: m } },
+      h('div.coach-head', null, icon('star', 16), t('guide.header')),
+      h('div.coach-text', null, t(`guide.${m}`)),
+      h('div.coach-actions', null,
+        h('button.big-btn.mint.small', { id: 'guide-go', onclick: () => { done(); this.host.goMoment?.(m); } }, t('guide.go')),
+        h('button.link', { id: 'guide-later', onclick: () => done() }, t('guide.later'))));
+    this.root.append(this.card);
   }
 
   /** The HUD was rebuilt: highlight the new button right away. */
