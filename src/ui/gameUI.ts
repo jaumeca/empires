@@ -269,7 +269,21 @@ export class GameUI {
       this.diag = h('div.diag');
       root.append(this.diag);
     }
-    scene.onTap = (target) => (this.decor.active ? this.decor.onTap(target) : this.onTap(target));
+    scene.onTap = (target) => {
+      // D-212: a tap in the office can open a panel right under the finger; the browser's own click that
+      // follows a touch must not press the button that has just appeared there (e.g. «Llamar» on a pet).
+      if (this.lastTouch > performance.now() - 120) this.tapShield = performance.now() + 500;
+      return this.decor.active ? this.decor.onTap(target) : this.onTap(target);
+    };
+    document.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') this.lastTouch = performance.now(); }, true);
+    document.addEventListener('click', (e) => {
+      if (!this.tapShield) return;
+      const echo = performance.now() <= this.tapShield && !(e.target as Element | null)?.closest?.('canvas');
+      this.tapShield = 0; // one click at most: with a mouse it is the click on the office itself
+      if (!echo) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
     scene.onHover = (cell, surface) => this.decor.onHover(cell, surface);
     scene.onItemDrag = (uid) => this.decor.active && this.decor.dragItem(uid); // B3: pick a piece up with the finger
     scene.onGhostDrop = () => { if (this.decor.active) this.decor.dropGhost(); };
@@ -318,9 +332,10 @@ export class GameUI {
       pause: () => {
         const before = this.game.clock.speed;
         this.game.clock.setSpeed(0);
-        this.hud.classList.add('hidden');
+        // D-214: the bar of sections stays (Decorate is one more section); the status and the work give way.
+        this.hud.classList.add('decorating');
         return () => {
-          this.hud.classList.remove('hidden');
+          this.hud.classList.remove('decorating');
           if (before !== 0) this.game.clock.setSpeed(before);
           this.renderHud(true);
         };
@@ -533,7 +548,7 @@ export class GameUI {
       h('nav.rail', { 'aria-label': t('hub.nav') },
         h('div.rail-main', null, ...main),
         h('div.rail-end', null,
-          railBtn('hud-decor', 'decor', 'decor', t('decor.button'), () => { this.closeModal(); this.decor.open(); }, 'D'),
+          railBtn('hud-decor', 'decor', 'decor', t('decor.button'), () => { if (this.decor.active) { this.decor.close(); return; } this.closeModal(); this.decor.open(); }, 'D'),
           railBtn('hud-menu', 'menu', 'menu', t('sec.menu'), () => this.toggleSection('menu'), 'M'))),
       h('div.hud-top', null,
         // Money and day: one pill (tap: the books).
@@ -686,6 +701,8 @@ export class GameUI {
 
   /** Tapping the open section again closes it. */
   private toggleSection(sec: SectionId): void {
+    // D-214: Decorate is one more section — another one closes it (what was placed is kept, nothing half-bought).
+    if (this.decor.active) this.decor.close();
     if (this.currentSection() === sec) this.closeModal(true);
     else this.openSection(sec);
   }
@@ -1337,6 +1354,10 @@ export class GameUI {
     if (next) this.drawFloat(next);
   }
 
+  /** Until when a click that is not on the office is the echo of a tap on it (see `scene.onTap`). */
+  private tapShield = 0;
+  /** When the last finger left the screen (only a touch is followed by the browser's own click). */
+  private lastTouch = -1e9;
   private onTap(target: TapTarget): void {
     if (this.modal) return;
     const s = this.state;

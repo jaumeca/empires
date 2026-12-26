@@ -45,7 +45,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     await page.waitForTimeout(200);
     const locked = await page.evaluate(() => { const c = document.querySelector('[data-item="pc_quantum"]'); return c ? { cls: c.className, text: c.textContent, disabled: c.querySelector('button').disabled } : null; });
     check(`[${tag}] a top model says what it needs and can't be bought`, !!locked && locked.disabled && /juegos|games/i.test(locked.text) && /★★★★★/.test(locked.text), locked && locked.text.slice(0, 120));
-    const open = await page.evaluate(() => [...document.querySelectorAll('[data-buy]')].filter((b) => !b.disabled).map((b) => b.dataset.buy));
+    const open = await page.evaluate(() => [...document.querySelectorAll('#dsec-computer [data-buy]')].filter((b) => !b.disabled).map((b) => b.dataset.buy));
     check(`[${tag}] a new studio can buy only the entry models`, open.length >= 1 && open.every((id) => ['pc_basic', 'pc_recycled'].includes(id)), open.join(','));
 
     // Unlock by progress (as if the studio had released games and grown).

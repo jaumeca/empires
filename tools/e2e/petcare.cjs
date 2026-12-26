@@ -13,6 +13,7 @@
  * Usage: node tools/e2e/petcare.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const fs = require('fs');
 const path = require('path');
@@ -46,7 +47,7 @@ async function run(browser, label, ctxOpts, touch) {
   await page.evaluate(() => window.__empires.ui.decor.open());
   await page.waitForTimeout(600);
   if (await page.evaluate(() => document.querySelector('.decor-dock').classList.contains('collapsed'))) await page.click('#decor-collapse');
-  await page.click('[data-cat="pets"]');
+  await decorCat(page, 'pets');
   await page.waitForTimeout(300);
   const listed = await page.evaluate(() => [...document.querySelectorAll('#decor-pet-things [data-item]')].map((e) => ({ id: e.dataset.item, chip: e.querySelector('[data-for]')?.textContent ?? '' })));
   check(`${label}: Decoration ▸ Pets sells the nine things, each saying who it is for`, THINGS.every((id) => listed.some((l) => l.id === id && l.chip)), listed.map((l) => `${l.id}:${l.chip}`).join(' '));
@@ -56,7 +57,7 @@ async function run(browser, label, ctxOpts, touch) {
     await page.waitForTimeout(250);
     await page.click('#decor-confirm');
     await page.waitForTimeout(300);
-    if (!(await page.evaluate(() => !!document.querySelector('#decor-pet-things')))) { await page.click('[data-cat="pets"]').catch(() => {}); await page.waitForTimeout(200); }
+    if (!(await page.evaluate(() => !!document.querySelector('#decor-pet-things')))) { await decorCat(page, 'pets').catch(() => {}); await page.waitForTimeout(200); }
   }
   const placed = await page.evaluate(() => {
     const E = window.__empires, s = E.game.state, fl = E.petFloor();

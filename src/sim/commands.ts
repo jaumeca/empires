@@ -129,6 +129,8 @@ export type Command =
   | { type: 'redo_decor' }
   | { type: 'duplicate_item'; uid: string; x: number; z: number; rot: Rot; on?: TopSpot }
   | { type: 'replace_desk'; uid: string; defId: string }
+  /** D-214: one placed piece swapped for another of the same kind, in its place (sold + bought in one step). */
+  | { type: 'replace_item'; uid: string; defId: string }
   | { type: 'assign_desk'; empirianId: string; deskUid: string }
   | { type: 'personalize_desk'; deskUid: string; items: string[]; mat?: number }
   | { type: 'start_support'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port'; platformId?: string }
@@ -199,7 +201,7 @@ export const PROJECT_LIMITS = {
 } as const;
 
 /** Office edits recorded in the editor's history (D-133); after each one, every desk keeps a valid owner. */
-const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'assign_desk', 'personalize_desk', 'store_item', 'place_kit']);
+const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'replace_item', 'assign_desk', 'personalize_desk', 'store_item', 'place_kit']);
 
 /**
  * 0.43.0 (D-152): where a piece may go — an object for tables on a table (`on`),
@@ -459,13 +461,13 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (def.needsTech && !techUnlock(state, def.needsTech)) return fail('item_needs_tech');
       if (def.layer === 'mount') return fail('not_placeable');
       if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
+      const gift = tutorialGift(state, def); // B6 (D-209): the guide's first piece is free (whatever money there is)
       // A new desk comes with the basic computer and chair: the money must cover all of it.
-      if (state.company.money < def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)) return fail('not_enough_money');
+      if (!gift && state.company.money < def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)) return fail('not_enough_money');
       const err = placeError(state, def.id, cmd.x, cmd.z, cmd.rot, cmd.on);
       if (err) return fail(`place_${err}`);
       if (!def.rotatable && cmd.rot !== 0) return fail('place_not_rotatable');
       const uid = newId(state, 'I');
-      const gift = tutorialGift(state, def); // B6 (D-209): the guide's first piece is free
       state.office.items.push({ uid, defId: def.id, ...placeAt(state, def.id, cmd.x, cmd.z, cmd.on), rot: cmd.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}), ...(gift ? { gift: true } : {}) });
       if (gift) state.tutorial.gift = def.id;
       // A new desk comes with the basic computer and chair (their price is included).
@@ -669,6 +671,36 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const cost = def.price - refund;
       if (state.company.money < cost) return fail('not_enough_money');
       it.defId = def.id;
+      book(state, 'office', -cost);
+      record(state, { kind: 'office', text: { key: 'ledger.office.mounted', params: { item: def.id, price: def.price, refund } }, causes: [], tone: 0 });
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+    case 'replace_item': {
+      // D-214: the same money as selling the piece and buying the other one, in one step (and one undo):
+      // same kind, same place and turn (if the new one turns), the same checks as buying it.
+      const it = state.office.items.find((i) => i.uid === cmd.uid);
+      if (!it) return fail('unknown_item');
+      const old = getItemDef(it.defId);
+      if (old.category === 'desk') return applyOne(state, { type: 'replace_desk', uid: cmd.uid, defId: cmd.defId }, emit);
+      let def;
+      try { def = getItemDef(cmd.defId); } catch { return fail('unknown_item'); }
+      if (def.id === old.id) return fail('already_mounted');
+      if (def.category !== old.category || def.layer !== old.layer || def.layer === 'mount') return fail('not_same_kind');
+      if (def.locked) return fail('item_locked');
+      if (!isUnlocked(state, def.id)) return fail('item_not_unlocked');
+      if (def.needsTech && !techUnlock(state, def.needsTech)) return fail('item_needs_tech');
+      if (def.minStage && !atLeast(state.office.size as OfficeSize | undefined, def.minStage)) return fail('needs_bigger_office');
+      if (old.showcase && !def.showcase && state.office.items.filter((i) => getItemDef(i.defId).showcase).length <= 1) return fail('last_showcase');
+      const rot: Rot = def.rotatable ? it.rot : 0;
+      const err = placeError(state, def.id, it.x, it.z, rot, it.on, it.uid);
+      if (err) return fail(`place_${err}`);
+      const refund = it.gift ? 0 : Math.round(old.price * SELL_REFUND);
+      const cost = def.price - refund;
+      if (state.company.money < cost) return fail('not_enough_money');
+      it.defId = def.id;
+      it.rot = rot;
+      delete it.gift;
       book(state, 'office', -cost);
       record(state, { kind: 'office', text: { key: 'ledger.office.mounted', params: { item: def.id, price: def.price, refund } }, causes: [], tone: 0 });
       emit({ type: 'office_changed', severity: 'info' });

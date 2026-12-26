@@ -5,6 +5,7 @@
  *   node tools/e2e/gallery.cjs http://localhost:4173 docs/screenshots
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { npAware, reveal } = require('./np.cjs');
 const path = require('path');
 const fs = require('fs');
@@ -45,9 +46,14 @@ const VARIANTS = [
   await shot('g01-founder-creation');
   await page.fill('#founder-name', 'Nora');
   await page.fill('#company-name', 'Nube Games');
-  for (const [k, n] of [['hairStyle', 1], ['top', 1]]) for (let i = 0; i < n; i++) await page.click(`[data-step="${k}"]`);
+  // The look goes by tabs (hair, face, clothes): open each one as a player would.
+  const looksTab = async (id) => { if (await page.$(`[data-looks-tab="${id}"]`)) { await page.click(`[data-looks-tab="${id}"]`); await page.waitForTimeout(100); } };
+  for (const [k, n, tab] of [['hairStyle', 1, 'hair'], ['top', 1, 'clothes']]) { await looksTab(tab); for (let i = 0; i < n; i++) await page.click(`[data-step="${k}"]`); }
+  await looksTab('face');
   await page.click('button[data-swatch="skin 4"]');
+  await looksTab('hair');
   await page.click('button[data-swatch="hairColor 9"]');
+  await looksTab('clothes');
   await page.click('button[data-swatch="topColor 3"]');
   await shot('g02-founder-customized', 800);
   await page.click('#start-game');
@@ -194,7 +200,7 @@ const VARIANTS = [
     ]) { const r = g.dispatch(c); if (!r.ok) console.log('gallery buy failed', c.defId, r.error); }
     for (const [x, z] of [[0, 6], [1, 7], [9, 7], [5, 7]]) if (g.dispatch({ type: 'buy_item', defId: 'plant_tall', x, z, rot: 0 }).ok) break;
   });
-  await page.click('[data-cat="comfort"]');
+  await decorCat(page, 'comfort');
   await page.click('[data-buy="sofa"]');
   // Desktop: the ghost follows the mouse; a click places it.
   for (const [cx, cz] of [[4, 4], [3, 4], [2, 4], [4, 5], [3, 5]]) {
@@ -262,7 +268,7 @@ const VARIANTS = [
   for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); }
   await page.evaluate(() => window.__empires.ui.decor.open());
   await page.waitForTimeout(300);
-  await page.click('[data-cat="awards"]');
+  await decorCat(page, 'awards');
   await shot('g33-trophies', 600);
   await page.click('#decor-done');
 
@@ -317,7 +323,7 @@ const VARIANTS = [
   await page.click('#editor-cancel');
   await page.waitForTimeout(300);
   await ev(() => window.__empires.ui.decor.open());
-  await page.click('[data-cat="style"]');
+  await decorCat(page, 'style');
   await page.click('[data-wall="mint"]');
   await page.click('[data-floor="tiles"]');
   await shot('g39-walls-floor', 800);
@@ -475,7 +481,7 @@ const VARIANTS = [
   for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(250); }
   await page.keyboard.press('d');
   await page.waitForTimeout(500);
-  if (await page.isVisible('[data-cat="style"]')) await page.click('[data-cat="style"]');
+  if (await page.isVisible('[data-cat="style"]')) await decorCat(page, 'style');
   await page.evaluate(() => document.getElementById('office-identity')?.scrollIntoView());
   await shot('g58-office-identity', 600);
   await page.keyboard.press('Escape');

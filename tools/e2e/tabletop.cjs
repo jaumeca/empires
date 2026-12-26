@@ -9,6 +9,7 @@
  * Usage: node tools/e2e/tabletop.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { waitNote } = require('./lib/notes.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -65,7 +66,7 @@ async function run(browser, label, ctxOpts, touch) {
   await page.waitForTimeout(600);
   const folded = await page.evaluate(() => document.querySelector('.decor-dock').classList.contains('collapsed'));
   if (folded) await page.click('#decor-collapse');
-  await page.click('[data-cat="table"]');
+  await decorCat(page, 'table');
   await page.waitForTimeout(300);
   const tabItems = await page.evaluate(() => [...document.querySelectorAll('.decor-item[data-item]')].map((e) => e.dataset.item));
   check(`${label}: the "Tables & tabletop" tab lists tables and objects`, ['display_table', 'console_table', 'coffee_table', 'top_trophy', 'top_lamp'].every((id) => tabItems.includes(id)), tabItems.join(','));
@@ -86,7 +87,7 @@ async function run(browser, label, ctxOpts, touch) {
   check(`${label}: table bought and placed`, !!table, JSON.stringify(table));
 
   // A trophy: placed by pointing at the right half of the top.
-  await page.click('[data-cat="table"]').catch(() => {});
+  await decorCat(page, 'table').catch(() => {});
   await page.waitForTimeout(200);
   await page.click('[data-buy="top_trophy"]');
   await page.waitForTimeout(300);
@@ -100,7 +101,7 @@ async function run(browser, label, ctxOpts, touch) {
   check(`${label}: trophy set down where pointed (right half of the table)`, tops.length === 1 && tops[0].defId === 'top_trophy' && tops[0].on.sx === 2, JSON.stringify(tops.map((t) => t.on)));
 
   // A lamp: pointing at the left half.
-  await page.click('[data-cat="table"]').catch(() => {});
+  await decorCat(page, 'table').catch(() => {});
   await page.waitForTimeout(200);
   await page.click('[data-buy="top_lamp"]');
   await page.waitForTimeout(300);
@@ -109,7 +110,7 @@ async function run(browser, label, ctxOpts, touch) {
   else { await page.mouse.move(p.x, p.y); await page.waitForTimeout(200); await page.mouse.click(p.x, p.y); }
   await page.waitForTimeout(400);
   // A third object on a full table is refused (outline red, confirm disabled).
-  await page.click('[data-cat="table"]').catch(() => {});
+  await decorCat(page, 'table').catch(() => {});
   await page.waitForTimeout(200);
   await page.click('[data-buy="top_plant"]');
   await page.waitForTimeout(300);
@@ -148,7 +149,7 @@ async function run(browser, label, ctxOpts, touch) {
   await page.waitForTimeout(400);
   const stored = await page.evaluate(() => (window.__empires.game.state.office.storage || []).map((x) => x.defId));
   check(`${label}: stored, not sold (it is in the storeroom)`, stored.includes('top_lamp'), stored.join(','));
-  await page.click('[data-cat="stored"]');
+  await decorCat(page, 'stored');
   await page.waitForTimeout(300);
   await page.click('[data-place="top_lamp"]');
   await page.waitForTimeout(300);
@@ -187,7 +188,7 @@ async function run(browser, label, ctxOpts, touch) {
   check(`${label}: selling the table keeps its objects in the storeroom (told so)`, after.storage.join() === 'top_lamp,top_trophy' && after.onTables === 0 && /guardado/i.test(after.toasts), JSON.stringify(after));
   // «Estatua de Nico»: in Decoration, bought, turned and moved like any piece, and kept on reload.
   await page.evaluate(() => { const d = window.__empires.ui.decor; d.selected = null; d.render(); });
-  await page.click('[data-cat="decor"]');
+  await decorCat(page, 'decor');
   await page.waitForTimeout(300);
   const card = await page.evaluate(() => document.querySelector('.decor-item[data-item="nico_statue"] .t')?.textContent || '');
   check(`${label}: the Decoration tab offers «Estatua de Nico» (exact name)`, card === 'Estatua de Nico', card);

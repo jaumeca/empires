@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/interactions.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-interactions';
@@ -74,7 +75,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(500);
   const labels = await page.evaluate(() => [...document.querySelectorAll('.zone-label')].map((e) => e.dataset.zone));
   check('decoration mode names the zones the furniture makes (games corner here)', labels.includes('games'), labels.join(','));
-  await page.click('[data-cat="style"]', { timeout: 3000 }).catch(() => {});
+  await decorCat(page, 'style', { timeout: 3000 }).catch(() => {});
   const ident = await page.evaluate(() => document.querySelector('#office-identity')?.dataset ?? null);
   check('…the panel stays usable over the labels, and describes the office style', !!ident && ident.vibes.length > 0 && (await page.isVisible('[data-cat="style"].on')), JSON.stringify(ident));
   await page.screenshot({ path: path.join(out, 'zones.png') });

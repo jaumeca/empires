@@ -3,6 +3,7 @@
  * mode, at common desktop resolutions. Usage: node tools/e2e/desktop.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -40,7 +41,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
 
   await page.keyboard.press('d');
   check('D opens decoration mode', await page.isVisible('.decor-sheet'));
-  await page.click('[data-cat="plant"]');
+  await decorCat(page, 'plant');
   await page.click('[data-buy="plant_tall"]');
   const cell = await page.evaluate(() => window.__empires.scene.cellScreenPos(0, 6));
   await page.mouse.move(cell.x, cell.y);
@@ -51,7 +52,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   let s = await st();
   check('mouse: hover + click places the item there', s.office.items.some((i) => i.defId === 'plant_tall' && i.x === 0 && i.z === 6));
 
-  await page.click('[data-cat="comfort"]');
+  await decorCat(page, 'comfort');
   await page.click('[data-buy="sofa"]');
   await page.keyboard.press('r');
   await page.keyboard.press('Escape');

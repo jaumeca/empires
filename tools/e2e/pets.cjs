@@ -13,6 +13,7 @@
  * Usage: node tools/e2e/pets.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { SAVE_READER } = require('./lib/saves.cjs');
 const fs = require('fs');
 const path = require('path');
@@ -46,7 +47,7 @@ async function run(browser, label, ctxOpts, touch) {
   await page.evaluate(() => window.__empires.ui.decor.open());
   await page.waitForTimeout(600);
   if (await page.evaluate(() => document.querySelector('.decor-dock').classList.contains('collapsed'))) await page.click('#decor-collapse');
-  await page.click('[data-cat="pets"]');
+  await decorCat(page, 'pets');
   await page.waitForTimeout(300);
   const listed = await page.evaluate(() => [...document.querySelectorAll('#decor-pets [data-pet]')].map((e) => ({ id: e.dataset.pet, text: e.textContent })));
   check(`${label}: the Pets tab lists the four, with breed and temperament`, IDS.every((id) => listed.some((l) => l.id === id)) && /Curioso y juguetón/.test(listed.find((l) => l.id === 'nico')?.text ?? '') && /Muy cariñoso/.test(listed.find((l) => l.id === 'lucky')?.text ?? '') && /arisco/i.test(listed.find((l) => l.id === 'bigotes')?.text ?? '') && /Tranquilo y bueno/.test(listed.find((l) => l.id === 'garfield')?.text ?? ''), listed.map((l) => l.id).join(','));
@@ -102,6 +103,7 @@ async function run(browser, label, ctxOpts, touch) {
   // 0.45.0: a hidden Empirian standing right on Nico must not take the tap (three.js also casts
   // against hidden meshes; up to 0.44 the founder's card opened instead).
   if (card.open) await page.evaluate(() => window.__empires.ui.closeModal?.(true));
+  await page.waitForTimeout(450); // D-212: closing a panel gives its room back; the camera glides (≈220 ms)
   const hiddenTap = await page.evaluate(() => { const E = window.__empires, sc = E.scene, n = sc.petsSnapshot().find((p) => p.id === 'nico'); sc.pinEmpirian(E.game.state.founderId, n.pos[0], n.pos[1], 0); return n.screen; });
   await page.waitForTimeout(150);
   await tapAt(page, hiddenTap, touch);
@@ -109,8 +111,9 @@ async function run(browser, label, ctxOpts, touch) {
   const card2 = await page.evaluate(() => ({ pets: !!document.querySelector('.pets-menu'), other: document.querySelector('.card')?.className ?? 'none' }));
   check(`${label}: a hidden Empirian over Nico does not take the tap`, card2.pets, card2.other);
   await page.evaluate(() => { const E = window.__empires, f = E.scene.actors.get(E.game.state.founderId); f.targetName = 'center'; f.nextWander = 0; E.ui.closeModal?.(true); });
-  await page.waitForTimeout(200);
-  if (card.open) { await tapAt(page, nico1.screen, touch); await page.waitForTimeout(400); }
+  await page.waitForTimeout(450); // D-212: the camera glides back when the panel closes
+  const nico2 = (await snap(page)).find((p) => p.id === 'nico');
+  if (card.open) { await tapAt(page, nico2.screen, touch); await page.waitForTimeout(400); }
   await page.evaluate(() => { const E = window.__empires; for (const a of E.scene.actors.values()) a.view.root.visible = true; });
   if (card.open) {
     const j0 = await page.evaluate(() => window.__empires.game.state.office.pets.find((p) => p.id === 'nico').joy);

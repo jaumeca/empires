@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/decor.cjs http://localhost:4173 <screenshotDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-e2e';
@@ -30,7 +31,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.screenshot({ path: path.join(out, 'decor-catalog.png') });
 
   // Buy a tall plant and place it with a touch tap on the floor.
-  await page.tap('[data-cat="plant"]');
+  await decorCat(page, 'plant');
   await page.tap('[data-buy="plant_tall"]');
   await page.waitForTimeout(300);
   const cell = await page.evaluate(() => window.__empires.scene.cellScreenPos(0, 6));
@@ -46,7 +47,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('money charged', s.company.money === 20000 - 160, String(s.company.money));
 
   // Install a developer computer on the only desk.
-  await page.tap('[data-cat="computer"]');
+  await decorCat(page, 'computer');
   await page.tap('[data-buy="pc_dev"]');
   await page.waitForTimeout(300);
   s = await st();
@@ -57,6 +58,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate((uid) => window.__empires.ui.decor.onTap({ kind: 'item', uid }), plant.uid);
   await page.waitForTimeout(200);
   await page.tap('#decor-move');
+  await page.waitForTimeout(300); // D-214: the panel steps aside and the camera glides to the whole room
   const cell2 = await page.evaluate(() => window.__empires.scene.cellScreenPos(5, 6));
   await page.touchscreen.tap(cell2.x, cell2.y);
   await page.waitForTimeout(300);
@@ -73,7 +75,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('plant sold for half its price', !s.office.items.some((i) => i.uid === plant.uid) && s.company.money === 20000 - 160 - 1400 + 150 + 80, String(s.company.money));
 
   // An invalid spot shows a red ghost and cannot be confirmed.
-  await page.tap('[data-cat="comfort"]');
+  await decorCat(page, 'comfort');
   await page.tap('[data-buy="sofa"]');
   await page.waitForTimeout(200);
   const bad = await page.evaluate(() => window.__empires.scene.cellScreenPos(3, 0));

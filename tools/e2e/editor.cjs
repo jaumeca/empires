@@ -11,6 +11,7 @@
  * Usage: node tools/e2e/editor.cjs http://localhost:4173 <outDir>
  */
 const { chromium, devices } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-editor';
@@ -20,19 +21,6 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
 const PERSON = (i) => ({ id: `H${i}`, name: ['Lia', 'Teo', 'Noa', 'Iker', 'Rut', 'Gael', 'Mar', 'Unai', 'Sol', 'Leo', 'Ona', 'Pau', 'Eva', 'Max', 'Ari'][i % 15], appearance: { skin: i % 8, hairStyle: (i * 3) % 14, hairColor: i % 12, top: i % 8, topColor: (i + 1) % 10, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 4, design: 4, creativity: 5, management: 3 }, trait: ['curious', 'sociable', 'perfectionist', 'night_owl'][i % 4], salary: 300, expiresDay: 9999 });
 
 /** The room's four floor corners on screen must lie between the bars (and inside the screen). */
-async function roomClear(page) {
-  return page.evaluate(() => {
-    const { scene } = window.__empires;
-    const W = scene.officeW, D = scene.officeD;
-    const pts = [[0, 0], [W, 0], [0, D], [W, D]].map(([x, z]) => scene.cellScreenPos(x - 0.5, z - 0.5));
-    const top = document.querySelector('.decor-top')?.getBoundingClientRect();
-    const dock = document.querySelector('.decor-dock')?.getBoundingClientRect();
-    const minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y));
-    const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x));
-    const ok = (!top || minY >= top.bottom - 2) && (!dock || maxY <= dock.top + 2) && minX >= -2 && maxX <= innerWidth + 2;
-    return { ok, minY: Math.round(minY), maxY: Math.round(maxY), minX: Math.round(minX), maxX: Math.round(maxX), top: top && Math.round(top.bottom), dock: dock && Math.round(dock.top), H: innerHeight, W: innerWidth };
-  });
-}
 
 async function editorRun(browser, label, ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);
@@ -57,7 +45,8 @@ async function editorRun(browser, label, ctxOpts) {
   let r = await roomClear(page);
   check(`${label}: catalogue open, the whole room is in view between the bars`, r.ok, JSON.stringify(r));
   const startFolded = await page.evaluate(() => document.querySelector('.decor-dock').classList.contains('collapsed'));
-  if (label === 'phoneL') check(`${label}: on a short landscape screen the catalogue starts folded`, startFolded);
+  // D-214 (replaces D-133's «folded on a short landscape screen»): the panel opens beside the room, which stays in view.
+  if (label === 'phoneL') check(`${label}: on a short landscape screen the catalogue opens beside the room (room in view)`, !startFolded && r.ok, JSON.stringify(r));
   if (!startFolded) await page.click('#decor-collapse');
   await page.waitForTimeout(300);
   const folded = await page.evaluate(() => document.querySelector('.decor-dock').getBoundingClientRect().height);
@@ -72,7 +61,7 @@ async function editorRun(browser, label, ctxOpts) {
   await page.screenshot({ path: path.join(out, `${label}-catalogue.png`) });
   if (label === 'laptop') {
     // P1-G (D-134): equipment that grows with the studio — in the studio, the nap pod waits for the HQ; the espresso bar is on sale.
-    await page.click('[data-cat="comfort"]');
+    await decorCat(page, 'comfort');
     await page.waitForTimeout(300);
     const pod = await page.evaluate(() => { const b = document.querySelector('[data-buy="nap_pod"]'), e = document.querySelector('[data-buy="espresso_bar"]'); return { pod: b && b.disabled, podLabel: b && b.textContent, bar: e && !e.disabled }; });
     check(`${label}: bigger equipment waits for a bigger office (nap pod: “with the HQ”; espresso bar on sale)`, pod.pod === true && /sede|HQ/i.test(pod.podLabel || '') && pod.bar === true, JSON.stringify(pod));
@@ -148,7 +137,7 @@ async function editorRun(browser, label, ctxOpts) {
   // Touch: drag the outline, tap it to turn it.
   if (ctxOpts.hasTouch) {
     await page.evaluate(() => { const E = window.__empires; E.ui.decor.onTap({ kind: 'floor' }); });
-    await page.click('[data-cat="desk"]').catch(() => {});
+    await decorCat(page, 'desk').catch(() => {});
     await page.waitForTimeout(200);
     await page.click('[data-buy="desk_basic"]');
     await page.waitForTimeout(300);

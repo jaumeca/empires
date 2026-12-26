@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/layouts.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -14,19 +15,6 @@ require('fs').mkdirSync(out, { recursive: true });
 const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 
-async function roomClear(page) {
-  return page.evaluate(() => {
-    const { scene } = window.__empires;
-    const W = scene.officeW, D = scene.officeD;
-    const pts = [[0, 0], [W, 0], [0, D], [W, D]].map(([x, z]) => scene.cellScreenPos(x - 0.5, z - 0.5));
-    const top = document.querySelector('.decor-top')?.getBoundingClientRect();
-    const dock = document.querySelector('.decor-dock')?.getBoundingClientRect();
-    const minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y));
-    const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x));
-    const ok = (!top || minY >= top.bottom - 2) && (!dock || maxY <= dock.top + 2) && minX >= -2 && maxX <= innerWidth + 2;
-    return { ok, W, D, minY: Math.round(minY), maxY: Math.round(maxY), top: top && Math.round(top.bottom), dock: dock && Math.round(dock.top) };
-  });
-}
 
 async function run(browser, label, ctxOpts) {
   const page = npAware(await (await browser.newContext(ctxOpts)).newPage());
@@ -55,7 +43,7 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(300);
   await page.evaluate(() => window.__empires.ui.decor.open());
   await page.waitForTimeout(700);
-  await page.click('[data-cat="layout"]');
+  await decorCat(page, 'layout');
   await page.waitForTimeout(400);
   const cards = await page.evaluate(() => [...document.querySelectorAll('[data-layout-card]')].map((c) => ({ id: c.dataset.layoutCard, zones: c.querySelectorAll('.layout-plan i').length, btn: !!c.querySelector('[data-layout]') })));
   check(`${label}: a Layout tab with three layouts, each with its plan of five zones`, cards.length === 3 && cards.every((c) => c.zones === 5 && c.btn), JSON.stringify(cards));
@@ -90,7 +78,7 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(300);
   await page.evaluate(() => window.__empires.ui.decor.open());
   await page.waitForTimeout(800);
-  await page.click('[data-cat="layout"]');
+  await decorCat(page, 'layout');
   await page.waitForTimeout(300);
   await page.click('[data-layout="zones"]');
   await page.waitForTimeout(600);

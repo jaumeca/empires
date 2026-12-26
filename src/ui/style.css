@@ -198,90 +198,14 @@ input[type=range] { width: 100%; accent-color: var(--mint-dark); height: 28px; }
 #ui > div.hidden { display: none; }
 .decor { position: absolute; inset: 0; pointer-events: none !important; }
 .decor > * { pointer-events: auto; }
-.decor-top { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; }
 .pill.small { font-size: calc(12px * var(--ts, 1)); padding: 4px 10px; }
-.decor-sheet { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(8px + var(--safe-bottom)); width: min(980px, calc(100% - 16px)); max-height: 46%; padding: 12px 14px; animation: none; }
-.decor-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; }
-/* 0.35.0 (UI audit): a scrolling row says that it scrolls — a soft fade at the edge, room to scroll the last item clear of it, and snapping. */
-.decor-tabs, .decor-items { scroll-snap-type: x proximity; scroll-padding: 0 8px; padding-right: 28px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.decor-tabs button, .decor-item { scroll-snap-align: start; }
-/* Wide screens: every tab visible at once (two rows if needed), no hidden ones. */
-@media (min-width: 1000px) { .decor-tabs { flex-wrap: wrap; overflow-x: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; } }
-.decor-top { max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; }
-.decor-top .pill { white-space: nowrap; }
-@media (max-width: 480px) { .decor-top { gap: 6px; } .decor-top .pill, .decor-top .big-btn { font-size: calc(13px * var(--ts, 1)); padding: 6px 10px; min-height: 38px; } }
-.decor-tabs button { flex: none; border: 0; background: var(--paper-2); font: inherit; font-weight: 800; padding: 8px 12px; border-radius: 999px; cursor: pointer; color: var(--ink); min-height: 38px; }
-.decor-tabs button.on { background: var(--mint); }
-.decor-items { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 260px); gap: 8px; overflow-x: auto; padding: 4px 2px 8px; }
-.decor-item { background: #fff; border: 3px solid var(--edge); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.decor-item .t { font-weight: 900; font-size: calc(15px * var(--ts, 1)); }
-.decor-item .d { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 600; min-height: 30px; }
-.decor-item .price { font-weight: 900; }
-.decor-item .upkeep { font-size: calc(12px * var(--ts, 1)); color: var(--coral-dark); font-weight: 800; }
 .big-btn.small { font-size: calc(14px * var(--ts, 1)); padding: 8px 14px; border-radius: 12px; }
-.decor-place { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.decor-hint { background: var(--paper); border: 2px solid var(--edge); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: calc(14px * var(--ts, 1)); box-shadow: var(--shadow); }
-@media (max-height: 500px) {
-  .decor-sheet { max-height: 58%; padding: 8px 10px; }
-  .decor-items { grid-auto-columns: minmax(190px, 220px); }
-  .decor-item { padding: 6px 8px; gap: 3px; }
-  .decor-item .d { display: none; }
-}
-
-/* Prerelease 1 (D-133): an editor built into the office. A slim top bar and a low dock that can be folded;
-   the camera frames the room between them (scene.setViewInset), so nothing covers the room. */
-.decor-top { flex-wrap: nowrap; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255, 250, 240, 0.82); box-shadow: var(--shadow); }
-.decor-top .big-btn { min-height: 40px; padding: 6px 14px; font-size: calc(14px * var(--ts, 1)); }
-.decor .icon-btn { width: 40px; height: 40px; min-height: 40px; padding: 0 !important; display: grid; place-items: center; font-weight: 900; font-size: calc(18px * var(--ts, 1)); border-radius: 12px; flex: none; }
-.decor .icon-btn.on { background: var(--mint); }
-.decor .icon-btn:disabled { opacity: 0.35; }
-.decor-dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(6px + var(--safe-bottom)); width: min(920px, calc(100% - 12px)); max-height: 30vh; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); border: 3px solid var(--edge); border-radius: 16px; box-shadow: var(--shadow); animation: none; }
-.decor-dock.collapsed { max-height: none; }
-.decor-head { display: flex; gap: 6px; align-items: center; }
-.decor-head .decor-tabs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
-.decor-head .decor-tabs button { min-height: 36px; padding: 6px 12px; white-space: nowrap; }
-.decor-dock .decor-items { grid-auto-columns: minmax(170px, 200px); padding: 2px 2px 4px; gap: 6px; }
-.decor-dock .decor-item { padding: 6px 8px; gap: 3px; border-width: 2px; border-radius: 12px; }
-.decor-dock .decor-item .t { font-size: calc(14px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.decor-dock .decor-item .d { display: none; }
-.decor-dock .decor-item .row { flex-wrap: nowrap; overflow: hidden; gap: 4px; }
-.decor-dock .decor-item .chip { font-size: calc(11px * var(--ts, 1)); padding: 2px 6px; white-space: nowrap; }
-.decor-dock .big-btn.small { padding: 6px 10px; font-size: calc(13px * var(--ts, 1)); min-height: 36px; }
-.decor-dock .style-sheet .finishes { flex-wrap: nowrap; overflow-x: auto; }
-.decor-info { font-size: calc(13px * var(--ts, 1)); }
-.decor-place.decor-dock { width: auto; max-width: calc(100% - 12px); align-items: center; padding: 6px 10px; }
-.decor-place .row { flex-wrap: nowrap; gap: 6px; }
-.decor-place .big-btn { min-height: 44px; padding: 6px 14px; }
-.decor-place .decor-hint { border: 0; box-shadow: none; padding: 2px 8px; font-size: calc(13px * var(--ts, 1)); background: transparent; }
-.decor-hint.bad { color: var(--coral-dark); }
-.decor-sel .sel-title, .decor-desk .sel-title { display: flex; gap: 8px; align-items: center; font-size: calc(15px * var(--ts, 1)); min-width: 0; }
-.decor-sel .row.chips { flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
-.decor-sel .chip { white-space: nowrap; font-size: calc(12px * var(--ts, 1)); }
-.decor-sel .actions { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
-.decor-sel .actions .big-btn { white-space: nowrap; min-height: 44px; padding: 6px 12px; font-size: calc(14px * var(--ts, 1)); flex: none; }
-.decor-desk .label { font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); }
 .desk-people, .desk-objects { display: flex; gap: 4px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
 .desk-people .chip, .desk-objects .chip { flex: none; border: 2px solid var(--edge); background: #fff; font: inherit; font-weight: 800; font-size: calc(13px * var(--ts, 1)); padding: 6px 10px; border-radius: 999px; cursor: pointer; min-height: 36px; white-space: nowrap; }
 .desk-people .chip.on, .desk-objects .chip.on { background: var(--mint); border-color: var(--mint-dark); }
 .desk-objects small { color: var(--ink-soft); font-weight: 700; }
 .desk-mats { display: flex; gap: 4px; }
 .desk-mats .finish { padding: 4px 6px; min-height: 36px; }
-.decor-desk .hint { font-size: calc(12px * var(--ts, 1)); }
-@media (max-width: 480px) {
-  .decor-top .pill { padding: 4px 8px; font-size: calc(13px * var(--ts, 1)); }
-  .decor-dock { max-height: 34vh; }
-  .decor-sel .actions .big-btn { padding: 6px 10px; font-size: calc(13px * var(--ts, 1)); }
-}
-.decor-sel .actions { margin: 0; justify-content: flex-start; }
-.decor-dock .row.between { gap: 6px; }
-@media (max-height: 500px) {
-  .decor-sel .row.chips, .decor-desk > .hint, .decor-desk > .label { display: none; }
-  .decor-sel { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .decor-sel > .row.between { flex: 1 1 auto; }
-  .decor-sel .actions .big-btn, .decor-place .big-btn { min-height: 38px; padding: 4px 10px; font-size: calc(13px * var(--ts, 1)); }
-  .decor-sel .sel-title { font-size: calc(13px * var(--ts, 1)); }
-}
-@media (max-height: 500px) { .decor-dock { max-height: 40vh; } .decor-top .big-btn { min-height: 36px; } .decor .icon-btn { width: 36px; height: 36px; min-height: 36px; } }
 
 /* Skills (Empirian card) */
 .skill { display: grid; grid-template-columns: 22px 1fr 22px 90px; gap: 8px; align-items: center; margin: 4px 0; font-weight: 800; font-size: calc(14px * var(--ts, 1)); }
@@ -822,15 +746,6 @@ html:not(.b7-off) #hud-goal { min-height: 46px; box-sizing: border-box; }
 .team-says > label { font-weight: 900; font-size: calc(13px * var(--ts, 1)); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
 .team-says .quote { font-style: normal; background: var(--paper-2); border-radius: 10px; padding: 6px 8px; }
 .team-says .quote.bad { background: #fff0ec; }
-/* 0.40.0 (audit, 360 px phones): the editor's top bar fits — smaller buttons and gaps, «Listo» always whole. */
-@media (max-width: 400px) {
-  .decor-top { gap: 3px; padding: 3px; }
-  .decor-top .icon-btn { width: 34px; height: 34px; min-height: 34px; font-size: calc(16px * var(--ts, 1)); }
-  .decor-top .icon-btn svg { width: 18px; height: 18px; }
-  .decor-top .pill { padding: 3px 7px; font-size: calc(12px * var(--ts, 1)); gap: 4px; }
-  .decor-top .pill svg, .decor-top .pill img { width: 18px; height: 18px; }
-  .decor-top #decor-done { padding: 6px 10px; font-size: calc(13px * var(--ts, 1)); min-height: 44px; }
-}
 /* D-140: «kind of world» chips above the topic tiles (one scrolling row on phones). */
 .tcats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; scrollbar-width: thin; }
 .tcats .chip { flex: 0 0 auto; min-height: 36px; cursor: pointer; }
@@ -839,11 +754,6 @@ html:not(.b7-off) #hud-goal { min-height: 46px; box-sizing: border-box; }
 /* The chips row must not widen its column (its content does not count towards the column's width). */
 .tcats { width: 0; min-width: 100%; }
 
-/* D-141: the move — labelled in the decor bar (a dot when ready) and its requirements in the dialog. */
-.decor-top .move-btn { display: inline-flex; align-items: center; gap: 6px; position: relative; white-space: nowrap; }
-.decor-top .move-btn.ready { background: var(--mint); }
-.decor-top .move-btn .dot { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--coral, #f07a5a); border: 2px solid #fff; }
-@media (max-width: 420px) { .decor-top .move-btn { flex-direction: column; gap: 0; padding: 2px 5px !important; font-size: calc(11px * var(--ts, 1)) !important; line-height: 1.1; } }
 .move-reqs { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: var(--paper-2); }
 .move-reqs > .t { font-weight: 900; margin-bottom: 4px; }
 .move-reqs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: calc(14px * var(--ts, 1)); font-weight: 700; }
@@ -958,16 +868,6 @@ html:not(.b7-off) #hud-goal { min-height: 46px; box-sizing: border-box; }
    @supports (-webkit-touch-callout) is true only on iOS/iPadOS WebKit, never on desktop browsers (Safari for Mac included). */
 @supports (-webkit-touch-callout: none) {
   input[type=text], input:not([type]), select, textarea { font-size: max(16px, 1em); }
-}
-/* Large phones upright (≤ 480 px): the decorating bar fits like on 360 px phones — «Listo» and the money always whole. */
-@media (max-width: 480px) {
-  html.touch .decor-top { gap: 3px; padding: 3px; }
-  html.touch .decor-top .icon-btn { width: 44px; height: 44px; min-height: 44px; font-size: calc(16px * var(--ts, 1)); }
-  html.touch .decor-top .icon-btn svg { width: 18px; height: 18px; }
-  html.touch .decor-top .pill { padding: 3px 7px; font-size: calc(12px * var(--ts, 1)); gap: 4px; }
-  html.touch .decor-top .pill svg, html.touch .decor-top .pill img { width: 18px; height: 18px; }
-  html.touch .decor-top #decor-done { padding: 6px 10px; font-size: calc(13px * var(--ts, 1)); min-height: 44px; }
-  html.touch .decor-top .move-btn { flex-direction: column; gap: 0; padding: 2px 6px !important; font-size: calc(11px * var(--ts, 1)) !important; line-height: 1.1; }
 }
 /* Phones sideways: notices go under day, money and goal on the left (never over the buttons at the right), two at a time. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1184,9 +1084,6 @@ html:not(.b7-off) details.more.mini > summary { min-height: 44px; }
 .sheet-actions { margin-top: 10px; flex-wrap: wrap; gap: 8px; }
 details.news-body > summary { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 800; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 html:not(.b7-off) details.news-body > summary { min-height: 44px; }
-/* UX: no text cut in the decoration dock — names and effect chips wrap instead of ending in «…». */
-.decor-dock .decor-item .t { white-space: normal; overflow: visible; line-height: 1.15; }
-.decor-dock .decor-item .row { flex-wrap: wrap; overflow: visible; }
 .goal-line.move-line { margin-top: 4px; width: 100%; }
 @media (max-height: 520px) and (orientation: landscape) {
   .pets-menu .pets-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1451,9 +1348,6 @@ html:not(.b7-off) .pp-switch button { min-height: 44px; }
 }
 
 
-/* B7 (D-210): the ready-made zones are wider, so name and effects take one line each and the card fits the dock without scrolling. */
-.decor-dock #decor-kits { grid-auto-columns: minmax(250px, 290px); }
-.decor-dock #decor-kits .decor-item .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* B7 (D-210): «‹ Back» to the window this one was opened from. */
 .win-nav { display: flex; margin: -4px 52px 6px 0; order: -1; flex: 0 0 auto; width: auto; }

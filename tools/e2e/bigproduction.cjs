@@ -5,6 +5,7 @@
  * Usage: node tools/e2e/bigproduction.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -45,7 +46,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('the milestone unlocks big productions (announced like every unlock)', seen);
   await page.keyboard.press('d'); await page.waitForTimeout(400);
   check('facilities appear with the second office', await page.isVisible('[data-cat="facility"]'));
-  await page.click('[data-cat="facility"]'); await page.waitForTimeout(300);
+  await decorCat(page, 'facility'); await page.waitForTimeout(300);
   const fac = await page.evaluate(() => [...document.querySelectorAll('[data-item]')].map((e) => e.dataset.item));
   check('…test lab, training room, sound booth, museum', ['test_lab', 'training_room', 'sound_booth', 'studio_museum'].every((x) => fac.includes(x)), fac.join(','));
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);

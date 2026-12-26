@@ -12,62 +12,71 @@
  * - a speed button (`[data-speed="N"]`) → the speed menu first; `[data-speed="0"]` → the pause button;
  * - the second team's line inside the main game's pill (`#hud-second`, `#hud-side`, `#hud-second-new`) → the
  *   pill, then its button in the project panel (D-175);
- * - a retired top-bar button (`#hud-team`, `#hud-research`, `#hud-products`, `#hud-news`, `#hud-pets`,
- *   `#hud-bell`, `#hud-goal`, `#hud-move`) → the route that replaced it (Studio or Games and the tab, or Menu and the
- *   tile on a phone); `#hud-menu` / `#hud-decor` on a phone → Menu and the tile.
+ * - a retired button (`#hud-team`, `#hud-pets`, `#hud-products`, `#hud-news`, `#hud-bell`, `#hud-move`, `#hud-more`)
+ *   or a tile of the retired «More» hub → the section of the bar and its tab that replaced it (D-212);
+ * - a control of the bar hidden by an open panel (phones sideways) → the panel is closed first;
+ * - the Menu's old chips (`[data-menu-tab]`) → the tabs of the Menu section.
  *
  * Nothing is clicked for the script that a player could not click: every step is a visible control,
  * tapped through Playwright. What the scripts check is unchanged. Turn it off with EMPIRES_PLAYER=0.
  */
 
-/** Retired top-bar buttons → where they live now: [Studio/Games destination, hub tab, phone tile]. */
+/**
+ * D-212: one bar of sections. Retired buttons → where they live now: [section button, its tab, then what to tap in it].
+ * A tab is a `[data-sec-tab]` of the section's head; `null` = the section opens on the right window already.
+ */
 const ROUTES = {
-  '#hud-team': ['#hud-studio', 'team', '#hub-team'],
-  '#hud-research': ['#hud-studio', 'research', '#hub-research'],
-  '#hud-pets': ['#hud-studio', 'pets', '#hub-pets'],
-  '#hud-bell': ['#hud-studio', null, '#hub-notices', '#hub-notices'],
-  '#hud-goal': ['#hud-studio', null, '#hub-goal', '#hub-goal'],
-  '#hud-move': ['#hud-studio', null, '#hub-move', '#hub-move'],
-  '#hud-products': ['#hud-games', 'products', '#hub-products'],
-  '#hud-news': ['#hud-games', 'daily', '#hub-daily'],
+  '#hud-team': ['#hud-studio', 'team'],
+  '#hud-pets': ['#hud-studio', 'pets'],
+  '#hud-more': ['#hud-studio', 'overview'],
+  '#hud-bell': ['#hud-notices', null],
+  '#hud-move': ['#hud-studio', 'overview', '#hub-move'],
+  '#hud-products': ['#hud-games', 'products'],
+  '#hud-news': ['#hud-market', 'daily'],
 };
 /**
  * The second team (D-175): with a main game, its line lives inside the main game's pill — a player taps the
  * pill, then the button in the project panel: the game's tab, its job, or «give it a game».
  */
 const SECOND = { '#hud-second': '#pp-tab-second', '#hud-side': '#pp-side', '#hud-second-new': '#pp-second-new' };
-/** Shown only on wide screens: on a phone they are tiles behind «Menu». */
-const PHONE_TILES = { '#hud-menu': '#hub-menu', '#hud-decor': '#hub-decor' };
+/** Tiles of the retired «More» hub → the control that does it now (in the bar, or a section's tab). */
+const TILES = {
+  '#hub-team': '[data-sec-tab="team"]', '#hub-pets': '[data-sec-tab="pets"]', '#hub-research': '#hud-research', '#hub-goal': '#hud-goal',
+  '#hub-products': '#hud-products', '#hub-daily': '#hud-news', '#hub-menu': '#hud-menu', '#hub-decor': '#hud-decor', '#hub-tasks': '#hub .task-list',
+};
+/** The Menu's own chips became the tabs of its section. */
+const alias = (sel) => sel.replace(/\[data-menu-tab="?([a-z]+)"?\]/g, '[data-sec-tab="$1"]');
 
 const shown = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('details:not([open]) > :not(summary)'); }, sel).catch(() => false);
 const wait = (page, ms = 250) => page.waitForTimeout(ms);
 
-/** Where a retired button's window is available now (the same rule the hub uses for its tabs). */
+/** Where a retired button's window is available now (the same rule the bar uses for its sections' tabs). */
 async function routeAvailable(page, sel) {
   const r = ROUTES[sel];
-  return page.evaluate(([sel, tab]) => {
+  return page.evaluate(([sel, dest, tab]) => {
     const ui = window.__empires?.ui;
     if (!ui) return false;
-    if (sel === '#hud-bell') return true;
+    if (sel === '#hud-bell') return !!document.querySelector('#hud-notices');
     if (sel === '#hud-move') return !!window.__empires.game.state.office.moveOffer;
-    if (sel === '#hud-goal') return !!document.querySelector('#hud-studio, #hud-more');
-    const group = sel === '#hud-products' || sel === '#hud-news' ? 'games' : 'studio';
-    if (group === 'games' && !window.__empires.game.state.projects.some((p) => p.result)) return false;
-    return ui.hubTabsOf(group).some((t) => t.id === tab);
-  }, [sel, r[1]]).catch(() => false);
+    if (sel === '#hud-more') return !!document.querySelector('#hud-studio');
+    const sec = { '#hud-studio': 'studio', '#hud-games': 'games', '#hud-market': 'market' }[dest];
+    return !!document.querySelector(dest) && ui.sectionTabs(sec).some((t) => t.id === tab);
+  }, [sel, r[0], r[1]]).catch(() => false);
 }
 
-/** B7 (D-210): a window that does not fit turns pages — tap «›» or «‹» until the page that holds `el` shows
- *  (once the window has finished splitting again after something inside changed). */
-async function turnTo(page, orig, el) {
-  await page.waitForFunction(() => !window.__empires?.ui?.pager?.pending, null, { timeout: 3000 }).catch(() => {});
-  for (let i = 0; i < 12; i++) {
-    const dir = await el.evaluate((e) => { if (!e.closest('.pg-off')) return 0; const pg = window.__empires?.ui?.pager; if (!pg) return 0; const at = pg.pageOf(e); return at < 0 || at === pg.page ? 0 : at > pg.page ? 1 : -1; }).catch(() => 0);
-    if (!dir) break;
-    await orig.click(dir > 0 ? '.pg-bar .pg-next' : '.pg-bar .pg-prev');
-    await wait(page, 60);
+/** D-212: a control of the bar or of the bottom of the screen hidden by an open panel (the status gives way on a
+ *  phone held sideways): a player closes the panel first. */
+async function clearPanel(page, orig, sel) {
+  if (!/^#hud-/.test(sel)) return;
+  const hidden = await page.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return !(r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'); }, sel).catch(() => false);
+  if (!hidden) return;
+  for (let i = 0; i < 3 && (await page.evaluate(() => document.documentElement.hasAttribute('data-panel')).catch(() => false)); i++) {
+    await orig.click('.backdrop.panel-host .card.sheet > .close').catch(() => {}); await wait(page, 200);
   }
 }
+
+/** D-212 replaced B7's pages with a body that scrolls: Playwright scrolls a control into view by itself. */
+async function turnTo() {}
 
 /** Taps what a player taps before `sel`; returns the selector to use for the action itself. */
 async function reach(page, orig, sel) {
@@ -85,27 +94,20 @@ async function reach(page, orig, sel) {
     await orig.click('#hud-project'); await wait(page);
     return SECOND[sel];
   }
-  // Retired buttons and wide-screen-only destinations.
+  // Retired buttons and hub tiles.
+  if (TILES[sel] && !(await page.$(sel).catch(() => null))) sel = TILES[sel];
   if (ROUTES[sel] && !(await page.$(sel).catch(() => null))) {
-    const [dest, tab, tile, inStudio] = ROUTES[sel];
-    const modal = await page.evaluate(() => window.__empires?.ui.modalKind ?? '').catch(() => '');
-    if (modal === 'hub' && (await shown(page, tile))) return tile;
-    if (inStudio && (await shown(page, inStudio))) return inStudio;
-    if (await shown(page, dest)) {
-      await orig.click(dest); await wait(page);
-      if (!tab) return inStudio;
-      const t = `[data-hub-tab="${tab}"]`;
-      if (await shown(page, t)) return t;
-      return null; // the destination opened on that window already (it was its first tab)
-    }
-    if (await shown(page, '#hud-more')) { await orig.click('#hud-more'); await wait(page); return tile; }
-    return sel;
+    const [dest, tab, then] = ROUTES[sel];
+    await clearPanel(page, orig, dest);
+    if (!(await shown(page, dest))) return sel;
+    const cur = await page.evaluate(() => window.__empires?.ui.modalKind ?? '').catch(() => '');
+    const t = tab && `[data-sec-tab="${tab}"]`;
+    // Tapping the open section again would close it: tap its tab instead.
+    if (!(t && (await shown(page, t)))) { await orig.click(dest); await wait(page); }
+    if (t && (await shown(page, t)) && cur !== tab) { await orig.click(t); await wait(page); }
+    return then ?? null;
   }
-  if (PHONE_TILES[sel] && !(await shown(page, sel)) && (await page.$(sel).catch(() => null))) {
-    const modal = await page.evaluate(() => window.__empires?.ui.modalKind ?? '').catch(() => '');
-    if (modal !== 'hub' && (await shown(page, '#hud-more'))) { await orig.click('#hud-more'); await wait(page); }
-    return PHONE_TILES[sel];
-  }
+  await clearPanel(page, orig, sel);
   // Inside a closed «More», or a hidden tab of the plan.
   try {
     const el = await page.$(sel);
@@ -146,6 +148,7 @@ function playerAware(page) {
   for (const m of ['click', 'tap', 'check', 'uncheck', 'fill', 'hover', 'selectOption', 'dblclick', 'press']) orig[m] = page[m].bind(page);
   for (const m of ['click', 'tap', 'check', 'uncheck', 'fill', 'hover', 'selectOption', 'dblclick', 'press']) {
     page[m] = async (sel, ...rest) => {
+      if (typeof sel === 'string') sel = alias(sel);
       if (typeof sel !== 'string' || sel.startsWith('#np-tab-')) return orig[m](sel, ...rest);
       const to = await reach(page, orig, sel);
       if (to === null) return undefined; // already where the player wanted (e.g. paused already)
@@ -157,22 +160,22 @@ function playerAware(page) {
   // Visibility of a retired button = whether its window can be reached now; of a speed = the time control.
   const isVisible = page.isVisible.bind(page);
   page.isVisible = async (sel, ...rest) => {
+    if (typeof sel === 'string') sel = alias(sel);
+    if (typeof sel === 'string' && TILES[sel] && !(await page.$(sel).catch(() => null))) sel = TILES[sel];
     if (typeof sel === 'string' && ROUTES[sel] && !(await page.$(sel).catch(() => null))) return routeAvailable(page, sel);
     if (typeof sel === 'string' && /^\[data-speed="?\d"?\]$/.test(sel) && !(await page.$(sel).catch(() => null))) return isVisible('#hud-playpause');
-    if (typeof sel === 'string' && PHONE_TILES[sel] && !(await isVisible(sel, ...rest))) return isVisible('#hud-more');
     // B7 (D-210): something on another page of the window: a player looking for it turns the page.
     // Only the page is turned: a closed «More» stays closed (asking whether something shows is not opening it).
-    const el = typeof sel === 'string' ? await page.$(sel).catch(() => null) : null;
-    if (el && (await el.evaluate((x) => { if (!x.closest('.pg-off')) return false; for (let d = x.closest('details'); d; d = d.parentElement?.closest('details')) if (!d.open && d !== x && !d.querySelector(':scope > summary')?.contains(x)) return false; return true; }).catch(() => false))) await turnTo(page, orig, el);
     return isVisible(sel, ...rest);
   };
   // Reading or waiting for something inside a closed «More» opens it first, as a player would.
   for (const m of ['textContent', 'innerText', 'waitForSelector']) {
     const o = page[m].bind(page);
     page[m] = async (sel, ...rest) => {
-      // Waiting for the game's bar: on a phone «Menu» is the launcher button.
-      if (m === 'waitForSelector' && typeof sel === 'string' && PHONE_TILES[sel] && !(rest[0] && rest[0].state)) return o(`${sel}:visible, #hud-more:visible`, ...rest);
-      if (typeof sel === 'string' && !ROUTES[sel] && !PHONE_TILES[sel] && !/data-speed/.test(sel)) await reach(page, orig, sel);
+      if (typeof sel === 'string') sel = alias(sel);
+      if (typeof sel === 'string' && TILES[sel] && !(await page.$(sel).catch(() => null))) sel = TILES[sel];
+      if (m === 'waitForSelector' && typeof sel === 'string' && sel === '#hub') sel = '#hub, .card.sheet[data-sec]';
+      if (typeof sel === 'string' && !ROUTES[sel] && !/data-speed/.test(sel)) await reach(page, orig, sel);
       return o(sel, ...rest);
     };
   }

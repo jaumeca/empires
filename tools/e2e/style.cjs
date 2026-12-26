@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/style.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-style';
@@ -23,7 +24,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => { const g = window.__empires.game; g.dispatch({ type: 'tutorial', action: 'skip' }); g.state.company.money = 5000; });
   await page.keyboard.press('d');
   await page.waitForTimeout(300);
-  await page.click('[data-cat="style"]');
+  await decorCat(page, 'style');
   await page.waitForTimeout(200);
   const nW = await page.locator('[data-wall]').count(), nF = await page.locator('[data-floor]').count();
   // 0.22.0: 10 walls (brick, concrete, white, forest, coral added) and 9 floors.
@@ -37,7 +38,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(300);
   check('leaving decoration reverts the preview', (await shellKey()) === 'cream|oak');
   await page.keyboard.press('d');
-  await page.click('[data-cat="style"]');
+  await decorCat(page, 'style');
   await page.click('[data-wall="lavender"]');
   await page.click('[data-floor="walnut"]');
   await page.click('#style-apply');

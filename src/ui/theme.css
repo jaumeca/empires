@@ -195,7 +195,7 @@ html[data-panel] .hud .hud-bottom { left: calc(var(--rail-w) + 3 * var(--gap) + 
   /* A panel open: a strip of office stays in sight above it, with the notices; the goal waits for the panel to close. */
   html[data-panel] .goal-chip { display: none; }
   .card.sheet { top: calc(min(150px, 20vh) + var(--safe-top)); }
-  html[data-panel] .toasts { top: calc(62px + var(--safe-top)); bottom: auto; }
+  html[data-panel] .toasts , html[data-decor] .toasts { top: calc(62px + var(--safe-top)); bottom: auto; }
   .toasts { bottom: calc(var(--bar-h) + 3 * var(--gap) + var(--safe-bottom)); }
 }
 
@@ -213,7 +213,7 @@ html.reduce-motion .card.sheet, html.reduce-motion .rotate-tip .rot-ic { animati
 .sec-money { display: none; margin-left: auto; align-items: center; gap: 4px; font-size: calc(13.5px * var(--ts, 1)); font-weight: 900; padding: 3px 10px; border-radius: 999px; background: var(--paper); border: 2px solid var(--edge); }
 .sec-money.neg { color: var(--coral-dark); }
 /* Notices float over the office, never over the open panel. */
-html[data-panel] .toasts { left: calc(var(--rail-w) + 3 * var(--gap) + var(--safe-left) + var(--panel-w) + (100vw - var(--rail-w) - 3 * var(--gap) - var(--safe-left) - var(--panel-w)) / 2); max-width: calc(100vw - var(--rail-w) - var(--panel-w) - 5 * var(--gap) - var(--safe-left) - var(--safe-right)); }
+html[data-panel] .toasts , html[data-decor] .toasts { left: calc(var(--rail-w) + 3 * var(--gap) + var(--safe-left) + var(--panel-w) + (100vw - var(--rail-w) - 3 * var(--gap) - var(--safe-left) - var(--panel-w)) / 2); max-width: calc(100vw - var(--rail-w) - var(--panel-w) - 5 * var(--gap) - var(--safe-left) - var(--safe-right)); }
 .hud .hud-top { left: calc(var(--rail-w) + 2 * var(--gap) + var(--safe-left)); }
 .toasts { left: calc(50% + (var(--rail-w) + var(--gap) + var(--safe-left)) / 2); }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -225,12 +225,12 @@ html[data-panel] .toasts { left: calc(var(--rail-w) + 3 * var(--gap) + var(--saf
   /* The status bar gives way to the panel (the money moves into the panel's head). */
   html[data-panel] .hud .hud-top { display: none; }
   html[data-panel] .sec-money { display: inline-flex; }
-  html[data-panel] .toasts { top: calc(12px + var(--safe-top)); }
+  html[data-panel] .toasts , html[data-decor] .toasts { top: calc(12px + var(--safe-top)); }
 }
 @media (orientation: portrait) and (max-width: 760px) {
   .toasts { left: 50%; }
   .rail-btn { font-size: calc(11px * var(--ts, 1)); }
-  html[data-panel] .toasts { left: 50%; max-width: calc(100vw - 24px); }
+  html[data-panel] .toasts , html[data-decor] .toasts { left: 50%; max-width: calc(100vw - 24px); }
 }
 
 /* ---------- Dialogs: the same three parts (content scrolls, the main buttons stay in sight) ---------- */
@@ -239,8 +239,8 @@ html[data-panel] .toasts { left: calc(var(--rail-w) + 3 * var(--gap) + var(--saf
 .card.dlg > .sheet-foot { flex: none; margin: 0; padding: 10px 20px 14px; border-top: 2px solid var(--line); background: var(--paper); }
 .card.dlg > .close { z-index: 6; }
 /* Notices beside a panel: a rounded note as wide as the strip of office allows. */
-html[data-panel] .toasts > .toast { border-radius: 16px; width: max-content; max-width: 100%; }
-html[data-panel] .toasts { width: max-content; }
+html[data-panel] .toasts > .toast , html[data-decor] .toasts > .toast { border-radius: 16px; width: max-content; max-width: 100%; }
+html[data-panel] .toasts , html[data-decor] .toasts { width: max-content; }
 /* The guide's card keeps clear of the bar. */
 .coach:not(.inline) { left: calc(var(--rail-w) + 2 * var(--gap) + var(--safe-left)); }
 @media (orientation: portrait) and (max-width: 760px) { .coach:not(.inline) { left: calc(16px + var(--safe-left)); bottom: calc(var(--bar-h) + 80px + var(--safe-bottom)); } }
@@ -264,3 +264,186 @@ html[data-panel] .toasts { width: max-content; }
 .sec-tab { min-height: 44px; }
 /* Lists that had their own little scroll box now simply run with the panel. */
 .sheet-body .products-list, .sheet-body .memories, .sheet-body .news-list, .sheet-body .notice-list { max-height: none !important; overflow: visible !important; }
+
+/* =================== Decorate (D-214): a panel like the others, a catalogue of pictures =================== */
+.decor { z-index: 4; }
+html[data-decor] .hud .hud-top, html[data-decor] .hud .hud-bottom { display: none; }
+html[data-decor] #hud-decor { background: color-mix(in srgb, var(--sec, #ffb98a) 55%, var(--paper)); border-color: #d9774a; }
+html[data-decor] #hud-decor { --sec: #ffb98a; }
+.decor-panel { transition: transform .22s var(--ease-out), opacity .22s; }
+/* Placing: the panel steps aside so the whole room is seen; the small bar below does the rest. */
+.decor-panel.away { transform: translateX(calc(-100% - var(--rail-w) - 40px)); opacity: 0; pointer-events: none; }
+.decor-panel.collapsed { bottom: auto; }
+.decor-panel.collapsed .sec-head { border-bottom: 0; }
+.decor-panel .sec-title { gap: 8px; }
+.decor-panel .sec-money { display: inline-flex; margin-left: 4px; }
+.decor-tools { display: flex; gap: 4px; margin-left: auto; }
+.decor .icon-btn { width: 40px; height: 40px; min-height: 40px; padding: 0 !important; display: grid; place-items: center; font-weight: 900; border-radius: 12px; }
+.decor .icon-btn.on { background: var(--mint); }
+.decor .icon-btn:disabled { opacity: .35; }
+.decor-groups .sec-tab img { flex: none; }
+/* Categories: a row of chips that follows the catalogue as it scrolls. */
+.decor-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 8px -4px 0; padding: 2px 4px 2px; scrollbar-width: none; touch-action: pan-x; scroll-behavior: smooth; }
+.decor-tabs::-webkit-scrollbar { display: none; }
+.decor-tabs button { flex: none; border: 2px solid transparent; background: color-mix(in srgb, var(--paper-2) 70%, #fff); font: inherit; font-weight: 800; font-size: calc(12.5px * var(--ts, 1)); padding: 0 12px; min-height: 34px; border-radius: 999px; cursor: pointer; color: var(--ink-soft); white-space: nowrap; transition: background .15s, color .15s; }
+.decor-tabs button.on { background: #fff; border-color: var(--sec-ink); color: var(--ink); }
+.decor-scroll { position: relative; scroll-padding-top: 8px; }
+/* A titled part of the catalogue: icon, name, how many are placed. */
+.decor-sec { margin: 4px 0 16px; }
+.decor-sec-h { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: calc(14.5px * var(--ts, 1)); }
+.decor-sec-h b { font-weight: 900; }
+.decor-sec-h .chip { margin-left: auto; }
+.decor-sec-h .win-back { min-height: 36px; padding: 0 10px; }
+.decor-sec .sec-intro { margin: -4px 0 8px; font-size: calc(12.5px * var(--ts, 1)); }
+/* The cards: picture first, then name, what it does, and price with its one button. */
+.dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.decor-item.dc { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 2px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 3px 0 rgba(90, 60, 40, .08); transition: transform .12s, box-shadow .12s, border-color .12s; }
+.decor-item.dc:hover { transform: translateY(-1px); box-shadow: 0 5px 0 rgba(90, 60, 40, .1); }
+.dc-thumb { position: relative; display: grid; place-items: center; height: 84px; border-radius: 12px; background: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--sec, #ffb98a) 22%, #fff) 0%, var(--paper-2) 78%); overflow: hidden; }
+.dc-thumb .dc-img { width: 76px; height: 76px; image-rendering: auto; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(90, 60, 40, .12)); }
+.dc-thumb.big { height: 76px; width: 84px; flex: none; }
+.dc-thumb.dc-kitpics { display: flex; justify-content: center; align-items: flex-end; gap: 0; padding-bottom: 4px; }
+.dc-kitpics .dc-img { width: 52px; height: 52px; margin: 0 -6px; }
+.dc-thumb.pet img { width: 40px; height: 40px; image-rendering: pixelated; }
+.dc-badge { position: absolute; top: 6px; right: 6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-weight: 900; font-size: calc(12px * var(--ts, 1)); background: var(--paper); border: 2px solid var(--edge); color: var(--ink); }
+.dc-badge.on { background: var(--mint); border-color: var(--mint-dark); }
+.dc-badge.lock { background: var(--paper-2); }
+.dc-badge.gift { background: #ffe39a; }
+.decor-item.dc .t { font-weight: 900; font-size: calc(13.5px * var(--ts, 1)); line-height: 1.15; }
+.decor-item.dc .d { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 600; min-height: 0; }
+.decor-item.dc .stars { margin-top: -2px; font-size: calc(12px * var(--ts, 1)); color: #d9a33a; letter-spacing: 1px; }
+.dc-fx { display: flex; flex-wrap: wrap; gap: 3px; min-height: 0; }
+.dc-fx .chip { font-size: calc(10.5px * var(--ts, 1)); padding: 2px 6px; }
+.dc-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.dc-foot .price { font-weight: 900; font-size: calc(13.5px * var(--ts, 1)); }
+.dc-foot .price.short { color: var(--coral-dark); }
+.dc-foot .price.free { color: var(--mint-dark); }
+.dc-foot .big-btn.small { min-height: 36px; padding: 4px 12px; font-size: calc(13px * var(--ts, 1)); margin-left: auto; }
+.dc-req { font-size: calc(11.5px * var(--ts, 1)); font-weight: 800; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 4px; flex: 1 1 100%; }
+.dc-req .req { color: var(--coral-dark); }
+.dc-on { font-weight: 900; color: var(--mint-dark); margin-left: auto; font-size: calc(13px * var(--ts, 1)); }
+/* States, plain at a glance. */
+.decor-item.dc.on { border-color: var(--mint-dark); background: #f2fbf7; }
+.decor-item.dc.owned:not(.on) { border-color: color-mix(in srgb, var(--mint-dark) 45%, var(--line)); }
+.decor-item.dc.locked { background: var(--paper-2); box-shadow: none; border-style: dashed; opacity: 1; }
+.decor-item.dc.locked .dc-img { filter: grayscale(1) opacity(.55); }
+.decor-item.dc.secret .dc-img { filter: brightness(0) opacity(.18); }
+.decor-item.dc.locked .t, .decor-item.dc.locked .dc-fx { opacity: .7; }
+.decor-item.dc.poor .dc-thumb { opacity: .85; }
+.decor-item.dc.gift { border-color: #e6b94a; background: #fffaf0; }
+.decor-item.dc.free { border-color: color-mix(in srgb, var(--mint-dark) 45%, var(--line)); }
+/* The piece tapped in the office. */
+.decor-sel { border-color: var(--sec-ink) !important; background: color-mix(in srgb, var(--sec) 10%, #fff) !important; }
+.sel-head { display: flex; align-items: center; gap: 10px; }
+.sel-head .sel-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sel-head .sel-title small { font-weight: 800; color: var(--ink-soft); font-size: calc(11.5px * var(--ts, 1)); text-transform: uppercase; letter-spacing: .04em; }
+.sel-head .sel-title b { font-size: calc(17px * var(--ts, 1)); font-weight: 900; }
+.sel-head .sel-title .chip { align-self: flex-start; }
+.decor-sel .row.chips { margin: 8px 0 0; gap: 4px; flex-wrap: wrap; }
+.sel-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 10px; }
+.sel-actions .sel-act { min-height: 44px; padding: 6px 10px; font-size: calc(13.5px * var(--ts, 1)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.decor-sel .swap-hint { margin-top: 10px; display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.decor-sel .drag-hint { margin-top: 4px; font-size: calc(12px * var(--ts, 1)); }
+.decor-sel .desk-gear { margin-top: 10px; }
+.gear-row .dc-img { width: 36px; height: 36px; }
+/* Foot: grid and the move, always in sight. */
+.decor-foot { display: flex; align-items: center; gap: 8px; }
+.decor-foot .big-btn.small { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; }
+.decor-foot .big-btn.on { background: color-mix(in srgb, var(--mint) 55%, #fff); }
+.decor-foot .foot-hint { flex: 1; min-width: 0; font-size: calc(11.5px * var(--ts, 1)); line-height: 1.2; }
+.decor-foot .move-btn { margin-left: auto; position: relative; }
+.decor-foot .move-btn.ready { background: var(--mint); }
+.decor-foot .move-btn .dot { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--coral, #f07a5a); border: 2px solid #fff; }
+/* Style, desk and layouts inside the panel. */
+.decor-panel .style-sheet .finishes { display: flex; flex-wrap: wrap; gap: 6px; }
+.decor-panel .finish { min-height: 44px; }
+.style-apply { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.decor-panel .layout-sheet .decor-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.decor-panel .layout-card { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.decor-panel .layout-card.on { border-color: var(--mint-dark); background: #f2fbf7; }
+.decor-desk .grp .label { font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.decor-desk .desk-people, .decor-desk .desk-objects { flex-wrap: wrap; overflow: visible; }
+.decor-desk .desk-mats { margin-top: 8px; }
+.row.end { display: flex; justify-content: flex-end; }
+/* The placing bar: what is placed (picture, name, price), the hint, and three buttons. */
+.decor-place { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--safe-bottom)); display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; background: var(--paper); border: 3px solid var(--edge); border-radius: 20px; box-shadow: var(--shadow); max-width: calc(100vw - 24px); animation: place-in .2s var(--ease-out); }
+@keyframes place-in { from { transform: translate(-50%, 16px); opacity: 0; } }
+.place-card { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.place-card > .dc-img, .place-card > .dc-kitpics { width: 52px; height: 52px; flex: none; border-radius: 12px; background: var(--paper-2); }
+.place-card .dc-kitpics { display: flex; align-items: flex-end; justify-content: center; }
+.place-card .dc-kitpics .dc-img { width: 30px; height: 30px; margin: 0 -4px; }
+.place-info { display: flex; flex-direction: column; min-width: 0; max-width: 300px; }
+.place-info b { font-weight: 900; font-size: calc(14.5px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place-info small { font-weight: 800; color: var(--ink-soft); font-size: calc(12px * var(--ts, 1)); }
+.decor-place .decor-hint { background: none; border: 0; box-shadow: none; padding: 0; font-weight: 700; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); line-height: 1.2; }
+.decor-hint.bad { color: var(--coral-dark) !important; font-weight: 800; }
+.place-btns { display: flex; gap: 6px; flex-wrap: nowrap; }
+.place-btns .big-btn { min-height: 48px; padding: 6px 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.decor-place .desk-pick { display: flex; gap: 6px; overflow-x: auto; max-width: 46vw; }
+.decor-place .desk-choice { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 120px; text-align: left; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .decor-tabs { margin-top: 6px; }
+  .decor-tabs button { min-height: 32px; }
+  .dc-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
+  .dc-thumb { height: 66px; }
+  .dc-thumb .dc-img { width: 60px; height: 60px; }
+  .decor-item.dc { padding: 6px; }
+  .decor-sec-h { margin-bottom: 6px; }
+  .place-info { max-width: 220px; }
+  .place-btns .big-btn { min-height: 44px; padding: 4px 12px; }
+  .decor-place { bottom: calc(8px + var(--safe-bottom)); padding: 6px 8px 6px 6px; gap: 8px; }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .decor-panel.away { transform: translateY(calc(100% + 40px)); }
+  .decor-panel { top: calc(min(44vh, 400px) + var(--safe-top)) !important; }
+  .decor-panel.collapsed { top: auto !important; bottom: calc(var(--bar-h) + 2 * var(--gap) + var(--safe-bottom)); }
+  .dc-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .decor-place { flex-direction: column; align-items: stretch; bottom: calc(var(--bar-h) + 2 * var(--gap) + var(--safe-bottom)); width: calc(100vw - 2 * var(--gap)); }
+  .place-btns .big-btn { flex: 1; justify-content: center; }
+  .decor-place .desk-pick { max-width: none; }
+  .decor-foot .foot-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .decor-panel, .decor-place { transition: none; animation: none; } }
+.hud.decorating .hud-top, .hud.decorating .hud-bottom, .hud.decorating .toasts-anchor { display: none !important; }
+.decor-tools .move-btn { position: relative; }
+.decor-tools .move-btn.ready { background: var(--mint); }
+.decor-tools .move-btn .dot { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--coral, #f07a5a); border: 2px solid #fff; }
+.decor .icon-btn { width: 44px; height: 44px; min-height: 44px; }
+.decor-tabs button { min-height: 44px; }
+.decor-intro { margin: 0 0 10px; }
+.place-info { width: clamp(170px, 26vw, 320px); }
+@media (max-height: 500px) and (orientation: landscape) {
+  .decor-panel .sec-name { display: none; }
+  .decor-tools { gap: 2px; }
+  .decor-tabs button { min-height: 44px; }
+}
+@media (orientation: portrait) and (max-width: 760px) { .decor-panel .sec-name { display: none; } .decor-tools { gap: 2px; } }
+.sec-money { white-space: nowrap; }
+.sel-actions { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); }
+.sel-actions .sel-act { white-space: normal; line-height: 1.1; text-align: center; }
+@media (orientation: portrait) and (max-width: 760px) { .decor-panel .sec-ic { display: none; } }
+/* The guide's note inside a window never covers its close button. */
+.card .sheet-body .coach.inline { z-index: 1; }
+.card > .close { z-index: 6; }
+.card.dlg > .sheet-body > .coach.inline:first-child { margin-right: 40px; }
+
+/* Decorate's head on a narrow screen: the close button sits in the row of tools (nothing overlaps). */
+.decor-panel .sec-head { padding-right: 12px; }
+.decor-panel .sec-title { flex-wrap: wrap; row-gap: 6px; }
+.decor-tools .close { position: static; width: 44px; height: 44px; min-height: 44px; margin-left: 2px; flex: none; }
+/* Folded: one row — the room is free; the panel is only its title, the money and the tools. */
+.decor-panel.collapsed { width: max-content !important; max-width: calc(100vw - var(--rail-w) - 3 * var(--gap) - var(--safe-left) - var(--safe-right)); }
+.decor-panel.collapsed .sec-title { flex-wrap: nowrap; }
+.decor-panel.collapsed .decor-tools { flex-wrap: nowrap; }
+@media (orientation: portrait) {
+  .decor-panel.collapsed { max-width: calc(100vw - 2 * var(--gap)); left: 50% !important; right: auto !important; transform: translateX(-50%); }
+}
+@media (max-width: 480px) { .decor-panel.collapsed #decor-grid, .decor-panel.collapsed #decor-expand { display: none; } }
+/* A short landscape screen: the head is one row (the bar already says «Decorar»). */
+@media (max-height: 500px) {
+  .decor-panel .sec-title > .sec-ic { display: none; }
+  .decor-panel .sec-title { gap: 6px; }
+  .decor-tools { gap: 2px; }
+  .decor-tools .close { margin-left: 0; }
+  .decor-panel .sec-money { padding-left: 8px; padding-right: 8px; }
+}

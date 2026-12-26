@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/tutorial.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -87,7 +88,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.keyboard.press('d');
   await page.waitForTimeout(300);
   check('…and keeps guiding inside decoration mode', (await step()) === 'decorate');
-  await page.click('[data-cat="plant"]');
+  await decorCat(page, 'plant');
   await page.click('[data-buy="plant_small"]');
   for (const [cx, cz] of [[1, 7], [5, 7], [6, 6], [1, 6], [5, 1]]) {
     const c = await page.evaluate(([x, z]) => window.__empires.scene.cellScreenPos(x, z), [cx, cz]);

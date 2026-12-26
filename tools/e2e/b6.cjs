@@ -8,6 +8,7 @@
  * Usage: node tools/e2e/b6.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-b6';
@@ -51,7 +52,7 @@ const small = (page, sel) => page.evaluate((sel) => [...document.querySelectorAl
     await page.evaluate(() => window.__empires.ui.decor.open('plant'));
     await page.waitForTimeout(500);
     // On a short screen the shop opens folded: tapping the category opens it, as a player would.
-    if (await page.evaluate(() => !!document.querySelector('.decor-dock.collapsed'))) { await page.click('.decor-dock [data-cat="plant"]'); await page.waitForTimeout(300); }
+    if (await page.evaluate(() => !!document.querySelector('.decor-dock.collapsed'))) { await decorCat(page, 'plant'); await page.waitForTimeout(300); }
     const shop = await page.evaluate(() => ({ gifts: document.querySelectorAll('.decor-item.gift').length, tag: document.querySelector('[data-gift]')?.textContent ?? '', enabled: document.querySelector('.decor-item.gift [data-buy]:not([disabled])')?.dataset.buy }));
     check(`26 ${label}: with only 300 €, the shop marks pieces as «Gratis» and lets you take one`, shop.gifts > 0 && /Gratis/.test(shop.tag) && !!shop.enabled, JSON.stringify(shop));
     await page.screenshot({ path: path.join(out, `${label}-gift-shop.png`) });
@@ -106,7 +107,7 @@ const small = (page, sel) => page.evaluate((sel) => [...document.querySelectorAl
     check(`27 ${label}: «Ahora no» puts it away for good`, later.seen && !later.shown, JSON.stringify(later));
 
     // ------------------------------------------------------------ 28: a short list of tasks
-    await page.evaluate(() => { const s = window.__empires.game.state; delete s.office.moveOffer; s.company.money = 20000; window.__empires.ui.showHub(); });
+    await page.evaluate(() => { const s = window.__empires.game.state; delete s.office.moveOffer; s.company.money = 20000; window.__empires.ui.showOverview(); }); // D-212: the Studio section's overview (it was the hub)
     await page.waitForTimeout(400);
     const tasks = await page.evaluate(() => [...document.querySelectorAll('#hub-tasks [data-goal]')].map((b) => b.dataset.goal));
     check(`28 ${label}: the Studio shows a short list of tasks (2–3)`, tasks.length >= 2 && tasks.length <= 3, tasks.join(','));

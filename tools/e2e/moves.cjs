@@ -6,6 +6,7 @@
  * Usage: node tools/e2e/moves.cjs http://localhost:4173 <outDir>
  */
 const { chromium, devices } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { waitNote } = require('./lib/notes.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -75,7 +76,7 @@ async function run(browser, label, ctxOpts) {
   // The stored furniture, placed again for free.
   await page.keyboard.press('d'); await page.waitForTimeout(400);
   check(`${label}: a «stored» tab in decoration`, await page.isVisible('[data-cat="stored"]'));
-  await page.click('[data-cat="stored"]'); await page.waitForTimeout(300);
+  await decorCat(page, 'stored'); await page.waitForTimeout(300);
   const money0 = await page.evaluate(() => window.__empires.game.state.company.money);
   await page.locator('[data-place]').first().click(); await page.waitForTimeout(300);
   await page.click('#decor-confirm'); await page.waitForTimeout(400);

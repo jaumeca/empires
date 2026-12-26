@@ -4,6 +4,7 @@
  * Usage: node tools/e2e/team.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
@@ -44,7 +45,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('shortcut to decoration mode', await page.isVisible('.decor-sheet'));
   // Pulido: «buy a desk» opens the desks' shelf, not whatever shelf was open last (the computers, at first).
   check('the shortcut opens the desks shelf, with the basic desk in sight', (await page.isVisible('[data-cat="desk"].on')) && (await page.isVisible('[data-buy="desk_basic"]')), await page.evaluate(() => document.querySelector('.decor [data-cat].on')?.dataset.cat ?? '-'));
-  await page.click('[data-cat="desk"]');
+  await decorCat(page, 'desk');
   await page.click('[data-buy="desk_basic"]');
   let placed = false;
   for (const [cx, cz] of [[6, 4], [5, 4], [6, 5], [4, 6], [6, 6], [1, 6], [7, 3]]) {

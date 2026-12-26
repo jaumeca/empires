@@ -206,14 +206,21 @@ export class TutorialUI {
       const g = this.scene.ghostScreenRect?.();
       if (g) avoid.push(pad(g, 8, 1)); // the piece matters less than the buttons: covered only if nothing else is free
     }
-    const W = window.innerWidth, H = window.innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+    const W = window.innerWidth, H = window.innerHeight;
+    // D-214: the decorating panel stands at the left, full height: the card narrows to fit in the room beside it.
+    const side = this.host.decorActive() ? document.querySelector('.decor-panel:not(.collapsed):not(.away)')?.getBoundingClientRect() : null;
+    const room = side && side.height > H / 2 && side.left < W / 2 ? Math.floor(W - side.right - 20) : 0;
+    const narrow = room >= 220 ? `${room}px` : '';
+    if (card.style.maxWidth !== narrow) { card.style.maxWidth = narrow; this.spot = ''; }
+    const cw = card.offsetWidth, ch = card.offsetHeight;
     const hud = document.querySelector('.hud-top')?.getBoundingClientRect();
     const topY = Math.max(8, (hud && hud.height && hud.height < H / 3 ? hud.bottom : 0) + 8);
     const low = H - ch - 92, m = 16;
     // D-212: never over the bar of sections (at the left in landscape, at the bottom in portrait).
     const rail = document.querySelector('.rail')?.getBoundingClientRect();
     const left = rail && rail.height > H / 2 ? rail.right + 10 : m;
-    const xs = [left, W - cw - m];
+    // …and right beside each thing to keep clear (the decorating panel sits at the left, by the bar).
+    const xs = [left, W - cw - m, ...avoid.flatMap((a) => [a.right + 6, a.left - cw - 6])].filter((x) => x >= left - 1 && x + cw <= W - 4);
     // The usual corners first, then right beside each thing to keep clear (above or below it).
     const ys = [low, topY, (H - ch) / 2, ...avoid.flatMap((a) => [a.bottom + 6, a.top - ch - 6])].filter((y) => y >= 4 && y + ch <= H - 4);
     const spots: [string, number, number][] = [['bl', left, low], ...ys.flatMap((y, i) => xs.map((x, j) => [`s${i}${j}`, x, y] as [string, number, number]))];

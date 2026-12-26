@@ -8,6 +8,7 @@
  * Usage: node tools/e2e/b3.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
+const { decorCat, roomClear } = require('./lib/decor.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-b3';
@@ -57,14 +58,17 @@ async function fingerDrag(page, from, to, holdMs = 0, quick = false) {
     const { ctx, page, errors } = await fresh(browser, 390, 844, 21);
     await page.evaluate(() => { const E = window.__empires; E.unlockAll(); E.game.state.company.money = 40000; E.ui.decor.open(); });
     await page.waitForTimeout(600);
-    const firstTab = await page.evaluate(() => document.querySelector('.decor-tabs button.on')?.dataset.cat);
-    check('13: decorating opens on the ready-made zones', firstTab === 'kits', String(firstTab));
+    // D-214 (replaces «opens on the ready-made zones»): it opens on the furniture; the zones are one tab away.
+    const firstTab = await page.evaluate(() => document.querySelector('.decor-groups .sec-tab.on')?.dataset.group);
+    check('13: decorating opens on the furniture, the ready-made zones one tab away', firstTab === 'items' && (await page.isVisible('.decor-groups [data-group="zones"]')), String(firstTab));
+    await decorCat(page, 'kits');
     const cards = await page.evaluate(() => [...document.querySelectorAll('[data-kit]')].map((c) => ({ id: c.dataset.kit, price: c.querySelector('.price')?.textContent, text: c.textContent })));
     check('13: six zones (rest, meeting, creative, games, double desk, pets), each with its total price', ['rest', 'meeting', 'creative', 'games', 'double_desk', 'pets'].every((id) => cards.some((c) => c.id === id)) && cards.every((c) => /€|Gratis/.test(c.price || '')), JSON.stringify(cards.map((c) => [c.id, c.price])));
     check('13: the pet corner waits for a pet (says so)', /mascota/i.test(cards.find((c) => c.id === 'pets')?.text || ''));
     // A piece of the rest corner already in the storeroom: cheaper, and said.
     await page.evaluate(() => { const s = window.__empires.game.state; s.office.storage = [{ defId: 'sofa' }]; window.__empires.ui.decor.close(); window.__empires.ui.decor.open(); });
     await page.waitForTimeout(400);
+    await decorCat(page, 'kits');
     const rest = await page.evaluate(() => { const c = document.querySelector('[data-kit="rest"]'); return { price: c.querySelector('.price').textContent, text: c.textContent }; });
     check('13: a piece in the storeroom is used first (free, and the card says it)', /1 del almacén/.test(rest.text) && rest.price.includes('390'), JSON.stringify(rest));
     const money0 = await page.evaluate(() => window.__empires.game.state.company.money);
@@ -96,7 +100,7 @@ async function fingerDrag(page, from, to, holdMs = 0, quick = false) {
     check('11: store, sell and move by hand for any piece', sheet.store && sheet.sell && sheet.move, JSON.stringify(sheet));
     // Drop it on a free spot: try a few cells until it lands.
     let moved = null;
-    const targets = await page.evaluate((l) => { const o = window.__empires.game.state.office, out = []; for (let z = 0; z < o.d; z++) for (let x = 0; x < o.w; x++) if (Math.abs(x - l.x) + Math.abs(z - l.z) >= 3) out.push([x, z]); return out.sort((a, b) => Math.hypot(a[0] - o.w / 2, a[1] - o.d / 2) - Math.hypot(b[0] - o.w / 2, b[1] - o.d / 2)).slice(0, 16); }, lamp);
+    const targets = await page.evaluate((l) => { const o = window.__empires.game.state.office, out = []; for (let z = 0; z < o.d; z++) for (let x = 0; x < o.w; x++) if (Math.abs(x - l.x) + Math.abs(z - l.z) >= 3) out.push([x, z]); return out.sort((a, b) => Math.hypot(a[0] - o.w / 2, a[1] - o.d / 2) - Math.hypot(b[0] - o.w / 2, b[1] - o.d / 2)).slice(0, 48); }, lamp); // D-214: the zones placed above can fill the middle of a small room
     for (const [cx, cz] of targets) {
       const to = await page.evaluate(([x, z]) => window.__empires.scene.cellScreenPos(x, z), [cx, cz]);
       const held = await fingerDrag(page, from, to);
@@ -128,12 +132,13 @@ async function fingerDrag(page, from, to, holdMs = 0, quick = false) {
     const stored = await page.evaluate(() => (window.__empires.game.state.office.storage || []).map((x) => x.defId));
     check('11: «Guardar» puts any piece in the storeroom', stored.includes('plant_small'), stored.join(','));
     // The room stays in view while placing (its middle is between the bars).
-    await page.tap('[data-cat="kits"]').catch(() => {});
+    await decorCat(page, 'kits').catch(() => {});
     await page.waitForTimeout(200);
     await page.tap('[data-place-kit="meeting"]');
     await page.waitForTimeout(400);
-    const view = await page.evaluate(() => { const top = document.querySelector('.decor-top').getBoundingClientRect().bottom, bottom = document.querySelector('.decor-dock').getBoundingClientRect().top; const s = window.__empires.game.state.office; const c = window.__empires.scene.cellScreenPos(s.w / 2, s.d / 2); return { top, bottom, c }; });
-    check('11: the room stays in view between the bars while placing', view.c.y > view.top && view.c.y < view.bottom, JSON.stringify(view));
+    // D-214: the room is in view clear of the panel (stepped aside while placing) and of the placing bar.
+    const view = await roomClear(page);
+    check('11: the room stays in view between the bars while placing', view.ok, JSON.stringify(view));
     check('no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }

@@ -60,6 +60,17 @@ describe('the guide gives the first piece (B6, D-209)', () => {
     expect(h.state.company.money).toBe(m1 - 60);
     expect(SIM_CONFIG.tutorial.giftMax).toBeLessThan(1000);
   });
+  it('the gift is free even when it costs more than the money left (the shop shows it as «Free»)', () => {
+    const g = studio();
+    toDecorate(g);
+    g.state.company.money = 300;
+    expect(buy(g, 'whiteboard').ok).toBe(true); // dearer than 300 €, within the gift limit
+    expect(g.state.company.money).toBe(300);
+    expect(g.state.tutorial.gift).toBe('whiteboard');
+    // Without the gift, the money still has to cover it.
+    expect(buy(g, 'hifi').ok).toBe(false);
+    expect(g.state.company.money).toBe(300);
+  });
 });
 
 describe('the guide comes back at each milestone (B6, D-209)', () => {
