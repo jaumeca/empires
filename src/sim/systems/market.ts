@@ -270,6 +270,8 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * tailReach(p) * livingWorlds(state, p) * nextRange(state.rng.market, 0.85, 1.15));
   if (units < C.market.tailStopUnits && revival === 1) {
     r.salesEnded = true;
+    r.endedDay = state.day;
+    emit({ type: 'sales_ended', projectId: p.id, severity: 'info' }); // B4 (D-207): a quiet notice with its summary
     return;
   }
   const gross = Math.round(units * r.price * storeKeep(state, p) * netShare(p) * 100) / 100;

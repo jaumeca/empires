@@ -55,6 +55,7 @@ export type SimEvent =
   | { type: 'announced'; projectId: string; severity: 'important' }
   | { type: 'surprise'; projectId: string; severity: 'info' }
   | { type: 'work_anniversary'; empirianId: string; years: number; severity: 'info' }
+  | { type: 'sales_ended'; projectId: string; severity: 'info' } // B4 (D-207): a game stops selling (its summary can be read)
   | { type: 'support_done'; projectId: string; kind: 'patch' | 'update' | 'remaster' | 'definitive' | 'collection' | 'port' | 'localize'; severity: 'important' }
   | { type: 'product_happening'; projectId: string; kind: string; severity: 'important' }
   | { type: 'empirian_reaction'; empirianId: string; kind: 'promoted' | 'eager' | 'wary' | 'pulled' | 'shuffled' | 'nostalgia'; severity: 'info' }

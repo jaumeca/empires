@@ -18,7 +18,7 @@ import { remember } from './story';
 import { traitSpeed, workstationEffects } from './team';
 import { demandFactor, toolMultiplier } from './world';
 import { publisherCut } from './deals';
-import { finishPort, netShare, storeKeep, portBlock, portCost, portWeekUnits, portWork } from './platforms';
+import { finishPort, netShare, storeKeep, portBlock, portCost, portShareFor, portWeekUnits, portWork } from './platforms';
 import { platformOf } from './hardware';
 import { getPlatform } from '../../content/platforms';
 
@@ -57,10 +57,16 @@ export function recentEditions(state: GameState): number {
   return n;
 }
 
+/** B4 (D-207): a game of the last year — the only ones that get patches, DLC and ports (older: re-releases). */
+export function isRecent(state: GameState, p: Project): boolean {
+  return !!p.result && state.day - p.result.releasedDay <= K().recentDays;
+}
+
 /** Why a patch can't be made now (null = it can). */
 export function patchBlock(state: GameState, p: Project): string | null {
   if (!p.result) return 'not_released';
   if (shipped(p) === 0) return 'no_bugs';
+  if (!isRecent(state, p)) return 'too_old'; // B4 (D-207): only games of the last year
   return busy(state);
 }
 
@@ -349,4 +355,48 @@ export function productsWeek(state: GameState, emit: EventSink): void {
   record(state, { kind: 'consequence', text, causes: [], tone, projectId: p.id });
   remember(state, `product:${p.id}:${kind}`, 'decision', text, { tone, projectId: p.id }, emit);
   emit({ type: 'product_happening', projectId: p.id, kind, severity: 'important' });
+}
+
+// ------------------------------------------------------------- B4 (D-207): what looking after a game brings
+
+export type CareKind = 'patch' | 'update' | 'port' | 'remaster' | 'definitive' | 'collection';
+
+/**
+ * A rough, read-only estimate of what a job on a game brings, for the care menu: the extra money from sales
+ * (rounded to hundreds, before costs) and the side of the studio's fame it helps. Uses the same numbers the
+ * simulation applies; it does not draw luck, so the real result varies around it.
+ */
+export function supportGain(state: GameState, p: Project, kind: CareKind, platformId?: string): { money: number; fame: 'quality' | 'innovation' | 'reliability' | null } {
+  const r = p.result;
+  if (!r) return { money: 0, fame: null };
+  const k = K();
+  const week1 = r.weeklySales[0] ?? 0;
+  const perUnit = r.price * storeKeep(state, p) * netShare(p);
+  const demand = demandFactor(state, p.topicId);
+  const wave = (share: number, strength: number, weeks: number, decay: number) => {
+    let u = 0;
+    for (let w = 0; w < weeks; w++) u += week1 * share * strength * Math.pow(decay, w);
+    return u * demand;
+  };
+  const round = (x: number) => Math.max(0, Math.round(x / 100) * 100);
+  if (kind === 'patch') {
+    if (r.salesEnded) return { money: 0, fame: 'quality' };
+    const tailNow = r.weeklySales.length < SIM_CONFIG.market.salesWeeks
+      ? (r.weeklySales[r.weeklySales.length - 1] ?? 0)
+      : week1 * SIM_CONFIG.market.tailShare * Math.pow(SIM_CONFIG.market.tailDecay, r.tailWeeks ?? 0) * demand;
+    return { money: round(tailNow * (k.patchSales - 1) * k.patchWeeks * perUnit), fame: 'quality' };
+  }
+  if (kind === 'update') return { money: round(wave(k.updateWaveShare, Math.pow(k.updateDiminishing, supportOf(p).updates), k.updateWeeks, k.updateWaveDecay) * perUnit), fame: 'innovation' };
+  if (kind === 'port') {
+    const d = platformOf(state, platformId ?? '');
+    if (!d) return { money: 0, fame: null };
+    const base = week1 / Math.max(0.01, r.platforms?.launch ?? 1);
+    let u = 0;
+    for (let w = 0; w < SIM_CONFIG.market.salesWeeks; w++) u += base * portShareFor(state, p, d) * Math.pow(SIM_CONFIG.market.weeklySalesDecay, w);
+    return { money: round(u * demand * r.price * 0.7 * (1 - (d.licence ?? 0))), fame: null };
+  }
+  const fatigue = Math.pow(k.editionFatigue, recentEditions(state));
+  const strength = (kind === 'remaster' ? k.remasterWave : kind === 'definitive' ? k.definitiveWave : k.collectionWave) * fatigue;
+  const n = kind === 'collection' ? sagaEntries(state, p).length : 1;
+  return { money: round(wave(k.updateWaveShare, strength, k.updateWeeks, k.updateWaveDecay) * perUnit * n), fame: null };
 }

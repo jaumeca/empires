@@ -952,37 +952,39 @@ export const SIM_CONFIG = {
     remasterMinAge: 730,
     remasterShare: 0.55,
     remasterCost: 8000,
-    remasterWave: 1.3,
+    remasterWave: 1.48, // B4 (D-207): was 1.3 — scaled as the shared wave share went 0.25 → 0.22 (same push as before)
     definitiveMinAge: 365,
     definitiveShare: 0.2,
     definitiveCost: 3000,
-    definitiveWave: 0.6,
+    definitiveWave: 0.68, // B4: idem (was 0.6)
     collectionMinEntries: 3,
     collectionShare: 0.3,
     collectionCost: 5000,
-    collectionWave: 0.4,
+    collectionWave: 0.45, // B4: idem (was 0.4)
     /** A patch is a short job: ~1 week for a typical bug count with a solo founder. */
     patchBase: 20,
     patchPerBug: 3,
     patchReputation: 1,
-    patchFame: 0.6,
-    patchSales: 1.15,
-    patchWeeks: 4,
+    patchFame: 0.8, // B4 (D-207): was 0.6
+    patchSales: 1.3, // B4 (D-207): was 1.15
+    patchWeeks: 6, // B4 (D-207): was 4
     updateMinScore: 6.5,
     maxUpdates: 2,
-    updateMaxAgeDays: 300,
+    /** B4 (D-207): patches, DLC and ports only for games of the last year (older ones: re-releases of classics). */
+    recentDays: 365,
+    updateMaxAgeDays: 365,
     /** Work of an update: share of the original size, +growth per previous update. */
-    updateShare: 0.3,
+    updateShare: 0.2, // B4 (D-207): was 0.3 — a DLC takes a third less work (looking after games paid 11 % less than new games)
     updateGrowth: 0.5,
     /** An update is a small relaunch: weekly extra units = week-1 units × share × strength × decay^week. */
-    updateWaveShare: 0.25,
+    updateWaveShare: 0.22, // B4 (D-207): was 0.25 — paired with a third less work (updateShare); a DLC stays under half of the launch (products.test). Measured: care.report.ts
     updateWaveDecay: 0.75,
     updateWeeks: 8,
     /** Each next update counts this much less. */
     updateDiminishing: 0.6,
     /** Tail weeks given back (the product feels fresh again). */
     updateRewind: 8,
-    updateFame: 0.8,
+    updateFame: 1.2, // B4 (D-207): was 0.8
     /** Later-life happenings: one per product, at most one every few weeks. */
     happeningGapDays: 21,
     happeningChance: 0.35,

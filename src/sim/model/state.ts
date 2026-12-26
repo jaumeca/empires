@@ -302,6 +302,8 @@ export interface ProjectResult {
   tailUnits?: number;
   /** True once sales have dried up. */
   salesEnded?: boolean;
+  /** B4 (D-207): the day it last stopped selling (for its summary; missing in games that ended before 0.47). */
+  endedDay?: number;
   /** Temporary sales multiplier (patches, scandals). */
   salesBoost?: { factor: number; untilDay: number };
   /** 0.33.0 (D-097): what the publisher kept of the sales (revenue is the studio's part). */

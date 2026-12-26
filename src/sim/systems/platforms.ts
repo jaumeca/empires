@@ -261,6 +261,8 @@ export function portBlock(s: GameState, p: Project, platformId: string | undefin
   const d = platformId ? platformOf(s, platformId) : undefined;
   if (!d || !availablePlatforms(s).some((x) => x.id === d.id)) return 'platform_unavailable';
   if (platformsOf(p).includes(d.id)) return 'platform_already';
+  // B4 (D-207): ports only for games of the last year — counted from the end of a timed exclusive (its natural port).
+  if (s.day - Math.max(p.result.releasedDay, p.exclusiveUntil ?? p.result.releasedDay) > SIM_CONFIG.products.recentDays) return 'too_old';
   if (p.exclusiveUntil !== undefined && s.day < p.exclusiveUntil) return 'platform_exclusive';
   if (s.company.money < portCost(s, p, d)) return 'not_enough_money';
   return null;
