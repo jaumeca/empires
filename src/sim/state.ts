@@ -61,7 +61,7 @@ export function createNewGame(seed: number): GameState {
     hiring: createHiring(),
     story: createStory(),
     tutorial: createTutorial(),
-    progress: { seen: [], days: {} },
+    progress: { seen: [], days: {}, techs: [] },
     scheduled: [],
     eventLog: { lastDay: null, lastByKind: {} },
   };

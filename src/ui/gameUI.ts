@@ -53,10 +53,10 @@ import { RIVAL_STYLE, rivalTechPath, rivalTitle } from '../sim/systems/industry'
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
 import { knowHow, knowLevel, KNOW, KNOW_SKILLS, type KnowArea } from '../sim/systems/knowhow';
-import { ENGINE_VERSION, hwBranchesOpen, idleTools, idleToolsCost, openTopics, topicOpened, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { ENGINE_VERSION, hwBranchesOpen, newTools, idleTools, idleToolsCost, openTopics, topicOpened, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
-import { HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
+import { getTech, HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, openRequests, payRatio, salaryRange, teamGaps, unhappyWhy, type MeetingKind } from '../sim/systems/hr';
@@ -737,6 +737,13 @@ export class GameUI {
         case 'decision_requested':
           if (this.state.pendingDecision) setTimeout(() => this.state.pendingDecision && this.showDecision(this.state.pendingDecision), 650);
           break;
+        case 'tech_available': {
+          // B5 (D-208): a tool presented at its moment — what it lets the studio do, and a way to the research.
+          const tech = getTech(e.techId);
+          this.sfx('tech');
+          this.toast(t('tech.moment', { tech: e.techId, can: t(tech.unlocks ? `tech.unlock.${tech.unlocks}` : `tech.${e.techId}.desc`) }), 'flask', { go: 'research', topic: `tech:${e.techId}` });
+          break;
+        }
         case 'unlock':
           this.sfx('unlock');
           // Progression (D-062): a friendly "New!" note, one at a time, and the new button appears.
@@ -1737,7 +1744,7 @@ export class GameUI {
     /** 0.37.0 (audit): a new size starts with a deadline that fits it (before, «Medium» kept the small game's date: «not enough time»). */
     const fitDays = () => {
       const mid = estimateNow().productionDays[1] / 1.25;
-      plan.days = Math.max(PROJECT_LIMITS.minDays, Math.min(PROJECT_LIMITS.maxDays, Math.ceil((mid * 1.5) / 7) * 7));
+      plan.days = Math.max(PROJECT_LIMITS.minDays, Math.min(plan.size === 'mini' ? SIM_CONFIG.mini.maxDays : PROJECT_LIMITS.maxDays, Math.ceil((mid * 1.5) / 7) * 7));
     };
     const startCmd = () => ({ type: 'start_project' as const, ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined, engine: engineOpen ? plan.engine : undefined });
     const refresh = () => {
@@ -1933,7 +1940,7 @@ export class GameUI {
       const min = plan.size === 'large' && plan.big.super ? SP0.minBudget : 0;
       return [...new Set([min, ...nice(Math.max(min, 250), max), max, plan.budget])].filter((v) => v >= min && v <= max).sort((x, y) => x - y);
     };
-    const daysMax = () => (plan.size === 'large' && plan.big.super ? SP0.maxDays : plan.size === 'large' ? B.maxDays : PROJECT_LIMITS.maxDays);
+    const daysMax = () => (plan.size === 'large' && plan.big.super ? SP0.maxDays : plan.size === 'large' ? B.maxDays : plan.size === 'mini' ? SIM_CONFIG.mini.maxDays : PROJECT_LIMITS.maxDays);
     const daysLadder = () => { const out: number[] = []; for (let d = PROJECT_LIMITS.minDays; d <= daysMax(); d += 7) out.push(d); for (const x of [daysMax(), plan.days]) if (!out.includes(x) && x <= daysMax()) out.push(x); return out.sort((x, y) => x - y); };
     const focusLadder = () => Array.from({ length: 17 }, (_, i) => Math.round((0.1 + i * 0.05) * 100) / 100);
     const steppers: (() => void)[] = [];
@@ -2062,16 +2069,13 @@ export class GameUI {
         seg([0, 1, 2].map((c) => [String(c), t(`np.big.campaign.${c}`, { cost: B.campaignCost[c] ?? 0 })] as [string, string]), () => String(bp.campaign), (v) => { bp.campaign = Number(v) as 0 | 1 | 2; drawBig(); }),
         h('div.hint', { id: 'np-big-bar' }, t('np.big.campaign_hint', { bar: B.expectation[bp.campaign] ?? 7 })));
       // 0.36.0 (D-105): the superproduction (once the studio has the tool).
-      if (techUnlock(s, 'superproduction')) {
+      // B5 (D-208): it is a size of its own now (the ladder); here, what it needs and what it promises.
+      if (bp.super) {
         const SP = SIM_CONFIG.superprod;
         const why = superBlock(s, Math.max(plan.budget, SP.minBudget), Math.min(plan.days, SP.maxDays));
         bigPushBox.append(
-          h('label.check', null, h('input', { type: 'checkbox', id: 'np-super', checked: bp.super, disabled: !!why && !bp.super, onchange: (e: Event) => {
-            bp.super = (e.target as HTMLInputElement).checked;
-            if (bp.super) { plan.budget = Math.max(plan.budget, SP.minBudget); plan.days = Math.max(plan.days, 280); }
-            syncRanges(); drawBig();
-          } }), ` ${t('np.super')}`),
-          h('div.hint', { id: 'np-super-hint' }, why && !bp.super ? t(`error.${why}`) : t('np.super.hint', { team: SP.minTeam, min: SP.minBudget, max: SP.maxBudget, days: SP.maxDays })),
+          h('label', { id: 'np-super' }, t('np.super')),
+          h(`div.hint${why ? '.warn' : ''}`, { id: 'np-super-hint' }, why ? t(`error.${why}`) : t('np.super.hint', { team: SP.minTeam, min: SP.minBudget, max: SP.maxBudget, days: SP.maxDays })),
           bp.super ? h('div.hint', { id: 'np-super-bar' }, icon('star', 14), ` ${t('np.super.bar', { bar: Math.round(superBar(B.expectation[bp.campaign] ?? 7, { id: '', big: bp } as never, s) * 10) / 10, lift: Math.round(superCeiling(plan.budget) * 100) / 100 })}`) : '',
         );
       }
@@ -2097,10 +2101,43 @@ export class GameUI {
       if (sound) techBox.append(h('label.check', null, h('input', { type: 'checkbox', id: 'np-soundtrack', checked: plan.soundtrack, onchange: (e: Event) => { plan.soundtrack = (e.target as HTMLInputElement).checked; } }), ` ${t('np.soundtrack', { cost: soundtrackCost(plan.size) })}`), h('div.hint', null, t('np.soundtrack.hint')));
     };
 
-    const sizePrice = planning || studio ? h('div.grid2', null,
-      studio ? h('div.section', { id: 'np-size' }, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
-      planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
-    ) : null;
+    // B5 (D-208): the size ladder — minigame, small, medium, big production and superproduction, as each opens.
+    const superOpen = techUnlock(s, 'superproduction') > 0 && (unlocked(s, 'superproduction') || s.projects.some((p) => !!p.big?.super));
+    const sizeOpts: [string, string][] = [
+      ...(planning ? [['mini', t('np.size.mini')] as [string, string]] : []),
+      ['small', t('np.size.small')],
+      ...(studio ? [['medium', t('np.size.medium')] as [string, string]] : []),
+      ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : []),
+      ...(superOpen ? [['super', t('np.size.super')] as [string, string]] : []),
+    ];
+    const sizeKey = () => (plan.size === 'large' && plan.big.super ? 'super' : plan.size);
+    const priceBox = h('div.section', { id: 'np-price' });
+    const drawPrice = () => {
+      clear(priceBox);
+      const prices = PROJECT_LIMITS.prices.filter((p) => plan.size !== 'mini' || p <= SIM_CONFIG.mini.maxPrice);
+      if (!prices.includes(plan.price as never)) plan.price = prices[prices.length - 1]!;
+      priceBox.append(h('label', null, t('np.price')), seg(prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v))));
+    };
+    const pickSize = (v: string) => {
+      const sup = v === 'super';
+      plan.size = (sup ? 'large' : v) as ProjectSize;
+      plan.big.super = sup;
+      fitDays();
+      if (plan.size === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); }
+      if (sup) { plan.budget = Math.max(plan.budget, SIM_CONFIG.superprod.minBudget); plan.days = Math.max(plan.days, 280); }
+      drawPrice(); drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges();
+    };
+    if (planning) drawPrice();
+    const sizeHint = h('div.hint', { id: 'np-size-hint' }, t(`np.size.hint.${sizeKey()}`));
+    // B5 (D-208): the ladder on its own screen (with what each size is); the price on the next one.
+    const sizePrice = planning ? h('div.section', { id: 'np-size' }, h('label', null, t('np.size')),
+      h('div.seg', { id: 'np-sizes' }, ...sizeOpts.map(([v, label]) => h('button', { class: sizeKey() === v ? 'on' : '', dataset: { size: v }, onclick: (e: Event) => {
+        pickSize(v);
+        for (const b of Array.from((e.currentTarget as HTMLElement).parentElement!.children)) b.classList.toggle('on', (b as HTMLElement).dataset.size === v);
+        sizeHint.textContent = t(`np.size.hint.${v}`);
+        refresh();
+      } }, label))),
+      sizeHint) : null;
     // M6: the next game size still closed, with what it needs in plain facts (no «keep playing» hints).
     const nextSize = !studio ? 'medium' : !unlocked(s, 'bigproduction') ? 'large' : null;
     const sizeNext = nextSize && planning ? h('div.hint.size-next', { id: 'np-size-next' }, t(`np.size_next.${nextSize}`), ' ',
@@ -2195,9 +2232,9 @@ export class GameUI {
       const row = (k: string, step: NpTab, value: string) => h('div.np-sum-row', { dataset: { sum: k } },
         h('span.k', null, t(`np.sum.${k}`)), h('span.v', null, value),
         h('button.link', { dataset: { edit: step }, onclick: () => showTab(step) }, t('np.sum.change')));
-      const sizeTxt = t(`np.size.${plan.size}`);
+      const sizeTxt = t(`np.size.${sizeKey()}`);
       summaryBox.append(...[
-        row('topic', 'game', `${plan.sequelOf ? `${t('np.sum.sequel')} · ` : ''}${t(`topic.${plan.topicId}.name`)}${studio ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
+        row('topic', 'game', `${plan.sequelOf ? `${t('np.sum.sequel')} · ` : ''}${t(`topic.${plan.topicId}.name`)}${planning ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
         row('production', 'production', [t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'), planning ? t('np.sum.budget', { budget: plan.budget }) : '', t('np.sum.days', { days: plan.days })].filter(Boolean).join(' · ')),
         planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
         market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => platformName(id)).join(', ') : '', dealsOpen(s) ? (plan.publisher ? t(`publisher.${plan.publisher}`) : t('np.deal.none')) : ''].filter(Boolean).join(' · ')) : null,
@@ -2208,7 +2245,7 @@ export class GameUI {
     const drawStrip = () => {
       clear(strip);
       strip.append(...[h('b', null, plan.name || '—'), h('span', null, t(`topic.${plan.topicId}.name`)),
-        studio ? h('span', null, t(`np.size.${plan.size}`)) : null,
+        planning ? h('span', null, t(`np.size.${sizeKey()}`)) : null,
         planning ? h('span', null, fmtPrice(plan.price)) : null,
         h('span', null, t('np.sum.days', { days: plan.days })),
         planning ? h('span', null, t('np.sum.budget', { budget: plan.budget })) : null,
@@ -2222,7 +2259,8 @@ export class GameUI {
       page('game', [[kindBox]], () => hasSequel),
       page('game', [[topicSec]], () => kind === 'new' || !plan.sequelOf),
       ...(planning
-        ? [page('game', [[sizePrice, sizeNext], [lessonBox]], () => !!sizePrice || !!sizeNext || lessonBox.childElementCount > 0),
+        ? [page('game', [[sizePrice, sizeNext]], () => !!sizePrice || !!sizeNext),
+            page('game', [[planning ? priceBox : null], [lessonBox]], () => planning || lessonBox.childElementCount > 0),
             page('production', [[focusSec, budgetSec], [daysSec]]),
             page('production', [[bigBox]], () => plan.size === 'large'),
             page('production', [[bigPushBox]], () => plan.size === 'large'),
@@ -2230,7 +2268,8 @@ export class GameUI {
             page('content', [[h('div.section', null, featureBox)]]),
             ...(ideasSec ? [page('content', [[ideasSec]])] : []),
             ...(market ? [page('market', [[identityBox]], hasIdentity), page('market', [[directionBox]], () => studio && unlocked(s, 'direction')), page('market', [[platBox]], () => platformsOpen(s)), page('market', [[dealBox]], () => dealsOpen(s))] : [])]
-        : [page('game', [[sizePrice, sizeNext], [lessonBox]], () => !!sizePrice || !!sizeNext || lessonBox.childElementCount > 0),
+        : [page('game', [[sizePrice, sizeNext]], () => !!sizePrice || !!sizeNext),
+            page('game', [[planning ? priceBox : null], [lessonBox]], () => planning || lessonBox.childElementCount > 0),
             page('game', [[identityBox]], hasIdentity),
             page('game', [[directionBox]], () => studio && unlocked(s, 'direction')),
             page('game', [[platBox]], () => platformsOpen(s)),
@@ -3161,7 +3200,13 @@ export class GameUI {
     }
     // 0.38.0 (D-112): games made to order, once publishers know the studio.
     if (commissionsOpen(s) || distributionOpen(s)) entries.push({ id: 'commissions', ic: 'briefcase', label: t('work.commissions') + ((n) => (n ? ` (${n})` : ''))((commissionsOpen(s) ? bizOf(s).offers.length + bizOf(s).rights.length : 0) + (s.company.distribution?.offers.length ?? 0)), desc: t('work.commissions_desc'), score: 28, open: () => this.showCommissions() });
-    if (unlocked(s, 'research') && !s.research) entries.push({ id: 'research', ic: 'flask', label: t('work.research'), desc: t('work.research_desc'), score: 32, open: () => this.showResearch() });
+    if (unlocked(s, 'research') && !s.research) {
+      // B5 (D-208): the newest tool the studio could build, with what it makes possible («with this you will be able to…»).
+      const fresh = newTools(s).filter((id) => s.progress?.techs?.includes(id) && !researchBlock(s, id));
+      const tech = fresh.length ? getTech(fresh[fresh.length - 1]!) : null;
+      const can = tech ? t('tech.can', { tech: tech.id, can: t(tech.unlocks ? `tech.unlock.${tech.unlocks}` : `tech.${tech.id}.desc`) }) : '';
+      entries.push({ id: 'research', ic: 'flask', label: t('work.research'), desc: tech ? can : t('work.research_desc'), score: tech ? 45 : 32, why: tech ? can : undefined, open: () => this.showResearch() });
+    }
     entries.sort((x, y) => y.score - x.score);
     const top = entries[0]!;
     const list = h('div.tiles.work-tiles', { id: 'work-list' }, ...entries.map((e, i) => h(`button.tile${i === 0 ? '.recommended' : ''}`, { id: `choose-${e.id === 'game' ? 'game' : e.id}`, dataset: { work: e.id }, onclick: () => e.open() },
@@ -4233,6 +4278,7 @@ export class GameUI {
       this.closeModal(true);
     } }, t(lvl ? 'research.refine_short' : 'research.start_short', { cost: researchCost(s, techId), days: days(researchWork(s, techId)) }));
     const open = TECHS.filter((tech) => { const b = researchBlock(s, tech.id); return techLevel(s, tech.id) < 2 && b !== 'tech_requires' && b !== 'tech_office' && b !== 'tech_later'; });
+    const fresh = newTools(s).filter((id) => s.progress?.techs?.includes(id)); // B5 (D-208): presented, not built yet
     // HW (D-183): the hardware branches show once the studio can reach them; until then, one line says they will come.
     const hwOpen = hwBranchesOpen(s);
     const branches = TECH_BRANCHES.filter((b) => hwOpen || !HW_BRANCHES.includes(b));
@@ -4249,11 +4295,11 @@ export class GameUI {
       open.length ? ((rows) => h('div.section', null, h('div.label', null, t('research.open_now')),
         h('div.tech-open', null, ...rows.slice(0, 4)),
         rows.length > 4 ? this.more('research-more-open', t('research.more_open', { n: rows.length - 4 }), h('div.tech-open', null, ...rows.slice(4))) : null))(
-        // The cheapest first: what the studio can start soonest.
-        [...open].sort((x, y) => researchCost(s, x.id) - researchCost(s, y.id)).map((tech) => {
+        // B5 (D-208): the tools just presented first («New»), then the cheapest: what the studio can start soonest.
+        [...open].sort((x, y) => Number(fresh.includes(y.id)) - Number(fresh.includes(x.id)) || researchCost(s, x.id) - researchCost(s, y.id)).map((tech) => {
           const lvl = techLevel(s, tech.id);
-          return h(`div.tech-row${lvl ? '.owned' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
-            h('div.tech-what', null, h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
+          return h(`div.tech-row${lvl ? '.owned' : ''}${fresh.includes(tech.id) ? '.fresh' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
+            h('div.tech-what', null, h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`, fresh.includes(tech.id) ? h('span.chip.good', null, t('tech.new')) : null),
               tech.unlocks ? h('div.d', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
               // EC (D-197): a visible requirement — the experience it still needs.
               researchBlock(s, tech.id) === 'tech_needs_know' ? h('div.hint', { dataset: { need: 'tech_needs_know' } }, this.knowNeedText(tech.needsKnow!)) : null),

@@ -1471,3 +1471,7 @@ html.touch .pp-switch button { min-height: 44px; }
 .np-wizard .np-head { padding-right: 48px; }
 @media (min-height: 501px) { .np-wizard .np-head { padding-right: 0; } } /* the title row holds the × there */
 .np-steps .np-step { white-space: nowrap; }
+
+/* B5 (D-208): the size ladder — up to five rungs, wrapping into two rows where it must. */
+#np-sizes { flex-wrap: wrap; }
+#np-sizes button { flex: 1 1 auto; min-width: 28%; min-height: 44px; }

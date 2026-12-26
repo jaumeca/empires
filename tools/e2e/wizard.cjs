@@ -44,10 +44,14 @@ async function run(browser, label, ctxOpts) {
   await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: Next first shows the rest of the game step (size and price), Back appears`, (await step(page)) === 'game' && (await visible(page, '.np-page:not([hidden]) .seg')) && (await visible(page, '#np-back')));
-  await page.click('.np-page:not([hidden]) .seg button:nth-child(2)'); // medium
+  await page.click('.np-page:not([hidden]) #np-sizes [data-size="medium"]'); // B5 (D-208): the ladder starts with the minigame
   await page.waitForTimeout(200);
   const strip1 = await page.textContent('#np-strip');
   check(`${label}: the plan line follows the choices`, /mediano/i.test(strip1), strip1);
+  await page.click('#np-forward');
+  await page.waitForTimeout(250);
+  // B5 (D-208): the price has its own screen, still in «The game».
+  check(`${label}: Next shows the price, still in the game step`, (await step(page)) === 'game' && (await visible(page, '.np-page:not([hidden]) #np-price')));
   await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: Next goes to production`, (await step(page)) === 'production' && (await visible(page, '#np-back')));
@@ -64,7 +68,7 @@ async function run(browser, label, ctxOpts) {
   // Back to the start: nothing lost.
   await page.click('#np-back'); await page.waitForTimeout(150);
   await page.click('#np-back'); await page.waitForTimeout(150);
-  const kept = await page.evaluate((tp) => ({ step: document.querySelector('.np-step.on')?.dataset.tab, budget: document.querySelector('#np-budget').dataset.value, topic: document.querySelector(`[data-topic="${tp}"]`)?.classList.contains('on'), medium: document.querySelector('.np-panel[data-panel="game"] .seg button:nth-child(2)')?.classList.contains('on') }), topic);
+  const kept = await page.evaluate((tp) => ({ step: document.querySelector('.np-step.on')?.dataset.tab, budget: document.querySelector('#np-budget').dataset.value, topic: document.querySelector(`[data-topic="${tp}"]`)?.classList.contains('on'), medium: document.querySelector('.np-panel[data-panel="game"] #np-sizes [data-size="medium"]')?.classList.contains('on') }), topic);
   check(`${label}: going back keeps every choice`, kept.step === 'game' && kept.budget === '3000' && kept.topic && kept.medium, JSON.stringify(kept));
   // Straight to the summary from the steps; the name is written there.
   await page.click('#np-tab-summary');

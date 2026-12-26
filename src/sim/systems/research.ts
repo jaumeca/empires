@@ -134,6 +134,33 @@ function activityBlock(s: GameState, cost: number): string | null {
  * activity); its id in the activity is ENGINE_VERSION. It needs the engine and something to gain.
  */
 export const ENGINE_VERSION = 'engine_version';
+/** B5 (D-208): the tool could be researched now or soon — only money, the reserve or a busy team stand in the way. */
+export function techReachable(s: GameState, id: string): boolean {
+  const why = researchBlock(s, id);
+  return why === null || why === 'not_enough_money' || why === 'no_reserve' || why === 'busy' || why === 'research_in_progress';
+}
+
+/** B5 (D-208): the tools that open a possibility (tier 2 and up), reachable and not researched yet, in tree order. */
+export function newTools(s: GameState): string[] {
+  if (!unlocked(s, 'research')) return [];
+  return TECHS.filter((t) => t.tier >= 2 && !!t.unlocks && techLevel(s, t.id) < 1 && techReachable(s, t.id)).map((t) => t.id);
+}
+
+/**
+ * B5 (D-208): a tool is presented when it becomes reachable — once, one a day at most («with this you will be able
+ * to…»). Older saves (no list yet) take what is already reachable as known: no flood of old news.
+ */
+export function techMomentsDay(s: GameState, emit: EventSink): void {
+  if (!s.setupComplete || s.pendingDecision || !unlocked(s, 'research')) return;
+  const p = (s.progress ??= { seen: [], days: {} });
+  const fresh = newTools(s);
+  if (!p.techs) { p.techs = fresh; return; }
+  const next = fresh.find((id) => !p.techs!.includes(id));
+  if (!next) return;
+  p.techs = [...p.techs, next];
+  emit({ type: 'tech_available', techId: next, severity: 'info' });
+}
+
 export function engineVersionBlock(s: GameState): string | null {
   if (!s.company.engine) return 'engine_none';
   if (versionGain(s) < 0.04) return 'engine_current';

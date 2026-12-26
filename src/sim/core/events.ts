@@ -79,6 +79,8 @@ export type SimEvent =
   | { type: 'prototype_validated'; projectId: string; severity: 'info' }
   | { type: 'routine'; empirianId: string; kind: 'drink' | 'rest' | 'chat'; partnerId?: string; mentoring?: boolean; severity: 'info' }
   | { type: 'unlock'; unlockId: import('../model/state').UnlockId; severity: 'important' }
+  /** B5 (D-208): a tool that opens a possibility can now be researched (presented once). */
+  | { type: 'tech_available'; techId: string; severity: 'info' }
   | { type: 'fame'; aspect: import('../model/state').FameAspect; level: 'great' | 'poor' | 'recovered'; severity: 'important' }
   | { type: 'relation'; a: string; b: string; kind: import('../model/state').RelationKind; severity: 'info' }
   | { type: 'achievement'; achievementId: string; itemId: string; severity: 'important' }

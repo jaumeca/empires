@@ -895,7 +895,7 @@ export interface GameState {
   /** Tutorial for new players (AW.A). */
   tutorial: Tutorial;
   /** Progression (D-062): what has been unlocked (announced) and when. */
-  progress?: { seen: UnlockId[]; days?: Partial<Record<UnlockId, number>>; /** Tests/debug only (unlockAll): every computer model on sale. */ allPcs?: boolean };
+  progress?: { seen: UnlockId[]; days?: Partial<Record<UnlockId, number>>; /** B5 (D-208): tools that open a possibility, already presented (absent in older saves). */ techs?: string[]; /** Tests/debug only (unlockAll): every computer model on sale. */ allPcs?: boolean };
   /** GT.6: maintenance job in progress (null = none). Optional: older saves have none. */
   support?: SupportJob | null;
   /** GT.6: pacing of the later-life happenings of products. */

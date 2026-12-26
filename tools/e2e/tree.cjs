@@ -7,6 +7,7 @@
 const { chromium } = require('./lib/browser.cjs');
 const { npAware } = require('./np.cjs');
 const path = require('path');
+const { reveal } = require('./np.cjs');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-tree';
 require('fs').mkdirSync(out, { recursive: true });
@@ -60,6 +61,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
     s.company.tech.production_tools = 1; s.company.tech.superproduction = 1;
+    s.day = Math.max(s.day, 4 * 365); if (!s.progress.seen.includes('superproduction')) s.progress.seen.push('superproduction'); // B5 (D-208): presented in year 5
     window.__empires.readyToMove(); g.dispatch({ type: 'expand_office' });
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (let i = 4; i < 8; i++) { fit('desk_basic'); s.hiring.candidates.push({ id: `H${i}`, name: ['Ona', 'Biel', 'Nil', 'Ada'][i - 4], appearance: { skin: i % 7, hairStyle: i % 7, hairColor: i, top: i % 4, topColor: i, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 5, design: 5, creativity: 5, management: 3 }, trait: 'curious', salary: 400, expiresDay: 999 }); g.dispatch({ type: 'hire', candidateId: `H${i}` }); }
@@ -68,14 +70,14 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(400);
   const office = await page.evaluate(() => ({ size: window.__empires.game.state.office.size, n: window.__empires.game.state.empirians.length }));
   check('headquarters and eight people', office.size === 'hq' && office.n >= 8, JSON.stringify(office));
-  await page.click('.seg button:has-text("Gran producción"), .seg button:has-text("Big production")');
-  await page.waitForTimeout(300);
-  check('the big plan offers a superproduction', await page.isVisible('#np-super'));
-  await page.check('#np-super');
+  // B5 (D-208): the superproduction is the top rung of the size ladder.
+  check('the size ladder offers a superproduction', await page.evaluate(() => !!document.querySelector('#np-sizes [data-size="super"]')));
+  await reveal(page, '#np-sizes');
+  await page.click('#np-sizes [data-size="super"]');
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => ({ budget: Number(document.getElementById('np-budget').dataset.value), max: Number(document.getElementById('np-budget').dataset.max), days: Number(document.getElementById('np-days').dataset.max), bar: document.getElementById('np-super-bar')?.textContent ?? '' }));
   check('…with a real budget, up to a year and the expectation shown', r.budget >= 150000 && r.max > 150000 && r.days === 365 && /\d/.test(r.bar), JSON.stringify(r));
-  await page.evaluate(() => document.getElementById('np-super')?.scrollIntoView());
+  await reveal(page, '#np-super');
   await page.screenshot({ path: path.join(out, 'plan-super.png') });
   await page.click('#start-project');
   await page.waitForTimeout(500);
