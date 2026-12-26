@@ -8,7 +8,7 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 - **Integración** autorizada por el titular: `despliegue` avanzó por fast-forward hasta `desarrollo` (2e09828). Comprobado desde `despliegue` antes de subir: compilación de producción, unitarias 1102/1102, e2e play 21/21, transfer 30/30, b7 40/40 y webprod 13/13.
 - **Versión 0.47.0** (compilación iOS 4700; Android `versionCode` 4700, calculado desde `package.json`), a petición del titular: `package.json`, `package-lock.json` y el proyecto de Xcode.
-- **Sin publicar:** la web sigue en 0.46.0 y no se ha compilado iOS.
+- **Publicada en empires.top** con autorización del titular: candidata desde `despliegue` 3509e99 (bundle `c07e1418…`), comprobada (webprod, play, persistence, primeros minutos), enviada a `production-web` (84a16ab, push normal). Web real: `site-check` 14/14 en escritorio y móvil. iOS sin compilar.
 
 ---
 

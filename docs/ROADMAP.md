@@ -4,7 +4,7 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
-> **Estado (2026-12-26, versión candidata 0.47.0, compilación 4700 — notas del iPhone, D-203):** 33 cambios del titular en 8 bloques. Validados (unitarias 1102/1102, 76/76 e2e, auditoría limpia en 12 pantallas) e integrados en `despliegue` con autorización del titular. **Sin publicar**: la web sigue en 0.46.0 (`production-web` sin tocar); iOS sin compilar (hace falta un Mac).
+> **Estado (2026-12-26, versión candidata 0.47.0, compilación 4700 — notas del iPhone, D-203):** 33 cambios del titular en 8 bloques. Validados (unitarias 1102/1102, 76/76 e2e, auditoría limpia en 12 pantallas) e integrados en `despliegue` con autorización del titular. **Publicada en empires.top el 2026-12-26** con autorización del titular (`production-web` 84a16ab, `site-check` 14/14); iOS sin compilar (hace falta un Mac).
 > - ✅ **Bloque 1, fallos** (D-204): sueldo, motivo junto al botón, giro, pausa en fichas, «Año · Día», duración de avisos. e2e `b1.cjs`.
 > - ✅ **Bloque 2, equipo y sueldos** (D-205): sin negociar, subidas automáticas agrupadas, marchas raras con aviso y arreglo. Medido en `docs/ECONOMIA.md` §5.6.
 > - ✅ **Bloque 3, decoración** (D-206): arrastrar con el dedo, sitios válidos, guardar cualquier pieza, efectos en palabras, seis zonas listas, guía que no tapa. e2e `b3.cjs`.
