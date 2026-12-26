@@ -102,3 +102,18 @@ No hay cambios de equilibrio ni del formato de guardado; las partidas existentes
 
 Ver la entrada de `docs/DEVELOPMENT_LOG.md` de esta sesión: repetición de las partidas 1 y 3,
 compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
+
+## 6. Notas del iPhone (D-203), bloques 1–3
+
+| Commit | Mejora | Prueba |
+|---|---|---|
+| `da76c19` | Subir el sueldo siempre funciona | `tests/sim/hr.test.ts` |
+| `c4d2cc5` | El motivo de un botón que no hace nada aparece debajo de él | `tools/e2e/b1.cjs`, `funds.cjs` |
+| `635002f` | Fichas que paran el tiempo; «Año · Día» junto al dinero | `tools/e2e/b1.cjs` |
+| `88cb7c3` | Avisos que duran lo que se tarda en leerlos | `tests/render/toastQueue.test.ts` |
+| `fdeb828` | Sueldos sin negociar, marchas raras con aviso y arreglo | `tests/sim/hr.test.ts`, `tools/e2e/hr.cjs` |
+| `4f01ece` | Un aviso importante que espera ya no bloquea los siguientes | `tools/e2e/b1.cjs` (falla antes) |
+| `fc67027` | Zonas listas y «Guardar» para cualquier pieza | `tests/sim/zoneKits.test.ts` |
+| `367a55d` | Arrastrar con el dedo, sitios válidos, efectos en palabras, guía que no tapa | `tools/e2e/b3.cjs` (la guía falla antes en 3 de 4 pantallas) |
+| `b8346b9` | Una zona cuenta como decorar para la guía | `tests/sim/zoneKits.test.ts` (falla antes) |
+

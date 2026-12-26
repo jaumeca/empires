@@ -1076,6 +1076,13 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - Despedir, subir el sueldo a mano, primas, reuniones y ascensos siguen igual. Un ascenso pedido se responde sí o no.
 - Irse es raro y siempre por un motivo que se ve: mal pagado o muy desanimado. Primero avisa, con el motivo, la fecha a partir de la que podría irse y un botón que lo arregla en su ficha. Hay cuatro semanas de margen.
 
+### 41.3 Decoración para el dedo `[IMPLEMENTADO]` (D-206)
+- Se arrastra una pieza con el dedo y se suelta donde va; unas baldosas verdes marcan dónde cabe.
+- Girar, guardar, vender y deshacer, a mano, para cualquier pieza.
+- Al colocar algo, lo que hace sube en palabras desde donde cae (sin números).
+- Seis zonas listas de unas cuatro piezas (descanso, reuniones, rincón creativo, juegos, mesa doble, mascotas), con su precio total. Usan lo guardado primero y después cada pieza se mueve por separado.
+- La tarjeta de la guía se aparta de lo que pide tocar.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

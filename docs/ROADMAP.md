@@ -4,6 +4,12 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-26, notas del iPhone, D-203):** 33 cambios del titular en 8 bloques, en `desarrollo` (sin publicar; `despliegue` y `production-web` sin tocar).
+> - ✅ **Bloque 1, fallos** (D-204): sueldo, motivo junto al botón, giro, pausa en fichas, «Año · Día», duración de avisos. e2e `b1.cjs`.
+> - ✅ **Bloque 2, equipo y sueldos** (D-205): sin negociar, subidas automáticas agrupadas, marchas raras con aviso y arreglo. Medido en `docs/ECONOMIA.md` §5.6.
+> - ✅ **Bloque 3, decoración** (D-206): arrastrar con el dedo, sitios válidos, guardar cualquier pieza, efectos en palabras, seis zonas listas, guía que no tapa. e2e `b3.cjs`.
+> - ⬜ Bloques 4 (crear y cuidar juegos), 5 (progresión), 6 (tutorial), 7 (interfaz sin scroll) y 8 (personajes).
+
 > **Estado (2026-12-25, versión candidata 0.46.0, compilación 4600):** cierre de la gran actualización: hardware y consolas, componentes, motores, investigación y conocimiento, desbloqueos, seis etapas, economía, mascotas, rivales que evolucionan e interfaz móvil.
 > - **Ramas (D-202, `docs/RAMAS.md`):** `desarrollo` y `despliegue`, en el mismo commit validado. `production-web` es solo el canal técnico de Hostinger. **Web publicada el 2026-12-26** con autorización del titular (`dc09b3b`), comprobada en https://empires.top (`site-check` 14/14).
 > - **Pruebas:** 1060/1060 unitarias; `run-all.sh` con 63 guiones e2e en verde tras corregir `topics` (su preparación daba por hecho el umbral antiguo de temas). `uxgoals` falló una vez por sincronización y luego dio 170/170 dos veces. Auditoría de interfaz limpia, webprod 13/13, firstminutes sin errores.

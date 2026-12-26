@@ -4,6 +4,51 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-26 — Notas del iPhone (D-203): bloques 1 a 3
+
+### Hecho
+- **Bloque 1, fallos (D-204):**
+  - subir el sueldo pasa siempre;
+  - el motivo de un botón que no hace nada sale debajo de él;
+  - la oficina sigue el tamaño real al girar;
+  - las fichas paran el tiempo;
+  - «Año 4 · Día 212» junto al dinero;
+  - los avisos duran lo que tarda en leerse su texto.
+- **Bloque 2, equipo y sueldos (D-205):**
+  - sin negociación;
+  - subidas automáticas por valía y por coste de la vida (3 % al año), en un solo aviso;
+  - marchas solo con motivo, aviso de cuatro semanas y un botón que lo arregla.
+- **Bloque 3, decoración (D-206):**
+  - arrastrar con el dedo;
+  - baldosas verdes donde cabe la pieza;
+  - guardar cualquier pieza;
+  - efectos en palabras al colocar;
+  - seis zonas listas a precio de catálogo, usando lo guardado primero;
+  - la tarjeta de la guía no tapa lo que pide tocar.
+- **Fallo encontrado de paso:** un aviso importante que esperaba un toque bloqueaba todos los siguientes (lo destapó `tabletop`, 42/44). Ahora cede el sitio cuando llega otro.
+
+### Resultados reales
+- **Unitarias:** 1075/1075 antes del bloque 3, y las nuevas de zonas (10) en verde.
+- **e2e por bloque** (sobre la compilación de cada bloque):
+  - b1 20/20; hr 49/49; petcare 52/52; uxgoals 170/170;
+  - funds 24/24 (ahora lee también el motivo junto al botón);
+  - b3 24/24 (dos veces); decor 10/10; editor 73/73; layouts 30/30;
+  - tabletop 44/44 (tras el arreglo de avisos); tutorial 20/20.
+- **Reproducido antes de arreglar, en la compilación 0.46:**
+  - b1 daba 12/19;
+  - la tarjeta de la guía tapaba el catálogo de decorar en 3 de 4 pantallas;
+  - colocar una zona no completaba el paso «decora» (prueba unitaria que fallaba).
+- **Medidas del bloque 2:** `docs/ECONOMIA.md` §5.6.
+
+### Riesgos y deuda
+- Con inflación del 3 %, los estudios grandes acaban con algo más de dinero a 10 años: ECB, de 7,6 a 8,1 M. Es una palanca para el titular.
+- Ignorar los avisos de marcha sigue saliendo de media un 10 % más rico en un escenario, con mucha variación, como en 0.46.
+- Al elegir una pieza, la vista se reencuadra porque cambia la barra inferior.
+- En el iPhone horizontal la habitación se ve pequeña con el catálogo abierto. Queda para el bloque 7.
+
+### Próxima tarea
+Bloque 4: crear y cuidar juegos.
+
 ## 2026-12-25 — Versión candidata 0.46.0 y dos ramas permanentes
 
 ### Hecho
