@@ -439,11 +439,17 @@ html[data-decor] #hud-decor { --sec: #ffb98a; }
   .decor-panel.collapsed { max-width: calc(100vw - 2 * var(--gap)); left: 50% !important; right: auto !important; transform: translateX(-50%); }
 }
 @media (max-width: 480px) { .decor-panel.collapsed #decor-grid, .decor-panel.collapsed #decor-expand { display: none; } }
-/* A short landscape screen: the head is one row (the bar already says «Decorar»). */
-@media (max-height: 500px) {
+/* A short landscape screen or a phone upright: the head is one row (the bar already says «Decorar»). */
+@media (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
   .decor-panel .sec-title > .sec-ic { display: none; }
-  .decor-panel .sec-title { gap: 6px; }
+  .decor-panel .sec-title { gap: 4px; }
+  .decor-panel .sec-head { padding-left: 10px; padding-right: 10px; }
+  .decor-panel .sec-money { margin-left: 0; }
   .decor-tools { gap: 2px; }
   .decor-tools .close { margin-left: 0; }
   .decor-panel .sec-money { padding-left: 8px; padding-right: 8px; }
 }
+
+/* The selected piece's actions: one line each (the sale's price included). */
+.decor-sel .sel-actions > button { white-space: nowrap; }
+.decor-sel .sel-actions #decor-sell canvas, .decor-sel .sel-actions #decor-sell img { display: none; }
