@@ -312,6 +312,18 @@ Medido con los mismos escenarios: 4 semillas hasta 10 años y 3 hasta 20.
 - **A 10 años** (4 semillas, escenarios A–F; antes → ahora): A 3,05 → 3,08 M; B 7,60 → 8,12 M; C 0,36 → 0,29 M; C′ 4,99 → 5,34 M; D 8,09 → 9,09 M; E 3,08 → 3,52 M; F 2,94 → 2,99 M. Los estudios pequeños quedan igual; los grandes, de un 7 a un 14 % más ricos, porque ya no pierden gente. El coste de la vida (3 %) compensa una parte. **Pendiente del titular:** si quiere que siga igual de exigente, la palanca es `economy.inflation` (cada punto, ~2–3 % menos de dinero en B a 10 años).
 - **Riesgo que ya existía:** en B, no atender los avisos acaba de media un 10–16 % más rico (gana en 4 de 8 semillas, con mucha variación); en 0.46 era un 11 %. Despedir o perder a alguien y contratar a otro sigue saliendo barato en estudios grandes.
 
+### 5.7 Cuidar los juegos (D-207, notas del iPhone, bloque 4)
+`tools/sim-runner/care.report.ts`, 12 semillas. A: solo juegos. M: juegos y cuidarlos (parche con 6 o más errores, DLC con nota de 7 o más tras el lanzamiento). X: clásicos y ediciones especiales. Dinero medio; «gana» = semillas en que supera a A.
+
+| Estrategia | 1 año, antes → ahora | 2 años, antes → ahora | Fama a 2 años, antes → ahora | Gana a A a 2 años, antes → ahora |
+|---|---|---|---|---|
+| A solo juegos | 131 k → 131 k | 568 k → 568 k | 5,3 → 5,3 | — |
+| M juegos y cuidarlos | 132 k → 138 k | 507 k → **546 k** (−10,8 % → **−3,9 %**) | 7,3 → **8,0** | 1/12 → **3/12** |
+| X clásicos y ediciones | 148 k → 147 k | 522 k → 530 k | 7,7 → 8,2 | 3/12 → 1/12 |
+
+- Cuidar los juegos deja de ser claramente peor y da un 51 % más de fama, pero no es la opción siempre mejor.
+- La reputación llega a 100 en todas las estrategias el segundo año: no distingue.
+
 ## 6. Riesgos y pendientes
 
 - **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.

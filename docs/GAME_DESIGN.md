@@ -1083,6 +1083,15 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - Seis zonas listas de unas cuatro piezas (descanso, reuniones, rincón creativo, juegos, mesa doble, mascotas), con su precio total. Usan lo guardado primero y después cada pieza se mueve por separado.
 - La tarjeta de la guía se aparta de lo que pide tocar.
 
+### 41.4 Crear y cuidar juegos `[IMPLEMENTADO]` (D-207)
+- La creación va por pantallas que caben enteras en cualquier pantalla, con «−» y «+» en lugar de barras. Las listas largas pasan página con ‹ ›.
+- Lo primero: «Juego nuevo» o «Secuela». La secuela rellena mundo y nombre.
+- El ordenador enseña todo lo que se puede hacer ahora, con lo recomendado primero y el motivo.
+- «Cuidar un juego» (parche, DLC, adaptación, reediciones) dice, para cada juego, lo que aporta, lo que cuesta y lo que tarda.
+- Parches, DLC y adaptaciones solo para juegos del último año; los clásicos se reeditan aparte.
+- Cuidar los juegos da algo menos de dinero que hacer juegos nuevos, pero mucha más fama.
+- Cuando un juego deja de venderse llega un aviso discreto con su resumen: gráfica y beneficio o pérdida. Se puede releer en «Tus juegos».
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

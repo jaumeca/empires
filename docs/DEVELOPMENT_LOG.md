@@ -4,6 +4,36 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-26 — Notas del iPhone (D-203): bloque 4, crear y cuidar juegos
+
+### Hecho (D-207)
+- **Creación por pantallas que caben:** ningún paso desplaza en iPhone vertical u horizontal, iPad ni ordenador. Botones «−» y «+» en lugar de barras; las cuadrículas largas pasan página con ‹ ›.
+- **Juego nuevo o secuela, lo primero.** La secuela rellena mundo y nombre y se salta el tema.
+- **El ordenador lo enseña todo,** con lo recomendado primero y su motivo.
+- **Ventana «Cuidar un juego»:** por juego, ganancia estimada, fama, coste, días y botón. Las reediciones de clásicos van aparte.
+- **Solo juegos del último año** para parches, DLC y adaptaciones.
+- **Más efecto, medido:** cuidar juegos pasa de −10,8 % a −3,9 % de dinero a 2 años frente a hacer solo juegos, con +51 % de fama; gana en 3 de 12 semillas (`docs/ECONOMIA.md` §5.7).
+- **Resumen al acabar las ventas:** aviso discreto en la bandeja; gráfica y beneficio o pérdida; se puede releer en «Tus juegos».
+- **Fallos encontrados de paso:**
+  - la cabecera tapaba la «×» de la creación en iPhone horizontal (`play.cjs`);
+  - mis reglas nuevas no chocan con el ‹ › del fundador (comprobado).
+
+### Resultados reales
+- **Unitarias:** 1080/1080. Las 4 nuevas (`tests/sim/care.test.ts`) fallan antes y pasan después.
+- **e2e sobre la compilación final:**
+  - b4 26/26 (en 0.46 falla: desplazamiento, barras, sin «nuevo o secuela»); wizard 51/51; play 21/21; b3 24/24.
+  - Antes de los últimos retoques de estilo: products 10/10 (con una comprobación nueva), platforms 12/12, bigproduction 10/10, tree 12/12, sequels 10/10, funds 24/24, progression 15/15, creative 8/8, compact 14/14, deals 7/7, topics 12/12, lessons 16/16, profiles 4/4, fame 7/7, features 7/7, hardware 46/46, economy 18/18, collection 10/10, contracts 10/10, pause 19/19, team 14/14, tutorial 20/20, twogames 7/7, story 11/11, sound 12/12, b1 20/20, desktop 15/15.
+- **Capturas** en iPhone vertical y horizontal, iPad y ordenador, revisadas. Arreglado al verlas: botón cortado en la ventana de cuidar (horizontal), motivo de la recomendación oculto, «×» sobre una pestaña.
+
+### Riesgos y deuda
+- `gallery.cjs` (fuera de `run-all`) falla al principio igual que en 0.46: busca un botón del creador de fundador que ya no existe.
+- El gesto rápido de `b3` dependía de la velocidad de la máquina; ahora se simula como un gesto real.
+- La ganancia estimada de un juego recién lanzado, sin semanas de ventas, sale «pocas ventas extra».
+- La recomendación del ordenador es una regla sencilla; puede no ser la mejor jugada.
+
+### Próxima tarea
+Bloque 5: progresión de los años 1 a 5.
+
 ## 2026-12-26 — Notas del iPhone (D-203): bloques 1 a 3
 
 ### Hecho

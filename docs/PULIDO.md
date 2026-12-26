@@ -103,7 +103,7 @@ No hay cambios de equilibrio ni del formato de guardado; las partidas existentes
 Ver la entrada de `docs/DEVELOPMENT_LOG.md` de esta sesión: repetición de las partidas 1 y 3,
 compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
 
-## 6. Notas del iPhone (D-203), bloques 1–3
+## 6. Notas del iPhone (D-203), bloques 1–4
 
 | Commit | Mejora | Prueba |
 |---|---|---|
@@ -116,4 +116,7 @@ compilación, pruebas unitarias, todos los e2e y la auditoría de la interfaz.
 | `fc67027` | Zonas listas y «Guardar» para cualquier pieza | `tests/sim/zoneKits.test.ts` |
 | `367a55d` | Arrastrar con el dedo, sitios válidos, efectos en palabras, guía que no tapa | `tools/e2e/b3.cjs` (la guía falla antes en 3 de 4 pantallas) |
 | `b8346b9` | Una zona cuenta como decorar para la guía | `tests/sim/zoneKits.test.ts` (falla antes) |
+| `26db5e8` | Cuidar solo juegos recientes, fin de ventas, ganancia estimada, más efecto medido | `tests/sim/care.test.ts` (fallan las 4 antes) |
+| `0414371` | Creación por pantallas sin desplazamiento, «−»/«+», nuevo o secuela, ordenador completo, ventana de cuidar, resumen | `tools/e2e/b4.cjs` (falla en 0.46) |
+| `339c348` | La «×» de la creación se puede tocar en iPhone horizontal | `tools/e2e/play.cjs` (fallaba) |
 
