@@ -83,17 +83,16 @@ export class TutorialUI {
         if (!s.tutorial.gift) {
           const g = (base: string) => t(desk && hasKey(`${base}_desktop`) ? `${base}_desktop` : base, { max: SIM_CONFIG.tutorial.giftMax });
           if (this.host.decorActive()) return { text: g('tut.gift_open') };
-          if (modal === 'hub') return { text: g('tut.gift'), target: '#hub-decor' };
-          return shown('#hud-decor') ? { text: g('tut.gift'), target: '#hud-decor' } : { text: g('tut.gift_menu'), target: '#hud-more' };
+          return { text: g('tut.gift'), target: '#hud-decor' };
         }
         if (this.host.decorActive()) return { text: k('tut.decorate_open') };
-        if (modal === 'hub') return { text: k('tut.decorate'), target: '#hub-decor' };
-        return shown('#hud-decor') ? { text: k('tut.decorate'), target: '#hud-decor' } : { text: k('tut.decorate_menu'), target: '#hud-more' };
+        return { text: k('tut.decorate'), target: '#hud-decor' };
       case 'story': return modal === 'story' ? null : { text: k('tut.story'), world: shelf ? { item: shelf.uid } : undefined };
       case 'hiring':
-        if (modal === 'hub') return { text: k('tut.hiring'), target: '#hub-team', ok: true };
+        // D-212: the Studio's Summary offers the first candidate; Team has all of them.
+        if (modal === 'overview') return { text: k('tut.hiring'), target: shown('#hub-hire') ? '#hub-hire' : '[data-sec-tab="team"]', ok: true };
         if (modal === 'team') return { text: k('tut.hiring'), ok: true };
-        return { text: k('tut.hiring'), target: shown('#hud-studio') ? '#hud-studio' : shown('#hud-more') ? '#hud-more' : undefined, ok: true };
+        return { text: k('tut.hiring'), target: '#hud-studio', ok: true };
     }
   }
 
@@ -103,7 +102,7 @@ export class TutorialUI {
     if (modal === 'decision') return false;
     return (step === 'founder' && modal === 'creator') || (step === 'first_game' && (modal === 'new-project' || modal === 'work'))
       || (step === 'reviews' && modal.startsWith('results:')) || (step === 'meet' && modal === 'empirian')
-      || ((step === 'decorate' || step === 'hiring') && modal === 'hub') || (step === 'hiring' && modal === 'team');
+      || (step === 'hiring' && (modal === 'overview' || modal === 'team'));
   }
 
   /** Per frame (cheap): rebuilds the card only when the step or context changes. */
@@ -151,7 +150,7 @@ export class TutorialUI {
     if (!v || !step) { this.arrow?.remove(); this.arrow = null; return; }
     const p = tutorialProgress(this.host.state());
     // With a window open, the guide sits inside it (never on top of its controls).
-    const host = (this.host.modalKind() && document.querySelector('.backdrop .card')) as HTMLElement | null;
+    const host = this.host.modalKind() ? document.querySelector<HTMLElement>('.backdrop .card') : null;
     this.card = h(`div.coach${host ? '.inline' : ''}`, { id: 'tutorial-coach', dataset: { step } },
       h('div.coach-head', null, icon('star', 16), t('tut.header', { n: Math.min(p.total, p.done + 1), total: p.total })),
       h('div.coach-text', null, v.text),
@@ -160,7 +159,9 @@ export class TutorialUI {
         h('button.link', { id: 'tutorial-skip', onclick: () => { this.host.dispatch({ type: 'tutorial', action: 'skip' }); this.host.toast(t('tut.skipped'), 'alert'); } }, t('tut.skip')),
       ),
     );
-    if (host) host.insertBefore(this.card, host.querySelector('h2')?.nextSibling ?? host.firstChild);
+    // D-212: in a panel, at the top of what scrolls (its head and tabs stay above).
+    const into = host?.querySelector<HTMLElement>(':scope > .sheet-body') ?? host;
+    if (into) into.insertBefore(this.card, into.querySelector(':scope > h2')?.nextSibling ?? into.firstChild);
     else this.root.append(this.card);
     if (v.world && !this.arrow) {
       this.arrow = h('div.tut-arrow');
@@ -201,7 +202,7 @@ export class TutorialUI {
     if (this.glowing) { const r = this.glowing.getBoundingClientRect(); if (r.width || r.height) avoid.push(pad(r, 6)); }
     if (this.arrow && this.arrow.style.display !== 'none') { const r = this.arrow.getBoundingClientRect(); avoid.push({ left: r.left - 60, right: r.right + 60, top: r.top - 40, bottom: r.bottom + 90, w: 10 }); }
     if (this.host.decorActive()) {
-      for (const el of document.querySelectorAll('.decor-top, .decor-dock')) { const r = el.getBoundingClientRect(); if (r.height) avoid.push(pad(r, 4)); }
+      for (const el of document.querySelectorAll('.decor-top, .decor-dock, .decor-cat-panel, .decor-place')) { const r = el.getBoundingClientRect(); if (r.height) avoid.push(pad(r, 4)); }
       const g = this.scene.ghostScreenRect?.();
       if (g) avoid.push(pad(g, 8, 1)); // the piece matters less than the buttons: covered only if nothing else is free
     }
@@ -209,10 +210,13 @@ export class TutorialUI {
     const hud = document.querySelector('.hud-top')?.getBoundingClientRect();
     const topY = Math.max(8, (hud && hud.height && hud.height < H / 3 ? hud.bottom : 0) + 8);
     const low = H - ch - 92, m = 16;
-    const xs = [m, W - cw - m];
+    // D-212: never over the bar of sections (at the left in landscape, at the bottom in portrait).
+    const rail = document.querySelector('.rail')?.getBoundingClientRect();
+    const left = rail && rail.height > H / 2 ? rail.right + 10 : m;
+    const xs = [left, W - cw - m];
     // The usual corners first, then right beside each thing to keep clear (above or below it).
     const ys = [low, topY, (H - ch) / 2, ...avoid.flatMap((a) => [a.bottom + 6, a.top - ch - 6])].filter((y) => y >= 4 && y + ch <= H - 4);
-    const spots: [string, number, number][] = [['bl', m, low], ...ys.flatMap((y, i) => xs.map((x, j) => [`s${i}${j}`, x, y] as [string, number, number]))];
+    const spots: [string, number, number][] = [['bl', left, low], ...ys.flatMap((y, i) => xs.map((x, j) => [`s${i}${j}`, x, y] as [string, number, number]))];
     const cost = (x: number, y: number) => avoid.reduce((sum, a) => sum + a.w * Math.max(0, Math.min(x + cw, a.right) - Math.max(x, a.left)) * Math.max(0, Math.min(y + ch, a.bottom) - Math.max(y, a.top)), 0);
     let pick = spots[0]!, best = Infinity;
     for (const sp of spots) { const c = cost(sp[1], sp[2]); if (c < best) { best = c; pick = sp; if (c === 0) break; } }

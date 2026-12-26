@@ -42,10 +42,21 @@ export function reducedMotion(p: A11yPrefs = current): boolean {
 
 let current: A11yPrefs = { text: 'm', motion: 'auto' };
 
+/**
+ * D-215: on a big screen (an iPad, a desktop) the text grows a little instead of leaving the panels small in a
+ * sea of space; phones keep the sizes they had. Multiplies the player's own text size.
+ */
+export function screenScale(w = window.innerWidth, hgt = window.innerHeight): number {
+  const short = Math.min(w, hgt);
+  return short >= 900 && w >= 1400 ? 1.14 : short >= 740 && w >= 1000 ? 1.08 : 1;
+}
+let resizing = 0;
+if (typeof window !== 'undefined') window.addEventListener('resize', () => { clearTimeout(resizing); resizing = window.setTimeout(() => applyPrefs(current), 150); });
+
 export function applyPrefs(p: A11yPrefs): void {
   current = p;
   const root = document.documentElement;
-  root.style.setProperty('--ts', String(TEXT_SCALE[p.text]));
+  root.style.setProperty('--ts', String(Math.round(TEXT_SCALE[p.text] * screenScale() * 100) / 100));
   root.classList.toggle('text-l', p.text === 'l');
   root.classList.toggle('text-xl', p.text === 'xl');
   root.classList.toggle('reduce-motion', reducedMotion(p));

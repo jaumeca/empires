@@ -3,7 +3,6 @@ import { creditName, creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
 import { gameEconomics, investments } from '../sim/systems/finance';
-import { fitPager } from './pager';
 import { careOption, careOptions, type CareTab } from './care';
 import { getPublisher } from '../content/publishers';
 import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
@@ -82,7 +81,6 @@ import {
   BEARD_COUNT, BROWS_COUNT, CLOTH_COLORS, GLASSES_COUNT, HAIR_COLORS, HAIR_STYLE_COUNT, hexToCss, PALETTE_HEX, PANTS_COLORS, SKIN_TONES, TOP_COUNT,
 } from '../render/palette';
 import { clear, h } from './dom';
-import { paginate, type Pager } from './windowPager';
 import { showPetsPanel } from './panels/petsPanel';
 import { hardwareTabOpen, showHardwarePanel, showIndustryPanel } from './panels/hardwarePanel';
 import type { PanelHost } from './panels/host';
@@ -185,11 +183,50 @@ const CATALOG_OPEN = 6;
  */
 const LOOKS_TABS = ['hair', 'face', 'clothes'] as const;
 type LooksTab = (typeof LOOKS_TABS)[number];
-const MENU_TABS = ['game', 'settings', 'studio', 'about'] as const;
+const MENU_TABS = ['game', 'settings', 'about'] as const;
 type MenuTab = (typeof MENU_TABS)[number];
 
-/** B7 (D-210): windows that are tabs of one destination (moving between them is sideways, not deeper). */
-const TAB_GROUPS = [['team', 'research', 'hardware', 'finance', 'pets'], ['products', 'daily', 'rivals', 'industry', 'story']];
+/**
+ * D-212: the sections of the bar, and the panel each window is (section and tab). A window not listed is a
+ * dialog (a question, a confirmation, a wizard): centred, never beside the office.
+ */
+type SectionId = 'studio' | 'games' | 'research' | 'industry' | 'market' | 'menu';
+interface SecTab { id: string; ic: IconName; label: string; open: () => void; n?: number }
+const SECTIONS: SectionId[] = ['studio', 'games', 'research', 'industry', 'market', 'menu'];
+const SECTION_ICON: Record<SectionId, IconName> = { studio: 'home', games: 'box', research: 'flask', industry: 'rocket', market: 'coin', menu: 'menu' };
+const SECTION_BTN: Record<SectionId, string> = { studio: 'hud-studio', games: 'hud-games', research: 'hud-research', industry: 'hud-industry', market: 'hud-market', menu: 'hud-menu' };
+const PANEL_TAB: Record<string, [SectionId, string]> = {
+  overview: ['studio', 'overview'], team: ['studio', 'team'], empirian: ['studio', 'team'], pets: ['studio', 'pets'], notices: ['studio', ''],
+  project: ['games', 'now'], contract: ['games', 'now'], work: ['games', 'now'], care: ['games', 'now'], commissions: ['games', 'now'],
+  products: ['games', 'products'], contracts: ['games', 'contracts'], story: ['games', 'story'], museum: ['games', 'story'],
+  research: ['research', 'research'], hardware: ['industry', 'hardware'], industry: ['industry', 'industry'],
+  finance: ['market', 'finance'], daily: ['market', 'daily'], rivals: ['market', 'rivals'],
+  menu: ['menu', 'game'], achievements: ['menu', 'achievements'], help: ['menu', 'help'], credits: ['menu', 'about'], diagnostics: ['menu', 'about'], support: ['menu', 'about'],
+};
+/** The panels that are a tab themselves (the roots: reached from the bar, they offer no «‹ Back»). */
+const TAB_KINDS = new Set(['overview', 'team', 'pets', 'project', 'contract', 'work', 'products', 'contracts', 'story', 'research', 'hardware', 'industry', 'finance', 'daily', 'rivals', 'menu', 'achievements', 'help']);
+/** Panels with a title of their own instead of their section's tabs. */
+const PANEL_SOLO: Record<string, [IconName, string]> = { notices: ['bell', 'notices.title'] };
+const isPanel = (kind: string): boolean => kind in PANEL_TAB;
+
+/**
+ * D-215: what belongs together is drawn together. In a panel's body, a titled part (a small heading and what
+ * follows it, a section, a «More») becomes one block — one rounded box, never a box inside a box; the intro
+ * (title and its line) and loose notes stay outside. Windows keep building flat lists; this gives them shape.
+ */
+const GROUP = '.section, details, .task-list, .sum-block, .grp';
+const HEADING = ':scope > .label, :scope > h3, :scope > label';
+function groupBlocks(body: HTMLElement): void {
+  let box: HTMLElement | null = null;
+  for (const el of [...body.children] as HTMLElement[]) {
+    const heading = el.matches('.label, h3, label') && !el.closest('.grp');
+    if (el.matches('h2, p.sub, .coach, .win-nav, .tut-note')) { box = null; continue; }
+    if (el.matches(GROUP)) { el.classList.add('grp'); box = null; continue; }
+    if (heading) { box = h('div.grp.grp-auto'); body.insertBefore(box, el); box.append(el); continue; }
+    if (box) box.append(el);
+  }
+  void HEADING;
+}
 /** Windows that never offer «‹ Back» (questions that must be answered, the start of a game, confirmations). */
 const NO_BACK = ['decision', 'confirm', 'creator', 'newgame', 'title', 'dayone', 'announce', 'red', 'load', 'designer', 'console-party'];
 
@@ -207,6 +244,10 @@ export class GameUI {
   private titleSway = 0;
   /** The in-game menu's tab last used. */
   private menuTab: MenuTab = 'game';
+  /** D-212: the tab of each section used last (the bar opens it again). */
+  private secTab: Partial<Record<SectionId, string>> = {};
+  /** D-212: where each panel was scrolled to (coming back finds it there). */
+  private scrollMem = new Map<string, number>();
   private modalKind = '';
   /** 0.43.0: where the games window was opened from (a declined import goes back to it). */
   private loadFrom: 'title' | 'menu' = 'menu';
@@ -248,17 +289,15 @@ export class GameUI {
         this.showTeam(); // the second team: its section, unfolded and in sight
         const more = document.getElementById('team-more') as HTMLDetailsElement | null;
         if (more) more.open = true;
-        // B7 (D-210): the window turns pages — once it has split again with the section open, go to its page.
-        const show = () => { const el = document.getElementById('team-teams'); if (el) { this.pager?.reveal(el); el.scrollIntoView({ block: 'center' }); } };
+        // D-212: the panel scrolls to it.
+        const show = () => document.getElementById('team-teams')?.scrollIntoView({ block: 'center' });
         show();
-        let n = 0;
-        const tick = () => { if (n++ < 60 && (n < 4 || this.pager?.pending)) requestAnimationFrame(tick); else show(); };
-        requestAnimationFrame(tick);
+        requestAnimationFrame(show);
       },
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
-    // B7 (D-210): a turned screen splits the open window again (pages that fit the new shape).
-    window.addEventListener('resize', () => this.pager?.refresh());
+    // D-212: a turned screen frames the office again beside the open panel.
+    window.addEventListener('resize', () => this.frameForPanel());
     // 0.21.0: back to the whole office (only shown when the camera moved or follows someone).
     this.camBtn = h('button.pill.cam-overview', { id: 'cam-overview', onclick: () => this.scene.rig.overview() });
     root.append(this.camBtn);
@@ -385,7 +424,7 @@ export class GameUI {
   /** 0.45.0 (D4): the last notices (toasts). */
   readonly tray = new NoticeTray();
   private hypeSeen = new Map<string, { day: number; hype: number; prev: number }>();
-  private hudRefs: { dot?: HTMLElement[]; dayMini?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
+  private hudRefs: { dot?: HTMLElement[]; bellN?: HTMLElement; dayMini?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
   /** UX (D-169): the goal last announced (a new goal is said once, as a notice). */
   private goalSeen: string | null = null;
 
@@ -462,6 +501,8 @@ export class GameUI {
       else if (!on && has) b.querySelector('.dot')?.remove();
       b.setAttribute('aria-label', `${b.dataset.label ?? ''}${on ? ` · ${t('hud.something_waits')}` : ''}`);
     }
+    const n = this.hudRefs.bellN;
+    if (n) { const u = this.tray.unread(); n.textContent = u ? String(Math.min(u, 99)) : ''; n.hidden = !u; }
   }
 
   private buildHud(): void {
@@ -477,28 +518,35 @@ export class GameUI {
     const r = this.hudRefs;
     r.day = h('span.day');
     r.money = h('span.money');
-    // UX (D-169): the four destinations, with icon and full name (wide screens), or one access to all of them (phones).
-    const nav = (id: string, ic: IconName, label: string, onclick: () => void, title = label) =>
-      h('button.nav-btn', { id, title, 'aria-label': label, dataset: { label }, onclick }, icon(ic, 22), h('span.nav-label', null, label));
-    const studio = nav('hud-studio', 'home', t('hub.studio'), () => this.showStudio());
-    const more = nav('hud-more', 'grid', t('hub.more'), () => this.showHub());
-    r.dot = [studio, more];
+    // D-212: one navigation, the same on every screen — the bar of sections (left in landscape, bottom in portrait).
+    const open = this.currentSection();
+    const railBtn = (id: string, sec: SectionId | 'decor', ic: IconName, label: string, onclick: () => void, key?: string) =>
+      h(`button.rail-btn${open === sec ? '.on' : ''}`, { id, title: key ? t('kbd.tip', { label, key }) : label, 'aria-label': label, 'aria-pressed': String(open === sec), dataset: { sec, label }, onclick },
+        h('span.rail-ic', null, icon(ic, 24)), h('span.rail-label', null, label));
+    const main = SECTIONS.filter((sec) => sec !== 'menu' && this.sectionAvailable(sec)).map((sec) =>
+      railBtn(SECTION_BTN[sec], sec, SECTION_ICON[sec], t(sec === 'research' ? 'sec.rail.research' : `sec.${sec}`), () => this.toggleSection(sec)));
+    const studioBtn = main[0]!;
+    r.dot = [studioBtn];
+    const g = nextGoal(s);
+    r.bellN = h('span.n', { hidden: true });
     this.hud.append(
+      h('nav.rail', { 'aria-label': t('hub.nav') },
+        h('div.rail-main', null, ...main),
+        h('div.rail-end', null,
+          railBtn('hud-decor', 'decor', 'decor', t('decor.button'), () => { this.closeModal(); this.decor.open(); }, 'D'),
+          railBtn('hud-menu', 'menu', 'menu', t('sec.menu'), () => this.toggleSection('menu'), 'M'))),
       h('div.hud-top', null,
         // Money and day: one pill (tap: the books).
         h('button.pill.status-pill', { id: 'hud-money', title: t('fin.button'), 'aria-label': t('fin.button'), onclick: () => this.showFinance() },
           icon('coin'), h('span.status-text', null, r.money, (r.dayMini = h('span.day-mini')), r.day)),
+        // The next goal, always in sight (tap: go there).
+        g ? h('button.pill.goal-chip', { id: 'hud-goal', dataset: { goal: g.id }, title: tr(g.text), 'aria-label': t('hub.goal', { goal: tr(g.text) }), onclick: () => this.goToGoal(g) }, icon('star', 16), h('span.t', null, tr(g.text))) : null,
         h('div.hud-right', null,
+          h('button.pill.bell-btn', { id: 'hud-notices', title: t('notices.title'), 'aria-label': t('notices.title'), onclick: () => (this.modalKind === 'notices' ? this.closeModal(true) : this.showNotices()) }, icon('bell', 20), r.bellN),
           // Time: pause / play and the speed (a small menu); keys Space and 1–4 as always.
           h('div.pill.speeds.time-ctl', null,
             h(`button.speed-toggle${speed === 0 ? '.paused' : ''}`, { id: 'hud-playpause', 'aria-label': speed === 0 ? t('hud.resume') : t('hud.pause'), title: t('kbd.tip', { label: speed === 0 ? t('hud.resume') : t('hud.pause'), key: t('kbd.space') }), onclick: () => this.playerSpeed(speed === 0 ? (this.lastPlaySpeed || 1) : 0) }, icon(speed === 0 ? 'play' : 'pause', 18)),
             h('button.speed-menu', { id: 'hud-speed-menu', 'aria-label': `${t('hud.speed_menu')}: ${speed === 0 ? this.lastPlaySpeed || 1 : speed}x`, title: t('hud.speed_menu'), 'aria-haspopup': 'true', onclick: (ev: Event) => this.toggleSpeedMenu(ev.currentTarget as HTMLElement) }, `${speed === 0 ? this.lastPlaySpeed || 1 : speed}x`, h('span.caret', { 'aria-hidden': 'true' }, '▾'))),
-          h('nav.hud-nav', { 'aria-label': t('hub.nav') },
-            studio,
-            released(s) > 0 ? nav('hud-games', 'box', t('hub.games'), () => this.showGames()) : null,
-            nav('hud-decor', 'decor', t('decor.button'), () => this.decor.open(), t('kbd.tip', { label: t('decor.button'), key: 'D' })),
-            nav('hud-menu', 'menu', t('hud.menu'), () => this.showMenu(), t('kbd.tip', { label: t('hud.menu'), key: 'M' }))),
-          more,
         ),
       ),
     );
@@ -575,79 +623,111 @@ export class GameUI {
     this.tutorial?.reglow();
   }
 
-  // ------------------------------------------------------------ destinations
-  /** UX (D-169): the Studio (team, research, finances, pets) — opens on the team. */
-  /** Applicants waiting while the studio still has room (shown as a number on Team, as the old Team button did). */
+  // ------------------------------------------------------------ sections (D-212)
+  /** Applicants waiting while the studio still has room (shown as a number on Team). */
   private applicantsWaiting(): number {
     const s = this.state;
     return s.hiring.candidates.length && employees(s).length < maxEmployees(s) ? s.hiring.candidates.length : 0;
   }
 
-  /** A tab whose feature was unlocked in the last days carries the small «new» mark (inside the window, not on the bar). */
+  /** A tab whose feature was unlocked in the last days carries the small «new» mark. */
   private tabFresh(id: string): boolean {
-    const u = ({ team: 'team', research: 'research', products: 'products', daily: 'newspaper' } as Record<string, UnlockId>)[id];
+    const u = ({ team: 'team', research: 'research', products: 'products', daily: 'newspaper', contracts: 'contracts' } as Record<string, UnlockId>)[id];
     return !!u && isFresh(this.state, u);
   }
 
-  showStudio(): void {
-    (this.hubTabsOf('studio')[0]?.open ?? (() => this.showFinance()))();
+  /** The tabs of a section that make sense now (nothing still locked, nothing empty). */
+  sectionTabs(sec: SectionId): SecTab[] {
+    const s = this.state;
+    const tab = (id: string, ic: IconName, label: string, open: () => void, n?: number): SecTab => ({ id, ic, label: t(label), open, ...(n ? { n } : {}) });
+    const list: (SecTab | null)[] = sec === 'studio' ? [
+      tab('overview', 'home', 'sec.tab.overview', () => this.showOverview()),
+      hiringUnlocked(s) || s.empirians.length > 1 ? tab('team', 'team', 'hub.tab.team', () => this.showTeam(), this.applicantsWaiting()) : null,
+      s.office.pets?.length ? tab('pets', 'heart', 'hub.tab.pets', () => this.showPets()) : null,
+    ] : sec === 'games' ? [
+      tab('now', 'rocket', 'sec.tab.now', () => this.showNow()),
+      unlocked(s, 'products') ? tab('products', 'box', 'hub.tab.products', () => this.showProducts()) : null,
+      unlocked(s, 'contracts') ? tab('contracts', 'coin', 'sec.tab.contracts', () => this.showContracts(), s.contracts.offers.length) : null,
+      tab('story', 'book', 'hub.tab.story', () => this.showStory()),
+    ] : sec === 'research' ? [
+      unlocked(s, 'research') ? tab('research', 'flask', 'hub.tab.research', () => this.showResearch()) : null,
+    ] : sec === 'industry' ? [
+      hardwareTabOpen(s) ? tab('hardware', 'code', 'hub.tab.hardware', () => this.showHardware()) : null,
+      platformsOpen(s) ? tab('industry', 'rocket', 'hub.tab.industry', () => this.showIndustry()) : null,
+    ] : sec === 'market' ? [
+      tab('finance', 'coin', 'hub.tab.finance', () => this.showFinance()),
+      unlocked(s, 'newspaper') ? tab('daily', 'news', 'hub.tab.daily', () => this.showDaily()) : null,
+      unlocked(s, 'newspaper') && Object.keys(s.world.rivals ?? {}).length ? tab('rivals', 'trophy', 'hub.tab.rivals', () => this.showRivals()) : null,
+    ] : [
+      tab('game', 'box', 'menu.tab.game', () => this.showMenu('game')),
+      tab('settings', 'grid', 'menu.tab.settings', () => this.showMenu('settings')),
+      tab('achievements', 'trophy', 'title.achievements', () => this.showAchievements()),
+      tab('help', 'idea', 'menu.help', () => this.showHelp()),
+      tab('about', 'heart', 'menu.tab.about', () => this.showMenu('about')),
+    ];
+    return list.filter((x): x is SecTab => !!x);
   }
 
-  /** UX (D-169): Games (catalogue, newspaper, competition, story) — once a game is out. */
-  showGames(): void {
-    const s = this.state;
-    if (unlocked(s, 'products')) this.showProducts();
-    else if (unlocked(s, 'newspaper')) this.showDaily();
-    else this.showStory();
+  private sectionAvailable(sec: SectionId): boolean {
+    return this.sectionTabs(sec).length > 0;
   }
 
-  /** The tabs of a destination that make sense now (nothing still locked, nothing empty). */
-  private hubTabsOf(group: 'studio' | 'games'): { id: string; ic: IconName; label: string; open: () => void }[] {
+  /** The section whose panel is open (or Decorate), for the bar. */
+  currentSection(): SectionId | 'decor' | null {
+    if (this.decor?.active) return 'decor';
+    return this.modal ? PANEL_TAB[this.modalKind]?.[0] ?? null : null;
+  }
+
+  /** The section's tab the player used last, else its first. */
+  openSection(sec: SectionId): void {
+    const tabs = this.sectionTabs(sec);
+    (tabs.find((x) => x.id === this.secTab[sec]) ?? tabs[0])?.open();
+  }
+
+  /** Tapping the open section again closes it. */
+  private toggleSection(sec: SectionId): void {
+    if (this.currentSection() === sec) this.closeModal(true);
+    else this.openSection(sec);
+  }
+
+  /** Kept for the guide and old entry points: the Studio opens on its Summary (or the tab used last). */
+  showStudio(): void { this.openSection('studio'); }
+  showGames(): void { this.openSection('games'); }
+
+  /** Games › In progress: the game being made, the job under way, or what to do next. */
+  showNow(): void {
     const s = this.state;
-    if (group === 'studio') return [
-      // Like the old Team button: once hiring opens (or someone was hired). Before, Studio is the books.
-      hiringUnlocked(s) || s.empirians.length > 1 ? { id: 'team', ic: 'team' as IconName, label: t('hub.tab.team'), open: () => this.showTeam() } : null,
-      unlocked(s, 'research') ? { id: 'research', ic: 'flask' as IconName, label: t('hub.tab.research'), open: () => this.showResearch() } : null,
-      hardwareTabOpen(s) ? { id: 'hardware', ic: 'code' as IconName, label: t('hub.tab.hardware'), open: () => this.showHardware() } : null,
-      { id: 'finance', ic: 'coin' as IconName, label: t('hub.tab.finance'), open: () => this.showFinance() },
-      s.office.pets?.length ? { id: 'pets', ic: 'heart' as IconName, label: t('hub.tab.pets'), open: () => this.showPets() } : null,
-    ].filter((x): x is NonNullable<typeof x> => !!x);
-    return [
-      unlocked(s, 'products') ? { id: 'products', ic: 'box' as IconName, label: t('hub.tab.products'), open: () => this.showProducts() } : null,
-      unlocked(s, 'newspaper') ? { id: 'daily', ic: 'news' as IconName, label: t('hub.tab.daily'), open: () => this.showDaily() } : null,
-      unlocked(s, 'newspaper') && Object.keys(s.world.rivals ?? {}).length ? { id: 'rivals', ic: 'trophy' as IconName, label: t('hub.tab.rivals'), open: () => this.showRivals() } : null,
-      platformsOpen(s) ? { id: 'industry', ic: 'rocket' as IconName, label: t('hub.tab.industry'), open: () => this.showIndustry() } : null,
-      { id: 'story', ic: 'book' as IconName, label: t('hub.tab.story'), open: () => this.showStory() },
-    ].filter((x): x is NonNullable<typeof x> => !!x);
+    if (getActiveProject(s)) this.showProjectPanel();
+    else if (s.contracts.active) this.showContract();
+    else this.showWorkChooser();
   }
 
   /**
-   * UX (D-169): the head of a destination's window — its tabs (icon and full name) and, in the Studio,
-   * how things stand: the next goal (tap: go there) and the notices.
+   * D-212: the head of a section panel — the section (its colour and icon) and its tabs. `kind` is the panel;
+   * a panel reached from a tab (an Empirian's card from Team) shows that tab as the current one.
    */
-  private hubHead(group: 'studio' | 'games', current: string): HTMLElement {
-    const tabs = this.hubTabsOf(group);
-    const s = this.state;
-    const g = group === 'studio' ? nextGoal(s) : null;
-    const unread = this.tray.unread();
-    return h('div.hub-head', { dataset: { hub: group } },
-      h('div.hub-title', null, icon(group === 'studio' ? 'home' : 'box', 20), h('span', null, t(group === 'studio' ? 'hub.studio' : 'hub.games')),
-        group === 'studio' ? h('button.chip.hub-bell', { id: 'hub-notices', onclick: () => this.showNotices() }, icon('bell', 14), ' ', unread ? t('hub.notices_n', { n: unread }) : t('notices.button')) : null),
-      // The move proposal (it was a chip in the bar): here, with the goal.
-      group === 'studio' && this.state.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
-      g ? h('button.goal-line', { id: 'hub-goal', dataset: { goal: g.id }, onclick: () => { this.closeModal(); this.goToGoal(); } }, icon('star', 16), h('span', null, t('hub.goal', { goal: tr(g.text) })), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
-      tabs.length > 1 ? h('div.hub-tabs', { role: 'tablist', 'aria-label': t(group === 'studio' ? 'hub.studio' : 'hub.games') }, ...tabs.map((tb) =>
-        h(`button.hub-tab${tb.id === current ? '.on' : ''}${this.tabFresh(tb.id) ? '.fresh' : ''}`, { role: 'tab', 'aria-selected': String(tb.id === current), dataset: { hubTab: tb.id }, onclick: () => { if (tb.id !== current) tb.open(); } }, icon(tb.ic, 18), h('span', null, tb.label), tb.id === 'team' && this.applicantsWaiting() ? h('span.n', null, String(this.applicantsWaiting())) : null))) : null);
+  private sectionHead(kind: string, current?: string): HTMLElement {
+    const [sec, tabOf] = PANEL_TAB[kind] ?? ['studio', ''];
+    const cur = current ?? (kind === 'menu' ? this.menuTab : tabOf);
+    const tabs = this.sectionTabs(sec);
+    if (tabs.some((x) => x.id === cur)) this.secTab[sec] = cur;
+    const solo = PANEL_SOLO[kind];
+    return h('div.sec-head', { dataset: { sec } },
+      h('div.sec-title', null, h('span.sec-ic', { 'aria-hidden': 'true' }, icon(solo ? solo[0] : SECTION_ICON[sec], 20)), h('span.sec-name', null, solo ? t(solo[1]) : t(`sec.${sec}`)),
+        // On a phone held sideways the status bar gives way to the panel: the money stays in sight here.
+        h(`span.sec-money${this.state.company.money < 0 ? '.neg' : ''}`, { 'aria-hidden': 'true' }, icon('coin', 16), fmtMoney(this.state.company.money))),
+      !solo && tabs.length > 1 ? h('div.sec-tabs', { role: 'tablist', 'aria-label': t(`sec.${sec}`) }, ...tabs.map((tb) =>
+        h(`button.sec-tab${tb.id === cur ? '.on' : ''}${this.tabFresh(tb.id) ? '.fresh' : ''}`, { role: 'tab', 'aria-selected': String(tb.id === cur), dataset: { secTab: tb.id, hubTab: tb.id }, onclick: () => tb.open() },
+          icon(tb.ic, 18), h('span', null, tb.label), tb.n ? h('span.n', null, String(tb.n)) : null))) : null);
+  }
+  /** Panels in the extra modules (pets, hardware) still ask for «the head of a destination». */
+  private hubHead(_group: string, current: string): HTMLElement {
+    return this.sectionHead(current);
   }
 
-  /**
-   * UX (D-169): phones — one button opens everything else: the next goal, the notices and the four
-   * destinations with what is inside them (only what is open now), as big tiles.
-   */
   /**
    * UX (D-176): someone wants to work here and there is a desk for them — the first candidate, with
-   * the hire button, right in the launcher (hiring in two taps on a phone: ☰ → Hire). The rest of the
-   * candidates, and the comparison with the team, stay in Studio › Team.
+   * the hire button, right in the Summary (hiring in two taps). The rest, and the comparison, stay in Team.
    */
   private hubHireRow(): HTMLElement | null {
     const s = this.state;
@@ -660,37 +740,32 @@ export class GameUI {
       h('button.big-btn.mint.small', { id: 'hub-hire', dataset: { hire: c.id }, disabled: poor, title: poor ? t('error.not_enough_money') : '', 'aria-label': `${t('team.hire')}: ${c.name}`, onclick: () => {
         const r = this.game.dispatch({ type: 'hire', candidateId: c.id });
         if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
-        this.closeModal(true);
+        this.showOverview();
       } }, t('team.hire')));
   }
 
-  showHub(): void {
+  /**
+   * D-212: Studio › Summary — the day at a glance: the next goal and tasks (each one takes you there), someone
+   * waiting for a desk, the move offer and the notices. It replaces the «More» launcher (D-169).
+   */
+  showOverview(): void {
     const s = this.state;
     const g = nextGoal(s);
     const unread = this.tray.unread();
-    const tile = (id: string, ic: IconName, label: string, onclick: () => void, extra?: string) =>
-      h(`button.hub-tile${this.tabFresh(id) ? '.fresh' : ''}`, { id: `hub-${id}`, dataset: { hub: id }, onclick }, icon(ic, 24), h('span.t', null, label), extra ? h('span.n', null, extra) : null);
-    const studio = this.hubTabsOf('studio');
-    const games = released(s) > 0 ? this.hubTabsOf('games') : [];
-    const free = this.applicantsWaiting() ? String(this.applicantsWaiting()) : undefined;
-    const card = h('div.card.narrow.hub-card', { id: 'hub' }, this.closeBtn(),
+    const go = () => h('span.go', { 'aria-hidden': 'true' }, '›');
+    const team = employees(s).length;
+    const card = h('div.card.overview-card', { id: 'hub' }, this.closeBtn(),
       h('h2', null, s.company.name),
-      s.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
+      h('div.ov-facts', null,
+        h('span.ov-fact', null, icon('team', 18), t('sec.ov.team', { n: team + 1 })),
+        h('span.ov-fact', null, icon('box', 18), ((n) => t(n === 0 ? 'sec.ov.games_none' : n === 1 ? 'sec.ov.games_one' : 'sec.ov.games', { n }))(released(s))),
+        h('span.ov-fact', null, icon('home', 18), t(`office.${s.office.size ?? 'room'}`))),
+      s.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), go()) : null,
       this.taskList(g),
-      // B7 (D-210): on a phone in landscape, the tiles go beside the tasks so the whole hub fits on one page.
-      h('div.hub-nav', null,
-      h('div.hub-group', null, h('div.label', null, t('hub.studio')),
-        this.hubHireRow(),
-        h('div.hub-tiles', null, ...studio.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open, tb.id === 'team' ? free : undefined)))),
-      games.length ? h('div.hub-group', null, h('div.label', null, t('hub.games')),
-        h('div.hub-tiles', null, ...games.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open)))) : null,
-      h('div.hub-group', null, h('div.label', null, t('hub.more_group')),
-        h('div.hub-tiles', null,
-          tile('decor', 'decor', t('decor.button'), () => { this.closeModal(); this.decor.open(); }),
-          tile('notices', 'bell', t('notices.button'), () => this.showNotices(), unread ? String(unread) : undefined),
-          tile('menu', 'menu', t('hub.game_menu'), () => this.showMenu())))),
+      this.hubHireRow(),
+      h('button.goal-line', { id: 'hub-notices', onclick: () => this.showNotices() }, icon('bell', 16), h('span', null, unread ? t('hub.notices_n', { n: unread }) : t('notices.button')), go()),
     );
-    this.openModal('hub', card);
+    this.openModal('overview', card);
   }
 
   /** Per-frame: speech bubble position + diagnostics. */
@@ -1055,7 +1130,9 @@ export class GameUI {
   /** Tapping the goal opens what it is about. */
   private goToGoal(goal?: Goal): void {
     const g = goal ?? nextGoal(this.state);
-    if (!g || this.modal) return;
+    if (!g) return;
+    // D-212: from a section's panel the goal is still one tap away (the panel gives way); a dialog waits for its answer.
+    if (this.modal && !isPanel(this.modalKind)) return;
     if (g.action === 'new_project') this.showNewProject();
     else if (g.action === 'project') this.showProjectPanel();
     else if (g.action === 'decor') this.decor.open();
@@ -1325,68 +1402,123 @@ export class GameUI {
     this.modalKind = kind;
     if (kind === 'decision') this.sfx('decision');
     else if (!kind.startsWith('results:') && kind !== 'creator' && kind !== 'newgame') this.sfx('open');
-    this.modal = h(`div.backdrop${opts.cls ? '.' + opts.cls : ''}`, {
+    // D-212: a section's window is a panel beside the bar — fixed head, a body that scrolls, the main buttons fixed below.
+    const panel = isPanel(kind);
+    if (panel) this.shapePanel(card, kind);
+    else if (kind !== 'title') this.shapeDialog(card);
+    this.modal = h(`div.backdrop${panel ? '.panel-host' : ''}${opts.cls && !panel ? '.' + opts.cls : ''}`, {
+      dataset: panel ? { sec: PANEL_TAB[kind]![0] } : {},
       onpointerdown: (ev: Event) => {
         if (ev.target === this.modal && kind !== 'decision' && kind !== 'creator' && kind !== 'newgame' && kind !== 'dayone' && !this.titleMode) this.closeModal(true);
       },
     }, card);
     this.root.append(this.modal);
-    // B7 (D-210): no window scrolls — one that does not fit turns pages. Rebuilt by an action inside it (same
-    // window), it stays on the page the player was on.
-    // B7 (D-210): «‹ Back» returns to the window this one was opened from (tabs of the same group are side by side:
-    // they share the way back). Closing with × leaves every window.
+    if (panel) document.documentElement.dataset.panel = PANEL_TAB[kind]![0];
+    else delete document.documentElement.dataset.panel;
+    // «‹ Back» returns to the window this one was opened from. The tabs of the bar are roots (the bar itself is
+    // the way between them); a card reached from a tab (an Empirian from Team) goes back to it. × leaves everything.
     if (replacedKind && replacedKind !== kind) {
-      const lateral = TAB_GROUPS.some((g) => g.includes(replacedKind) && g.includes(kind));
       if (this.backing) this.backing = false;
-      else if (!lateral && this.reopenable(replacedKind) && !NO_BACK.some((k) => kind.startsWith(k))) this.navStack.push({ kind: replacedKind, page: this.windowPage });
+      else if (TAB_KINDS.has(kind)) this.navStack = [];
+      else if (this.reopenable(replacedKind) && !NO_BACK.some((k) => kind.startsWith(k))) this.navStack.push({ kind: replacedKind });
     } else if (!replacedKind) this.navStack = [];
     const back = replacedKind !== kind || this.navStack.length ? this.navStack[this.navStack.length - 1] : undefined;
     if (back && !NO_BACK.some((k) => kind.startsWith(k))) {
       const where = this.windowName(back.kind);
-      const btn = h('button.win-back', { id: 'win-back', 'aria-label': t('nav.back_to', { where }), onclick: () => this.goBack() }, '‹ ', where);
-      card.insertBefore(h('div.win-nav', null, btn), card.querySelector(':scope > .close')?.nextSibling ?? card.firstChild);
+      const btn = h('button.win-back', { id: 'win-back', 'aria-label': t('nav.back_to', { where }), onclick: () => this.goBack() }, '‹ ', h('span', null, where));
+      const title = card.querySelector(':scope > .sec-head .sec-title');
+      if (title) title.prepend(btn);
+      else card.insertBefore(h('div.win-nav', null, btn), card.querySelector(':scope > .close')?.nextSibling ?? card.firstChild);
     }
-    const keepPage = replacedKind === kind ? this.windowPage : this.restorePage ?? 0;
-    this.restorePage = null;
-    this.windowPage = keepPage;
-    this.pager = paginate(card, keepPage, (p) => { this.windowPage = p; });
+    if (panel) {
+      // Coming back (a tab, «Back», or the same panel rebuilt after an action) finds the place where it was left.
+      const body = card.querySelector<HTMLElement>(':scope > .sheet-body');
+      const y = this.scrollMem.get(this.scrollKey(kind, card)) ?? 0;
+      if (body && y) { body.scrollTop = y; requestAnimationFrame(() => { body.scrollTop = y; }); }
+    }
+    this.frameForPanel();
     this.renderHud(true);
   }
-  /** B7 (D-210): the windows the open one was reached from (for «‹ Back»), and the page to restore. */
-  private navStack: { kind: string; page: number }[] = [];
+
+  /** D-212: head (section and tabs), scrolling body and fixed buttons, out of any window's flat list of children. */
+  private shapePanel(card: HTMLElement, kind: string): void {
+    card.classList.add('sheet');
+    if (!card.querySelector(':scope > .sec-head')) card.insertBefore(this.sectionHead(kind), card.querySelector(':scope > .close')?.nextSibling ?? card.firstChild);
+    const head = card.querySelector(':scope > .sec-head');
+    const keep = new Set<Element>([head, card.querySelector(':scope > .close')].filter((x): x is Element => !!x));
+    const kids = [...card.children].filter((k) => !keep.has(k));
+    const last = kids[kids.length - 1];
+    const foot = last && kids.length > 1 && last.matches('.actions:not(.stack)') ? last : null;
+    const body = h('div.sheet-body');
+    for (const k of kids) if (k !== foot) body.append(k);
+    groupBlocks(body);
+    card.append(body);
+    if (foot) { foot.classList.add('sheet-foot'); card.append(foot); }
+  }
+
+  /** D-212: a dialog whose content is long scrolls inside, and its main buttons (the last row) stay in sight. */
+  private shapeDialog(card: HTMLElement): void {
+    const kids = [...card.children].filter((k) => !k.matches('.close'));
+    const last = kids[kids.length - 1];
+    if (!last || kids.length < 2 || !last.matches('.actions:not(.stack)')) return;
+    card.classList.add('dlg');
+    const body = h('div.sheet-body');
+    for (const k of kids) if (k !== last) body.append(k);
+    card.insertBefore(body, last);
+    last.classList.add('sheet-foot');
+  }
+
+  private scrollKey(kind: string, card: Element | null | undefined): string {
+    return `${kind}|${card?.id ?? ''}|${(card as HTMLElement | null | undefined)?.dataset?.key ?? ''}`;
+  }
+  private rememberScroll(): void {
+    const card = this.modal?.querySelector('.card.sheet');
+    const body = card?.querySelector<HTMLElement>(':scope > .sheet-body');
+    if (card && body) this.scrollMem.set(this.scrollKey(this.modalKind, card), body.scrollTop);
+  }
+
+  /** D-212: the office is framed in the room the panel leaves (beside it in landscape, above it in portrait). */
+  private frameForPanel(): void {
+    const set = () => {
+      const card = this.modal?.classList.contains('panel-host') ? this.modal.querySelector<HTMLElement>('.card.sheet') : null;
+      if (!card || this.decor.active) { if (!this.decor.active) this.scene.setViewInset(0, 0, 0, 0); return; }
+      const r = card.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+      if (r.width < W * 0.75) this.scene.setViewInset(0, 0, r.right, 0);
+      else this.scene.setViewInset(Math.min(64, r.top / 3), Math.max(0, H - r.top), 0, 0);
+    };
+    requestAnimationFrame(set);
+  }
+
+  /** B7 (D-210): the windows the open one was reached from (for «‹ Back»). */
+  private navStack: { kind: string }[] = [];
   /** The tab chosen inside a window, so going back finds it as it was. */
   private lastTab: { story?: 'diary' | 'lessons'; rivals?: 'studios' | 'brands' } = {};
   private backing = false;
-  private restorePage: number | null = null;
   private reopenable(kind: string): boolean { return !!this.reopener(kind); }
   private reopener(kind: string): (() => void) | null {
     const m: Record<string, () => void> = {
-      hub: () => this.showHub(), notices: () => this.showNotices(), team: () => this.showTeam(), research: () => this.showResearch(),
+      overview: () => this.showOverview(), notices: () => this.showNotices(), team: () => this.showTeam(), research: () => this.showResearch(),
       finance: () => this.showFinance(), pets: () => this.showPets(), hardware: () => this.showHardware(), products: () => this.showProducts(),
       daily: () => this.showDaily(), story: () => this.showStory(this.lastTab.story), rivals: () => this.showRivals(this.lastTab.rivals), industry: () => this.showIndustry(),
       menu: () => this.showMenu(), contracts: () => this.showContracts(), project: () => this.showProjectPanel(), achievements: () => this.showAchievements(),
-      museum: () => this.showMuseum(), help: () => this.showHelp(),
+      museum: () => this.showMuseum(), help: () => this.showHelp(), work: () => this.showWorkChooser(),
     };
     return m[kind] ?? null;
   }
   /** The name of a window, as its button or tab calls it. */
   private windowName(kind: string): string {
-    const k: Record<string, string> = { hub: 'hub.more', notices: 'notices.title', project: 'nav.project', menu: 'hub.more', contracts: 'nav.contracts', achievements: 'nav.achievements', museum: 'nav.museum', help: 'nav.help' };
+    const k: Record<string, string> = { overview: 'sec.tab.overview', notices: 'notices.title', project: 'nav.project', menu: 'sec.menu', contracts: 'sec.tab.contracts', achievements: 'nav.achievements', museum: 'nav.museum', help: 'nav.help', work: 'sec.tab.now' };
     return t(k[kind] ?? `hub.tab.${kind}`);
   }
-  /** «‹ Back»: the previous window, rebuilt from the game as it is now, on the page the player left it. */
+  /** «‹ Back»: the previous window, rebuilt from the game as it is now, where the player left it. */
   goBack(): void {
     const prev = this.navStack.pop();
     const open = prev && this.reopener(prev.kind);
     if (!prev || !open) return;
     this.backing = true;
-    this.restorePage = prev.page;
     open();
     this.backing = false;
   }
-  /** B7 (D-210): the open window's pages, and the page the player is on. */
-  pager: Pager | null = null;
-  private windowPage = 0;
 
   closeModal(resume = false, replacing = false): void {
     if (!this.modal) return;
@@ -1397,11 +1529,10 @@ export class GameUI {
     const hook = this.modalCloseHook;
     this.modalCloseHook = null;
     hook?.();
+    this.rememberScroll();
     this.modal.remove();
     this.modal = null;
-    this.pager?.destroy();
-    this.pager = null;
-    if (!replacing) this.navStack = [];
+    if (!replacing) { this.navStack = []; delete document.documentElement.dataset.panel; this.frameForPanel(); }
     this.modalKind = '';
     if (resume && this.state.setupComplete && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
     this.renderHud(true);
@@ -2290,12 +2421,15 @@ export class GameUI {
     const stepNo = h('span.np-stepno', { id: 'np-stepno' });
     const backBtn = h('button.big-btn.ghost', { id: 'np-back', onclick: () => go(-1) }, '‹ ', t('np.back'));
     const nextBtn = h('button.big-btn.mint', { id: 'np-forward', onclick: () => go(1) }, t('np.next'), ' ›');
-    const showTab = (k: NpTab, page = 0) => {
+    // D-212: a step is one screen that scrolls (its parts one under the other), not a run of pages.
+    const showTab = (k: NpTab, _page = 0) => {
+      const changed = curTab !== k;
       curTab = k;
       const vis = visiblePages(k);
-      curPage = Math.max(0, Math.min(page < 0 ? vis.length - 1 : page, vis.length - 1));
+      curPage = 0;
       visited.add(k);
-      for (const tk of Object.keys(pages) as NpTab[]) for (const pg of pages[tk]) pg.el.hidden = !(tk === k && pg === vis[curPage]);
+      for (const tk of Object.keys(pages) as NpTab[]) for (const pg of pages[tk]) pg.el.hidden = !(tk === k && vis.includes(pg));
+      if (changed) body.scrollTop = 0;
       for (const b of tabBar.querySelectorAll('button')) {
         const bk = (b as HTMLElement).dataset.tab as NpTab;
         b.classList.toggle('on', bk === k);
@@ -2303,17 +2437,15 @@ export class GameUI {
         if (bk === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       }
       const i = tabsOn.indexOf(k);
-      stepNo.textContent = t(vis.length > 1 ? 'np.step_page' : 'np.step', { n: i + 1, total: tabsOn.length, name: t(`np.tab.${k}`), page: curPage + 1, pages: vis.length });
-      const last = i === tabsOn.length - 1 && curPage >= vis.length - 1;
-      backBtn.hidden = i === 0 && curPage === 0;
+      stepNo.textContent = t('np.step', { n: i + 1, total: tabsOn.length, name: t(`np.tab.${k}`) });
+      const last = i === tabsOn.length - 1;
+      backBtn.hidden = i === 0;
       nextBtn.hidden = last;
       startWrap.hidden = !last;
       if (k === 'summary') drawSummary();
       relayout();
     };
     const go = (d: number) => {
-      const vis = visiblePages(curTab);
-      if (curPage + d >= 0 && curPage + d < vis.length) return showTab(curTab, curPage + d);
       const i = tabsOn.indexOf(curTab) + d;
       if (i >= 0 && i < tabsOn.length) showTab(tabsOn[i]!, d < 0 ? -1 : 0);
     };
@@ -2328,10 +2460,8 @@ export class GameUI {
      * screen are shown (measured, so it works on any screen and text size); ‹ › move between pages. The page with
      * the chosen tile opens first.
      */
-    const pagers: (() => void)[] = [];
-    const pager = (getGrid: () => Element | null) => { pagers.push(fitPager(getGrid)); };
-    let laid = 0;
-    relayout = () => { cancelAnimationFrame(laid); laid = requestAnimationFrame(() => { for (const f of pagers) f(); }); };
+    const pager = (_getGrid: () => Element | null) => { /* D-212: grids scroll with their step */ };
+    relayout = () => { const vis = visiblePages(curTab); for (const pg of pages[curTab]) pg.el.hidden = !vis.includes(pg); };
     const ideasSec = (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null;
     // The last screen: the name and the whole plan, each line with a way back to change it.
     const summaryBox = h('div.np-summary', { id: 'np-summary' });
@@ -2720,11 +2850,12 @@ export class GameUI {
           const causes = e.causes.map((c) => ledger.find((x) => x.id === c)).filter((x) => !!x).slice(0, 2);
           return h(`li.${e.tone > 0 ? 'good' : e.tone < 0 ? 'bad' : 'neutral'}`, null, tr(e.text), ...causes.map((c) => h('span.cause', null, `↳ ${tr(c!.text)}`)));
         })),
-        story) : null)(this.productStory(p)),
+        story) : null)(this.productStory(p))),
+      // D-212: the buttons under both columns, always in sight.
       h('div.actions', null,
         // GT.6: from a product's box, straight to looking after it.
         unlocked(this.state, 'products') && r.weeklySales.length > 0 ? h('button.big-btn.ghost', { id: 'res-products', onclick: () => this.showProducts() }, icon('box', 18), t('products.button')) : null,
-        h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t(tier === 'flop' ? 'res.continue_flop' : 'res.continue')))),
+        h('button.big-btn.mint', { onclick: () => this.closeModal(true) }, t(tier === 'flop' ? 'res.continue_flop' : 'res.continue'))),
     );
     this.openModal(`results:${projectId}`, card);
     // The score counts up the first time (UI only; respects reduced motion).
@@ -3334,12 +3465,10 @@ export class GameUI {
     const card = h('div.card.narrow.work-card', null, this.closeBtn(),
       h('h2', null, t('work.title')),
       h('p.sub', null, t('work.sub_all')),
-      h('div.fit-page', null, list),
+      list,
     );
     void top;
     this.openModal('work', card);
-    const fit = fitPager(() => list);
-    requestAnimationFrame(fit);
   }
 
   /**
@@ -3380,12 +3509,10 @@ export class GameUI {
       h('div.seg.care-tabs', { role: 'tablist' }, ...tabs.map((k) => h(`button${k === kind ? '.on' : ''}`, { role: 'tab', dataset: { careTab: k }, 'aria-selected': String(k === kind), onclick: () => this.showCare(k) }, t(`care.tab.${k}`)))),
       h('p.hint', null, t(`care.about.${kind}`)),
       busyNow ? h('p.hint.warn', null, t('care.busy')) : null,
-      h('div.fit-page', null, list),
+      list,
       h('div.actions', null, h('button.big-btn.ghost', { id: 'care-back', onclick: () => (projectId ? this.showProducts() : this.showWorkChooser()) }, '‹ ', t('np.back'))),
     );
     this.openModal('care', card);
-    const fit = fitPager(() => list);
-    requestAnimationFrame(fit);
   }
 
   /**
@@ -4034,12 +4161,6 @@ export class GameUI {
           this.storageLine()),
         h('div.row.menu-new-row', null, btn('menu-new', t('menu.new_game'), () => { void this.askConfirm(t('menu.new_game_confirm'), t('menu.new_game')).then((yes) => { if (yes) this.services.newGame(); }); }, 'ghost.small.quiet'))],
       settings: () => this.settingsSection(() => this.showMenu('settings')),
-      studio: () => [h('div.actions.stack', null,
-        btn('menu-help', t('menu.help'), () => this.showHelp()),
-        btn('menu-story', t('menu.story'), () => this.showStory()),
-        btn('menu-achievements', t('title.achievements'), () => this.showAchievements()),
-        btn('menu-museum', t('menu.museum'), () => this.showMuseum()),
-        btn('menu-pets', t('pet.menu.title'), () => this.showPets()))],
       about: () => [h('div.actions.stack', null,
         btn('menu-credits', t('menu.credits'), () => this.showCredits()),
         this.services.diagnostics ? btn('menu-diagnostics', t('menu.diagnostics'), () => this.showDiagnostics()) : null,
@@ -4053,9 +4174,8 @@ export class GameUI {
       ((line) => (line ? h('p.hint', { id: 'menu-saved' }, icon('check', 14), ' ', line) : null))(this.savedLine()),
       // A storage problem is the one thing about files that cannot wait.
       tab === 'game' ? this.storageWarn() : null,
-      h('div.chips.ach-tabs.menu-tabs', { role: 'tablist' }, ...MENU_TABS.map((k) =>
-        h(`button.chip${k === tab ? '.on' : ''}`, { role: 'tab', 'aria-selected': String(k === tab), dataset: { menuTab: k }, onclick: () => this.showMenu(k) }, t(`menu.tab.${k}`)))),
-      h('div.menu-panel', { role: 'tabpanel' }, ...panels[tab]()),
+      // D-212: the menu's parts are the tabs of its section (Game, Settings, Achievements, Help, About).
+      h('div.menu-panel', { role: 'tabpanel', dataset: { menuTab: tab } }, ...panels[tab]()),
       h('p.hint.version', { id: 'menu-version' }, t('menu.version', { version: this.build.version, commit: this.build.commit, date: this.build.date })),
       this.debug ? h('p.hint.version', null, t('menu.debug_sandbox')) : null,
     );

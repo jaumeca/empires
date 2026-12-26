@@ -183,7 +183,11 @@ export class OfficeScene {
   /** Prerelease 1 (D-133): the ghost's footprint (cells) — a finger dragging from it moves it instead of the camera. */
   private ghostRect: { x: number; z: number; w: number; d: number } | null = null;
   /** Screen space taken by the editor's bars (px): the room is framed in what is left. */
-  private viewInset = { top: 0, bottom: 0 };
+  /** The part of the screen covered by UI (px): the room is framed in the rest (D-133; D-212: sides too, eased). */
+  private viewInset = { top: 0, bottom: 0, left: 0, right: 0 };
+  private insetGoal = { top: 0, bottom: 0, left: 0, right: 0 };
+  private insetFrom = { top: 0, bottom: 0, left: 0, right: 0 };
+  private insetT0 = -1;
   /** The editor's grid (on by default; the player can hide it). */
   gridOn = true;
   /** Debug/gallery only: frame a specific floor-voxel point at a given view height. */
@@ -770,7 +774,7 @@ export class OfficeScene {
       this.scene.add(this.decorGrid);
     }
     if (this.decorGrid) this.decorGrid.visible = on && this.gridOn;
-    if (!on) { this.setGhost(null); this.setValidCells(null); this.setViewInset(0, 0); }
+    if (!on) { this.setGhost(null); this.setValidCells(null); this.setViewInset(0, 0, 0, 0); }
   }
 
   setGridVisible(on: boolean): void {
@@ -778,11 +782,29 @@ export class OfficeScene {
     if (this.decorGrid) this.decorGrid.visible = this.decorMode && on;
   }
 
-  /** The editor's bars cover `top` and `bottom` px: frame the room in the space between them (D-133). */
-  setViewInset(top: number, bottom: number): void {
-    const t = Math.max(0, Math.round(top)), b = Math.max(0, Math.round(bottom));
-    if (t === this.viewInset.top && b === this.viewInset.bottom) return;
-    this.viewInset = { top: t, bottom: b };
+  /**
+   * The UI covers `top`, `bottom`, `left` and `right` px: frame the room in the space left free (D-133: the
+   * editor's bars; D-212: a section panel beside the office). The camera glides there (about 0.2 s) unless
+   * `instant`.
+   */
+  setViewInset(top: number, bottom: number, left = 0, right = 0, instant = false): void {
+    const goal = { top: Math.max(0, Math.round(top)), bottom: Math.max(0, Math.round(bottom)), left: Math.max(0, Math.round(left)), right: Math.max(0, Math.round(right)) };
+    const g = this.insetGoal;
+    if (goal.top === g.top && goal.bottom === g.bottom && goal.left === g.left && goal.right === g.right) return;
+    this.insetGoal = goal;
+    let reduce = false;
+    try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* old browsers */ }
+    if (instant || reduce) { this.insetT0 = -1; this.viewInset = { ...goal }; this.resize(); return; }
+    this.insetFrom = { ...this.viewInset };
+    this.insetT0 = performance.now();
+  }
+  private stepInset(): void {
+    if (this.insetT0 < 0) return;
+    const k = Math.min(1, (performance.now() - this.insetT0) / 220);
+    const e = 1 - (1 - k) * (1 - k) * (1 - k);
+    const f = this.insetFrom, g = this.insetGoal;
+    this.viewInset = { top: f.top + (g.top - f.top) * e, bottom: f.bottom + (g.bottom - f.bottom) * e, left: f.left + (g.left - f.left) * e, right: f.right + (g.right - f.right) * e };
+    if (k >= 1) this.insetT0 = -1;
     this.resize();
   }
 
@@ -1005,15 +1027,19 @@ export class OfficeScene {
     if (!this.focus && !this.shot && aspect < 1.35) viewH = Math.max(viewH, (7.7 * grow) / aspect);
     if (free) viewH /= this.zoomLevel;
     // D-133: with the editor's bars on screen, frame the room in the space left between them.
-    const inset = free ? this.viewInset : { top: 0, bottom: 0 };
+    const inset = free ? this.viewInset : { top: 0, bottom: 0, left: 0, right: 0 };
     const usable = Math.max(120, h - inset.top - inset.bottom);
+    const usableW = Math.max(160, w - inset.left - inset.right);
     // The band must be as tall as the room needs; the width rule (portrait) stays as it was.
     if (usable < h) viewH = Math.max(viewH, ((6.1 * grow) / this.zoomLevel) * (h / usable));
+    // D-212: beside a panel, the free strip must be as wide as the room needs.
+    if (usableW < w) viewH = Math.max(viewH, ((8.8 * grow) / this.zoomLevel) * (w / usableW) / aspect);
     const viewW = viewH * aspect;
     // Shift so the room's centre sits in the middle of the usable band.
     const shift = viewH * ((inset.top + usable / 2) / h - 0.5);
-    this.camera.left = -viewW / 2;
-    this.camera.right = viewW / 2;
+    const shiftX = viewW * ((inset.left + usableW / 2) / w - 0.5);
+    this.camera.left = -viewW / 2 - shiftX;
+    this.camera.right = viewW / 2 - shiftX;
     this.camera.top = viewH / 2 + shift;
     this.camera.bottom = -viewH / 2 + shift;
     // True isometric: elevation ≈ 35.26°; dimetric: 30° (ART_DIRECTION §4.1).
@@ -1940,6 +1966,7 @@ export class OfficeScene {
 
   update(dt: number, t: number, speedFactor: number, render = true): void {
     this.now = t;
+    this.stepInset();
     if (dt > 0) { this.runReactions(t); this.deskLife(dt, t); }
     const state = this.lastState;
     if (state && (dt > 0 || this.dayLight < 0)) this.tickDayLight(state.tick, dt);

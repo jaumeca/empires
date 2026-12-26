@@ -1,0 +1,266 @@
+/*
+ * EMPIRES — the shell and the shared rules of the interface (0.48, D-212 / D-215, docs/INTERFAZ.md).
+ * Loaded after style.css. It keeps the game's own look (warm paper, wooden edges, mint and coral, the toy-like
+ * drop shadow, rounded type) and gives every screen the same frame: one bar of sections, panels beside the
+ * office whose content scrolls, and one way of drawing tabs, rows and buttons.
+ */
+:root {
+  --rail-w: 86px;          /* the bar of sections (landscape) */
+  --bar-h: 66px;           /* the bar of sections (portrait) */
+  --gap: 10px;
+  --panel-w: clamp(380px, 44vw, 600px);
+  --surface: #fffaf2;
+  --surface-2: #f8eedf;     /* rows and tiles inside a panel: a tint, not another box */
+  --line: #ecdcc6;          /* hairlines between parts */
+  --sec: var(--mint);       /* the open section's colour */
+  --sec-ink: var(--mint-dark);
+  --ease-out: cubic-bezier(.2, .9, .3, 1);
+}
+[data-sec='studio'] { --sec: var(--mint); --sec-ink: var(--mint-dark); }
+[data-sec='games'] { --sec: var(--coral); --sec-ink: var(--coral-dark); }
+[data-sec='research'] { --sec: var(--lavender); --sec-ink: #7b63c4; }
+[data-sec='industry'] { --sec: var(--sky); --sec-ink: #3f7fc4; }
+[data-sec='market'] { --sec: var(--mustard); --sec-ink: #b98a17; }
+[data-sec='menu'] { --sec: #e3cdb3; --sec-ink: #8c6a4c; }
+[data-sec='decor'] { --sec: #ffb98a; --sec-ink: #d9774a; }
+
+/* ---------- Layers: office < panels < bars < dialogs < notices ---------- */
+.hud { position: absolute; inset: 0; pointer-events: none !important; z-index: 5; }
+.hud > * { pointer-events: auto; }
+.hud.hidden { display: none; }
+#ui > .backdrop { z-index: 8; }
+#ui > .backdrop.panel-host { z-index: 4; }
+.toasts { z-index: 20; }
+
+/* ---------- The bar of sections ---------- */
+.rail {
+  position: absolute; z-index: 6;
+  left: calc(var(--gap) + var(--safe-left)); top: calc(var(--gap) + var(--safe-top)); bottom: calc(var(--gap) + var(--safe-bottom));
+  width: var(--rail-w);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  padding: 8px 6px;
+  background: var(--paper); border: 3px solid var(--edge); border-radius: 22px; box-shadow: var(--shadow);
+}
+.rail-main, .rail-end { display: flex; flex-direction: column; gap: 4px; }
+.rail-end { padding-top: 6px; border-top: 2px dashed var(--line); }
+.rail-btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 58px; padding: 4px 2px; border: 2px solid transparent; border-radius: 16px;
+  background: transparent; color: var(--ink); font: inherit; font-weight: 800; font-size: calc(11.5px * var(--ts, 1)); line-height: 1.1;
+  cursor: pointer; transition: background .15s, transform .12s, border-color .15s;
+}
+.rail-btn .rail-ic { display: grid; place-items: center; width: 36px; height: 32px; border-radius: 12px; transition: background .15s, transform .15s var(--ease-out); }
+.rail-btn .rail-label { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.rail-btn:hover .rail-ic { background: var(--paper-2); }
+.rail-btn:active { transform: scale(.96); }
+.rail-btn.on { background: color-mix(in srgb, var(--sec) 32%, var(--paper)); border-color: var(--sec-ink); }
+.rail-btn.on .rail-ic { background: var(--sec); transform: translateY(-1px); }
+.rail-btn .dot { top: 4px; right: 10px; }
+
+/* ---------- The status bar (money and day, goal, notices, time) ---------- */
+.hud-top { left: calc(var(--rail-w) + 2 * var(--gap) + var(--safe-left)); top: calc(var(--gap) + var(--safe-top)); right: calc(var(--gap) + var(--safe-right)); align-items: center; }
+.hud-top > .status-pill { flex: none; }
+.goal-chip {
+  flex: 0 1 auto; min-width: 0; max-width: 420px; min-height: 46px; margin-right: auto; gap: 8px; padding: 4px 14px 4px 10px;
+  font-size: calc(13.5px * var(--ts, 1));
+}
+.goal-chip .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal-chip:hover, .bell-btn:hover { filter: brightness(1.04); }
+.bell-btn { position: relative; justify-content: center; min-width: 50px; min-height: 46px; padding: 4px 10px; }
+.bell-btn .n { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--coral-dark); color: #fff; font-size: calc(11.5px * var(--ts, 1)); line-height: 20px; text-align: center; border: 2px solid #fff; }
+.bell-btn .n[hidden] { display: none; }
+.hud-right { align-items: center; }
+/* Bottom: the game in progress, centred in the room the bar leaves. */
+.hud .hud-bottom { left: calc(50% + (var(--rail-w) + var(--gap) + var(--safe-left)) / 2); max-width: calc(100vw - var(--rail-w) - 4 * var(--gap) - var(--safe-left) - var(--safe-right)); }
+
+/* ---------- Panels: a section's window, beside the bar ---------- */
+.backdrop.panel-host { background: linear-gradient(90deg, rgba(46, 36, 32, .10), rgba(46, 36, 32, 0) 70%); padding: 0; display: block; animation: fade .15s; }
+.card.sheet {
+  position: absolute; margin: 0;
+  left: calc(var(--rail-w) + 2 * var(--gap) + var(--safe-left)); top: calc(var(--gap) + var(--safe-top)); bottom: calc(var(--gap) + var(--safe-bottom));
+  width: var(--panel-w) !important; max-width: calc(100vw - var(--rail-w) - 3 * var(--gap) - var(--safe-left) - var(--safe-right)); max-height: none;
+  display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  border-radius: 22px; animation: sheet-in .2s var(--ease-out);
+}
+@keyframes sheet-in { from { transform: translateX(-18px); opacity: 0; } }
+/* Its head: the section (colour, icon, name) and its tabs. */
+.sec-head { flex: none; padding: 12px 60px 10px 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 26%, var(--paper)), var(--paper)); border-bottom: 2px solid var(--line); }
+.sec-title { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 900; font-size: calc(19px * var(--ts, 1)); }
+.sec-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--sec); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); flex: none; }
+.sec-title .win-back { min-height: 40px; padding: 0 12px 0 8px; font-size: calc(13px * var(--ts, 1)); margin-right: 2px; }
+.sec-tabs {
+  display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  touch-action: pan-x; padding-bottom: 2px; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent);
+}
+.sec-tabs::-webkit-scrollbar { display: none; }
+.sec-tab {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px 0 10px;
+  border-radius: 999px; border: 2px solid var(--edge); background: var(--paper); color: var(--ink);
+  font: inherit; font-weight: 800; font-size: calc(13.5px * var(--ts, 1)); cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
+}
+.sec-tab:hover { background: var(--paper-2); }
+.sec-tab.on { background: var(--sec); border-color: var(--sec-ink); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .1); }
+.sec-tab .n { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: #fff; font-size: calc(11.5px * var(--ts, 1)); line-height: 20px; text-align: center; }
+.sec-tab.fresh::after { top: 4px; right: 6px; }
+/* Its body: the only part that scrolls (a finger here never moves the office). */
+.sheet-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 16px 18px;
+  overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scroll-padding: 12px;
+}
+.sheet-body > h2:first-child { font-size: calc(20px * var(--ts, 1)); margin: 0 0 2px; }
+.sheet-body > .sub { margin-bottom: 10px; }
+.card.sheet > .close { top: 12px; right: 12px; background: color-mix(in srgb, var(--paper) 70%, transparent); z-index: 2; }
+/* Its main buttons, fixed below. */
+.card.sheet > .sheet-foot { flex: none; margin: 0; padding: 10px 16px calc(10px); border-top: 2px solid var(--line); background: var(--paper); position: static; }
+/* Inside a panel the section is the frame: parts are separated by space and a tint, not by more boxes. */
+.card.sheet .section { margin: 14px 0; }
+.card.sheet .card { box-shadow: none; }
+.card.sheet .actions.sticky { position: static; background: none; padding: 0; margin-bottom: 0; }
+
+/* ---------- Dialogs (a question, a confirmation, a wizard): centred, the same paper ---------- */
+#ui > .backdrop:not(.panel-host) { background: rgba(46, 36, 32, .28); }
+#ui > .backdrop:not(.panel-host) > .card { border-radius: 22px; }
+
+/* ---------- Shared pieces ---------- */
+/* «New» marks, numbers on tabs and rows in lists all look the same everywhere. */
+.goal-line { background: var(--surface-2); border-color: transparent; transition: background .15s, border-color .15s; }
+.goal-line:hover { border-color: var(--edge); }
+.overview-card h2 { margin-bottom: 6px; }
+.ov-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; color: var(--ink-soft); font-weight: 800; font-size: calc(13.5px * var(--ts, 1)); }
+.ov-fact { display: inline-flex; align-items: center; gap: 6px; }
+.overview-card .task-list, .overview-card .goal-line { margin-top: 6px; }
+.overview-card .hub-hire { background: var(--surface-2); border-color: transparent; margin: 10px 0; }
+/* Buttons answer the finger. */
+.big-btn { transition: transform .1s, filter .15s, box-shadow .1s; }
+.big-btn:not(:disabled):active { transform: translateY(2px); }
+.big-btn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+
+/* ---------- Big screens: the panel grows with the screen (and the text, a11y.ts) ---------- */
+@media (min-width: 1400px) and (min-height: 860px) { :root { --panel-w: clamp(560px, 40vw, 720px); --rail-w: 96px; } }
+
+/* ---------- Phones sideways (short screens) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --rail-w: 72px; --gap: 8px; --panel-w: min(54vw, 520px); }
+  .rail { padding: 5px 4px; border-radius: 18px; gap: 4px; }
+  .rail-main, .rail-end { gap: 2px; }
+  .rail-btn { min-height: 44px; font-size: calc(10.5px * var(--ts, 1)); border-radius: 13px; gap: 0; }
+  .rail-btn .rail-ic { width: 30px; height: 24px; }
+  .rail-btn .rail-ic img { width: 20px; height: 20px; }
+  .hud-top { gap: 6px; }
+  .goal-chip { max-width: 34vw; min-height: 42px; font-size: calc(12px * var(--ts, 1)); }
+  .bell-btn, .status-pill, .time-ctl { min-height: 42px; }
+  .sec-head { padding: 8px 54px 8px 12px; }
+  .sec-title { min-height: 34px; font-size: calc(16px * var(--ts, 1)); gap: 8px; }
+  .sec-ic { width: 30px; height: 30px; border-radius: 10px; }
+  .sec-tabs { margin-top: 6px; }
+  .sec-tab { min-height: 40px; padding: 0 12px 0 8px; font-size: calc(12.5px * var(--ts, 1)); }
+  .sheet-body { padding: 8px 12px 12px; }
+  .card.sheet > .close { top: 8px; right: 8px; }
+  .card.sheet > .sheet-foot { padding: 6px 12px; }
+  .card.sheet > .sheet-foot .big-btn { min-height: 42px; }
+}
+/* With a panel open, the status bar keeps to the office's side (the goal gives way where there is no room). */
+html[data-panel] .hud-top { left: calc(var(--rail-w) + 3 * var(--gap) + var(--safe-left) + min(var(--panel-w), 100vw - var(--rail-w) - 3 * var(--gap))); }
+html[data-panel] .hud-top .goal-chip { display: none; }
+html[data-panel] .hud .hud-bottom { left: calc(var(--rail-w) + 3 * var(--gap) + var(--safe-left) + var(--panel-w) + (100vw - var(--rail-w) - 3 * var(--gap) - var(--safe-left) - var(--panel-w)) / 2); max-width: calc(100vw - var(--rail-w) - var(--panel-w) - 5 * var(--gap)); }
+@media (max-width: 1100px) and (orientation: landscape) { html[data-panel] .hud .hud-bottom { display: none; } }
+
+/* ---------- Upright phones: the bar at the bottom, panels as a sheet ---------- */
+@media (orientation: portrait) and (max-width: 760px) {
+  :root { --gap: 8px; }
+  .rail {
+    top: auto; left: calc(var(--gap) + var(--safe-left)); right: calc(var(--gap) + var(--safe-right)); bottom: calc(var(--gap) + var(--safe-bottom));
+    width: auto; height: var(--bar-h); flex-direction: row; padding: 4px; border-radius: 20px; gap: 2px;
+  }
+  .rail-main, .rail-end { flex-direction: row; gap: 2px; }
+  .rail-main { flex: 1 1 auto; }
+  .rail-end { flex: 0 1 auto; padding: 0 0 0 4px; border-top: 0; border-left: 2px dashed var(--line); }
+  .rail-main .rail-btn { flex: 1 1 0; }
+  .rail-btn { min-height: 54px; min-width: 44px; padding: 2px 1px; font-size: calc(10px * var(--ts, 1)); gap: 1px; }
+  .rail-end .rail-btn { width: 56px; }
+  .rail-btn .rail-ic { width: 32px; height: 26px; }
+  .rail-btn .dot { right: 4px; }
+  .hud-top { left: calc(var(--gap) + var(--safe-left)); flex-wrap: wrap; row-gap: 6px; }
+  .goal-chip { order: 3; flex: 1 1 100%; max-width: none; margin-right: 0; min-height: 40px; }
+  .hud .hud-bottom { left: 50%; bottom: calc(var(--bar-h) + 2 * var(--gap) + 6px + var(--safe-bottom)); max-width: calc(100vw - 2 * var(--gap)); }
+  .card.sheet {
+    left: calc(var(--gap) + var(--safe-left)); right: calc(var(--gap) + var(--safe-right)); width: auto !important; max-width: none;
+    top: calc(64px + var(--safe-top)); bottom: calc(var(--bar-h) + 2 * var(--gap) + var(--safe-bottom));
+    animation-name: sheet-up;
+  }
+  @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+  .backdrop.panel-host { background: linear-gradient(0deg, rgba(46, 36, 32, .12), rgba(46, 36, 32, 0) 80%); }
+  html[data-panel] .hud-top { left: calc(var(--gap) + var(--safe-left)); }
+  html[data-panel] .hud .hud-bottom { display: none; }
+  /* A panel open: a strip of office stays in sight above it, with the notices; the goal waits for the panel to close. */
+  html[data-panel] .goal-chip { display: none; }
+  .card.sheet { top: calc(min(150px, 20vh) + var(--safe-top)); }
+  html[data-panel] .toasts { top: calc(62px + var(--safe-top)); bottom: auto; }
+  .toasts { bottom: calc(var(--bar-h) + 3 * var(--gap) + var(--safe-bottom)); }
+}
+
+/* ---------- A soft suggestion to turn an upright phone (D-213): once, never blocking ---------- */
+.rotate-tip { position: absolute; z-index: 21; left: 50%; top: calc(120px + var(--safe-top)); transform: translateX(-50%); width: min(340px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--paper); border: 3px solid var(--edge); border-radius: 18px; box-shadow: var(--shadow); font-weight: 800; font-size: calc(14px * var(--ts, 1)); animation: pop .25s; }
+.rotate-tip .rot-ic { font-size: 28px; line-height: 1; animation: rot-hint 1.6s ease-in-out infinite; }
+@keyframes rot-hint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+.rotate-tip .big-btn { flex: none; }
+
+@media (prefers-reduced-motion: reduce) { .card.sheet, .rotate-tip .rot-ic { animation: none; } }
+html.reduce-motion .card.sheet, html.reduce-motion .rotate-tip .rot-ic { animation: none; }
+
+/* ---------- Corrections after the first look at real sizes ---------- */
+.sec-money { display: none; margin-left: auto; align-items: center; gap: 4px; font-size: calc(13.5px * var(--ts, 1)); font-weight: 900; padding: 3px 10px; border-radius: 999px; background: var(--paper); border: 2px solid var(--edge); }
+.sec-money.neg { color: var(--coral-dark); }
+/* Notices float over the office, never over the open panel. */
+html[data-panel] .toasts { left: calc(var(--rail-w) + 3 * var(--gap) + var(--safe-left) + var(--panel-w) + (100vw - var(--rail-w) - 3 * var(--gap) - var(--safe-left) - var(--panel-w)) / 2); max-width: calc(100vw - var(--rail-w) - var(--panel-w) - 5 * var(--gap) - var(--safe-left) - var(--safe-right)); }
+.hud .hud-top { left: calc(var(--rail-w) + 2 * var(--gap) + var(--safe-left)); }
+.toasts { left: calc(50% + (var(--rail-w) + var(--gap) + var(--safe-left)) / 2); }
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --panel-w: min(52vw, 500px); }
+  .rail-btn { font-size: calc(11px * var(--ts, 1)); min-height: 44px; }
+  .sec-tab, .sec-title .win-back { min-height: 44px; }
+  .goal-chip, .bell-btn, .status-pill, .time-ctl { min-height: 44px; }
+  .card.sheet > .sheet-foot .big-btn { min-height: 44px; }
+  /* The status bar gives way to the panel (the money moves into the panel's head). */
+  html[data-panel] .hud .hud-top { display: none; }
+  html[data-panel] .sec-money { display: inline-flex; }
+  html[data-panel] .toasts { top: calc(12px + var(--safe-top)); }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .toasts { left: 50%; }
+  .rail-btn { font-size: calc(11px * var(--ts, 1)); }
+  html[data-panel] .toasts { left: 50%; max-width: calc(100vw - 24px); }
+}
+
+/* ---------- Dialogs: the same three parts (content scrolls, the main buttons stay in sight) ---------- */
+#ui > .backdrop:not(.panel-host) > .card.dlg { display: flex; flex-direction: column; overflow: hidden; padding: 0; max-height: 100%; }
+.card.dlg > .sheet-body { padding: 18px 20px 12px; }
+.card.dlg > .sheet-foot { flex: none; margin: 0; padding: 10px 20px 14px; border-top: 2px solid var(--line); background: var(--paper); }
+.card.dlg > .close { z-index: 6; }
+/* Notices beside a panel: a rounded note as wide as the strip of office allows. */
+html[data-panel] .toasts > .toast { border-radius: 16px; width: max-content; max-width: 100%; }
+html[data-panel] .toasts { width: max-content; }
+/* The guide's card keeps clear of the bar. */
+.coach:not(.inline) { left: calc(var(--rail-w) + 2 * var(--gap) + var(--safe-left)); }
+@media (orientation: portrait) and (max-width: 760px) { .coach:not(.inline) { left: calc(16px + var(--safe-left)); bottom: calc(var(--bar-h) + 80px + var(--safe-bottom)); } }
+/* The menu's own title is its section's: not said twice. */
+.menu-card .sheet-body > h2 { display: none; }
+
+/* ---------- Blocks (D-215): what belongs together, in one box ---------- */
+.sheet-body .grp {
+  margin: 12px 0; padding: 12px 14px; background: #fff; border: 2px solid var(--line); border-radius: 16px;
+}
+.sheet-body .grp:first-child { margin-top: 2px; }
+/* Its title: the small heading the game already used, now the head of the box. */
+.sheet-body .grp > .label:first-child, .sheet-body .grp > h3:first-child, .sheet-body .grp > label:first-child { margin-top: 0; }
+.sheet-body .grp > summary { margin: -2px 0; }
+.sheet-body details.grp:not([open]) { padding-top: 8px; padding-bottom: 8px; }
+/* No box inside a box: what sits in a block is set on a tint, or flat. */
+.sheet-body .grp .grp, .sheet-body .grp .section { margin: 8px 0 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.sheet-body .grp .tech, .sheet-body .grp .know-row, .sheet-body .grp .decor-item, .sheet-body .grp .tile, .sheet-body .grp .candidate, .sheet-body .grp .goal-line, .sheet-body .grp .hub-hire { background: var(--surface-2); border-color: transparent; box-shadow: none; }
+.sheet-body .grp > :last-child { margin-bottom: 0; }
+.sheet-body .task-list.grp { gap: 6px; }
+.sec-tab { min-height: 44px; }
+/* Lists that had their own little scroll box now simply run with the panel. */
+.sheet-body .products-list, .sheet-body .memories, .sheet-body .news-list, .sheet-body .notice-list { max-height: none !important; overflow: visible !important; }

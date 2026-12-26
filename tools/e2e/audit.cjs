@@ -8,8 +8,8 @@
  * - on touch screens, tap targets smaller than 44 × 44 px (0.39.0; was 32);
  * - text smaller than 11 px; text cut inside its box (a label wider than its button);
  * - the window's close button covered or off-screen;
- * - B7 (D-203/D-210): a window (or the decoration dock) that needs scrolling — no scroll anywhere: steps, tabs
- *   or pages instead; and controls under 44 px also with a mouse.
+ * - D-212: a window that scrolls anywhere but its body (head and main buttons always in sight); and controls
+ *   under 44 px also with a mouse.
  * Emulation only (Chromium, software GPU): it says nothing about a real
  * phone's speed or its browser quirks — see the physical checklist in docs.
  * Usage: node tools/e2e/audit.cjs http://localhost:4173 <outDir> [sizes]
@@ -73,11 +73,13 @@ function measure(arg) {
     if ((touch || arg.tapAll) && el.type !== 'range' && el.type !== 'checkbox' && (r.width < TAP || r.height < TAP) && !el.closest('.diag')) issues.push({ kind: 'small_tap_target', detail: `${label(el)} ${Math.round(r.width)}×${Math.round(r.height)}` });
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX === 'hidden') issues.push({ kind: 'text_cut', detail: label(el) });
   }
-  // B7: nothing that scrolls up and down in what the player is looking at (a window, or the decoration dock).
+  // D-212 (replaces B7's «nothing scrolls»): a window scrolls in one place only — its body (`.sheet-body`, or the
+  // decoration catalogue's `.decor-scroll`), with its head and main buttons fixed. Any other area that scrolls up and
+  // down (a box scrolling inside the body, a whole card scrolling with its buttons) is reported.
   {
-    const roots = [modal, document.querySelector('.decor-dock')].filter(Boolean);
+    const roots = [modal, document.querySelector('.decor-cat-panel')].filter(Boolean);
     for (const root of roots) for (const el of [root, ...root.querySelectorAll('*')]) {
-      if (!vis(el)) continue;
+      if (!vis(el) || el.matches('.sheet-body, .decor-scroll')) continue;
       const oy = getComputedStyle(el).overflowY;
       if (/(auto|scroll)/.test(oy) && el.scrollHeight > el.clientHeight + 2) issues.push({ kind: 'window_scrolls', detail: `${label(el).slice(0, 40)}.${String(el.className).split(' ')[0]} +${el.scrollHeight - el.clientHeight}px` });
     }

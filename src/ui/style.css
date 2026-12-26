@@ -1076,16 +1076,10 @@ button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointe
 .speeds.time-ctl .speed-toggle, .speeds.time-ctl .speed-menu { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 40px; }
 .speeds.time-ctl .speed-toggle.paused { background: var(--coral); }
 .speeds.time-ctl .speed-menu { padding: 0 8px; }
-.hud-nav { display: flex; gap: 6px; }
-.nav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 66px; min-height: 52px; padding: 3px 8px; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); line-height: 1.1; color: var(--ink); background: var(--paper); border: 2px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
-.nav-btn:hover { filter: brightness(1.04); }
-.nav-btn:focus-visible, .status-pill:focus-visible, .project-pill:focus-visible { outline: 3px solid var(--mint-dark); outline-offset: 2px; }
-#hud-more { display: none; }
+.rail-btn:focus-visible, .status-pill:focus-visible, .project-pill:focus-visible { outline: 3px solid var(--mint-dark); outline-offset: 2px; }
 .dot { position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--coral-dark); border: 2px solid #fff; }
 /* Phones (upright or sideways): one access to everything else; the day in short form. */
 @media (max-width: 699px), (max-height: 520px) {
-  .hud-nav { display: none; }
-  #hud-more { display: flex; min-height: 46px; min-width: 56px; }
   .status-pill .day { display: none; }
   .status-pill .day-mini { display: inline; font-size: calc(12px * var(--ts, 1)); font-weight: 800; color: var(--ink-soft); }
 }
@@ -1097,30 +1091,14 @@ button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointe
 }
 @media (max-width: 460px) { html.text-l .status-text, html.text-xl .status-text { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; } }
 @media (max-width: 360px) { .status-pill { padding: 3px 8px; gap: 5px; } .status-pill .day-mini { margin-left: 0; letter-spacing: -0.2px; } }
-@media (max-width: 360px) { html.text-xl .status-pill > img { display: none; } html.text-xl #hud-more .nav-label { font-size: calc(10px * var(--ts, 1)); } }
+@media (max-width: 360px) { html.text-xl .status-pill > img { display: none; } }
 
 /* Destination windows: their tabs, and the Studio's goal and notices. */
-.hub-head { margin: 0 0 8px; }
-.hub-title { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; padding-right: 50px; min-height: 44px; flex-wrap: wrap; }
-.hub-title .hub-bell { margin-left: auto; text-transform: none; letter-spacing: 0; min-height: 40px; }
-html:not(.b7-off) .hub-title .hub-bell { min-height: 44px; }
-.hub-head > .goal-line { margin-top: 4px; width: 100%; font-size: calc(13px * var(--ts, 1)); }
 .hub-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-top: 6px; }
 .goal-line { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: calc(14px * var(--ts, 1)); text-align: left; color: var(--ink); background: #fffaf0; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; min-height: 44px; cursor: pointer; }
 .goal-line > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
 .goal-line .go { font-weight: 900; font-size: calc(18px * var(--ts, 1)); }
 .hub-status .chip { min-height: 44px; }
-.hub-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.hub-tab { flex: 1 1 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); padding: 4px 4px; min-height: 48px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper-2); color: var(--ink); cursor: pointer; }
-.hub-tab span { white-space: nowrap; text-align: center; line-height: 1.1; }
-.hub-tab.on { background: var(--mint); border-color: var(--mint-dark); }
-.hub-card .hub-group { margin-top: 12px; }
-.hub-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 4px; }
-.hub-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; padding: 8px 4px; font: inherit; font-weight: 800; font-size: calc(13px * var(--ts, 1)); color: var(--ink); background: #fff; border: 2px solid var(--edge); border-radius: 14px; cursor: pointer; text-align: center; line-height: 1.1; }
-.hub-tile .t { overflow-wrap: anywhere; }
-.hub-tile .n { position: absolute; top: 4px; right: 6px; background: var(--coral-dark); color: #fff; border-radius: 999px; min-width: 20px; padding: 0 5px; font-size: calc(12px * var(--ts, 1)); }
-.hub-card .goal-line { margin-top: 4px; width: 100%; }
-@media (max-height: 520px) { .hub-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .hub-tile { min-height: 56px; } .hub-card .hub-group { margin-top: 6px; } }
 /* Bottom: two games at once never run off a phone's edges — they wrap, centred. */
 .hud-bottom { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right)); row-gap: 6px; }
 @media (max-width: 699px) { .hud-bottom .project-pill { min-width: 0; max-width: 100%; } .hud-bottom .second-pill .name { max-width: 190px; } }
@@ -1178,20 +1156,6 @@ html:not(.b7-off) details.more.mini > summary { min-height: 44px; }
   .team-row .member { min-width: 0; flex: 1 1 56px; max-width: 80px; padding: 4px; }
   .team-row .member .d { display: none; }
 }
-/* Phones sideways: a destination's head (title, goal, tabs) becomes a column at the left, the content scrolls beside it. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .card:has(> .hub-head) { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); column-gap: 14px; align-content: start; width: min(820px, 100%);
-    /* EC: the head spans 60 rows; without a flexible last row its height was spread over the empty ones (~210 px of blank scroll). */
-    grid-template-rows: repeat(59, auto) minmax(0, 1fr); }
-  .card:has(> .hub-head) > .hub-head { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 0; align-self: start; margin: 0; }
-  .card:has(> .hub-head) > :not(.hub-head):not(.close) { grid-column: 2; }
-  .hub-head .hub-tabs { flex-direction: column; }
-  .hub-head .hub-tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 40px; font-size: calc(12px * var(--ts, 1)); padding: 4px 8px; }
-  html:not(.b7-off) .hub-head .hub-tab { min-height: 44px; }
-  .hub-head .hub-title { padding-right: 0; }
-  .hub-head .hub-title .hub-bell { margin-left: 0; }
-  .card:has(> .hub-head) > h2, .card:has(> .hub-head) > h2 + p.sub { padding-right: 44px; }
-}
 @media (max-height: 520px) and (orientation: landscape) {
   .tech-open { grid-template-columns: 1fr 1fr; }
   .tech-row { flex-direction: column; align-items: stretch; gap: 4px; }
@@ -1228,15 +1192,14 @@ html:not(.b7-off) details.news-body > summary { min-height: 44px; }
   .pets-menu .pets-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .pets-menu .pet-card .pet-actions .big-btn { padding-left: 8px; padding-right: 8px; }
 }
-.hub-tab { position: relative; }
-.hub-tab .n { position: absolute; top: 2px; right: 4px; background: var(--ink); color: #fff; border-radius: 999px; min-width: 18px; padding: 0 5px; font-size: calc(11px * var(--ts, 1)); line-height: 18px; }
 /* UX: the plan's step buttons and «Change» links are full 44 px targets on touch (new-player walk, 0.45 UX). */
 html:not(.b7-off) .np-step { min-width: 44px; justify-content: center; }
 html:not(.b7-off) .np-summary button.link, html:not(.b7-off) button.link[data-edit] { min-height: 44px; min-width: 44px; padding: 0 6px; }
 /* UX: a game's results. Everywhere it reads as one column in the usual order (verdict, reviews, sales, why, the
    product's story, buttons); on a phone held sideways, the verdict and the why at the left, the reviews beside them. */
 .card.results { display: flex; flex-direction: column; }
-.card.results > .res-left, .card.results > .res-right { display: contents; }
+.card.results > .res-left, .card.results > .res-right, .card.results > .sheet-body > .res-left, .card.results > .sheet-body > .res-right { display: contents; }
+.card.results > .sheet-body { display: flex; flex-direction: column; }
 .card.results .res-left > * { order: 0; }
 .card.results .res-right > * { order: 4; }
 .card.results .res-right > .reviews { order: 1; }
@@ -1247,13 +1210,14 @@ html:not(.b7-off) .np-summary button.link, html:not(.b7-off) button.link[data-ed
 .card.results .tier-banner { align-self: flex-start; margin-right: 44px; } /* inline-sized as before, clear of the close button */
 .card.results > .res-left > .tier-banner { justify-self: start; }
 @media (max-height: 520px) and (orientation: landscape) {
-  .card.results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 14px; align-items: start; width: min(860px, 100%); }
-  .card.results > .res-left, .card.results > .res-right { display: block; min-width: 0; }
+  .card.results:not(.dlg), .card.results > .sheet-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 14px; align-items: start; }
+  .card.results { width: min(860px, 100%); }
+  .card.results > .res-left, .card.results > .res-right, .card.results > .sheet-body > .res-left, .card.results > .sheet-body > .res-right { display: block; min-width: 0; }
   .card.results .tier-banner { display: inline-flex; margin-right: 0; }
-  .card.results > .res-right .reviews { grid-template-columns: 1fr 1fr; margin-top: 0; }
+  .card.results .res-right .reviews { grid-template-columns: 1fr 1fr; margin-top: 0; }
   .card.results .review { padding: 6px 8px; }
   .card.results .review .s { font-size: calc(20px * var(--ts, 1)); }
-  .card.results > .res-right { padding-right: 40px; }
+  .card.results .res-right { padding-right: 40px; }
   .card.results .res-why ul.why li { font-size: calc(13px * var(--ts, 1)); padding: 6px 8px; }
   .card.results .res-left > .sales { margin: 6px 0; }
 }
@@ -1368,11 +1332,6 @@ html:not(.b7-off) .pp-switch button { min-height: 44px; }
 .stp-row .stepper { flex: 1; }
 .focus-meter { position: relative; width: 72px; height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--coral), var(--mint)); flex: none; }
 .focus-dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
-.pager { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
-.pager[hidden] { display: none !important; }
-.pg-b { width: 48px; height: 44px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper); font: inherit; font-size: calc(22px * var(--ts, 1)); font-weight: 900; cursor: pointer; color: var(--ink); }
-.pg-b:disabled { opacity: 0.35; cursor: default; }
-.pg-n { font-weight: 800; font-size: calc(14px * var(--ts, 1)); color: var(--ink-soft); min-width: 48px; text-align: center; }
 .np-kinds { grid-template-columns: 1fr 1fr !important; }
 .np-seq-list, .np-idea-list { display: grid; gap: 6px; }
 @media (min-width: 640px) { .np-summary { grid-template-columns: 1fr 1fr; align-content: start; } .np-summary > .section { grid-column: 1 / -1; margin: 0; } }
@@ -1491,31 +1450,11 @@ html:not(.b7-off) .pp-switch button { min-height: 44px; }
   .task-list .goal-line span:not(.go) { font-size: inherit; }
 }
 
-/* B7 (D-210): the studio hub on a phone in landscape — tasks on the left, every tile on the right, on one page. */
-@media (max-height: 500px) and (min-width: 640px) {
-  .card.hub-card { width: min(880px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); column-gap: 14px; align-content: start; align-items: start; }
-  .hub-card > h2 { min-height: 44px; padding-right: 56px; margin-bottom: 0; }
-  .hub-card > h2, .hub-card > .move-line, .hub-card > .pg-bar { grid-column: 1 / -1; }
-  .hub-card > .task-list { grid-column: 1; grid-template-columns: 1fr; }
-  .hub-card > .hub-nav { grid-column: 2; grid-row: span 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .hub-card .hub-group, .hub-card .hub-tiles { display: contents; }
-  .hub-card .hub-group > .label { display: none; }
-  .hub-card .hub-nav .hub-hire { grid-column: 1 / -1; margin: 0; }
-  .hub-card .hub-tile { min-height: 58px; padding: 4px; }
-}
 
 /* B7 (D-210): the ready-made zones are wider, so name and effects take one line each and the card fits the dock without scrolling. */
 .decor-dock #decor-kits { grid-auto-columns: minmax(250px, 290px); }
 .decor-dock #decor-kits .decor-item .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* B7 (D-210): windows that do not fit turn pages instead of scrolling (windowPager.ts). */
-.card.paged { overflow: hidden; }
-.card .pg-off { display: none !important; }
-.card .pg-flat { max-height: none !important; overflow: visible !important; }
-.pg-bar { order: 99; flex: 0 0 auto; grid-column: 1 / -1; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; padding-top: 6px; border-top: 2px dashed var(--paper-2); }
-.pg-bar button { width: 56px; height: 44px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper); font: inherit; font-size: calc(22px * var(--ts, 1)); font-weight: 900; cursor: pointer; color: var(--ink); }
-.pg-bar button:disabled { opacity: 0.35; cursor: default; }
-.pg-where { font-weight: 800; color: var(--ink-soft); min-width: 64px; text-align: center; }
 /* B7 (D-210): «‹ Back» to the window this one was opened from. */
 .win-nav { display: flex; margin: -4px 52px 6px 0; order: -1; flex: 0 0 auto; width: auto; }
 .win-back { min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 2px solid var(--edge); background: var(--paper-2); font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }
