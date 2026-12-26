@@ -22,6 +22,9 @@ import { DESK_MAT_COLORS } from '../render/models/personal';
 import { COMPUTERS, computerBoost, computerLock, reqProgress, starsOf } from '../sim/systems/computers';
 import { tr } from '../i18n/i18n';
 import { PETS } from '../content/pets';
+import { ZONE_KITS, getKit } from '../content/zoneKits';
+import { canPlaceKit, kitCost, kitLock, kitPlacements, kitSize } from '../sim/systems/zoneKits';
+import { listNames } from '../i18n/i18n';
 
 /**
  * Decoration mode (LS.3): catalog, buying, placing, moving, rotating and
@@ -41,7 +44,7 @@ interface Host {
   expand(): void;
 }
 
-type Placement = { mode: 'buy' | 'move' | 'stored' | 'duplicate'; defId: string; uid?: string; /** duplicate: the item copied. */ src?: string; x: number; z: number; rot: Rot; /** 0.43.0 (D-152): an object for a table — where on which table. */ on?: TopSpot };
+type Placement = { mode: 'buy' | 'move' | 'stored' | 'duplicate' | 'kit'; /** B3 (D-206): the ready-made zone being placed. */ kit?: string; /** B3: picked up with the finger (dropped = placed). */ dragged?: boolean; defId: string; uid?: string; /** duplicate: the item copied. */ src?: string; x: number; z: number; rot: Rot; /** 0.43.0 (D-152): an object for a table — where on which table. */ on?: TopSpot };
 
 const CATEGORY_ORDER: ItemCategory[] = ['computer', 'chair', 'desk', 'creative', 'comfort', 'plant', 'light', 'decor', 'table', 'awards', 'storage', 'tech', 'facility', 'prestige'];
 const isTop = (defId: string) => getItemDef(defId).layer === 'top';
@@ -78,7 +81,7 @@ export class DecorUI {
   /** M1: choosing what goes on one desk (its computer or chair), from that desk. */
   private mountPick: { deskUid: string; slot: 'computer' | 'chair' } | null = null;
   private selected: string | null = null;
-  private category: ItemCategory | 'style' | 'stored' | 'layout' | 'pets' = 'computer';
+  private category: ItemCategory | 'style' | 'stored' | 'layout' | 'pets' | 'kits' = 'kits';
   /** Finish being tried in the office (not bought yet). */
   private styleDraft: { wall: string; floor: string } | null = null;
   private restore: (() => void) | null = null;
@@ -152,6 +155,16 @@ export class DecorUI {
     if (!this.el) return;
     const s = this.host.state();
     if (this.placement) {
+      if (this.placement.mode === 'kit') {
+        // B3: a tap inside the zone turns it; anywhere else brings it there.
+        const p = this.placement, c = target.kind === 'floor' || target.kind === 'item' ? target.cell : undefined;
+        if (!c) return;
+        const box = kitSize(getKit(p.kit!)!, p.rot);
+        if (this.scene.lastPointerType !== 'mouse' && c[0] >= p.x && c[0] < p.x + box.w && c[1] >= p.z && c[1] < p.z + box.d) { this.rotatePlacement(); return; }
+        this.moveGhostTo(c);
+        if (this.scene.lastPointerType === 'mouse' && this.placementError() === null) this.confirmPlacement();
+        return;
+      }
       // 0.43.0 (D-152): an object for a table goes where the finger is on a table top.
       if (isTop(this.placement.defId)) {
         if (target.kind !== 'floor' && target.kind !== 'item') return;
@@ -197,8 +210,29 @@ export class DecorUI {
   private startPlacement(p: Placement): void {
     this.placement = p;
     this.selected = null;
+    this.scene.decorSelected = null;
     this.deskEdit = null;
-    if (isTop(p.defId)) {
+    if (p.mode === 'kit') {
+      const office = this.host.state().office;
+      const kit = getKit(p.kit!)!;
+      let found: [number, number, Rot] | null = null;
+      for (const rot of [0, 1, 2, 3] as Rot[]) {
+        const b = kitSize(kit, rot);
+        const cells: [number, number][] = [];
+        for (let z = 0; z + b.d <= office.d; z++) for (let x = 0; x + b.w <= office.w; x++) cells.push([x, z]);
+        const [cx, cz] = [(office.w - b.w) / 2, (office.d - b.d) / 2];
+        cells.sort((a, c) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(c[0] - cx, c[1] - cz));
+        const at = cells.find(([x, z]) => canPlaceKit(office, kit.id, x, z, rot) === null);
+        if (at) { found = [at[0], at[1], rot]; break; }
+      }
+      if (found) { p.x = found[0]; p.z = found[1]; p.rot = found[2]; }
+      else {
+        // No room anywhere: shown in the middle, red, with the reason (make room, store or move office).
+        const b = kitSize(kit, 0);
+        p.x = Math.max(0, Math.floor((office.w - b.w) / 2)); p.z = Math.max(0, Math.floor((office.d - b.d) / 2));
+        this.host.toast(t('decor.kit_no_room'), 'alert');
+      }
+    } else if (isTop(p.defId)) {
       // On a table with room: the one it came from (a copy), else the first one that has some.
       if (p.mode !== 'move') {
         const office = this.host.state().office;
@@ -215,6 +249,7 @@ export class DecorUI {
       if (found) { p.x = found[0]; p.z = found[1]; }
     }
     this.updateGhost();
+    this.refreshValid();
     this.render();
   }
 
@@ -231,7 +266,7 @@ export class DecorUI {
     const p = this.placement;
     if (!p) return;
     const office = this.host.state().office;
-    const rs = rotatedSize(getItemDef(p.defId), p.rot);
+    const rs = p.mode === 'kit' ? kitSize(getKit(p.kit!)!, p.rot) : rotatedSize(getItemDef(p.defId), p.rot);
     const x = Math.max(0, Math.min(office.w - rs.w, cell[0] - Math.floor((rs.w - 1) / 2)));
     const z = Math.max(0, Math.min(office.d - rs.d, cell[1] - Math.floor((rs.d - 1) / 2)));
     if (x === p.x && z === p.z) return;
@@ -269,7 +304,7 @@ export class DecorUI {
   /** Mouse hover (desktop): the ghost follows the cursor. */
   onHover(cell: [number, number] | null, surface?: SurfacePoint | null): void {
     if (!this.el || !this.placement) return;
-    if (isTop(this.placement.defId)) { if (surface) this.moveTopGhostTo(surface); return; }
+    if (this.placement.mode !== 'kit' && isTop(this.placement.defId)) { if (surface) this.moveTopGhostTo(surface); return; }
     if (cell) this.moveGhostTo(cell);
   }
 
@@ -286,7 +321,7 @@ export class DecorUI {
       return true;
     }
     if (this.placement) {
-      if ((key === 'r' || key === 'R') && getItemDef(this.placement.defId).rotatable) { this.rotatePlacement(); return true; }
+      if ((key === 'r' || key === 'R') && (this.placement.mode === 'kit' || getItemDef(this.placement.defId).rotatable)) { this.rotatePlacement(); return true; }
     } else {
       if (key === 'y' || key === 'Y' || key === 'Z') { this.redo(); return true; }
       if (key === 'z') { this.undo(); return true; }
@@ -399,6 +434,7 @@ export class DecorUI {
   private placementError(): string | null {
     const p = this.placement;
     if (!p) return null;
+    if (p.mode === 'kit') return canPlaceKit(this.host.state().office, p.kit!, p.x, p.z, p.rot);
     if (isTop(p.defId)) return p.on ? canPlaceTop(this.host.state().office, p.defId, p.on, p.rot, p.uid) : 'needs_table';
     return canPlace(this.host.state().office, p.defId, p.x, p.z, p.rot, p.uid);
   }
@@ -406,6 +442,11 @@ export class DecorUI {
   private updateGhost(): void {
     const p = this.placement;
     if (!p) return this.scene.setGhost(null);
+    if (p.mode === 'kit') {
+      const b = kitSize(getKit(p.kit!)!, p.rot);
+      this.scene.setKitGhost({ parts: kitPlacements(this.host.state().office, p.kit!, p.x, p.z, p.rot), box: { x: p.x, z: p.z, w: b.w, d: b.d }, valid: this.placementError() === null });
+      return;
+    }
     this.scene.setGhost({ defId: p.defId, x: p.x, z: p.z, rot: p.rot, valid: this.placementError() === null, ...(p.uid ? { hideUid: p.uid } : {}), ...(p.on ? { on: p.on } : {}) });
   }
 
@@ -414,6 +455,15 @@ export class DecorUI {
     if (!p) return;
     const office = this.host.state().office;
     p.rot = ((p.rot + 1) % 4) as Rot;
+    if (p.mode === 'kit') {
+      const b = kitSize(getKit(p.kit!)!, p.rot);
+      p.x = Math.max(0, Math.min(p.x, office.w - b.w));
+      p.z = Math.max(0, Math.min(p.z, office.d - b.d));
+      this.updateGhost();
+      this.refreshValid();
+      this.render();
+      return;
+    }
     if (isTop(p.defId) && p.on) {
       // Kept inside the table top once turned.
       const surf = getItemDef(office.items.find((i) => i.uid === p.on!.host)?.defId ?? 'plant_small').surface;
@@ -427,13 +477,51 @@ export class DecorUI {
     p.x = Math.min(p.x, office.w - rs.w);
     p.z = Math.min(p.z, office.d - rs.d);
     this.updateGhost();
+    this.refreshValid();
     this.render();
+  }
+
+  /**
+   * B3 (D-206): where the piece could go — a soft tile on every cell where a tap
+   * would place it (the same rules as the preview). Worked out once per piece
+   * and turn, a moment later so the editor answers the tap first.
+   */
+  private validTimer = 0;
+  private refreshValid(): void {
+    clearTimeout(this.validTimer);
+    this.scene.setValidCells(null);
+    const p = this.placement;
+    if (!p || (p.mode !== 'kit' && isTop(p.defId))) return;
+    this.validTimer = window.setTimeout(() => {
+      const q = this.placement;
+      if (q !== p || !this.el) return;
+      const office = this.host.state().office;
+      const rs = q.mode === 'kit' ? kitSize(getKit(q.kit!)!, q.rot) : rotatedSize(getItemDef(q.defId), q.rot);
+      const cells: [number, number][] = [];
+      for (let z = 0; z < office.d; z++) for (let x = 0; x < office.w; x++) {
+        const ax = x - Math.floor((rs.w - 1) / 2), az = z - Math.floor((rs.d - 1) / 2);
+        if (ax < 0 || az < 0 || ax + rs.w > office.w || az + rs.d > office.d) continue;
+        const ok = q.mode === 'kit' ? canPlaceKit(office, q.kit!, ax, az, q.rot) === null : canPlace(office, q.defId, ax, az, q.rot, q.uid) === null;
+        if (ok) cells.push([x, z]);
+      }
+      this.scene.setValidCells(cells);
+    }, 30);
   }
 
   private confirmPlacement(): void {
     const p = this.placement;
     if (!p) return;
     const on = p.on ? { on: p.on } : {};
+    if (p.mode === 'kit') {
+      const parts = kitPlacements(this.host.state().office, p.kit!, p.x, p.z, p.rot);
+      const r = this.host.dispatch({ type: 'place_kit', kit: p.kit!, x: p.x, z: p.z, rot: p.rot });
+      if (!r.ok) { this.host.sfx?.('error'); return this.host.toast(t(`error.${r.error}`), 'alert'); }
+      this.host.sfx?.('buy');
+      this.host.toast(t('decor.kit_placed', { kit: t(`kit.${p.kit}.name`) }), 'decor');
+      this.endPlacement();
+      this.showEffects(parts.map((q) => q.defId), p.x + kitSize(getKit(p.kit!)!, p.rot).w / 2, p.z + kitSize(getKit(p.kit!)!, p.rot).d / 2);
+      return;
+    }
     const res = p.mode === 'buy'
       ? this.host.dispatch({ type: 'buy_item', defId: p.defId, x: p.x, z: p.z, rot: p.rot, ...on })
       : p.mode === 'stored'
@@ -445,15 +533,63 @@ export class DecorUI {
     if (p.mode === 'buy') { this.host.sfx?.('buy'); this.host.toast(t('decor.bought', { item: p.defId }), 'decor'); }
     if (p.mode === 'duplicate') { this.host.sfx?.('buy'); this.host.toast(t('decor.duplicated', { item: p.defId }), 'copy'); }
     this.host.sfx?.('place');
+    this.endPlacement();
+    // B3 (D-206): what the piece does, seen where it landed (new pieces only: a move changes nothing).
+    if (p.mode !== 'move') {
+      const def = getItemDef(p.defId), rs = rotatedSize(def, p.rot);
+      const host = p.on ? this.host.state().office.items.find((i) => i.uid === p.on!.host) : undefined;
+      this.showEffects([p.defId], (host?.x ?? p.x) + (host ? 1 : rs.w / 2), (host?.z ?? p.z) + (host ? 1 : rs.d / 2));
+    }
+  }
+
+  private endPlacement(): void {
     this.placement = null;
+    clearTimeout(this.validTimer);
     this.scene.setGhost(null);
+    this.scene.setValidCells(null);
     this.render();
   }
 
   private cancelPlacement(): void {
-    this.placement = null;
-    this.scene.setGhost(null);
-    this.render();
+    this.endPlacement();
+  }
+
+  /**
+   * B3: the finger picked up a placed piece (pressed on it and dragged): it is moved
+   * like with «Mover», and placed when the finger is lifted (if it fits there).
+   */
+  dragItem(uid: string): boolean {
+    if (!this.el || this.placement || this.pickDeskFor || this.mountPick) return false;
+    const it = this.host.state().office.items.find((i) => i.uid === uid);
+    if (!it) return false;
+    this.startPlacement({ mode: 'move', dragged: true, defId: it.defId, uid: it.uid, x: it.x, z: it.z, rot: it.rot, ...(it.on ? { on: { ...it.on } } : {}) });
+    return true;
+  }
+
+  /** B3: the finger was lifted after dragging the piece being placed. */
+  dropGhost(): void {
+    const p = this.placement;
+    if (!p) return;
+    // A piece picked up by hand lands where it is dropped (free and undoable); bought ones wait for «Aquí».
+    if (p.mode === 'move' && this.placementError() === null) {
+      const it = this.host.state().office.items.find((i) => i.uid === p.uid);
+      const same = it && it.x === p.x && it.z === p.z && it.rot === p.rot && (!p.on || (it.on && it.on.host === p.on.host && it.on.sx === p.on.sx && it.on.sz === p.on.sz));
+      if (same) { this.endPlacement(); return; }
+      this.confirmPlacement();
+    }
+  }
+
+  /**
+   * B3 (D-206, point 12): what new furniture does, without numbers — its effects rise
+   * from where it was placed for a moment (the same words as the catalogue).
+   */
+  private showEffects(defIds: string[], cx: number, cz: number): void {
+    const chips = [...new Set(defIds.flatMap((id) => effectChips(getItemDef(id))))].slice(0, 4);
+    if (!chips.length) return;
+    const at = this.scene.cellScreenPos(cx - 0.5, cz - 0.5);
+    const el = h('div.fx-rise', { 'aria-hidden': 'true', style: `left:${Math.round(at.x)}px;top:${Math.round(at.y)}px` }, ...chips.map((c) => h('span.chip.good', null, c)));
+    this.root.append(el);
+    setTimeout(() => el.remove(), 2600);
   }
 
   private buy(def: ItemDef): void {
@@ -551,6 +687,7 @@ export class DecorUI {
     if (!el) return;
     clear(el);
     const s = this.host.state();
+    this.scene.decorSelected = this.placement ? null : this.selected;
     this.renderZones(s);
     el.append(this.topBar(s));
     const dock = this.placement ? this.placementBar() : this.pickDeskFor ? this.pickDeskBar(s) : this.mountPick ? this.mountSheet(s) : this.selectedSheet(s) ?? this.catalog(s);
@@ -595,6 +732,15 @@ export class DecorUI {
   private placementBar(): HTMLElement {
     const p = this.placement!;
     const err = this.placementError();
+    if (p.mode === 'kit') {
+      const cost = kitCost(this.host.state().office, p.kit!);
+      return h('div.decor-dock.decor-place', null,
+        h(`div.decor-hint${err ? '.bad' : ''}`, null, err ? t(`error.place_${err}`) : t(finePointer() ? 'decor.kit_hint_mouse' : 'decor.kit_hint_touch', { kit: t(`kit.${p.kit}.name`) })),
+        h('div.row', null,
+          h('button.big-btn.ghost', { id: 'decor-rotate', onclick: () => this.rotatePlacement() }, icon('rotate'), ` ${t('decor.rotate')}`),
+          h('button.big-btn.ghost', { id: 'decor-cancel', onclick: () => this.cancelPlacement() }, t('decor.cancel')),
+          h('button.big-btn.mint', { id: 'decor-confirm', disabled: !!err, onclick: () => this.confirmPlacement() }, cost ? `${t('decor.confirm')} · ${fmtMoney(cost)}` : t('decor.confirm'))));
+    }
     const def = getItemDef(p.defId);
     const price = p.mode === 'buy' ? def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)
       : p.mode === 'duplicate' ? this.duplicateCost(p.src!) : 0;
@@ -691,6 +837,7 @@ export class DecorUI {
           def.category === 'desk' ? h(`span.chip${owner ? '.good' : ''}`, { id: 'desk-owner' }, owner ? t('desk.owner', { name: ownerName! }) : t('desk.free')) : null),
         h('button.big-btn.ghost.icon-btn', { id: 'decor-close', 'aria-label': t('common.close'), onclick: () => { this.selected = null; this.render(); } }, '×')),
       def.category === 'desk' ? this.deskGear(s, it) : null,
+      finePointer() ? null : h('div.hint.drag-hint', null, t('decor.drag_hint')),
       h('div.row.chips', null,
         ...(def.category === 'desk' ? [] : effectChips(def).map((c) => h('span.chip.good', null, c))),
         def.surface ? h('span.chip', { id: 'decor-top-count' }, t('decor.top_count', { n: topsOn(s.office, it.uid).length })) : null),
@@ -698,7 +845,7 @@ export class DecorUI {
         h('button.big-btn.ghost', { id: 'decor-move', onclick: () => this.startPlacement({ mode: 'move', defId: def.id, uid: it.uid, x: it.x, z: it.z, rot: it.rot, ...(it.on ? { on: { ...it.on } } : {}) }) }, icon('move'), ` ${t('decor.move')}`),
         def.rotatable ? h('button.big-btn.ghost', { id: 'decor-rotate-item', onclick: () => this.rotateInPlace(it) }, icon('rotate'), ` ${t('decor.rotate')}`) : null,
         h('button.big-btn.ghost', { id: 'decor-duplicate', title: fmtMoney(dup), disabled: s.company.money < dup, onclick: () => this.startPlacement({ mode: 'duplicate', defId: def.id, src: it.uid, x: it.x, z: it.z, rot: it.rot, ...(it.on ? { on: { ...it.on } } : {}) }) }, icon('copy'), ` ${t('decor.duplicate')}`),
-        it.on ? h('button.big-btn.ghost', { id: 'decor-store', onclick: () => this.store(it) }, icon('decor'), ` ${t('decor.store')}`) : null,
+        def.category !== 'desk' ? h('button.big-btn.ghost', { id: 'decor-store', onclick: () => this.store(it) }, icon('decor'), ` ${t('decor.store')}`) : null,
         def.surface ? h('button.big-btn.ghost', { id: 'decor-add-top', onclick: () => { this.selected = null; this.category = 'table'; this.collapsed = false; this.render(); } }, icon('decor'), ` ${t('decor.add_top')}`) : null,
         ...(def.category === 'desk' ? ITEMS.filter((o) => o.category === 'desk' && o.id !== def.id && !o.locked && isUnlocked(s, o.id)).map((o) => {
           const cost = o.price - Math.round(def.price * SELL_REFUND);
@@ -796,10 +943,11 @@ export class DecorUI {
     // Prerelease 1 (D-132): furniture stored on a move, placed again for free.
     const stored = s.office.storage ?? [];
     if (this.category === 'stored' && !stored.length) this.category = 'style';
-    if (this.category !== 'style' && this.category !== 'stored' && this.category !== 'layout' && this.category !== 'pets' && !cats.includes(this.category)) this.category = 'style';
-    const tab = (cat: ItemCategory | 'style' | 'stored' | 'layout' | 'pets', label: string) =>
+    if (this.category !== 'style' && this.category !== 'stored' && this.category !== 'layout' && this.category !== 'pets' && this.category !== 'kits' && !cats.includes(this.category)) this.category = 'style';
+    const tab = (cat: ItemCategory | 'style' | 'stored' | 'layout' | 'pets' | 'kits', label: string) =>
       h('button', { class: this.category === cat ? 'on' : '', dataset: { cat }, onclick: () => { this.category = cat; this.collapsed = false; this.render(); } }, label);
     const tabs = h('div.decor-tabs', null,
+      tab('kits', t('kit.tab')), // B3 (D-206): the quickest way first
       tab('style', t('decor.style_tab')),
       tab('layout', t('layout.tab')),
       stored.length ? tab('stored', t('decor.stored_tab', { n: stored.length })) : null,
@@ -820,6 +968,7 @@ export class DecorUI {
     }
     if (this.category === 'style') { if (!this.info) dock.append(this.identity(s)); dock.append(this.styleSheet(s)); return dock; }
     if (this.category === 'layout') { dock.append(this.layoutSheet(s)); return dock; }
+    if (this.category === 'kits') { dock.append(this.kitSheet(s)); return dock; }
     if (this.category === 'pets') { dock.append(this.petsSheet(s)); return dock; }
     if (this.category === 'stored') {
       const counts = new Map<string, number>();
@@ -842,6 +991,28 @@ export class DecorUI {
     }
     dock.append(h('div.decor-items', null, ...ITEMS.filter((d) => d.category === this.category).sort((a, b) => Number(isUnlocked(s, b.id)) - Number(isUnlocked(s, a.id))).map((d) => this.itemCard(s, d))));
     return dock;
+  }
+
+  /**
+   * B3 (D-206): ready-made zones — what comes in it, what it does (no numbers), the
+   * total price (pieces in the storeroom free) and one button to place it.
+   */
+  private kitSheet(s: GameState): HTMLElement {
+    return h('div.decor-items', { id: 'decor-kits' }, ...ZONE_KITS.map((kit) => {
+      const parts = kitPlacements(s.office, kit.id, 0, 0, 0);
+      const cost = kitCost(s.office, kit.id);
+      const lock = kitLock(s, kit.id);
+      const fromStore = parts.filter((p) => p.stored).length;
+      const chips = [...new Set(parts.flatMap((p) => effectChips(getItemDef(p.defId))))].slice(0, 3);
+      const label = lock ? t(`kit.lock.${lock}`) : t('kit.place');
+      return h(`div.decor-item.kit${lock ? '.unearned' : ''}`, { dataset: { kit: kit.id } },
+        h('div.t', null, icon(kit.icon as IconName, 18), ' ', t(`kit.${kit.id}.name`)),
+        h('div.d', null, listNames(parts.map((p) => t(`item.${p.defId}.name`).toLowerCase()))),
+        h('div.row', null, ...chips.map((c) => h('span.chip.good', null, c)), fromStore ? h('span.chip.trait', null, t('kit.from_store', { n: fromStore })) : null),
+        h('div.row.between', null,
+          h('span.price', null, cost ? fmtMoney(cost) : t('decor.stored_free')),
+          h('button.big-btn.mint.small', { disabled: !!lock || s.company.money < cost, dataset: { placeKit: kit.id }, onclick: () => this.startPlacement({ mode: 'kit', kit: kit.id, defId: '', x: 0, z: 0, rot: 0 }) }, label)));
+    }));
   }
 
   /** One piece in the catalogue: what it is, what it does, its price and the button to buy it. */

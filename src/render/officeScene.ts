@@ -9,7 +9,7 @@ import type { Expression } from './face';
 import type { IconName } from './icons';
 import {
   Box3,
-  BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, DynamicDrawUsage, Float32BufferAttribute, Group, HemisphereLight,
+  BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Group, HemisphereLight,
   InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, Object3D,
   OrthographicCamera, PCFSoftShadowMap, Plane, PlaneGeometry, PointLight, Raycaster, Scene, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
@@ -120,6 +120,12 @@ export class OfficeScene {
   onTap: (t: TapTarget) => void = () => {};
   /** Mouse hover over the floor (decoration mode only): the cell under the cursor. */
   onHover: (cell: [number, number] | null, surface?: SurfacePoint | null) => void = () => {};
+  /** B3 (D-206): decoration — a finger pressed on a placed piece and dragged: start moving it (true if it did). */
+  onItemDrag: (uid: string) => boolean = () => false;
+  /** B3: the finger dragging the piece being placed was lifted. */
+  onGhostDrop: () => void = () => {};
+  /** B3: the piece selected in the editor (dragged without the hold). */
+  decorSelected: string | null = null;
   /** Type of the pointer that produced the last tap ('mouse', 'touch', 'pen'). */
   lastPointerType = 'mouse';
   private actors = new Map<string, EmpirianActor>();
@@ -171,6 +177,8 @@ export class OfficeScene {
   private decorGrid: LineSegments | null = null;
   private ghost: Group | null = null;
   private ghostKey = '';
+  /** B3: the cells where the piece being placed would fit (soft tiles on the floor). */
+  private validTiles: Mesh | null = null;
   decorMode = false;
   /** Prerelease 1 (D-133): the ghost's footprint (cells) — a finger dragging from it moves it instead of the camera. */
   private ghostRect: { x: number; z: number; w: number; d: number } | null = null;
@@ -762,7 +770,7 @@ export class OfficeScene {
       this.scene.add(this.decorGrid);
     }
     if (this.decorGrid) this.decorGrid.visible = on && this.gridOn;
-    if (!on) { this.setGhost(null); this.setViewInset(0, 0); }
+    if (!on) { this.setGhost(null); this.setValidCells(null); this.setViewInset(0, 0); }
   }
 
   setGridVisible(on: boolean): void {
@@ -821,6 +829,62 @@ export class OfficeScene {
     this.ghost = new Group();
     this.ghost.add(built.group, tile);
     this.scene.add(this.ghost);
+  }
+
+  /** B3: the screen box (CSS px) of the piece or zone being placed, for overlays that must keep clear of it. */
+  ghostScreenRect(): { left: number; top: number; right: number; bottom: number } | null {
+    const r = this.ghostRect;
+    if (!r) return null;
+    const pts = [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d]].flatMap(([x, z]) => [this.project(this.cellToWorld(x!, z!)), this.project(this.cellToWorld(x!, z!, 30))]);
+    return { left: Math.min(...pts.map((p) => p.x)), right: Math.max(...pts.map((p) => p.x)), top: Math.min(...pts.map((p) => p.y)), bottom: Math.max(...pts.map((p) => p.y)) };
+  }
+
+  /** B3: the placed piece under a screen point (decoration), or null. */
+  itemUidAt(clientX: number, clientY: number): string | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.raycaster.setFromCamera(new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), this.camera);
+    const hit = this.visibleHits().find((h) => h.object.userData.itemUid);
+    return hit ? (hit.object.userData.itemUid as string) : null;
+  }
+
+  /** B3 (D-206): a ready-made zone's preview — all its pieces at once, tinted by whether they fit. */
+  setKitGhost(g: { parts: { defId: string; x: number; z: number; rot: Rot }[]; box: { x: number; z: number; w: number; d: number }; valid: boolean } | null): void {
+    const key = g ? `kit|${g.valid}|${g.parts.map((p) => `${p.defId}:${p.x},${p.z},${p.rot}`).join(';')}` : '';
+    if (key === this.ghostKey) return;
+    this.setGhost(null);
+    this.ghostKey = key;
+    if (!g) return;
+    GHOST_MATERIAL.color.setHex(g.valid ? 0x9ff0c8 : 0xff8a7a);
+    this.ghostRect = { ...g.box };
+    this.stepAside(this.ghostRect);
+    this.ghost = new Group();
+    let i = 0;
+    for (const p of g.parts) {
+      const def = getItemDef(p.defId);
+      this.ghost.add(this.buildItemGroup({ uid: `__ghost${i++}`, defId: p.defId, x: p.x, z: p.z, rot: p.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) }, { ghost: true }).group);
+    }
+    const tile = new Mesh(new PlaneGeometry(g.box.w * CELL * VOXEL, g.box.d * CELL * VOXEL), new MeshBasicMaterial({ color: g.valid ? 0x4fae95 : 0xe2675a, transparent: true, opacity: 0.4, depthWrite: false }));
+    tile.rotation.x = -Math.PI / 2;
+    tile.position.copy(this.cellToWorld(g.box.x + g.box.w / 2, g.box.z + g.box.d / 2, 0.15));
+    this.ghost.add(tile);
+    this.scene.add(this.ghost);
+  }
+
+  /** B3 (D-206): soft tiles on every floor cell where a tap would put the piece (null hides them). */
+  setValidCells(cells: [number, number][] | null): void {
+    if (this.validTiles) { this.validTiles.removeFromParent(); this.validTiles.geometry.dispose(); this.validTiles = null; }
+    if (!cells || !cells.length) return;
+    const pos: number[] = [];
+    const m = 0.12; // a little gap: the tiles read as spots, not as one green carpet
+    for (const [x, z] of cells) {
+      const a = this.cellToWorld(x + m, z + m, 0.1), b = this.cellToWorld(x + 1 - m, z + m, 0.1), c = this.cellToWorld(x + 1 - m, z + 1 - m, 0.1), d = this.cellToWorld(x + m, z + 1 - m, 0.1);
+      pos.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z, a.x, a.y, a.z, d.x, d.y, d.z, c.x, c.y, c.z);
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    this.validTiles = new Mesh(geo, new MeshBasicMaterial({ color: 0x7fd8b4, transparent: true, opacity: 0.38, depthWrite: false, side: DoubleSide }));
+    this.validTiles.renderOrder = 1;
+    this.scene.add(this.validTiles);
   }
 
   /** Screen position (CSS px) of the centre of an office cell (tests / debug). */
@@ -2022,9 +2086,13 @@ export class OfficeScene {
     });
     el.style.touchAction = 'none';
     let ghostDrag = false;
+    /** B3: the placed piece under the finger (decoration), dragged once the finger moves. */
+    let itemDrag: string | null = null;
     el.addEventListener('pointerdown', (ev) => {
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointers.size === 1) down = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+      itemDrag = null;
+      if (pointers.size === 1 && this.decorMode && !this.ghost) itemDrag = this.itemUidAt(ev.clientX, ev.clientY);
       // D-133: a finger (or the mouse) pressed on the piece being placed drags it, instead of moving the camera.
       ghostDrag = false;
       if (pointers.size === 1 && this.decorMode && this.ghostRect) {
@@ -2049,6 +2117,13 @@ export class OfficeScene {
       if (!pointers.has(ev.pointerId)) return;
       const prev = pointers.get(ev.pointerId)!;
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (itemDrag && pointers.size === 1 && down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 10) {
+        // The selected piece (or any piece with the mouse) drags at once; another one after a short
+        // hold, so a quick swipe across the furniture still moves the camera.
+        const uid = itemDrag;
+        itemDrag = null;
+        if ((uid === this.decorSelected || ev.pointerType === 'mouse' || performance.now() - down.t >= 280) && this.onItemDrag(uid)) ghostDrag = true;
+      }
       if (ghostDrag && pointers.size === 1) {
         if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 8) { dragging = true; this.onHover(this.floorCellAt(ev.clientX, ev.clientY), this.surfaceAt(ev.clientX, ev.clientY)); }
         return;
@@ -2068,7 +2143,8 @@ export class OfficeScene {
     const end = (ev: PointerEvent) => {
       pointers.delete(ev.pointerId);
       if (pointers.size < 2) pinchStart = 0;
-      if (dragging) { dragging = false; down = null; ghostDrag = false; return; }
+      itemDrag = null;
+      if (dragging) { const dropped = ghostDrag; dragging = false; down = null; ghostDrag = false; if (dropped) this.onGhostDrop(); return; }
       ghostDrag = false;
       if (!down) return;
       const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
@@ -2083,6 +2159,7 @@ export class OfficeScene {
       pointers.delete(ev.pointerId);
       down = null;
       dragging = false;
+      itemDrag = null;
     });
     el.addEventListener('wheel', (ev) => {
       ev.preventDefault();

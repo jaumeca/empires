@@ -222,6 +222,8 @@ export class GameUI {
     }
     scene.onTap = (target) => (this.decor.active ? this.decor.onTap(target) : this.onTap(target));
     scene.onHover = (cell, surface) => this.decor.onHover(cell, surface);
+    scene.onItemDrag = (uid) => this.decor.active && this.decor.dragItem(uid); // B3: pick a piece up with the finger
+    scene.onGhostDrop = () => { if (this.decor.active) this.decor.dropGhost(); };
     // 0.43.0 (D-153): where a pet settles is kept in the game (a save, an export find it there).
     scene.onPetSettled = (id, x, z, act, item) => { this.game.dispatch({ type: 'pet_moved', pet: id, x, z, act, ...(item ? { item } : {}) }); };
     this.tutorial = new TutorialUI(root, scene, {

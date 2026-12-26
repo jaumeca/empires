@@ -126,6 +126,7 @@ export class TutorialUI {
   private render(step: TutorialStep | null, v: StepView | null): void {
     this.card?.remove();
     this.card = null;
+    this.spot = '';
     this.glowing?.classList.remove('tut-target');
     this.glowing = null;
     if (!v || !step) { this.arrow?.remove(); this.arrow = null; return; }
@@ -153,9 +154,50 @@ export class TutorialUI {
     this.place();
   }
 
+  /**
+   * B3 (D-206, point 14): the card never covers what it asks to tap. It keeps clear of the
+   * highlighted button, the arrow over the office, the decoration bars and the piece
+   * being placed, trying the free corners in turn (bottom left first, as before).
+   */
+  private spot = '';
+  private keepClear(): void {
+    const card = this.card;
+    if (!card || card.classList.contains('inline')) return;
+    type Box = { left: number; top: number; right: number; bottom: number; w: number };
+    const avoid: Box[] = [];
+    const pad = (r: { left: number; top: number; right: number; bottom: number }, m: number, w = 10): Box => ({ left: r.left - m, top: r.top - m, right: r.right + m, bottom: r.bottom + m, w });
+    if (this.glowing) { const r = this.glowing.getBoundingClientRect(); if (r.width || r.height) avoid.push(pad(r, 6)); }
+    if (this.arrow && this.arrow.style.display !== 'none') { const r = this.arrow.getBoundingClientRect(); avoid.push({ left: r.left - 60, right: r.right + 60, top: r.top - 40, bottom: r.bottom + 90, w: 10 }); }
+    if (this.host.decorActive()) {
+      for (const el of document.querySelectorAll('.decor-top, .decor-dock')) { const r = el.getBoundingClientRect(); if (r.height) avoid.push(pad(r, 4)); }
+      const g = this.scene.ghostScreenRect?.();
+      if (g) avoid.push(pad(g, 8, 1)); // the piece matters less than the buttons: covered only if nothing else is free
+    }
+    const W = window.innerWidth, H = window.innerHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+    const hud = document.querySelector('.hud-top')?.getBoundingClientRect();
+    const topY = Math.max(8, (hud && hud.height && hud.height < H / 3 ? hud.bottom : 0) + 8);
+    const low = H - ch - 92, m = 16;
+    const xs = [m, W - cw - m];
+    // The usual corners first, then right beside each thing to keep clear (above or below it).
+    const ys = [low, topY, (H - ch) / 2, ...avoid.flatMap((a) => [a.bottom + 6, a.top - ch - 6])].filter((y) => y >= 4 && y + ch <= H - 4);
+    const spots: [string, number, number][] = [['bl', m, low], ...ys.flatMap((y, i) => xs.map((x, j) => [`s${i}${j}`, x, y] as [string, number, number]))];
+    const cost = (x: number, y: number) => avoid.reduce((sum, a) => sum + a.w * Math.max(0, Math.min(x + cw, a.right) - Math.max(x, a.left)) * Math.max(0, Math.min(y + ch, a.bottom) - Math.max(y, a.top)), 0);
+    let pick = spots[0]!, best = Infinity;
+    for (const sp of spots) { const c = cost(sp[1], sp[2]); if (c < best) { best = c; pick = sp; if (c === 0) break; } }
+    pick = [pick[0] === 'bl' ? 'bl' : `${Math.round(pick[1])},${Math.round(pick[2])}`, pick[1], pick[2]];
+    if (pick[0] === this.spot) return;
+    this.spot = pick[0];
+    card.dataset.spot = pick[0];
+    if (pick[0] === 'bl') { card.style.left = card.style.top = card.style.right = ''; card.style.bottom = ''; return; } // the stylesheet's place
+    card.style.bottom = 'auto';
+    card.style.left = `${Math.max(8, Math.round(pick[1]))}px`;
+    card.style.top = `${Math.max(8, Math.round(pick[2]))}px`;
+  }
+
   private place(): void {
     const v = this.view;
     if (!v) return;
+    queueMicrotask(() => this.keepClear());
     if (v.target) {
       const el = document.querySelector(v.target);
       if (el !== this.glowing) {

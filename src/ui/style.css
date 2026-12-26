@@ -1331,3 +1331,12 @@ html.touch .pp-switch button { min-height: 44px; }
 /* B1 (D-203): an important notice waits to be tapped; the × says it can be closed. */
 .toast.sticky { padding-right: 34px; position: relative; }
 .toast .toast-tap { position: absolute; top: 4px; right: 8px; font-weight: 900; font-size: calc(18px * var(--ts, 1)); color: var(--ink-soft); }
+
+/* B3 (D-206): ready-made zones and the effects of new furniture rising where it lands. */
+.decor-item.kit .t { display: flex; align-items: center; gap: 4px; }
+.decor-item.kit .d { font-size: 14px; }
+.drag-hint { font-size: 14px; color: var(--ink-soft, #6b5a4a); }
+.fx-rise { position: absolute; transform: translate(-50%, -100%); display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 240px; pointer-events: none; z-index: 30; animation: fx-rise 2.6s ease-out forwards; }
+.fx-rise .chip { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
+@keyframes fx-rise { 0% { opacity: 0; margin-top: 10px; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
+@media (prefers-reduced-motion: reduce) { .fx-rise { animation: none; } }
