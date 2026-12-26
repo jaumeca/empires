@@ -109,6 +109,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'size': return t(`size.${v}`);
       case 'skill': return t(`skill.${v}`);
       case 'item': return t(`item.${v}.name`);
+      case 'kit': return t(`kit.${v}.name`); // B3 (D-206): a ready-made zone
       // M4: the calendar — {d:date} «Año 1 — Día 234» (titles, the HUD); {d:when} «día 234 del año 1» (in a sentence).
       case 'date': return t('cal.date', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });
       case 'when': return t('cal.when', { year: yearOf(Number(v)), day: dayOfYear(Number(v)) });

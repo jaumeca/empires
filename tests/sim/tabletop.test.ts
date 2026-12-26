@@ -150,8 +150,9 @@ describe('tables and objects on them (D-152)', () => {
     expect(g.dispatch({ type: 'place_stored', defId: 'top_trophy', x: 0, z: 0, rot: 0, on: freeTopSpot(g.state.office, 'top_trophy', t.uid)! }).ok).toBe(true);
     expect(g.state.company.money).toBe(money);
     expect(g.state.office.storage).toBeUndefined();
-    // Only objects on tables are stored this way.
-    expect(err(g.dispatch({ type: 'store_item', uid: t.uid }))).toBe('not_storable');
+    // B3 (D-206): any piece can be put away by hand now, except desks (people work there).
+    const desk = g.state.office.items.find((i) => getItemDef(i.defId).category === 'desk')!;
+    expect(err(g.dispatch({ type: 'store_item', uid: desk.uid }))).toBe('not_storable');
     // Sell the table: both objects go to storage (the table's refund only).
     const before = g.state.company.money;
     expect(g.dispatch({ type: 'sell_item', uid: t.uid }).ok).toBe(true);
