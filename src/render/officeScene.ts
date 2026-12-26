@@ -189,6 +189,9 @@ export class OfficeScene {
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.setClearColor(0x000000, 0);
     container.appendChild(this.renderer.domElement);
+    // B1 (D-203): follow the stage's real size, not only the window's resize event (an iPhone turned
+    // around reports its new size late, or a window with stale measurements): the office never squashes.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(container);
 
     this.camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
     this.setCameraMode(mode);
@@ -911,9 +914,19 @@ export class OfficeScene {
     this.resize();
   }
 
+  /** B1 (D-203): the size last applied; checked now and then in case no event said it changed. */
+  private sized = { w: 0, h: 0 };
+  /** Cheap check (every few frames): redo the framing if the stage no longer has the size it was framed for. */
+  checkSize(): void {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    if (w !== this.sized.w || h !== this.sized.h) this.resize();
+  }
+
   resize(): void {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    this.sized = { w, h };
     this.renderer.setSize(w, h, false);
     const aspect = w / h;
     const fs = this.focusId ? this.focusSpot() : null;

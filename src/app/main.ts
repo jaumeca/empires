@@ -332,7 +332,9 @@ let last = performance.now();
 let fps = 60;
 /** World animation time: stops while the game is paused (see render/worldClock.ts). */
 const world = new WorldClock();
+let sizeFrame = 0;
 function loop(now: number): void {
+  if (++sizeFrame % 20 === 0) scene.checkSize(); // B1 (D-203): a size change nobody announced
   const dtMs = Math.min(250, now - last);
   last = now;
   fps = fps * 0.95 + (1000 / Math.max(1, dtMs)) * 0.05;
@@ -375,6 +377,11 @@ function loop(now: number): void {
 }
 requestAnimationFrame(loop);
 window.addEventListener('resize', () => scene.resize());
+// B1 (D-203): a turned phone settles its measurements over a few frames: frame again as they arrive.
+const settleSize = (): void => { scene.resize(); for (const ms of [60, 200, 450, 900]) setTimeout(() => scene.checkSize(), ms); };
+window.addEventListener('orientationchange', settleSize);
+window.visualViewport?.addEventListener('resize', settleSize);
+screen.orientation?.addEventListener?.('change', settleSize);
 
 // 0.39.0 (D-122): the installable web game. Only on the web (the app carries its files), never in
 // test sessions. A new version never reloads a game in progress: the player is told, and updating
