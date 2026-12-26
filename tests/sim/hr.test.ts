@@ -57,16 +57,28 @@ describe('pay against worth (A)', () => {
     expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max + 100 })).toEqual({ ok: false, error: 'salary_out_of_range' });
     expect(g.dispatch({ type: 'set_salary', empirianId: g.state.founderId, salary: 500 })).toEqual({ ok: false, error: 'founder_no_salary' });
     const m0 = e.morale;
-    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: min }).ok).toBe(true);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: min + 20 }).ok).toBe(true);
     expect(e.morale).toBeLessThan(m0 - 10);
-    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max })).toEqual({ ok: false, error: 'salary_recent' });
+    // B1 (D-203): a second cut the same week waits; a raise never does (but brings no extra joy that week).
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: min })).toEqual({ ok: false, error: 'salary_recent' });
     for (let i = 0; i < 8 * 7; i++) g.tick();
     const m1 = e.morale;
-    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max }).ok).toBe(true);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max - 100 }).ok).toBe(true);
     expect(e.morale - m1).toBeGreaterThan(0);
     expect(e.morale - m1).toBeLessThanOrEqual(K.raiseMoraleCap + 1e-9);
-    expect(e.log!.map((l) => l.key).filter((k) => k.startsWith('hr.log.salary'))).toEqual(['hr.log.salary_down', 'hr.log.salary_up']);
+    const m2 = e.morale;
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max }).ok).toBe(true);
+    expect(e.morale).toBe(m2);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max - 50 })).toEqual({ ok: false, error: 'salary_recent' });
+    expect(e.log!.map((l) => l.key).filter((k) => k.startsWith('hr.log.salary'))).toEqual(['hr.log.salary_down', 'hr.log.salary_up', 'hr.log.salary_up']);
     expect(e.log!.some((l) => l.key === 'hr.log.unhappy')).toBe(true); // paid at the bottom of the range for a week: they said so
+  });
+  it('B1 (D-203): right after a raise, raising more with the slider works (it used to be refused for a week)', () => {
+    const g = newGame();
+    const e = addEmp(g.state);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: e.salary! + 100 }).ok).toBe(true);
+    const r = salaryRange(g.state, e);
+    expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: Math.min(r.max, e.salary! + 50) }).ok).toBe(true);
   });
   it('older saves: nobody feels underpaid just by loading (the deal takes today’s share, capped at 1)', () => {
     const g = newGame();

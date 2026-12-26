@@ -74,11 +74,13 @@ export function setSalary(s: GameState, empirianId: string, salary: number): str
   const to = round10(salary);
   if (!(to >= min && to <= max)) return 'salary_out_of_range';
   if (to === e.salary) return null;
-  if (e.hr?.salaryDay !== undefined && s.day - e.hr.salaryDay < K().salaryEveryDays) return 'salary_recent';
+  // B1 (D-203): a raise always goes through; only a cut waits a week after the last change.
+  const recent = e.hr?.salaryDay !== undefined && s.day - e.hr.salaryDay < K().salaryEveryDays;
   const from = e.salary;
+  if (to < from && recent) return 'salary_recent';
   const share = (to - from) / from;
   if (share < 0) bump(e, share * K().cutMorale);
-  else bump(e, Math.min(K().raiseMoraleCap, share * K().raiseMorale));
+  else if (!recent) bump(e, Math.min(K().raiseMoraleCap, share * K().raiseMorale)); // a second raise the same week: no extra joy
   e.salary = to;
   hrOf(e).salaryDay = s.day;
   // A raise to at least what they asked answers their request.
