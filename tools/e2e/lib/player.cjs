@@ -102,13 +102,20 @@ async function reach(page, orig, sel) {
       const out = [];
       const p = e.closest('[data-panel]');
       if (p && p.hidden) out.push({ tab: p.dataset.panel });
+      else if (p && e.closest('[hidden]')) out.push({ grid: true });
       const closed = [];
       for (let d = e.closest('details'); d; d = d.parentElement?.closest('details')) if (!d.open && e !== d.querySelector(':scope > summary') && !d.querySelector(':scope > summary')?.contains(e)) closed.unshift(d);
       for (const d of closed) { if (!d.id) d.id = `more-${Math.random().toString(36).slice(2, 8)}`; out.push({ details: d.id }); }
       return out;
     });
     for (const s of steps) {
-      if (s.tab) await orig.click(`#np-tab-${s.tab}`);
+      if (s.tab) {
+        await orig.click(`#np-tab-${s.tab}`);
+        // B4 (D-207): several screens per step, and grids that turn pages.
+        for (let i = 0; i < 8 && (await el.evaluate((e) => !!e.closest('.np-page')?.hidden)); i++) await orig.click('#np-forward');
+        await require('../np.cjs').turnPage(page, el);
+      }
+      else if (s.grid) await require('../np.cjs').turnPage(page, el);
       else if (s.details) { await orig.click(`#${s.details} > summary`); await wait(page, 120); }
     }
   } catch { /* not there (yet): the original call decides */ }

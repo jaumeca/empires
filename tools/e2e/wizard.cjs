@@ -38,18 +38,22 @@ async function run(browser, label, ctxOpts) {
   check(`${label}: the plan goes game → production → content → market → summary`, JSON.stringify(steps) === '["game","production","content","market","summary"]', JSON.stringify(steps));
   check(`${label}: the plan line and the estimate are in sight`, (await visible(page, '#np-strip')) && (await visible(page, '#np-prod')));
   await page.screenshot({ path: path.join(out, `${label}-1-game.png`) });
-  // Choices on screen 1.
-  await page.fill('.np-panel[data-panel="game"] input[type="text"]', 'Faro Nocturno');
+  // Choices on the first screens (B4: the topic, then size and price; the name is on the summary).
   const topic = await page.evaluate(() => [...document.querySelectorAll('[data-topic]')].map((b) => b.dataset.topic)[2]);
   await page.click(`[data-topic="${topic}"]`);
-  await page.click('.np-panel[data-panel="game"] .seg button:nth-child(2)'); // medium
-  await page.waitForTimeout(200);
-  const strip1 = await page.textContent('#np-strip');
-  check(`${label}: the plan line follows the choices`, /Faro Nocturno/.test(strip1) && /mediano/i.test(strip1), strip1);
   await page.click('#np-forward');
   await page.waitForTimeout(250);
-  check(`${label}: Next goes to production, Back appears`, (await step(page)) === 'production' && (await visible(page, '#np-back')));
-  await page.$eval('#np-budget', (el) => { el.value = '3000'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  check(`${label}: Next first shows the rest of the game step (size and price), Back appears`, (await step(page)) === 'game' && (await visible(page, '.np-page:not([hidden]) .seg')) && (await visible(page, '#np-back')));
+  await page.click('.np-page:not([hidden]) .seg button:nth-child(2)'); // medium
+  await page.waitForTimeout(200);
+  const strip1 = await page.textContent('#np-strip');
+  check(`${label}: the plan line follows the choices`, /mediano/i.test(strip1), strip1);
+  await page.click('#np-forward');
+  await page.waitForTimeout(250);
+  check(`${label}: Next goes to production`, (await step(page)) === 'production' && (await visible(page, '#np-back')));
+  // B4: buttons instead of sliders — + until 3000 €.
+  for (let i = 0; i < 30 && Number(await page.$eval('#np-budget', (e) => e.dataset.value)) < 3000; i++) await page.click('#np-budget-plus');
+  check(`${label}: the budget goes up with its + button (no slider)`, Number(await page.$eval('#np-budget', (e) => e.dataset.value)) === 3000 && !(await page.$('.np-wizard input[type=range]')));
   await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: then content`, (await step(page)) === 'content');
@@ -60,14 +64,16 @@ async function run(browser, label, ctxOpts) {
   // Back to the start: nothing lost.
   await page.click('#np-back'); await page.waitForTimeout(150);
   await page.click('#np-back'); await page.waitForTimeout(150);
-  const kept = await page.evaluate((tp) => ({ step: document.querySelector('.np-step.on')?.dataset.tab, name: document.querySelector('.np-panel[data-panel="game"] input[type="text"]').value, topic: document.querySelector(`[data-topic="${tp}"]`)?.classList.contains('on'), medium: document.querySelector('.np-panel[data-panel="game"] .seg button:nth-child(2)')?.classList.contains('on') }), topic);
-  check(`${label}: going back keeps every choice`, kept.step === 'game' && kept.name === 'Faro Nocturno' && kept.topic && kept.medium, JSON.stringify(kept));
-  // Straight to the summary from the steps.
+  const kept = await page.evaluate((tp) => ({ step: document.querySelector('.np-step.on')?.dataset.tab, budget: document.querySelector('#np-budget').dataset.value, topic: document.querySelector(`[data-topic="${tp}"]`)?.classList.contains('on'), medium: document.querySelector('.np-panel[data-panel="game"] .seg button:nth-child(2)')?.classList.contains('on') }), topic);
+  check(`${label}: going back keeps every choice`, kept.step === 'game' && kept.budget === '3000' && kept.topic && kept.medium, JSON.stringify(kept));
+  // Straight to the summary from the steps; the name is written there.
   await page.click('#np-tab-summary');
   await page.waitForTimeout(250);
-  const sum = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.np-sum-row')].map((r) => r.dataset.sum), text: document.querySelector('#np-summary')?.textContent || '', start: !!document.querySelector('#start-project') && !document.querySelector('#start-project').closest('[hidden]') }));
-  check(`${label}: the summary lists every part of the plan`, ['name', 'topic', 'production', 'content', 'market'].every((k) => sum.rows.includes(k)), sum.rows.join(','));
-  check(`${label}: …with the choices made (name, budget, feature)`, /Faro Nocturno/.test(sum.text) && /3\.?000/.test(sum.text) && sum.text.length > 40, sum.text.slice(0, 160));
+  await page.fill('#np-name', 'Faro Nocturno');
+  await page.waitForTimeout(150);
+  const sum = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.np-sum-row')].map((r) => r.dataset.sum), name: document.querySelector('.np-page[data-panel="summary"]:not([hidden]) #np-name')?.value, strip: document.querySelector('#np-strip')?.textContent || '', text: document.querySelector('#np-summary')?.textContent || '', start: !!document.querySelector('#start-project') && !document.querySelector('#start-project').closest('[hidden]') }));
+  check(`${label}: the summary lists every part of the plan (and the name to write)`, sum.name !== undefined && ['topic', 'production', 'content', 'market'].every((k) => sum.rows.includes(k)), sum.rows.join(','));
+  check(`${label}: …with the choices made (name, budget, feature)`, sum.name === 'Faro Nocturno' && /Faro Nocturno/.test(sum.strip) && /3\.?000/.test(sum.text) && sum.text.length > 40, sum.text.slice(0, 160));
   check(`${label}: the start button is on the summary`, sum.start && (await visible(page, '#start-project')));
   await page.screenshot({ path: path.join(out, `${label}-5-summary.png`) });
   await page.click('[data-edit="content"]');

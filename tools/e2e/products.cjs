@@ -55,6 +55,10 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.screenshot({ path: path.join(out, 'catalogue.png') });
   const score = isla.result.averageScore;
   await page.click(`[data-support="patch"][data-project="${isla.id}"]`);
+  // B4 (D-207): the care window first says what it brings, costs and takes; then «Make the patch».
+  await page.waitForSelector(`[data-care-go^="patch:${isla.id}:"]`);
+  check('the care window shows the gain, cost and time before starting', /€/.test(await page.textContent('.care-item')) && /días/.test(await page.textContent('.care-item')));
+  await page.click(`[data-care-go^="patch:${isla.id}:"]`);
   await page.waitForTimeout(500);
   check('a patch starts: the HUD shows the maintenance job', await page.isVisible('#hud-support'));
   check('…and no new game can start meanwhile', !(await page.isVisible('#hud-new-project')));
@@ -75,6 +79,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(400);
   const retired = await page.getAttribute(`.product[data-product="${isla.id}"]`, 'data-status');
   await page.click(`[data-support="update"][data-project="${isla.id}"]`);
+  await page.click(`[data-care-go^="update:${isla.id}:"]`);
   await page.evaluate(() => { const E = window.__empires, g = E.game; for (let i = 0; i < 4000 && g.state.support; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); else E.advance(1); } });
   const upd = await page.evaluate((id) => window.__empires.game.state.projects.find((p) => p.id === id).result, isla.id);
   check('an update brings a retired game back on sale', retired === 'retired' && upd.salesEnded === false && upd.support.updates === 1 && !!upd.updateWave);

@@ -53,11 +53,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(400);
   await page.click('.seg button:has-text("Gran producción")');
   await page.waitForTimeout(300);
-  const ranges = await page.evaluate(() => ({ big: document.getElementById('np-big')?.style.display !== 'none', budget: Number(document.getElementById('np-budget').value), budgetMax: Number(document.getElementById('np-budget').max), daysMax: Number(document.getElementById('np-days').max) }));
+  const ranges = await page.evaluate(() => ({ big: document.getElementById('np-big')?.style.display !== 'none', budget: Number(document.getElementById('np-budget').dataset.value), budgetMax: Number(document.getElementById('np-budget').dataset.max), daysMax: Number(document.getElementById('np-days').dataset.max) }));
   check('choosing it shows its plan, a real budget and more time', ranges.big && ranges.budget >= 15000 && ranges.budgetMax > 8000 && ranges.daysMax > 120, JSON.stringify(ranges));
   await page.click('#np-big .seg button:has-text("Muy cuidada")');
   await page.check('#np-big-qa');
-  await page.click('#np-big .seg button:has-text("Gran campaña")');
+  await page.click('#np-big-push .seg button:has-text("Gran campaña")');
   await page.waitForTimeout(200);
   check('a big campaign raises what players expect (shown)', /7,9/.test(await page.textContent('#np-big-bar')));
   await page.evaluate(() => document.getElementById('np-big')?.scrollIntoView());

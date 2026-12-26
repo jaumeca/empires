@@ -8,7 +8,7 @@
  * Kept in memory only (light: no writes while the game runs); a reload starts empty.
  */
 export type NoticeLevel = 'important' | 'info' | 'secondary';
-export type NoticeGo = 'project' | 'team' | 'finance' | 'daily' | 'pets' | 'research' | 'hardware' | 'products' | 'contracts' | 'move' | 'menu' | 'goal';
+export type NoticeGo = 'project' | 'team' | 'finance' | 'daily' | 'pets' | 'research' | 'hardware' | 'products' | 'contracts' | 'move' | 'menu' | 'goal' | `summary:${string}`; // B4: a game's end-of-sales summary
 
 export interface Notice {
   id: number;

@@ -27,7 +27,8 @@ async function run(browser, label, ctxOpts) {
   // 1. Spending everything: the estimate says what is missing, the start button says why.
   await page.evaluate(() => window.__empires.ui.showNewProject());
   await page.waitForTimeout(400);
-  await page.evaluate(() => { const r = document.querySelector('#np-budget'); r.value = r.max; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  // B4 (D-207): + until the top of the budget (buttons instead of a slider).
+  await page.evaluate(() => { const b = document.querySelector('#np-budget-plus'); for (let i = 0; i < 60 && !b.disabled; i++) b.click(); });
   await page.waitForTimeout(200);
   const chip = await page.evaluate(() => { const c = document.querySelector('#np-funds'); return c ? { bad: c.classList.contains('bad'), text: c.textContent, short: Number(c.dataset.short || 0) } : null; });
   check(`${label}: with the whole budget, the plan shows what is missing for the first days`, !!chip && chip.bad && chip.short > 0, JSON.stringify(chip));
@@ -36,7 +37,7 @@ async function run(browser, label, ctxOpts) {
   const refused = await page.evaluate(() => ({ toast: [...document.querySelectorAll('.toast, .btn-why')].map((x) => x.textContent).join(' | ') /* B1 (D-204): the reason may be next to the button */, projects: window.__empires.game.state.projects.length, open: !!document.querySelector('#start-project') }));
   check(`${label}: it is refused with the reason (cost, reserve, what is missing), and nothing starts`, refused.projects === 0 && refused.open && /gastos|costs/i.test(refused.toast) && /Faltan|missing/i.test(refused.toast), refused.toast);
   await page.screenshot({ path: path.join(out, `${label}-plan.png`) });
-  await page.evaluate(() => { const r = document.querySelector('#np-budget'); r.value = 1000; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.evaluate(() => { const b = document.querySelector('#np-budget-minus'); for (let i = 0; i < 60 && Number(document.querySelector('#np-budget').dataset.value) > 1000; i++) b.click(); });
   await page.waitForTimeout(200);
   const ok = await page.evaluate(() => { const c = document.querySelector('#np-funds'); return c ? { bad: c.classList.contains('bad'), text: c.textContent } : null; });
   check(`${label}: a modest budget shows the money that will be left`, !!ok && !ok.bad, JSON.stringify(ok));

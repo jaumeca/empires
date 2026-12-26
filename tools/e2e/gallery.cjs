@@ -5,7 +5,7 @@
  *   node tools/e2e/gallery.cjs http://localhost:4173 docs/screenshots
  */
 const { chromium } = require('./lib/browser.cjs');
-const { npAware } = require('./np.cjs');
+const { npAware, reveal } = require('./np.cjs');
 const path = require('path');
 const fs = require('fs');
 
@@ -402,6 +402,7 @@ const VARIANTS = [
   await page.waitForTimeout(300);
   // Only when the new-game dialog is really open (with an active project the game offers other cards).
   if ((await page.isVisible('#start-project')) && (await page.locator('.seg button', { hasText: /^(Mediano|Medium)/ }).count())) {
+    await reveal(page, '#np-size'); // B4 (D-207): the size is on the second screen of «The game»
     await page.locator('.seg button', { hasText: /^(Mediano|Medium)/ }).first().click();
     // Two features that are always unlocked (the grid redraws after each click, so pick them by id).
     for (const f of ['story', 'customization']) { await page.click(`[data-feature="${f}"]`); await page.waitForTimeout(150); }
@@ -425,6 +426,9 @@ const VARIANTS = [
   const pid = await ev(() => window.__empires.game.state.projects.find((q) => q.result && q.bugs.hidden > 0)?.id);
   if (pid && (await page.isEnabled(`[data-support="patch"][data-project="${pid}"]`))) {
     await page.click(`[data-support="patch"][data-project="${pid}"]`);
+    await page.waitForTimeout(400);
+    await shot('g52b-care', 300);
+    await page.click(`[data-care-go^="patch:${pid}:"]`);
     await page.waitForTimeout(600);
     for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('1'); await page.waitForTimeout(300); }
     await ev(() => window.__empires.ui.setSpeed(1));

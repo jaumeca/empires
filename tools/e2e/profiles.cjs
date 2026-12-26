@@ -6,6 +6,7 @@
  */
 const { chromium } = require('./lib/browser.cjs');
 const path = require('path');
+const { reveal } = require('./np.cjs');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-profiles';
 require('fs').mkdirSync(out, { recursive: true });
@@ -25,6 +26,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('a small game by a solo founder is shown as indie', /Indie/.test(await page.textContent('#np-profile')));
   await page.screenshot({ path: path.join(out, 'plan-indie.png') });
   // Medium with two features → ambitious.
+  await reveal(page, '#np-size'); // B4 (D-207): the size is on the second screen of «The game»
   await page.locator('.seg button', { hasText: /^(Mediano|Medium)/ }).first().click();
   await page.waitForTimeout(200);
   await page.click('#np-tab-content'); // Prerelease 1: features live in their own tab

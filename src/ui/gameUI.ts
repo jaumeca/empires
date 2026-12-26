@@ -3,6 +3,8 @@ import { creditName, creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
 import { gameEconomics, investments } from '../sim/systems/finance';
+import { fitPager } from './pager';
+import { careOption, careOptions, type CareTab } from './care';
 import { getPublisher } from '../content/publishers';
 import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
 /** Read-only view of the studio's commissions (the UI never creates sim state). */
@@ -826,6 +828,15 @@ export class GameUI {
           this.services.save();
           break;
         }
+        case 'sales_ended': {
+          // B4 (D-207, point 21): a quiet notice (never a window); tapping it opens the game's summary, also later from the tray.
+          const ep = getProject(this.state, e.projectId);
+          if (ep?.result && !ep.commission) {
+            const pnl = gameEconomics(this.state, ep).profit;
+            this.toast(t(pnl >= 0 ? 'sum.notice_profit' : 'sum.notice_loss', { project: projectName(ep), n: Math.abs(pnl) }), 'box', { level: 'info', go: `summary:${ep.id}` });
+          }
+          break;
+        }
         case 'product_happening': {
           // GT.6: a quiet note about a product's later life (never a window).
           const hp = getProject(this.state, e.projectId);
@@ -1083,6 +1094,7 @@ export class GameUI {
       case 'move': this.showExpand(); break;
       case 'menu': this.showMenu(); break;
       case 'goal': this.goToGoal(); break;
+      default: if (go.startsWith('summary:')) this.showSalesSummary(go.slice(8)); // B4 (D-207)
     }
   }
 
@@ -1678,7 +1690,7 @@ export class GameUI {
   }
 
   // ------------------------------------------------------------ new project
-  showNewProject(opts: { second?: boolean } = {}): void {
+  showNewProject(opts: { second?: boolean; sequel?: boolean } = {}): void {
     const s = this.state;
     // 0.30.0 (D-090): a game for the second team while the main one is in development.
     const second = !!opts.second && canStartSide(s);
@@ -1713,6 +1725,7 @@ export class GameUI {
     const engineOpen = !!s.company.engine || hwBranchesOpen(s);
     const est = h('div.row', { id: 'np-estimate' });
     let onRefresh = () => {}; // D-143: the wizard's summary line follows every change
+    let relayout = () => {}; // B4 (D-207): grids that turn pages re-measure after every change
     const budgetLbl = h('span');
     const daysLbl = h('span');
     const focusLbl = h('span');
@@ -1735,9 +1748,9 @@ export class GameUI {
       if (f.short > 0) est.append(h('span.chip.bad', { id: 'np-funds', dataset: { short: String(f.short) }, title: this.fundsWhy(f) }, icon('coin', 16), t('np.funds.short', { n: f.short })));
       else if (f.reserve > 0) est.append(h('span.chip', { id: 'np-funds', title: t('np.funds.ok_hint', { days: f.days, reserve: f.reserve }) }, icon('coin', 16), t('np.funds.left', { n: f.left })));
       const verdict = { too_short: 'bad', tight: 'warn', ok: 'good', generous: 'warn' }[e.verdict];
-      est.append(
-        h('span.chip', { id: 'np-prod' }, icon('clock', 16), t('np.production_est', { min: e.productionDays[0], max: e.productionDays[1] })),
+      est.append( // B4: the verdict next to the money (two short chips share a line on a phone)
         h(`span.chip.${verdict}`, null, t(`np.verdict.${e.verdict}`)),
+        h('span.chip', { id: 'np-prod' }, icon('clock', 16), t('np.production_est', { min: e.productionDays[0], max: e.productionDays[1] })),
       );
       // 0.36.0 (D-104): too many hands for a game this size.
       if (crowdingFactor(plan.size, s.empirians.length) < 1) est.append(h('span.chip.warn', { id: 'np-crowded', title: t('np.crowded.hint', { cap: SIM_CONFIG.team.crowdCap[plan.size] ?? 0 }) }, icon('team', 16), t('np.crowded')));
@@ -1755,6 +1768,8 @@ export class GameUI {
       budgetLbl.textContent = t('np.budget_value', { budget: plan.budget, marketing: plan.budget * 0.3 });
       daysLbl.textContent = t('np.deadline_value', { days: plan.days, day: s.day + plan.days });
       focusLbl.textContent = t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced');
+      for (const f of steppers) f();
+      focusMeter.style.left = `${Math.round(plan.focus * 100)}%`;
       onRefresh();
     };
     const topicTiles = h('div.tiles');
@@ -1835,12 +1850,12 @@ export class GameUI {
           lock ? h('div.d', null, t(`flock.${lock}`)) : h('div.chips', null, ...chips.map((c) => h(`span.chip${c === t('fchip.fit_bad') || c === t('fchip.risk_high') ? '.bad' : c === t('fchip.fit_good') || c === t('fchip.reach') ? '.good' : ''}`, null, c))),
         ));
       }
-      featureBox.append(...[grid, h('div.hint', null, t('np.features_hint')),
-        nextLocked ? h('div.hint.next-unlock', { id: 'np-next-feature' }, icon('star', 14), ` ${t('np.next_feature', { feature: nextLocked.id, how: t(`flock.${featureLock(s, nextLocked, plan.size)}`, lockFacts(nextLocked, featureLock(s, nextLocked, plan.size)!)) })}`) : null,
+      featureBox.append(...[grid, h('div.hint.np-long', null, t('np.features_hint')),
+        nextLocked ? h('div.hint.next-unlock.np-long', { id: 'np-next-feature' }, icon('star', 14), ` ${t('np.next_feature', { feature: nextLocked.id, how: t(`flock.${featureLock(s, nextLocked, plan.size)}`, lockFacts(nextLocked, featureLock(s, nextLocked, plan.size)!)) })}`) : null,
         studio ? h('label.check', null,
           h('input', { type: 'checkbox', id: 'np-prototype', checked: plan.prototype, onchange: (e: Event) => { plan.prototype = (e.target as HTMLInputElement).checked; refresh(); } }),
           ` ${t('np.prototype', { cost: FEATURE_CFG.prototypeCost })}`) : null,
-        studio ? h('div.hint', null, t('np.prototype_hint')) : null].filter((x): x is HTMLDivElement | HTMLLabelElement => !!x));
+        studio ? h('div.hint.np-long', null, t('np.prototype_hint')) : null].filter((x): x is HTMLDivElement | HTMLLabelElement => !!x));
     };
     drawFeatures();
     // Ideas from the team (0.19.0, D-068): tapping one sets the plan to follow it; optional.
@@ -1850,10 +1865,11 @@ export class GameUI {
       const ideas = s.company.inspirations ?? [];
       if (!ideas.length) return;
       if (plan.ideaId) { const cur = ideas.find((i) => i.id === plan.ideaId); if (!cur || !ideaFits(cur, plan)) plan.ideaId = undefined; }
-      ideaBox.append(h('label', null, t('np.ideas')));
+      const list = h('div.np-idea-list');
+      ideaBox.append(h('label', null, t('np.ideas')), list);
       for (const i of ideas) {
         const on = plan.ideaId === i.id;
-        ideaBox.append(h(`button.idea${on ? '.on' : ''}`, { dataset: { idea: i.id }, onclick: () => {
+        list.append(h(`button.idea${on ? '.on' : ''}`, { dataset: { idea: i.id }, onclick: () => {
           if (on) { plan.ideaId = undefined; drawIdeas(); return; }
           if (i.topicId) plan.topicId = i.topicId;
           if (i.featureId && !plan.features.includes(i.featureId)) plan.features = [...plan.features, i.featureId].slice(-(FEATURE_SLOTS[plan.size] ?? 2));
@@ -1861,32 +1877,34 @@ export class GameUI {
           drawTopics(); drawFeatures(); refresh(); drawIdeas();
         } }, icon('idea', 18), h('span', null, tr(ideaText(s, i))), h('span.chip', null, t(on ? 'np.idea_on' : 'np.idea_use'))));
       }
-      ideaBox.append(h('div.hint', null, t('np.ideas_hint')));
+      ideaBox.append(h('div.hint.np-long', null, t('np.ideas_hint')));
     };
     drawIdeas();
     // Sequels (0.23.0, D-073): continue a game people liked, in its world. Optional.
     const sequelBox = h('div.ideas.sequels', { id: 'np-sequels' });
     const sequelable = s.projects.filter((q) => !sequelBlock(s, q)).sort((a, b) => b.result!.averageScore - a.result!.averageScore).slice(0, 4);
+    /** B4 (D-207, point 16): a sequel fills in its world and a numbered name. */
+    const pickSequel = (q: Project) => {
+      plan.sequelOf = q.id;
+      plan.topicId = q.topicId;
+      plan.name = t('np.sequel_name', { game: q.name, n: sagaOf(s, q).length + 1 });
+      (nameInput as HTMLInputElement).value = plan.name;
+      drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); refresh();
+    };
     const drawSequels = () => {
       clear(sequelBox);
       if (!sequelable.length) return;
       if (plan.sequelOf && sequelable.find((q) => q.id === plan.sequelOf)?.topicId !== plan.topicId) plan.sequelOf = undefined;
-      sequelBox.append(h('label', null, t('np.sequel')));
+      const list = h('div.np-seq-list');
+      sequelBox.append(h('label', null, t('np.sequel')), list);
       for (const q of sequelable) {
         const on = plan.sequelOf === q.id;
         const fans = fansOf(q) * sagaFatigue(sagaOf(s, q).length + 1);
-        sequelBox.append(h(`button.idea${on ? '.on' : ''}`, { dataset: { sequel: q.id }, onclick: () => {
-          if (on) { plan.sequelOf = undefined; drawSequels(); refresh(); return; }
-          plan.sequelOf = q.id;
-          plan.topicId = q.topicId;
-          plan.name = t('np.sequel_name', { game: q.name, n: sagaOf(s, q).length + 1 });
-          (nameInput as HTMLInputElement).value = plan.name;
-          drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); refresh();
-        } }, icon('box', 18), h('span', null, t('np.sequel_of', { game: q.name, score: q.result!.averageScore })),
+        list.append(h(`button.idea${on ? '.on' : ''}`, { dataset: { sequel: q.id }, onclick: () => { if (!on) pickSequel(q); } }, icon('box', 18), h('span', null, t('np.sequel_of', { game: q.name, score: q.result!.averageScore })),
           h(`span.chip${fans >= 0.5 ? '.good' : ''}`, null, t(fans >= 0.5 ? 'np.sequel_fans_many' : fans >= 0.2 ? 'np.sequel_fans_some' : 'np.sequel_fans_few')),
           h('span.chip', null, t(on ? 'np.sequel_on' : 'np.sequel_use'))));
       }
-      sequelBox.append(h('div.hint', null, t('np.sequel_hint')));
+      sequelBox.append(h('div.hint.np-long', null, t('np.sequel_hint')));
     };
     const seg = (options: [string, string][], get: () => string, set: (v: string) => void) => {
       const el = h('div.seg');
@@ -1897,35 +1915,77 @@ export class GameUI {
       draw();
       return el;
     };
-    const nameInput = h('input', { type: 'text', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => { plan.name = (e.target as HTMLInputElement).value; refresh(); } });
+    const nameInput = h('input', { type: 'text', id: 'np-name', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => { plan.name = (e.target as HTMLInputElement).value; refresh(); } });
     // 0.26.0 (D-080): big productions get a bigger budget range, more time and their own plan.
     const B = SIM_CONFIG.big;
     const bigMaxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 120000) / 1000) * 1000);
-    const budgetRange = h('input', { type: 'range', id: 'np-budget', min: 0, max: maxBudget, step: 100, value: plan.budget, 'aria-label': t('np.budget'), oninput: (e: Event) => { plan.budget = Number((e.target as HTMLInputElement).value); refresh(); if (plan.size === 'large' && plan.big.super) drawBig(); } }) as HTMLInputElement;
-    const daysRange = h('input', { type: 'range', id: 'np-days', min: PROJECT_LIMITS.minDays, max: PROJECT_LIMITS.maxDays, step: 7, value: plan.days, 'aria-label': t('np.deadline'), oninput: (e: Event) => { plan.days = Number((e.target as HTMLInputElement).value); refresh(); } }) as HTMLInputElement;
+    // B4 (D-207): buttons instead of sliders. Each − / + moves one rung of a ladder of round values (budget), a week (deadline)
+    // or 5 % (approach, which keeps the old precision: each genre has its own ideal mix).
+    const SP0 = SIM_CONFIG.superprod;
+    const nice = (min: number, max: number): number[] => {
+      const out: number[] = [];
+      for (let k = 1; k <= 1e6; k *= 10) for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8]) { const v = m * k * 100; if (v >= min && v <= max) out.push(v); }
+      return out;
+    };
+    const budgetMax = () => (plan.size === 'large' && plan.big.super ? Math.max(SP0.minBudget, Math.floor(Math.min(s.company.money - 500, SP0.maxBudget) / 5000) * 5000) : plan.size === 'large' ? Math.max(bigMaxBudget, B.minBudget) : maxBudget);
+    const budgetLadder = () => {
+      const max = budgetMax();
+      const min = plan.size === 'large' && plan.big.super ? SP0.minBudget : 0;
+      return [...new Set([min, ...nice(Math.max(min, 250), max), max, plan.budget])].filter((v) => v >= min && v <= max).sort((x, y) => x - y);
+    };
+    const daysMax = () => (plan.size === 'large' && plan.big.super ? SP0.maxDays : plan.size === 'large' ? B.maxDays : PROJECT_LIMITS.maxDays);
+    const daysLadder = () => { const out: number[] = []; for (let d = PROJECT_LIMITS.minDays; d <= daysMax(); d += 7) out.push(d); for (const x of [daysMax(), plan.days]) if (!out.includes(x) && x <= daysMax()) out.push(x); return out.sort((x, y) => x - y); };
+    const focusLadder = () => Array.from({ length: 17 }, (_, i) => Math.round((0.1 + i * 0.05) * 100) / 100);
+    const steppers: (() => void)[] = [];
+    const stepper = (id: string, label: string, get: () => number, set: (v: number) => void, ladder: () => number[], show: () => (HTMLElement | string)[]) => {
+      const val = h('span.stp-v', { id: `${id}-value`, 'aria-live': 'polite' });
+      const move = (d: number) => {
+        const L = ladder();
+        const cur = get();
+        const nx = d > 0 ? L.find((x) => x > cur + 1e-9) : [...L].reverse().find((x) => x < cur - 1e-9);
+        if (nx === undefined) return;
+        set(nx);
+        refresh();
+      };
+      const minus = h('button.stp-b', { id: `${id}-minus`, 'aria-label': t('np.less', { what: label }), onclick: () => move(-1) }, '−');
+      const plus = h('button.stp-b', { id: `${id}-plus`, 'aria-label': t('np.more', { what: label }), onclick: () => move(1) }, '+');
+      const el = h('div.stepper', { id, role: 'group', 'aria-label': label }, minus, val, plus);
+      const sync = () => {
+        const L = ladder();
+        const cur = get();
+        clear(val);
+        val.append(...show());
+        el.dataset.value = String(cur);
+        el.dataset.min = String(L[0] ?? cur);
+        el.dataset.max = String(L[L.length - 1] ?? cur);
+        (minus as HTMLButtonElement).disabled = !L.some((x) => x < cur - 1e-9);
+        (plus as HTMLButtonElement).disabled = !L.some((x) => x > cur + 1e-9);
+      };
+      steppers.push(sync);
+      return el;
+    };
+    const budgetStep = stepper('np-budget', t('np.budget'), () => plan.budget, (v) => { plan.budget = v; if (plan.size === 'large' && plan.big.super) drawBig(); }, budgetLadder, () => [h('b', null, fmtMoney(plan.budget))]);
+    const daysStep = stepper('np-days', t('np.deadline'), () => plan.days, (v) => { plan.days = v; }, daysLadder, () => [h('b', null, t('np.sum.days', { days: plan.days }))]);
+    const focusMeter = h('i.focus-dot');
+    const focusStep = stepper('np-focus', t('np.focus'), () => plan.focus, (v) => { plan.focus = v; }, focusLadder, () => [h('span.focus-meter', { 'aria-hidden': 'true' }, focusMeter), h('b', null, t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'))]);
     const syncRanges = () => {
       const large = plan.size === 'large';
-      // 0.36.0 (D-105): a superproduction takes a real budget and up to a year.
       const sup = large && plan.big.super;
-      const SP = SIM_CONFIG.superprod;
-      budgetRange.max = String(sup ? Math.max(SP.minBudget, Math.floor(Math.min(s.company.money - 500, SP.maxBudget) / 5000) * 5000) : large ? bigMaxBudget : maxBudget);
-      budgetRange.step = sup ? '5000' : large ? '1000' : '100';
-      daysRange.max = String(sup ? SP.maxDays : large ? B.maxDays : PROJECT_LIMITS.maxDays);
       if (large && !sup) { plan.budget = Math.min(plan.budget, Math.max(bigMaxBudget, B.minBudget)); plan.days = Math.min(plan.days, B.maxDays); }
       if (!large) { plan.budget = Math.min(plan.budget, maxBudget); plan.days = Math.min(plan.days, PROJECT_LIMITS.maxDays); }
-      budgetRange.value = String(plan.budget);
-      daysRange.value = String(plan.days);
       refresh();
     };
     // 0.28.0 (D-086): the game's creative identity — audience (consolidated studio), direction (four games out).
     const identityBox = h('div.section.identity', { id: 'np-identity' });
+    const directionBox = h('div.section.identity', { id: 'np-direction' }); // B4: audience and direction on two screens
     const drawIdentity = () => {
       clear(identityBox);
+      clear(directionBox);
       if (!studio) return;
       identityBox.append(h('label', null, t('np.audience')),
         h('div.tiles.small', null, ...(['all', 'family', 'core'] as const).map((a) => h(`button.tile${plan.audience === a ? '.on' : ''}`, { dataset: { audience: a }, onclick: () => { plan.audience = a; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.audience.${a}`)), h('div.d', null, t(`np.audience.${a}.desc`))))));
       if (unlocked(s, 'direction')) {
-        identityBox.append(h('label', null, t('np.direction')),
+        directionBox.append(h('label', null, t('np.direction')),
           h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`))))));
       }
     };
@@ -1946,7 +2006,7 @@ export class GameUI {
             // 0.38.0 (D-114): its conditions, said before choosing.
             ((pub) => !o.declined && (pub?.dueGrace !== undefined || pub?.exclusiveDays) ? h('div.d.deal-terms', { dataset: { terms: o.id } }, [pub?.dueGrace !== undefined ? t('np.deal.due', { days: plan.days + pub.dueGrace, late: Math.round(SIM_CONFIG.deals.latePerWeek * 100) }) : '', pub?.exclusiveDays ? t('np.deal.exclusive', { days: pub.exclusiveDays }) : ''].filter(Boolean).join(' ')) : null)(getPublisher(o.id)),
             h('div.d', null, t(`publisher.${o.id}.desc`))))),
-        h('div.hint', null, t('np.deal.hint')));
+        h('div.hint.np-long', null, t('np.deal.hint')));
     };
     // 0.34.0 (D-099): the platforms it is made for (PC by default); costs and players in words.
     const platBox = h('div.section.platforms', { id: 'np-platforms' });
@@ -1980,13 +2040,16 @@ export class GameUI {
             ));
         })),
         excl ? h('div.hint', { id: 'np-exclusive' }, icon('star', 14), ` ${t('np.platform.exclusive', { pay: exclusivePay(s, plan.platforms[0]!, plan.topicId, plan.size as ProjectSize), platform: plan.platforms[0]! })}`) : '',
-        h('div.hint', null, t('np.platforms.hint')));
+        h('div.hint.np-long', null, t('np.platforms.hint')));
     };
     const bigBox = h('div.section.big-plan', { id: 'np-big' });
+    const bigPushBox = h('div.section.big-plan', { id: 'np-big-push' }); // B4: the big plan in two screens (look, then push)
     const drawBig = () => {
       clear(bigBox);
-      if (plan.size !== 'large') { bigBox.style.display = 'none'; return; }
+      clear(bigPushBox);
+      if (plan.size !== 'large') { bigBox.style.display = 'none'; bigPushBox.style.display = 'none'; relayout(); return; }
       bigBox.style.display = '';
+      bigPushBox.style.display = '';
       const bp = plan.big;
       bigBox.append(h('label', null, t('np.big')),
         h('p.hint', null, t('np.big.requires', { team: B.minTeam, budget: B.minBudget })),
@@ -1994,15 +2057,15 @@ export class GameUI {
         seg([['standard', t('np.big.visuals.standard')], ['high', t('np.big.visuals.high')], ...(techUnlock(s, 'visuals_showcase') ? [['showcase', t('np.visuals.showcase')] as [string, string]] : [])], () => bp.visuals, (v) => { bp.visuals = v as 'standard' | 'high' | 'showcase'; }),
         h('div.hint', null, t('np.big.visuals_hint')),
         h('label.check', null, h('input', { type: 'checkbox', id: 'np-big-qa', checked: bp.qa, onchange: (e: Event) => { bp.qa = (e.target as HTMLInputElement).checked; } }), ` ${t('np.big.qa', { cost: B.qaCost })}`),
-        h('div.hint', null, t('np.big.qa_hint')),
-        h('div.hint', null, t('np.big.campaign')),
+        h('div.hint', null, t('np.big.qa_hint')));
+      bigPushBox.append(h('label', null, t('np.big.campaign')),
         seg([0, 1, 2].map((c) => [String(c), t(`np.big.campaign.${c}`, { cost: B.campaignCost[c] ?? 0 })] as [string, string]), () => String(bp.campaign), (v) => { bp.campaign = Number(v) as 0 | 1 | 2; drawBig(); }),
         h('div.hint', { id: 'np-big-bar' }, t('np.big.campaign_hint', { bar: B.expectation[bp.campaign] ?? 7 })));
       // 0.36.0 (D-105): the superproduction (once the studio has the tool).
       if (techUnlock(s, 'superproduction')) {
         const SP = SIM_CONFIG.superprod;
         const why = superBlock(s, Math.max(plan.budget, SP.minBudget), Math.min(plan.days, SP.maxDays));
-        bigBox.append(
+        bigPushBox.append(
           h('label.check', null, h('input', { type: 'checkbox', id: 'np-super', checked: bp.super, disabled: !!why && !bp.super, onchange: (e: Event) => {
             bp.super = (e.target as HTMLInputElement).checked;
             if (bp.super) { plan.budget = Math.max(plan.budget, SP.minBudget); plan.days = Math.max(plan.days, 280); }
@@ -2035,56 +2098,97 @@ export class GameUI {
     };
 
     const sizePrice = planning || studio ? h('div.grid2', null,
-      studio ? h('div.section', null, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
+      studio ? h('div.section', { id: 'np-size' }, h('label', null, t('np.size')), seg([['small', t('np.size.small')], ['medium', t('np.size.medium')], ...(unlocked(s, 'bigproduction') ? [['large', t('np.size.large')] as [string, string]] : [])], () => plan.size, (v) => { plan.size = v as ProjectSize; fitDays(); if (v === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); } drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges(); })) : null,
       planning ? h('div.section', null, h('label', null, t('np.price')), seg(PROJECT_LIMITS.prices.map((p) => [String(p), fmtPrice(p)]), () => String(plan.price), (v) => (plan.price = Number(v)))) : null,
     ) : null;
     // M6: the next game size still closed, with what it needs in plain facts (no «keep playing» hints).
     const nextSize = !studio ? 'medium' : !unlocked(s, 'bigproduction') ? 'large' : null;
     const sizeNext = nextSize && planning ? h('div.hint.size-next', { id: 'np-size-next' }, t(`np.size_next.${nextSize}`), ' ',
       ...sizeNeeds(s, nextSize).map((n) => h(`span.need${n.ok ? '.ok' : ''}`, { dataset: { need: n.kind } }, t(`np.need.${n.kind}`, { need: n.need, have: n.have })))) : null;
-    const focusSec = h('div.section', null, h('label', null, t('np.focus')),
-      h('input', { type: 'range', min: 0, max: 100, value: plan.focus * 100, 'aria-label': t('np.focus'), oninput: (e: Event) => { plan.focus = Number((e.target as HTMLInputElement).value) / 100; refresh(); } }),
-      h('div.hint', null, focusLbl, ` · ${t('np.focus_hint')}`));
-    const budgetSec = planning ? h('div.section', null, h('label', null, t('np.budget')), budgetRange, h('div.hint', null, budgetLbl, ` · ${t('np.budget_hint')}`)) : null;
-    const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysRange, h('div.hint', null, daysLbl));
+    const focusSec = h('div.section', null, h('label', null, t('np.focus')), focusStep, h('div.hint.np-long', null, t('np.focus_hint')));
+    const budgetSec = planning ? h('div.section', null, h('label', null, t('np.budget')), budgetStep, h('div.hint', null, budgetLbl)) : null;
+    const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysStep,
+      h('div.row.stp-row', null, h('div.hint', null, daysLbl), h('button.chip.toggle', { id: 'np-days-fit', onclick: () => { fitDays(); syncRanges(); } }, icon('clock', 16), t('np.days_fit'))));
     const nameSec = h('div.section', null, h('label', null, t('np.name')), nameInput);
-    const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicCats, topicTiles, lessonBox);
-    // D-143: the plan goes screen by screen (game → production → content → market → summary), with Back and
-    // Next; every choice is kept when going back, and the summary of the plan and the estimate stay in sight.
-    // The step chips also jump straight to a screen. The very first games have three short screens.
+    const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicCats, topicTiles);
+    // B4 (D-207, point 16): first of all, a new game or a sequel (only when a sequel is possible).
+    const freshName = plan.name;
+    let kind: 'new' | 'sequel' = 'new';
+    const kindBox = h('div.section', { id: 'np-kind' });
+    const drawKind = () => {
+      clear(kindBox);
+      kindBox.append(h('label', null, t('np.kind')),
+        h('div.tiles.small.np-kinds', null,
+          h(`button.tile${kind === 'new' ? '.on' : ''}`, { id: 'np-kind-new', onclick: () => {
+            kind = 'new';
+            if (plan.sequelOf) { plan.sequelOf = undefined; plan.name = freshName; (nameInput as HTMLInputElement).value = plan.name; }
+            drawKind(); drawTopics(); drawFeatures(); drawIdeas(); refresh();
+          } }, h('div.t', null, icon('rocket', 18), ' ', t('np.kind.new')), h('div.d', null, t('np.kind.new_desc'))),
+          h(`button.tile${kind === 'sequel' ? '.on' : ''}`, { id: 'np-kind-sequel', onclick: () => { kind = 'sequel'; if (!plan.sequelOf) pickSequel(sequelable[0]!); drawKind(); } },
+            h('div.t', null, icon('box', 18), ' ', t('np.kind.sequel')), h('div.d', null, t('np.kind.sequel_desc')))));
+      if (kind === 'sequel') { drawSequels(); kindBox.append(sequelBox); }
+      relayout();
+    };
+    // D-143 / B4 (D-207, point 15): the plan goes step by step (game → production → content → market → summary). Each step is
+    // one or more screens that fit without scrolling; long lists of choices turn pages (‹ 1/3 ›) instead of scrolling.
+    // Back and Next go screen by screen; every choice is kept when going back; the summary of the plan stays in sight.
     type NpTab = 'game' | 'production' | 'content' | 'market' | 'summary';
     const market = studio || platformsOpen(s) || dealsOpen(s);
     const tabsOn: NpTab[] = planning ? ['game', 'production', 'content', ...(market ? ['market' as const] : []), 'summary'] : ['game', 'production', 'summary'];
+    type NpPage = { el: HTMLElement; on: () => boolean };
+    const pages: Record<NpTab, NpPage[]> = { game: [], production: [], content: [], market: [], summary: [] };
+    const visiblePages = (k: NpTab) => pages[k].filter((p) => p.on());
     let curTab: NpTab = 'game';
+    let curPage = 0;
     const visited = new Set<NpTab>(['game']);
-    const panels: Partial<Record<NpTab, HTMLElement[]>> = {};
     const tabBar = h('ol.np-steps', { 'aria-label': t('np.steps') });
     const stepNo = h('span.np-stepno', { id: 'np-stepno' });
     const backBtn = h('button.big-btn.ghost', { id: 'np-back', onclick: () => go(-1) }, '‹ ', t('np.back'));
     const nextBtn = h('button.big-btn.mint', { id: 'np-forward', onclick: () => go(1) }, t('np.next'), ' ›');
-    const showTab = (k: NpTab) => {
+    const showTab = (k: NpTab, page = 0) => {
       curTab = k;
+      const vis = visiblePages(k);
+      curPage = Math.max(0, Math.min(page < 0 ? vis.length - 1 : page, vis.length - 1));
       visited.add(k);
-      for (const [id, els] of Object.entries(panels)) for (const el of els!) el.hidden = id !== k;
-      const i = tabsOn.indexOf(k);
+      for (const tk of Object.keys(pages) as NpTab[]) for (const pg of pages[tk]) pg.el.hidden = !(tk === k && pg === vis[curPage]);
       for (const b of tabBar.querySelectorAll('button')) {
         const bk = (b as HTMLElement).dataset.tab as NpTab;
         b.classList.toggle('on', bk === k);
         b.classList.toggle('done', bk !== k && visited.has(bk));
         if (bk === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       }
-      stepNo.textContent = t('np.step', { n: i + 1, total: tabsOn.length, name: t(`np.tab.${k}`) });
-      backBtn.hidden = i === 0;
-      nextBtn.hidden = i === tabsOn.length - 1;
+      const i = tabsOn.indexOf(k);
+      stepNo.textContent = t(vis.length > 1 ? 'np.step_page' : 'np.step', { n: i + 1, total: tabsOn.length, name: t(`np.tab.${k}`), page: curPage + 1, pages: vis.length });
+      const last = i === tabsOn.length - 1 && curPage >= vis.length - 1;
+      backBtn.hidden = i === 0 && curPage === 0;
+      nextBtn.hidden = last;
+      startWrap.hidden = !last;
       if (k === 'summary') drawSummary();
-      card.scrollTop = 0;
+      relayout();
     };
-    const go = (d: number) => { const i = tabsOn.indexOf(curTab) + d; if (i >= 0 && i < tabsOn.length) showTab(tabsOn[i]!); };
+    const go = (d: number) => {
+      const vis = visiblePages(curTab);
+      if (curPage + d >= 0 && curPage + d < vis.length) return showTab(curTab, curPage + d);
+      const i = tabsOn.indexOf(curTab) + d;
+      if (i >= 0 && i < tabsOn.length) showTab(tabsOn[i]!, d < 0 ? -1 : 0);
+    };
     tabsOn.forEach((k, i) => tabBar.append(h('li', null, h('button.np-step', { id: `np-tab-${k}`, dataset: { tab: k }, onclick: () => showTab(k) }, h('b', null, String(i + 1)), h('span', null, t(`np.tab.${k}`))))));
-    const panel = (k: NpTab, a: (HTMLElement | null)[], b: (HTMLElement | null)[]) => { const el = h('div.np-panel.cols', { dataset: { panel: k } }, h('div.col', null, ...a), h('div.col', null, ...b)); (panels[k] ??= []).push(el); return el; };
-    const ideasSec = planning && (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null;
-    const sequelSec = planning && sequelable.length ? h('div.section', null, sequelBox) : null;
-    // The last screen: the whole plan in one place, each line with a way back to change it.
+    const page = (k: NpTab, cols: (HTMLElement | null)[][], on: () => boolean = () => true) => {
+      const el = h(`div.np-panel.np-page${cols.length > 1 ? '.cols' : ''}`, { dataset: { panel: k } }, ...cols.map((c) => h('div.col', null, ...c)));
+      pages[k].push({ el, on });
+      return el;
+    };
+    /**
+     * B4 (D-207): a grid of choices that turns pages instead of scrolling. After layout, as many tiles as fit in the
+     * screen are shown (measured, so it works on any screen and text size); ‹ › move between pages. The page with
+     * the chosen tile opens first.
+     */
+    const pagers: (() => void)[] = [];
+    const pager = (getGrid: () => Element | null) => { pagers.push(fitPager(getGrid)); };
+    let laid = 0;
+    relayout = () => { cancelAnimationFrame(laid); laid = requestAnimationFrame(() => { for (const f of pagers) f(); }); };
+    const ideasSec = (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null;
+    // The last screen: the name and the whole plan, each line with a way back to change it.
     const summaryBox = h('div.np-summary', { id: 'np-summary' });
     const drawSummary = () => {
       clear(summaryBox);
@@ -2093,10 +2197,9 @@ export class GameUI {
         h('button.link', { dataset: { edit: step }, onclick: () => showTab(step) }, t('np.sum.change')));
       const sizeTxt = t(`np.size.${plan.size}`);
       summaryBox.append(...[
-        row('name', 'game', plan.name || '—'),
-        row('topic', 'game', `${t(`topic.${plan.topicId}.name`)}${studio ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
+        row('topic', 'game', `${plan.sequelOf ? `${t('np.sum.sequel')} · ` : ''}${t(`topic.${plan.topicId}.name`)}${studio ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
         row('production', 'production', [t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'), planning ? t('np.sum.budget', { budget: plan.budget }) : '', t('np.sum.days', { days: plan.days })].filter(Boolean).join(' · ')),
-        planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.sequelOf ? t('np.sum.sequel') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
+        planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
         market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => platformName(id)).join(', ') : '', dealsOpen(s) ? (plan.publisher ? t(`publisher.${plan.publisher}`) : t('np.deal.none')) : ''].filter(Boolean).join(' · ')) : null,
       ].filter((x): x is HTMLDivElement => !!x));
     };
@@ -2111,25 +2214,38 @@ export class GameUI {
         planning ? h('span', null, t('np.sum.budget', { budget: plan.budget })) : null,
         planning ? h('span', null, t('np.sum.features', { n: plan.features.length, max: FEATURE_SLOTS[plan.size] ?? 2 })) : null].filter((x): x is HTMLElement => !!x));
     };
-    onRefresh = () => { drawStrip(); if (curTab === 'summary') drawSummary(); };
+    onRefresh = () => { drawStrip(); if (curTab === 'summary') drawSummary(); relayout(); };
     const overview = h('div.np-overview', null, h('div.np-head', null, tabBar, stepNo), strip, est);
-    const body = [overview,
-      h('div.np-body', null,
-        ...(planning
-          ? [panel('game', [nameSec, topicSec], [sizePrice, sizeNext, focusSec]),
-              panel('production', [budgetSec, daysSec], [bigBox, techBox]),
-              panel('content', [h('div.section', null, featureBox)], [ideasSec, sequelSec]),
-              ...(market ? [panel('market', [identityBox], [platBox, dealBox])] : [])]
-          : [panel('game', [nameSec, topicSec], [sizePrice, sizeNext, identityBox, platBox, dealBox]),
-              panel('production', [focusSec, daysSec], [bigBox, techBox, h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)])]),
-        panel('summary', [summaryBox], [h('p.hint', { id: 'np-sum-hint' }, t('np.sum.hint'))]))];
-    const startWrap = h('span.np-start', { dataset: { panel: 'summary' } });
-    (panels.summary ??= []).push(startWrap);
+    const hasSequel = sequelable.length > 0;
+    const hasIdentity = () => studio;
+    const body = h('div.np-body', null,
+      page('game', [[kindBox]], () => hasSequel),
+      page('game', [[topicSec]], () => kind === 'new' || !plan.sequelOf),
+      ...(planning
+        ? [page('game', [[sizePrice, sizeNext], [lessonBox]], () => !!sizePrice || !!sizeNext || lessonBox.childElementCount > 0),
+            page('production', [[focusSec, budgetSec], [daysSec]]),
+            page('production', [[bigBox]], () => plan.size === 'large'),
+            page('production', [[bigPushBox]], () => plan.size === 'large'),
+            page('production', [[techBox]], () => techBox.style.display !== 'none'),
+            page('content', [[h('div.section', null, featureBox)]]),
+            ...(ideasSec ? [page('content', [[ideasSec]])] : []),
+            ...(market ? [page('market', [[identityBox]], hasIdentity), page('market', [[directionBox]], () => studio && unlocked(s, 'direction')), page('market', [[platBox]], () => platformsOpen(s)), page('market', [[dealBox]], () => dealsOpen(s))] : [])]
+        : [page('game', [[sizePrice, sizeNext], [lessonBox]], () => !!sizePrice || !!sizeNext || lessonBox.childElementCount > 0),
+            page('game', [[identityBox]], hasIdentity),
+            page('game', [[directionBox]], () => studio && unlocked(s, 'direction')),
+            page('game', [[platBox]], () => platformsOpen(s)),
+            page('game', [[dealBox]], () => dealsOpen(s)),
+            page('production', [[focusSec], [daysSec, h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)]]),
+            page('production', [[bigBox]], () => plan.size === 'large'),
+            page('production', [[bigPushBox]], () => plan.size === 'large'),
+            page('production', [[techBox]], () => techBox.style.display !== 'none')]),
+      page('summary', [[nameSec, summaryBox]]));
+    const startWrap = h('span.np-start', { dataset: { panel: 'summary' } }); // found by the e2e helpers like a screen of the summary step
     const card = h('div.card.wide.np-wizard', null, this.closeBtn(),
       h('h2', null, second ? t('np.second_team') : t('np.title')),
       h('p.sub', null, second ? t('np.second_team_hint', { project: projectName(getActiveProject(s)!) }) : t('np.sub', { money: s.company.money, living: SIM_CONFIG.economy.dailyLivingCost })),
-      ...body,
-      h('div.actions.sticky', null, backBtn, nextBtn, startWrap),
+      overview, body,
+      h('div.actions.np-actions', null, backBtn, nextBtn, startWrap),
     );
     startWrap.append(h('button.big-btn.mint', { id: 'start-project', onclick: () => {
       const res = this.game.dispatch(startCmd());
@@ -2138,8 +2254,8 @@ export class GameUI {
       this.setSpeed(this.resumeSpeed || 1);
       this.toast(t('toast.go'), 'rocket');
     } }, t('np.start')));
-    showTab(curTab);
-    drawSequels();
+    if (opts.sequel && sequelable.length) { kind = 'sequel'; pickSequel(sequelable[0]!); } // B4: from the computer's «Sequel»
+    drawKind();
     drawLessons();
     drawBig();
     drawTechBox();
@@ -2147,6 +2263,16 @@ export class GameUI {
     drawDeals();
     drawPlatforms();
     refresh();
+    // Grids that turn pages: topics, sequels, features, ideas, platforms, publishers.
+    pager(() => topicTiles);
+    pager(() => sequelBox.querySelector('.np-seq-list'));
+    pager(() => featureBox.querySelector('.feature-grid'));
+    pager(() => ideaBox.querySelector('.np-idea-list'));
+    pager(() => platBox.querySelector('.tiles'));
+    pager(() => dealBox.querySelector('.tiles'));
+    pager(() => directionBox.querySelector('.tiles'));
+    new ResizeObserver(() => relayout()).observe(body);
+    showTab(curTab);
     this.openModal('new-project', card);
   }
 
@@ -2997,21 +3123,134 @@ export class GameUI {
   }
 
   // ---------------------------------------------------------------- work
+  /**
+   * B4 (D-207, point 17): the computer shows everything the studio can do now — new game, sequel, patch, DLC,
+   * port, client work, made to order, technology, re-releases — with the recommended one first and why.
+   * Only what is possible appears (no wall of padlocks).
+   */
   showWorkChooser(): void {
     const s = this.state;
-    // Before clients know the studio (D-062), there's only one kind of work: your own game.
-    if (!unlocked(s, 'contracts')) return this.showNewProject();
-    const card = h('div.card.narrow', null, this.closeBtn(),
+    // Before clients know the studio (D-062), and with nothing released, there's only one kind of work: your own game.
+    const released = s.projects.filter((p) => p.result);
+    if (!unlocked(s, 'contracts') && !released.length) return this.showNewProject();
+    const care = careOptions(s);
+    const seq = s.projects.filter((q) => !sequelBlock(s, q));
+    type Entry = { id: string; ic: IconName; label: string; desc: string; score: number; why?: string; open: () => void };
+    const entries: Entry[] = [
+      { id: 'game', ic: 'rocket', label: t('work.game'), desc: t('work.game_desc'), score: 50, open: () => this.showNewProject() },
+    ];
+    if (seq.length) {
+      const best = seq.sort((x, y) => y.result!.averageScore - x.result!.averageScore)[0]!;
+      entries.push({ id: 'sequel', ic: 'box', label: t('work.sequel'), desc: t('work.sequel_desc', { game: best.name }), score: best.result!.averageScore >= 8 ? 55 : 40, why: best.result!.averageScore >= 8 ? t('work.why.sequel', { game: best.name }) : undefined, open: () => this.showNewProject({ sequel: true }) });
+    }
+    if (care.patch.length) {
+      const worst = care.patch.reduce((x, y) => (y.p.bugs.hidden + y.p.bugs.known > x.p.bugs.hidden + x.p.bugs.known ? y : x));
+      const bugs = worst.p.bugs.hidden + worst.p.bugs.known;
+      entries.push({ id: 'patch', ic: 'bug', label: t('work.patch'), desc: t('work.patch_desc'), score: bugs >= 6 && !worst.p.result!.salesEnded ? 70 : 30, why: bugs >= 6 ? t('work.why.patch', { game: worst.p.name, n: bugs }) : undefined, open: () => this.showCare('patch') });
+    }
+    if (care.update.length) {
+      const top = care.update.reduce((x, y) => (y.gain > x.gain ? y : x));
+      const ripe = top.p.result!.weeklySales.length >= SIM_CONFIG.market.salesWeeks;
+      entries.push({ id: 'update', ic: 'idea', label: t('work.update'), desc: t('work.update_desc'), score: ripe ? 60 : 35, why: ripe ? t('work.why.update', { game: top.p.name }) : undefined, open: () => this.showCare('update') });
+    }
+    if (care.port.length) entries.push({ id: 'port', ic: 'rocket', label: t('work.port'), desc: t('work.port_desc'), score: 38, open: () => this.showCare('port') });
+    if (care.reissue.length) entries.push({ id: 'reissue', ic: 'heart', label: t('work.reissue'), desc: t('work.reissue_desc'), score: 34, open: () => this.showCare('reissue') });
+    if (unlocked(s, 'contracts')) {
+      const short = s.company.money < 5000;
+      entries.push({ id: 'contracts', ic: 'coin', label: t('work.contracts') + (s.contracts.offers.length ? ` (${s.contracts.offers.length})` : ''), desc: t('work.contracts_desc'), score: short ? 65 : 30, why: short ? t('work.why.contracts') : undefined, open: () => this.showContracts() });
+    }
+    // 0.38.0 (D-112): games made to order, once publishers know the studio.
+    if (commissionsOpen(s) || distributionOpen(s)) entries.push({ id: 'commissions', ic: 'briefcase', label: t('work.commissions') + ((n) => (n ? ` (${n})` : ''))((commissionsOpen(s) ? bizOf(s).offers.length + bizOf(s).rights.length : 0) + (s.company.distribution?.offers.length ?? 0)), desc: t('work.commissions_desc'), score: 28, open: () => this.showCommissions() });
+    if (unlocked(s, 'research') && !s.research) entries.push({ id: 'research', ic: 'flask', label: t('work.research'), desc: t('work.research_desc'), score: 32, open: () => this.showResearch() });
+    entries.sort((x, y) => y.score - x.score);
+    const top = entries[0]!;
+    const list = h('div.tiles.work-tiles', { id: 'work-list' }, ...entries.map((e, i) => h(`button.tile${i === 0 ? '.recommended' : ''}`, { id: `choose-${e.id === 'game' ? 'game' : e.id}`, dataset: { work: e.id }, onclick: () => e.open() },
+      h('div.t', null, icon(e.ic, 20), ' ', e.label, i === 0 ? h('span.chip.good.rec', null, t('work.recommended')) : null),
+      h('div.d', null, i === 0 && e.why ? e.why : e.desc))));
+    const card = h('div.card.narrow.work-card', null, this.closeBtn(),
       h('h2', null, t('work.title')),
-      h('p.sub', null, t('work.sub')),
-      h('div.tiles.work-tiles', null,
-        h('button.tile', { id: 'choose-game', onclick: () => this.showNewProject() }, h('div.t', null, icon('rocket', 20), t('work.game')), h('div.d', null, t('work.game_desc'))),
-        h('button.tile', { id: 'choose-contracts', onclick: () => this.showContracts() }, h('div.t', null, icon('coin', 20), t('work.contracts'), s.contracts.offers.length ? ` (${s.contracts.offers.length})` : ''), h('div.d', null, t('work.contracts_desc'))),
-        // 0.38.0 (D-112): games made to order, once publishers know the studio.
-        commissionsOpen(s) || distributionOpen(s) ? h('button.tile', { id: 'choose-commissions', onclick: () => this.showCommissions() }, h('div.t', null, icon('briefcase', 20), t('work.commissions'), ((n) => n ? ` (${n})` : '')((commissionsOpen(s) ? bizOf(s).offers.length + bizOf(s).rights.length : 0) + (s.company.distribution?.offers.length ?? 0))), h('div.d', null, t('work.commissions_desc'))) : null,
-      ),
+      h('p.sub', null, t('work.sub_all')),
+      h('div.fit-page', null, list),
     );
+    void top;
     this.openModal('work', card);
+    const fit = fitPager(() => list);
+    requestAnimationFrame(fit);
+  }
+
+  /**
+   * B4 (D-207, points 18–20): looking after a game, in one clear window: what to do (patch, DLC, port, or a
+   * re-release of a classic, kept apart), which game, what it brings (money, fame), what it costs and how long.
+   * Patches, DLC and ports are only for games of the last year.
+   */
+  showCare(kind: CareTab = 'update', projectId?: string, platformId?: string): void {
+    const s = this.state;
+    const opts = careOptions(s);
+    // From a game's own «port to X» button: that platform, even if it isn't among the two best.
+    const pp = platformId && projectId ? getProject(s, projectId) : undefined;
+    if (kind === 'port' && pp && !opts.port.some((o) => o.p.id === pp.id && o.platformId === platformId)) opts.port.unshift(careOption(s, 'port', pp, platformId));
+    const tabs = (['patch', 'update', 'port', 'reissue'] as CareTab[]).filter((k) => k === kind || opts[k].length || (k !== 'port' || platformsOpen(s)));
+    const busyNow = busyFor(s);
+    const items = opts[kind].filter((o) => (!projectId || o.p.id === projectId) && (!platformId || o.platformId === platformId));
+    const famous = (f: string | null) => (f ? t(`care.fame.${f}`) : '');
+    const list = h('div.care-list', { id: 'care-list' }, ...(items.length ? items.map((o) => {
+      const r = o.p.result!;
+      return h('div.care-item', { dataset: { care: o.kind, project: o.p.id, platform: o.platformId ?? '' } },
+        h('div.row.care-head', null, this.cover(o.p, 36), h('div', null, h('div.name', null, projectName(o.p)), h('div.hint', null, t('care.line', { score: fmtNum1(r.averageScore), age: Math.max(0, Math.round((s.day - r.releasedDay) / 7)) })))),
+        h('div.row.care-facts', null,
+          h('span.chip.good', { dataset: { gain: String(o.gain) } }, icon('coin', 16), o.gain > 0 ? t('care.gain', { n: o.gain }) : t(r.salesEnded ? 'care.gain_none' : 'care.gain_small')),
+          o.fame ? h('span.chip.good', null, icon('heart', 16), famous(o.fame)) : null,
+          h('span.chip', null, t('care.cost', { n: o.cost })),
+          h('span.chip', null, icon('clock', 16), t('care.days', { n: o.days })),
+          o.what ? h('span.chip', null, o.what) : null),
+        h('button.big-btn.mint.small', { dataset: { careGo: `${o.kind}:${o.p.id}:${o.platformId ?? ''}` }, disabled: !!busyNow || s.company.money < o.cost, onclick: () => {
+          const res = this.game.dispatch({ type: 'start_support', projectId: o.p.id, kind: o.kind, platformId: o.platformId });
+          if (!res.ok) return this.toast(t(`error.${res.error}`), 'alert');
+          this.services.save();
+          this.closeModal(true);
+          this.toast(o.kind === 'port' ? t('support.started.port', { project: projectName(o.p), platform: o.platformId ?? '' }) : t(`support.started.${o.kind}`, { project: projectName(o.p) }), o.kind === 'patch' ? 'bug' : 'idea');
+        } }, t(`care.go.${o.kind}`)));
+    }) : [h('p.hint', { id: 'care-none' }, t(`care.none.${kind}`))]));
+    const card = h('div.card.care-card', { id: 'care-card' }, this.closeBtn(),
+      h('h2', null, t('care.title')),
+      h('div.seg.care-tabs', { role: 'tablist' }, ...tabs.map((k) => h(`button${k === kind ? '.on' : ''}`, { role: 'tab', dataset: { careTab: k }, 'aria-selected': String(k === kind), onclick: () => this.showCare(k) }, t(`care.tab.${k}`)))),
+      h('p.hint', null, t(`care.about.${kind}`)),
+      busyNow ? h('p.hint.warn', null, t('care.busy')) : null,
+      h('div.fit-page', null, list),
+      h('div.actions', null, h('button.big-btn.ghost', { id: 'care-back', onclick: () => (projectId ? this.showProducts() : this.showWorkChooser()) }, '‹ ', t('np.back'))),
+    );
+    this.openModal('care', card);
+    const fit = fitPager(() => list);
+    requestAnimationFrame(fit);
+  }
+
+  /**
+   * B4 (D-207, point 21): the summary of a game that stopped selling — sales week by week, what it brought and
+   * what it cost. Opened from a quiet notice (never by itself) and again from the catalogue at any time.
+   */
+  showSalesSummary(projectId: string): void {
+    const s = this.state;
+    const p = getProject(s, projectId);
+    if (!p?.result) return;
+    const r = p.result;
+    const e = gameEconomics(s, p);
+    const weeks = [...r.weeklySales, ...(r.tailUnits ? [r.tailUnits] : [])];
+    const maxW = Math.max(1, ...weeks);
+    const sup = supportOf(p);
+    const card = h('div.card.sales-summary', { id: 'sales-summary' }, this.closeBtn(),
+      h('div.res-head', null, this.cover(p, 56), h('div', null, h('h2', null, t('sum.title', { project: projectName(p) })), h('p.sub', null, t('sum.sub', { score: fmtNum1(r.averageScore), weeks: Math.max(1, Math.round(((r.endedDay ?? s.day) - r.releasedDay) / 7)) })))),
+      h('div.sales.sum-chart', { id: 'sum-chart', role: 'img', 'aria-label': t('sum.chart', { units: r.totalUnits }) },
+        ...weeks.map((u, i) => h(`i${i === r.weeklySales.length ? '.tail' : ''}`, { style: { height: `${(u / maxW) * 100}%` }, title: i === r.weeklySales.length ? t('sum.tail', { n: u }) : t('sum.week', { n: i + 1, units: u }) }))),
+      h('p.hint', null, t('sum.chart', { units: r.totalUnits }), r.tailUnits ? ` ${t('sum.tail', { n: r.tailUnits })}` : ''),
+      h('div.sum-pnl', { id: 'sum-pnl' },
+        h('div.row.between', null, h('span', null, t('sum.income')), h('b.good', null, fmtMoney(e.income))),
+        h('div.row.between', null, h('span', null, t('sum.production')), h('b', null, `− ${fmtMoney(e.production)}`)),
+        h('div.row.between', null, h('span', null, t('sum.team')), h('b', null, `− ${fmtMoney(e.team)}`)),
+        h(`div.row.between.total.${e.profit >= 0 ? 'good' : 'bad'}`, { dataset: { profit: String(e.profit) } }, h('span', null, t(e.profit >= 0 ? 'sum.profit' : 'sum.loss')), h('b', null, fmtMoney(e.profit)))),
+      sup.patches || sup.updates || (p.platforms ?? []).length > 1 ? h('p.hint', null, t('sum.care', { patches: sup.patches, updates: sup.updates, platforms: Math.max(1, (p.platforms ?? []).length) })) : null,
+      h('div.actions', null, h('button.big-btn.mint', { onclick: () => this.closeModal() }, t('sum.ok'))),
+    );
+    this.openModal('sales-summary', card);
   }
 
   /**
@@ -3190,13 +3429,8 @@ export class GameUI {
         return h(`button.big-btn.small.${kind === 'patch' ? 'ghost' : kind === 'update' ? 'mint' : 'coral'}`, {
           dataset: { support: kind, project: p.id }, disabled: !!err,
           title: err ? t(`support.block.${err}`) : t(`support.${kind}.hint`),
-          onclick: () => {
-            const res = this.game.dispatch({ type: 'start_support', projectId: p.id, kind });
-            if (!res.ok) return this.toast(t(`error.${res.error}`));
-            this.services.save();
-            this.closeModal(true);
-            this.toast(t(`support.started.${kind}`, { project: projectName(p) }), kind === 'patch' ? 'bug' : 'idea');
-          },
+          // B4 (D-207): first what it brings, costs and takes (the care window, on this game), then «start».
+          onclick: () => this.showCare(kind === 'patch' ? 'patch' : kind === 'update' ? 'update' : 'reissue', p.id),
         }, t(`support.${kind}.button`, { days: supportDays(s, p, kind), cost: editionCost(kind) }));
       };
       // 0.28.0 (D-087): special editions — only shown when they make sense for this game (never as permanent disabled buttons).
@@ -3208,13 +3442,7 @@ export class GameUI {
         .sort((a, b) => b.share - a.share).slice(0, 2)
         .map(({ d, err }) => h('button.big-btn.small.ghost', { dataset: { port: d.id, project: p.id }, disabled: !!err,
           title: err ? t(`support.block.${err}`) : t('support.port.hint', { cost: portCost(s, p, d), days: supportDays(s, p, 'port', d.id) }),
-          onclick: () => {
-            const res = this.game.dispatch({ type: 'start_support', projectId: p.id, kind: 'port', platformId: d.id });
-            if (!res.ok) return this.toast(t(`error.${res.error}`));
-            this.services.save();
-            this.closeModal(true);
-            this.toast(t('support.started.port', { project: projectName(p), platform: d.id }), 'rocket');
-          } }, t('support.port.to', { platform: d.id }))) : [];
+          onclick: () => this.showCare('port', p.id, d.id) }, t('support.port.to', { platform: d.id }))) : [];
       const weeks = r.weeklySales;
       const maxW = Math.max(1, ...weeks);
       const spark = weeks.length > 1 ? h('div.sales.mini', { title: t('res.sales_chart') }, ...weeks.map((u) => h('i', { style: { height: `${(u / maxW) * 100}%` } }))) : null;
@@ -3243,7 +3471,10 @@ export class GameUI {
           ...(s.company.awards ?? []).filter((a) => a.projectId === p.id).map((a) => h('span.chip.award', { dataset: { award: a.cat } }, icon('star', 16), t('products.award', { cat: a.cat, year: a.year }))),
         ),
         spark,
-        working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr), ...editions, ...ports),
+        working ? h('p.hint', null, icon('code', 16), ` ${t(`support.working.${job!.kind}`, { pct: Math.min(1, job!.done / job!.work) })}`) : h('div.actions.left', null, btn('patch', patchErr), btn('update', updErr), ...ports,
+          // B4 (D-207): re-releases of a classic, apart.
+          editions.length ? h('span.reissue-label', null, icon('heart', 14), t('care.tab.reissue')) : null, ...editions,
+          r.salesEnded ? h('button.big-btn.small.ghost', { dataset: { summary: p.id }, onclick: () => this.showSalesSummary(p.id) }, icon('book', 16), t('sum.open')) : null),
       );
     };
     // 0.31.0 (block 17): a big catalogue — search, filters, order and sagas together (only once there are enough games).

@@ -36,18 +36,26 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   for (let k = 0; k < 3; k++) { await page.waitForTimeout(800); await closeAll(); }
   await page.evaluate(() => { window.__empires.ui.setSpeed(0); window.__empires.ui.showNewProject(); });
   await page.waitForTimeout(400);
+  // B4 (D-207): the first screen asks «New game» or «Sequel»; the sequel fills in its world and name.
+  const kinds = await page.evaluate(() => ({ newer: !!document.querySelector('#np-kind-new:not([hidden])'), sequel: !!document.querySelector('#np-kind-sequel'), first: document.querySelector('.np-page:not([hidden])')?.querySelector('#np-kind') !== null }));
+  check('the plan opens asking «New game» or «Sequel»', kinds.newer && kinds.sequel && kinds.first, JSON.stringify(kinds));
+  await page.click('#np-kind-sequel');
+  await page.waitForTimeout(300);
   const offered = await page.evaluate(() => [...document.querySelectorAll('[data-sequel]')].map((b) => b.textContent));
   check('the new-game dialog offers a sequel of the game people liked (not of the flop)', offered.length === 1 && /Turbo/.test(offered[0]), JSON.stringify(offered));
   check('…with how many fans are waiting', /fans/i.test(offered[0] ?? ''));
   await page.click('[data-sequel]');
   await page.waitForTimeout(300);
-  const planned = await page.evaluate(() => ({ topic: document.querySelector('.tile.on')?.dataset.topic, name: document.querySelector('.card input[type=text]')?.value, on: !!document.querySelector('[data-sequel].on') }));
+  const planned = await page.evaluate(() => ({ topic: document.querySelector('[data-topic].on')?.dataset.topic, name: document.querySelector('.card input[type=text]')?.value, on: !!document.querySelector('[data-sequel].on') }));
   check('…tapping it sets the same world and a numbered name', planned.topic === 'kart' && planned.name === 'Turbo 2' && planned.on, JSON.stringify(planned));
   await page.evaluate(() => document.getElementById('np-sequels')?.scrollIntoView());
   await page.screenshot({ path: path.join(out, 'sequel-dialog.png') });
-  await page.click('[data-topic="pirates"]');
+  await page.click('#np-kind-new');
   await page.waitForTimeout(200);
-  check('…changing the world un-picks it', !(await page.isVisible('[data-sequel].on')));
+  const unpicked = await page.evaluate(() => ({ on: !!document.querySelector('[data-sequel].on'), name: document.querySelector('#np-name')?.value }));
+  check('…choosing «New game» un-picks it (and gives the name back)', !unpicked.on && unpicked.name !== 'Turbo 2', JSON.stringify(unpicked));
+  await page.click('#np-kind-sequel');
+  await page.waitForTimeout(200);
   await page.click('[data-sequel]');
   await page.click('#start-project');
   await page.waitForTimeout(400);

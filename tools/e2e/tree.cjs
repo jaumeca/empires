@@ -73,7 +73,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('the big plan offers a superproduction', await page.isVisible('#np-super'));
   await page.check('#np-super');
   await page.waitForTimeout(300);
-  const r = await page.evaluate(() => ({ budget: Number(document.getElementById('np-budget').value), max: Number(document.getElementById('np-budget').max), days: Number(document.getElementById('np-days').max), bar: document.getElementById('np-super-bar')?.textContent ?? '' }));
+  const r = await page.evaluate(() => ({ budget: Number(document.getElementById('np-budget').dataset.value), max: Number(document.getElementById('np-budget').dataset.max), days: Number(document.getElementById('np-days').dataset.max), bar: document.getElementById('np-super-bar')?.textContent ?? '' }));
   check('…with a real budget, up to a year and the expectation shown', r.budget >= 150000 && r.max > 150000 && r.days === 365 && /\d/.test(r.bar), JSON.stringify(r));
   await page.evaluate(() => document.getElementById('np-super')?.scrollIntoView());
   await page.screenshot({ path: path.join(out, 'plan-super.png') });

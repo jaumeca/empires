@@ -88,6 +88,7 @@ const closeAll = async (page) => { for (let i = 0; i < 40 && (await page.isVisib
   await page.screenshot({ path: path.join(out, 'products-ports.png') });
   if (ports.length) {
     await page.click(`[data-port="${ports[0]}"]`);
+    await page.click(`[data-care-go^="port:"][data-care-go$=":${ports[0]}"]`); // B4 (D-207): the care window, then «Port it»
     await page.waitForTimeout(400);
     const job = await page.evaluate(() => window.__empires.game.state.support);
     check('a port starts as a support job', job && job.kind === 'port' && job.platformId === ports[0], JSON.stringify(job));
