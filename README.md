@@ -2,7 +2,7 @@
 
 Videojuego premium de simulación y gestión en el que pequeños personajes voxel, los **Empirians**, construyen software en oficinas en miniatura y levantan un imperio tecnológico.
 
-**Estado:** versión candidata **0.46.0** (compilación 4600): hardware y consolas, motores, investigación y conocimiento, seis etapas, economía revisada, mascotas, rivales que evolucionan. La web pública sirve 0.44.0 (`docs/WEB_RELEASES.md`).
+**Estado:** versión candidata **0.46.0** (compilación 4600): hardware y consolas, motores, investigación y conocimiento, seis etapas, economía revisada, mascotas, rivales que evolucionan. La web pública sirve 0.46.0 desde el 2026-12-26 (`docs/WEB_RELEASES.md`).
 
 **Ramas:** `desarrollo` (trabajo) y `despliegue` (última versión validada); ver [`docs/RAMAS.md`](docs/RAMAS.md).
 

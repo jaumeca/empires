@@ -1,7 +1,7 @@
 # EMPIRES 0.46.0 — Pruebas manuales (web, iPhone, iPad)
 
 > Versión candidata **0.46.0**, compilación **4600**, rama **`despliegue`**.
-> - Web: solo cuando el titular la publique (`docs/DEPLOY_WEB.md`). Hasta entonces empires.top sirve 0.44.0.
+> - Web: https://empires.top sirve 0.46.0 desde el 2026-12-26 (comprobado). Si el navegador muestra la versión anterior, recarga una vez: el service worker se actualiza solo.
 > - iPhone y iPad: instalar con Xcode siguiendo `docs/VALIDATION_0.46.md`.
 >
 > Anota cada fallo con: dispositivo, orientación, paso, qué esperabas, qué pasó y una captura.
