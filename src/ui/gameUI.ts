@@ -248,7 +248,12 @@ export class GameUI {
         this.showTeam(); // the second team: its section, unfolded and in sight
         const more = document.getElementById('team-more') as HTMLDetailsElement | null;
         if (more) more.open = true;
-        document.getElementById('team-teams')?.scrollIntoView({ block: 'center' });
+        // B7 (D-210): the window turns pages — once it has split again with the section open, go to its page.
+        const show = () => { const el = document.getElementById('team-teams'); if (el) { this.pager?.reveal(el); el.scrollIntoView({ block: 'center' }); } };
+        show();
+        let n = 0;
+        const tick = () => { if (n++ < 60 && (n < 4 || this.pager?.pending)) requestAnimationFrame(tick); else show(); };
+        requestAnimationFrame(tick);
       },
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
@@ -672,6 +677,8 @@ export class GameUI {
       h('h2', null, s.company.name),
       s.office.moveOffer ? h('button.goal-line.move-line', { id: 'hub-move', onclick: () => this.showExpand() }, icon('home', 16), h('span', null, t('move.chip')), h('span.go', { 'aria-hidden': 'true' }, '›')) : null,
       this.taskList(g),
+      // B7 (D-210): on a phone in landscape, the tiles go beside the tasks so the whole hub fits on one page.
+      h('div.hub-nav', null,
       h('div.hub-group', null, h('div.label', null, t('hub.studio')),
         this.hubHireRow(),
         h('div.hub-tiles', null, ...studio.map((tb) => tile(tb.id, tb.ic, tb.label, tb.open, tb.id === 'team' ? free : undefined)))),
@@ -681,7 +688,7 @@ export class GameUI {
         h('div.hub-tiles', null,
           tile('decor', 'decor', t('decor.button'), () => { this.closeModal(); this.decor.open(); }),
           tile('notices', 'bell', t('notices.button'), () => this.showNotices(), unread ? String(unread) : undefined),
-          tile('menu', 'menu', t('hub.game_menu'), () => this.showMenu()))),
+          tile('menu', 'menu', t('hub.game_menu'), () => this.showMenu())))),
     );
     this.openModal('hub', card);
   }
@@ -1152,7 +1159,7 @@ export class GameUI {
     this.services.sound?.play(s);
   }
 
-  toast(text: string, ic: IconName = 'alert', opts: { level?: NoticeLevel; go?: NoticeGo; topic?: string } = {}): void {
+  toast(text: string, ic: IconName = 'alert', opts: { level?: NoticeLevel; go?: NoticeGo; topic?: string; now?: boolean } = {}): void {
     // 0.45.0 (D4): every notice also goes to the tray (the same one twice is one entry, counted).
     const c = classify(ic, this.state.setupComplete && !!getActiveProject(this.state));
     const level = opts.level ?? c.level;
@@ -1163,8 +1170,11 @@ export class GameUI {
     }
     // B1 (D-203): a refusal right after a tap is shown under that button, at once (the floating queue may be busy).
     const tap = this.lastTap;
-    const floatIt = () => this.float({ text, level, go, topic: opts.topic, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) });
-    if (ic === 'alert' && tap && tap.el.isConnected && performance.now() - tap.at < 1500 && this.whyAt(tap.el, text, floatIt)) return;
+    // …and if it cannot go there, it floats at once instead of waiting behind other notices.
+    // `now`: the answer to something the player did that took a moment (e.g. importing a file) — it floats at once.
+    const answer = opts.now || (ic === 'alert' && !!tap && performance.now() - tap.at < 1500);
+    const floatIt = () => this.float({ text, level, go, topic: opts.topic, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) }, answer);
+    if (answer && !opts.now && tap!.el.isConnected && this.whyAt(tap!.el, text, floatIt)) return;
     floatIt();
   }
 
@@ -1195,8 +1205,8 @@ export class GameUI {
   private floatQueue = new ToastQueue<FloatItem>();
   private floatEl: HTMLElement | null = null;
   private floatTimer = 0;
-  private float(item: FloatItem): void {
-    const offer = this.floatQueue.offer(item);
+  private float(item: FloatItem, now = false): void {
+    const offer = this.floatQueue.offer(item, now);
     if (offer === 'merged') {
       const el = this.floatEl;
       if (el && el.dataset.text === item.text) {
@@ -3227,7 +3237,7 @@ export class GameUI {
         h('div.d', null, e.id === s.founderId ? t('team.founder') : e.hr?.title ? t(`hr.title.${e.hr.title}`) : t(`trait.${e.trait}`)),
         isUnhappy(s, e) ? h('span.badge.warn', { title: t('hr.gap.unhappy') }, '!') : e.hr?.ask?.kind === 'promotion' ? h('span.badge', { title: t('hr.requests') }, '?') : null,
       ))),
-      this.teamHrSection(),
+      // B7 (D-210): the candidates first, so hiring stays two taps away when the window turns pages.
       h('div.section', null, h('div.label', null, t('team.candidates')),
         full ? h('p.hint', null, t('team.full')) :
         !s.hiring.candidates.length ? h('p.hint', null, t('team.no_candidates', { day: s.hiring.nextRefreshDay })) :
@@ -3258,6 +3268,7 @@ export class GameUI {
               h('div.hint', null, t('team.expires', { day: c.expiresDay }))),
           );
         }))),
+      this.teamHrSection(),
       // UX: why hiring is blocked and the ways out, in one row (buy a desk, and/or move to a bigger studio).
       ((needDesk, canMove) => needDesk || canMove ? h('div.row.between.desk-hint', null,
         h('span.hint', null, needDesk ? t('team.need_desk') : t('team.expand_hint')),

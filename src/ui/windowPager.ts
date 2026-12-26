@@ -18,6 +18,8 @@ const ATOMIC = 'button, summary, svg, canvas, img, input, select, textarea, labe
 export interface Pager {
   readonly page: number;
   readonly pages: number;
+  /** A new split is on its way (something changed inside a moment ago). */
+  readonly pending: boolean;
   /** Shows the page that holds `el` (for code — and tests — that need a piece in sight). */
   reveal(el: Element): boolean;
   /** The page (from 0) that holds `el`, or -1. */
@@ -45,6 +47,7 @@ export function paginate(card: HTMLElement, page = 0, onPage?: (page: number) =>
   let bar: HTMLElement | null = null;
   let busy = false;
   let timer = 0;
+  let pending = false;
 
   const hideLeaf = (i: number) => { leaves[i]!.classList.add('pg-off'); for (const a of anc[i]!) a.classList.add('pg-off'); };
   const showLeaf = (i: number) => { leaves[i]!.classList.remove('pg-off'); for (const a of anc[i]!) a.classList.remove('pg-off'); };
@@ -60,7 +63,9 @@ export function paginate(card: HTMLElement, page = 0, onPage?: (page: number) =>
 
   function collect(el: HTMLElement, chain: HTMLElement[], avail: number): void {
     const kids = [...el.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.offsetHeight > 0);
-    const split = el.offsetHeight > avail * 0.3 && kids.length >= 2 && !el.matches(ATOMIC) && !hasText(el);
+    // A box that only groups (display: contents, as in the results window) has no height of its own: always open it.
+    const contents = kids.length >= 1 && getComputedStyle(el).display === 'contents';
+    const split = contents || (el.offsetHeight > avail * 0.3 && kids.length >= 2 && !el.matches(ATOMIC) && !hasText(el));
     if (!split) { leaves.push(el); anc.push(chain); return; }
     // Hidden children (height 0) travel with the next visible one.
     for (const k of kids) collect(k, [...chain, el], avail);
@@ -153,13 +158,15 @@ export function paginate(card: HTMLElement, page = 0, onPage?: (page: number) =>
   mo.observe(card, { childList: true, subtree: true });
   function later(keep: Element | null): void {
     clearTimeout(timer);
-    timer = window.setTimeout(() => { if (card.isConnected) build(keep && card.contains(keep) ? keep : null); }, 30);
+    pending = true;
+    timer = window.setTimeout(() => { pending = false; if (card.isConnected) build(keep && card.contains(keep) ? keep : null); }, 30);
   }
 
   build();
   return {
     get page() { return cur; },
     get pages() { return Math.max(1, pages.length); },
+    get pending() { return pending; },
     pageOf,
     reveal(el: Element) { const p = pageOf(el); if (p < 0) return false; go(p); return true; },
     go,

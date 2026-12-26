@@ -102,3 +102,20 @@ describe('readMs', () => {
     expect(readMs('Hola', true)).toBeGreaterThanOrEqual(3000);
   });
 });
+
+/** B7 (D-210): the answer to a tap (a refusal) does not wait behind other notices — reproduced with an import refused on the title screen. */
+describe('ToastQueue — the answer to a tap', () => {
+  it('goes next at once, ahead of everything waiting, and the notice showing gives way', () => {
+    const q = new ToastQueue();
+    q.offer({ text: 'Alerta que espera un toque', level: 'important' });
+    q.offer({ text: 'Otro importante', level: 'important' });
+    expect(q.offer({ text: 'Ese archivo no es una partida', level: 'important' }, true)).toBe('supersede');
+    expect(q.next()?.text).toBe('Ese archivo no es una partida');
+    expect(q.waiting.map((x) => x.text)).toEqual(['Otro importante']);
+  });
+  it('without `now`, the same notice still waits its turn', () => {
+    const q = new ToastQueue();
+    q.offer({ text: 'A', level: 'important' });
+    expect(q.offer({ text: 'B', level: 'important' })).toBe('queued');
+  });
+});

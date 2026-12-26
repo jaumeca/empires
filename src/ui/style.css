@@ -1491,6 +1491,23 @@ html:not(.b7-off) .pp-switch button { min-height: 44px; }
   .task-list .goal-line span:not(.go) { font-size: inherit; }
 }
 
+/* B7 (D-210): the studio hub on a phone in landscape — tasks on the left, every tile on the right, on one page. */
+@media (max-height: 500px) and (min-width: 640px) {
+  .card.hub-card { width: min(880px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); column-gap: 14px; align-content: start; align-items: start; }
+  .hub-card > h2 { min-height: 44px; padding-right: 56px; margin-bottom: 0; }
+  .hub-card > h2, .hub-card > .move-line, .hub-card > .pg-bar { grid-column: 1 / -1; }
+  .hub-card > .task-list { grid-column: 1; grid-template-columns: 1fr; }
+  .hub-card > .hub-nav { grid-column: 2; grid-row: span 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .hub-card .hub-group, .hub-card .hub-tiles { display: contents; }
+  .hub-card .hub-group > .label { display: none; }
+  .hub-card .hub-nav .hub-hire { grid-column: 1 / -1; margin: 0; }
+  .hub-card .hub-tile { min-height: 58px; padding: 4px; }
+}
+
+/* B7 (D-210): the ready-made zones are wider, so name and effects take one line each and the card fits the dock without scrolling. */
+.decor-dock #decor-kits { grid-auto-columns: minmax(250px, 290px); }
+.decor-dock #decor-kits .decor-item .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* B7 (D-210): windows that do not fit turn pages instead of scrolling (windowPager.ts). */
 .card.paged { overflow: hidden; }
 .card .pg-off { display: none !important; }

@@ -108,12 +108,21 @@ export class ToastQueue<T extends Floating = Floating> {
     return this.line;
   }
 
-  offer(item: T): Offer {
+  /**
+   * `now`: the direct answer to what the player just tapped (a refusal). It must not wait behind other
+   * notices — the one showing gives way (it stays in the tray) and this one is next.
+   */
+  offer(item: T, now = false): Offer {
     if (this.current && this.current.text === item.text) return 'merged';
-    if (this.line.some((x) => x.text === item.text)) return 'merged';
+    if (now) this.line = this.line.filter((x) => x.text !== item.text);
+    else if (this.line.some((x) => x.text === item.text)) return 'merged';
     if (!this.current) {
       this.current = item;
       return 'show';
+    }
+    if (now) {
+      this.line.unshift(item);
+      return 'supersede';
     }
     if (item.topic) {
       // Old news about the same thing leaves the line; if it is the one showing, this one goes straight after it.

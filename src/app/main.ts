@@ -138,7 +138,7 @@ const services: import('../ui/gameUI').UIServices = {
       setFlow('play');
       reloadAfterMirror(saves.lastText ?? text);
     } catch (e) {
-      ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert');
+      ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert', { now: true });
     }
   },
   save(manual = false): boolean {
@@ -230,7 +230,7 @@ const services: import('../ui/gameUI').UIServices = {
       setFlow('play');
       reloadAfterMirror(saves.lastText ?? text);
     } catch (e) {
-      ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert');
+      ui.toast(e instanceof SaveError ? t(`save.error.${e.code}`) : t('toast.import_failed'), 'alert', { now: true });
     }
   },
   newGame(): void {
