@@ -18,7 +18,7 @@ const icon = (name: IconName, size = 22) => h('img.px', { src: iconUrl(name, 32)
  * the ones not living here yet, to adopt. At the top, what they bring to the studio
  * (atmosphere while happy) and what they cost (food per day), and how they get along.
  */
-export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: string): void {
+export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: string, watch = false): void {
   const s = host.state;
   const pets = s.office.pets ?? [];
   const happy = pets.filter((p) => p.joy >= PET_HAPPY).length;
@@ -34,7 +34,8 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
     // 0.44.0: a treat or a game is worth watching: the view goes to it (the menu stays open beside it).
     if (kind === 'treat_pet' || kind === 'play_pet') host.scene.lookAtPet(id);
     host.renderHud(true);
-    host.showPets(id);
+    // B1 (D-204): the card stops time, but what you just did is worth watching: time runs while it plays out.
+    host.showPets(id, undefined, kind !== 'pet_pet');
   };
   const thing = (defId: string | null) => (defId ? t(`item.${defId}.name`) : null);
   const bar = (v: number, cls: string) => h(`div.bar.${cls}`, null, h('i', { style: { width: `${Math.round(v)}%` } }));
@@ -117,6 +118,7 @@ export function showPetsPanel(host: PanelHost, focus?: string, confirmHome?: str
       pets.length >= 2 ? h('p.hint', null, t('pet.menu.together')) : null,
       h('p.hint.small', null, t('pet.menu.tip'))),
   );
-  host.openModal('pets', card, { cls: 'desk-side' }); // B1 (D-203): time stops here too
+  host.openModal('pets', card, { cls: 'desk-side', pause: !watch }); // B1 (D-203): time stops here too (not to watch a treat or a game)
+  if (watch) host.watchTime();
   if (focus) requestAnimationFrame(() => (card.querySelector(`[data-pet="${focus}"]`) as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
 }

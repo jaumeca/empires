@@ -1060,6 +1060,22 @@ Diseño, tablas y medidas en `docs/ECONOMIA.md`.
 - Umbrales de temas más altos, con la experiencia como vía principal (R-022).
 - Oficina que cambia de aspecto con el conocimiento y la especialidad. Hoy cambia con las mudanzas de sede (D-132) y con el laboratorio y el museo del hardware (D-186); esta revisión no ha añadido nada visual.
 
+## 41. Notas del titular tras jugar en el iPhone (D-203)
+Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concretas están en DECISIONS (D-204 en adelante, [PROPUESTA]).
+
+### 41.1 Fallos `[IMPLEMENTADO]` (D-204)
+- Subir el sueldo siempre funciona; solo bajarlo espera una semana.
+- Si un botón no puede hacer lo que pides, el motivo aparece debajo de él, con cómo arreglarlo. Vale para cualquier ventana.
+- La oficina sigue el tamaño real de la pantalla al girarla, también con ventanas abiertas.
+- Las fichas de personaje y de mascota paran el tiempo; al cerrar vuelve la velocidad anterior. Dar un premio o jugar con una mascota deja correr el tiempo para verlo.
+- Junto al dinero se lee «Año 4 · Día 212».
+- Los avisos duran lo que se tarda en leerlos; los importantes esperan un toque; todos se pueden releer en la bandeja.
+
+### 41.2 Equipo y sueldos `[IMPLEMENTADO]` (D-205)
+- Sin negociar: los sueldos suben solos cuando alguien vale claramente más, y cada aniversario con el coste de la vida (3 % al año). Un aviso discreto agrupa las subidas de cada paga y dice el motivo.
+- Despedir, subir el sueldo a mano, primas, reuniones y ascensos siguen igual. Un ascenso pedido se responde sí o no.
+- Irse es raro y siempre por un motivo que se ve: mal pagado o muy desanimado. Primero avisa, con el motivo, la fecha a partir de la que podría irse y un botón que lo arregla en su ficha. Hay cuatro semanas de margen.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

@@ -293,6 +293,25 @@ Medido con los mismos escenarios: 4 semillas hasta 10 años y 3 hasta 20.
 - Temas abiertos en el año 3: de 15 a 19 (antes 22). Todos en el año 5.
 - **Sin resolver:** el dinero de B sigue creciendo de forma lineal. Falta un gasto grande opcional a largo plazo (R-021).
 
+### 5.6 Sueldos y marchas (D-205, notas del iPhone, bloque 2)
+`tools/sim-runner/hr.report.ts`, 6 semillas, 5 años. «Escucha»: responde a las peticiones (antes) o usa el arreglo del aviso (ahora). Cifras por año.
+
+| Escenario | Peticiones de subida (antes → ahora) | Subidas solas / aniversario (ahora) | Avisos (antes → ahora) | Marchas (antes → ahora) | Sueldos año 5 (antes → ahora) | Dinero a 5 años (antes → ahora) |
+|---|---|---|---|---|---|---|
+| A cuidadoso, escucha | 0,97 → 0 | 0,50 / 0,40 | 0,57 → 0,03 | 0,33 → **0** | 84 k → 64 k | 1,53 M → 1,56 M |
+| A cuidadoso, nunca contesta | 2,70 → 0 | 1,23 / 0,50 | 2,40 → 0,37 | 2,40 → **0,23** | 31 k → 58 k | 1,65 M → 1,57 M |
+| B buena gestión, escucha | 5,10 → 0 | 3,17 / 1,37 | 3,17 → 0,27 | 1,70 → **0** | 528 k → 402 k | 1,60 M → 1,93 M |
+| B buena gestión, nunca contesta | 8,77 → 0 | 5,87 / 1,80 | 8,53 → 2,73 | 7,90 → **1,03** | 211 k → 356 k | 1,77 M → 2,24 M |
+| C mala gestión, escucha | 3,00 → 0 | 1,90 / 1,47 | 1,00 → 0,03 | 0,57 → **0** | 388 k → 252 k | 0,35 M → 0,59 M |
+| Paga 0,75× lo justo (a propósito) | — | — | 20,1 → 17,1 | 19,4 → 16,8 | 45 k → 51 k | 1,50 M → 1,58 M |
+| Paga 1,4× lo justo | — | — | 0 → 0 | 0 → 0 | 210 k → 184 k | 1,44 M → 1,53 M |
+
+- **Marchas:** con un jefe que atiende los avisos ya no se va nadie. Con uno que no hace nada, de 0,2 a 1 persona al año (antes, de 2,4 a 7,9).
+- **Sueldos:** suben solos ~1–6 veces al año en todo el estudio, en un único aviso por paga. Los veteranos ya no saltan al valor de mercado completo en su aniversario, así que la nómina de un estudio que escucha baja (B: 528 k → 402 k en el año 5).
+- **Pagar mal o muy bien** sigue sin ser la mejor opción: la prueba de no-dominancia (10 carreras de 3 años) da que pagar 0,75× pierde en 7 de 10 (media −1,9 %) y 1,2× pierde en 8 de 10 (media −2,4 %); los dos ganan alguna vez.
+- **A 10 años** (4 semillas, escenarios A–F; antes → ahora): A 3,05 → 3,08 M; B 7,60 → 8,12 M; C 0,36 → 0,29 M; C′ 4,99 → 5,34 M; D 8,09 → 9,09 M; E 3,08 → 3,52 M; F 2,94 → 2,99 M. Los estudios pequeños quedan igual; los grandes, de un 7 a un 14 % más ricos, porque ya no pierden gente. El coste de la vida (3 %) compensa una parte. **Pendiente del titular:** si quiere que siga igual de exigente, la palanca es `economy.inflation` (cada punto, ~2–3 % menos de dinero en B a 10 años).
+- **Riesgo que ya existía:** en B, no atender los avisos acaba de media un 10–16 % más rico (gana en 4 de 8 semillas, con mucha variación); en 0.46 era un 11 %. Despedir o perder a alguien y contratar a otro sigue saliendo barato en estudios grandes.
+
 ## 6. Riesgos y pendientes
 
 - **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.

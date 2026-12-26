@@ -132,7 +132,7 @@ function makeCandidate(state: GameState): Candidate {
     management: lvl(2, 5),
   };
   const avg = (Math.max(baseSkills.tech, baseSkills.design) + (baseSkills.tech + baseSkills.design) / 2) / 2;
-  const salary = Math.round(((K().salaryBase + K().salaryPerLevel * (avg - 3)) * nextRange(r, 0.9, 1.1)) / 10) * 10;
+  const salary = Math.round(((K().salaryBase + K().salaryPerLevel * (avg - 3)) * livingCost(state) * nextRange(r, 0.9, 1.1)) / 10) * 10;
   const taken = new Set([...state.empirians.map((e) => e.name), ...state.hiring.candidates.map((c) => c.name)]);
   const names = EMPIRIAN_NAMES.filter((n) => !taken.has(n));
   return {
@@ -220,23 +220,42 @@ export function fire(state: GameState, empirianId: string, emit: EventSink): str
  */
 export function marketSalary(state: GameState, e: Empirian): number {
   const avg = (Math.max(e.skills.tech, e.skills.design) + (e.skills.tech + e.skills.design) / 2) / 2;
-  const base = K().salaryBase + K().salaryPerLevel * (avg - 3);
+  const base = (K().salaryBase + K().salaryPerLevel * (avg - 3)) * livingCost(state);
   return Math.max(200, Math.round((base * (1 + SIM_CONFIG.economy.salaryFame * (state.company.reputation / 100))) / 10) * 10);
 }
 
-/** Yearly review on each work anniversary: the salary rises to what they are worth (never down). */
-export function salaryReview(state: GameState, e: Empirian, emit: EventSink): void {
-  if (!SIM_CONFIG.economy.salaryReview || e.id === state.founderId || e.salary === undefined) return;
-  const worth = marketSalary(state, e);
-  if (worth <= e.salary) return;
+/** B2 (D-205): what living costs this year against year 1 (+2 % a year, compounded). */
+export function livingCost(state: GameState): number {
+  const year = Math.floor((Math.max(1, state.day) - 1) / 365);
+  return Math.pow(1 + (SIM_CONFIG.economy.inflation ?? 0), year);
+}
+
+/**
+ * Yearly review on each work anniversary: the salary rises to what they are worth (never down).
+ * Returns the change (null: none). B2 (D-205): the weekly payday groups these into one notice.
+ */
+export function reviewSalary(state: GameState, e: Empirian): { from: number; to: number } | null {
+  if (!SIM_CONFIG.economy.salaryReview || e.id === state.founderId || e.salary === undefined) return null;
+  // B2 (D-205): what they are worth today on the terms they were hired on (their «deal»), so a veteran
+  // never jumps to full market value at once (that made letting people go and hiring anew pay off).
+  const deal = e.hr?.deal ?? Math.min(1, e.salary / Math.max(1, marketSalary(state, e)));
+  const worth = Math.round((marketSalary(state, e) * deal) / 10) * 10;
+  if (worth <= e.salary) return null;
   const from = e.salary;
   e.salary = worth;
   e.morale = Math.min(100, e.morale + 4);
-  if (e.hr?.ask?.kind === 'raise') delete e.hr.ask; // M7: the yearly review answers it
-  (e.hr ??= {}).deal = 1; // paid what they are worth now
+  if (e.hr?.ask?.kind === 'raise') delete e.hr.ask; // an old save's request: the review answers it
+  const h = (e.hr ??= {});
+  h.deal = deal;
+  h.salaryDay = state.day;
   hrLog(e, state.day, 'hr.log.review', { from, to: worth });
   record(state, { kind: 'team', text: { key: 'ledger.team.raise', params: { name: e.name, from, salary: worth } }, causes: [], tone: 0 });
-  emit({ type: 'salary_raise', empirianId: e.id, salary: worth, severity: 'info' });
+  return { from, to: worth };
+}
+
+export function salaryReview(state: GameState, e: Empirian, emit: EventSink): void {
+  const r = reviewSalary(state, e);
+  if (r) emit({ type: 'salary_raise', empirianId: e.id, salary: r.to, severity: 'info' });
 }
 
 /** Weekly payroll (called on the weekly boundary). */

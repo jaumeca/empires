@@ -1590,6 +1590,15 @@ Decisiones del titular tras jugar en el iPhone. Se aplican por bloques y en este
 - **Fecha:** formato corto «Año 4 · Día 212» junto al dinero y en la bandeja; en frases, «día 212 del año 4». En móvil vertical, el dinero va encima de la fecha.
 - **Avisos:** duran lo que tarda en leerse el texto (≈ 230 palabras por minuto, de 3,5 a 12 s; algo menos si hay cola). Los importantes (alerta, crisis, bugs) se quedan con una × hasta que se tocan. Todos quedan en la bandeja de avisos (ya existía desde 0.45).
 
+### D-205 — Bloque 2: sueldos que suben solos y marchas raras [PROPUESTA]
+- **Sin negociación ni peticiones de subida.** Cada día de paga se revisa a quien vale claramente más (≥ 8 %) desde hace tiempo (≥ 60 días en el estudio y ≥ 120 desde su último cambio): su sueldo sube a lo justo, con un poco de ánimo (+3). En cada aniversario, el sueldo sigue al coste de la vida. Todas las subidas de esa paga van en **un solo aviso discreto** (nivel secundario) con el motivo: «ha mejorado y quería cobrar más» o «coste de la vida (aniversario)».
+- **Coste de la vida:** los sueldos de mercado y los de los candidatos suben un **3 % al año** (`economy.inflation`). Antes no existía.
+- **La revisión anual respeta lo pactado al contratar.** Antes subía al valor de mercado completo (con la fama del estudio). Eso hacía que perder veteranos y contratar gente nueva saliera rentable. Ahora sube a lo que vale según las condiciones de su contrato.
+- **Se mantienen** el despido, la subida voluntaria con el deslizador, las primas, las reuniones y los ascensos. Pedir un **ascenso** sigue siendo una petición de sí o no; una partida antigua con una petición de subida pendiente la recibe como subida en la siguiente paga.
+- **Marchas:** solo se va quien está a disgusto, por un motivo claro: cobra menos del 85 % de lo justo (mira ofertas) o tiene el ánimo por debajo de 30. Primero avisa, con el motivo y con un botón que lo arregla en su ficha («Subir a lo justo» o «Charla a solas»). Tiene **cuatro semanas** de margen (antes dos). Después, cada paga se va con una probabilidad del 25 % si está desanimado, y del 80 % si está mal pagado (porque ya tiene ofertas). Sin ese 80 %, pagar un 25 % menos a todos salía rentable (lo comprueba la prueba de no-dominancia).
+- **Medido** (6 semillas, 5 años, `tools/sim-runner/hr.report.ts`): ver `docs/ECONOMIA.md` §5.6. Con un jefe que escucha no se va nadie; con uno que nunca contesta, de 0,2 a 0,8 personas al año (antes, de 2,4 a 7,9).
+- **Riesgo que se mantiene (ya existía):** en el escenario de buena gestión, un jefe que nunca atiende los avisos acaba de media con un 10 % más de dinero, con mucha variación (gana en 4 de 8 semillas). En 0.46 era un 11 %.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

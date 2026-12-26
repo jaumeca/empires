@@ -6,7 +6,7 @@ import { book } from './finance';
 import { hashUnit } from './features';
 import { hrLog } from './hrLog';
 import { careerRank } from './careerPath';
-import { employees, marketSalary } from './team';
+import { employees, marketSalary, reviewSalary } from './team';
 import { forgetRelations } from './relations';
 import { remember } from './story';
 import { gainXp, SKILLS } from './progression';
@@ -16,9 +16,10 @@ import { mainTeam, sideTeam } from './teams';
 /**
  * People management (M7, 0.42.0). Light by design:
  * - **Pay** against what someone is worth slowly moves their mood (never a cliff).
- * - **Requests:** people ask for a raise when they are worth clearly more, and for
- *   a promotion when they have earned one for a while. Accept, negotiate or say no.
- * - **Unhappy people warn first**, and only then may leave (two weeks later).
+ * - **Raises come on their own** (B2, D-205): when someone is worth clearly more, their pay
+ *   rises on payday; on each work anniversary it follows the cost of living. One grouped notice.
+ *   No haggling. People still ask for a **promotion** when they have earned one (yes or no).
+ * - **Unhappy people warn first** (with the reason and the fix), and only then may leave (four weeks later).
  * - **Bonuses, promotions and team meetings** are the levers, each with a cost.
  * Everything is deterministic (no draws from the shared random streams) and
  * stored on the person (`e.hr`, `e.log`), so old saves simply start empty.
@@ -126,17 +127,15 @@ export function promote(s: GameState, empirianId: string, emit: EventSink): stri
 
 // ------------------------------------------------------------------ requests
 
-export type RaiseAnswer = 'accept' | 'negotiate' | 'reject';
+export type RaiseAnswer = 'accept' | 'negotiate' | 'reject'; // B2 (D-205): 'negotiate' is no longer offered
 
 export function answerRequest(s: GameState, empirianId: string, answer: RaiseAnswer, emit: EventSink): string | null {
   const e = s.empirians.find((x) => x.id === empirianId);
   const ask = e?.hr?.ask;
   if (!e || !ask) return 'no_request';
   const h = hrOf(e);
-  if (ask.kind === 'promotion') {
-    if (answer === 'negotiate') return 'cannot_negotiate';
-    if (answer === 'accept') return promote(s, e.id, emit);
-  }
+  if (answer === 'negotiate') return 'cannot_negotiate'; // B2 (D-205): no haggling
+  if (ask.kind === 'promotion' && answer === 'accept') return promote(s, e.id, emit);
   delete h.ask;
   if (answer === 'reject') {
     bump(e, -K().rejectMorale);
@@ -145,19 +144,17 @@ export function answerRequest(s: GameState, empirianId: string, answer: RaiseAns
     return null;
   }
   const from = e.salary!;
-  const to = answer === 'accept' ? ask.amount! : round10((from + ask.amount!) / 2);
-  e.salary = Math.max(from, to);
+  e.salary = Math.max(from, ask.amount!);
   h.salaryDay = s.day;
-  if (answer === 'accept') bump(e, K().acceptMorale);
-  else bump(e, e.salary >= fairSalary(s, e) * K().negotiateOk ? K().negotiateGood : -K().negotiateBad);
-  hrLog(e, s.day, answer === 'accept' ? 'hr.log.raise_accepted' : 'hr.log.raise_negotiated', { from, to: e.salary });
+  bump(e, K().acceptMorale);
+  hrLog(e, s.day, 'hr.log.raise_accepted', { from, to: e.salary });
   record(s, { kind: 'team', text: { key: 'ledger.hr.raise', params: { name: e.name, from, salary: e.salary } }, causes: [], tone: 0 });
   return null;
 }
 
-/** People waiting for an answer. */
+/** People waiting for an answer (B2, D-205: promotions only; raises come on their own). */
 export function openRequests(s: GameState): Empirian[] {
-  return s.empirians.filter((e) => !!e.hr?.ask);
+  return s.empirians.filter((e) => e.hr?.ask?.kind === 'promotion');
 }
 
 // ------------------------------------------------------------------ bonuses
@@ -235,16 +232,54 @@ export function holdMeeting(s: GameState, kind: MeetingKind, emit: EventSink): s
 // ------------------------------------------------------------------ weekly: requests, warnings, leaving
 
 export function isUnhappy(s: GameState, e: Empirian): boolean {
-  if (e.id === s.founderId || e.salary === undefined) return false;
-  // Underpaid people look elsewhere whatever their mood; anyone very low wants out.
-  return e.morale < K().quitMorale || payRatio(s, e) < K().quitPay;
+  return unhappyWhy(s, e) !== null;
 }
 
-/** Payday: requests come and go, unhappy people warn, and some leave. */
+/** B2 (D-205): why they are unhappy, if they are: paid below what is fair (they look elsewhere), or very low. */
+export function unhappyWhy(s: GameState, e: Empirian): 'pay' | 'mood' | null {
+  if (e.id === s.founderId || e.salary === undefined) return null;
+  if (payRatio(s, e) < K().quitPay) return 'pay';
+  return e.morale < K().quitMorale ? 'mood' : null;
+}
+
+/** B2 (D-205): a raise on payday, with no request to answer — to what is fair today. */
+function autoRaise(s: GameState, e: Empirian): { from: number; to: number } | null {
+  const h = hrOf(e);
+  if (s.day - (e.hiredDay ?? 1) < K().askAfterDays) return null;
+  if (h.salaryDay !== undefined && s.day - h.salaryDay < K().askEveryDays) return null;
+  const fair = fairSalary(s, e);
+  const from = e.salary ?? 0;
+  if (fair < from * (1 + K().askGap)) return null;
+  e.salary = fair;
+  h.salaryDay = s.day;
+  bump(e, K().autoRaiseMorale);
+  hrLog(e, s.day, 'hr.log.auto_raise', { from, to: fair });
+  record(s, { kind: 'team', text: { key: 'ledger.hr.auto_raise', params: { name: e.name, from, salary: fair } }, causes: [], tone: 0 });
+  return { from, to: fair };
+}
+
+/** Payday: raises come on their own (one notice for all), unhappy people warn, and some leave. */
 export function hrWeek(s: GameState, emit: EventSink): void {
+  const raises: { empirianId: string; from: number; to: number; reason: 'living' | 'worth' }[] = [];
   for (const e of [...employees(s)]) {
     const h = hrOf(e);
-    // An unanswered request expires: they feel ignored.
+    // B2 (D-205): an old save's raise request becomes the raise itself.
+    if (h.ask?.kind === 'raise') {
+      const from = e.salary ?? 0, to = Math.max(from, h.ask.amount ?? from);
+      delete h.ask;
+      if (to > from) { e.salary = to; h.salaryDay = s.day; raises.push({ empirianId: e.id, from, to, reason: 'worth' }); }
+    }
+    // Work anniversaries since last payday: the yearly review (cost of living, what they are worth).
+    const years = Math.floor((s.day - (e.hiredDay ?? 1)) / 365);
+    h.reviewed ??= years;
+    if (years > h.reviewed) {
+      h.reviewed = years;
+      const r = reviewSalary(s, e);
+      if (r) raises.push({ empirianId: e.id, ...r, reason: 'living' });
+    }
+    const up = autoRaise(s, e);
+    if (up) raises.push({ empirianId: e.id, ...up, reason: 'worth' });
+    // An unanswered (promotion) request expires: they feel ignored.
     if (h.ask && s.day - h.ask.day >= K().askDays) {
       bump(e, -K().ignoreMorale);
       hrLog(e, s.day, 'hr.log.ignored');
@@ -258,12 +293,11 @@ export function hrWeek(s: GameState, emit: EventSink): void {
       const worth = fairSalary(s, e);
       if (next && h.eligibleSince !== undefined && s.day - h.eligibleSince >= K().promoAskDays) {
         h.ask = { kind: 'promotion', day: s.day, title: next };
-      } else if (worth >= (e.salary ?? 0) * (1 + K().askGap)) {
-        h.ask = { kind: 'raise', day: s.day, amount: worth };
       }
+      void worth;
       if (h.ask) {
         h.askedDay = s.day;
-        hrLog(e, s.day, h.ask.kind === 'raise' ? 'hr.log.asked_raise' : 'hr.log.asked_promo', { amount: h.ask.amount ?? 0 });
+        hrLog(e, s.day, 'hr.log.asked_promo', { amount: 0 });
         emit({ type: 'hr_request', empirianId: e.id, kind: h.ask.kind, severity: 'important' });
       }
     }
@@ -271,14 +305,17 @@ export function hrWeek(s: GameState, emit: EventSink): void {
     if (!isUnhappy(s, e)) { delete h.warnDay; continue; }
     if (h.warnDay === undefined) {
       h.warnDay = s.day;
-      hrLog(e, s.day, 'hr.log.unhappy');
-      emit({ type: 'hr_unhappy', empirianId: e.id, severity: 'important' });
+      const why = unhappyWhy(s, e)!;
+      hrLog(e, s.day, why === 'pay' ? 'hr.log.unhappy_pay' : 'hr.log.unhappy');
+      emit({ type: 'hr_unhappy', empirianId: e.id, why, severity: 'important' });
       continue;
     }
     if (s.day - h.warnDay < K().quitWarnDays || (h.safeUntil ?? 0) > s.day) continue;
     if (e.team === 'side' && s.secondProjectId && sideTeam(s).length <= 1) continue;
-    if (hashUnit(s.seed, e.id, `quit${s.day}`) < K().quitChance) resign(s, e, emit);
+    const chance = unhappyWhy(s, e) === 'pay' ? K().quitChancePay : K().quitChance;
+    if (hashUnit(s.seed, e.id, `quit${s.day}`) < chance) resign(s, e, emit);
   }
+  if (raises.length) emit({ type: 'salary_auto', raises, severity: 'info' });
 }
 
 /** They leave on their own: no severance, a little sadness in the office. */

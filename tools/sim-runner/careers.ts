@@ -19,7 +19,7 @@ import type { SimEvent } from '../../src/sim/core/events';
 import { editionBlock, editionCost, patchBlock, updateBlock } from '../../src/sim/systems/products';
 import { canStartSide } from '../../src/sim/systems/teams';
 import { researchBlock, techUnlock } from '../../src/sim/systems/research';
-import { salaryRange } from '../../src/sim/systems/hr';
+import { salaryRange, unhappyWhy } from '../../src/sim/systems/hr';
 import { getTech } from '../../src/content/tech';
 import { unlocked } from '../../src/sim/systems/progress';
 import { SIM_CONFIG } from '../../src/sim/config';
@@ -42,6 +42,8 @@ type Next = { kind: 'game'; topicId: string; size: 'small' | 'medium'; budget: n
 export interface Strategy {
   name: string;
   next: (s: GameState, ctx: Ctx) => Next;
+  /** B2 (D-205): how the boss answers the team's requests: accept them all (default) or never answer. */
+  hrBoss?: 'accept' | 'ignore';
   /** Prerelease 1 (D-132): turns down every proposed move (default: accepts them). */
   declineMoves?: boolean;
   /** Purchases once money allows (office investment strategies). */
@@ -326,7 +328,13 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   let idleUntil = 0;
   while (g.state.day < horizon) {
     const s = g.state;
-    for (const e of s.empirians) if (e.hr?.ask) g.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'accept' }); // M7: a fair boss
+    if (st.hrBoss !== 'ignore') for (const e of s.empirians) if (e.hr?.ask) g.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'accept' }); // M7: a fair boss
+    // B2 (D-205): a boss who listens uses the fix the warning offers (fair pay, or a one-to-one talk).
+    if (st.hrBoss !== 'ignore' && !st.pay) for (const e of employees(s)) {
+      const why = unhappyWhy(s, e);
+      if (why === 'pay') g.dispatch({ type: 'set_salary', empirianId: e.id, salary: salaryRange(s, e).fair });
+      else if (why === 'mood') g.dispatch({ type: 'team_meeting', kind: 'one_on_one' });
+    }
     if (st.pay) for (const e of employees(s)) {
       const r = salaryRange(s, e), want = Math.max(r.min, Math.min(r.max, Math.round((r.fair * st.pay) / 10) * 10));
       if (Math.abs((e.salary ?? 0) - want) >= 10 && (e.hr?.salaryDay === undefined || s.day - e.hr.salaryDay >= 7)) g.dispatch({ type: 'set_salary', empirianId: e.id, salary: want });

@@ -29,7 +29,9 @@ export type SimEvent =
   /** M5: the next payday is close and the money will not cover it. */
   | { type: 'bills_warning'; day: number; total: number; short: number; severity: 'important' }
   | { type: 'hr_request'; empirianId: string; kind: 'raise' | 'promotion'; severity: 'important' }
-  | { type: 'hr_unhappy'; empirianId: string; severity: 'important' }
+  | { type: 'hr_unhappy'; empirianId: string; why?: 'pay' | 'mood'; severity: 'important' }
+  /** B2 (D-205): this payday's raises, all in one (cost of living on an anniversary, or worth more now). */
+  | { type: 'salary_auto'; raises: { empirianId: string; from: number; to: number; reason: 'living' | 'worth' }[]; severity: 'info' }
   | { type: 'resigned'; empirianId: string; severity: 'important' }
   | { type: 'meeting_held'; kind: 'lunch' | 'one_on_one' | 'retro'; severity: 'info' }
   | { type: 'red_numbers'; what: 'in' | 'still' | 'out'; days: number; severity: 'important' | 'info' }

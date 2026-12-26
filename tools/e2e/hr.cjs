@@ -32,12 +32,13 @@ async function run(browser, label, ctxOpts) {
     E.readyToMove(); g.dispatch({ type: 'expand_office' });
     const fit = (id) => { for (let z = 0; z < s.office.d; z++) for (let x = 0; x < s.office.w; x++) for (const rot of [0, 1, 2, 3]) if (g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok) return true; return false; };
     for (let i = 0; i < 3; i++) { fit('desk_basic'); s.hiring.candidates.push({ id: `H${i}`, name: ['Lia', 'Teo', 'Mar'][i], appearance: { skin: i, hairStyle: i + 2, hairColor: i, top: i, topColor: i + 1, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 6, design: 3, creativity: 5, management: i === 0 ? 5 : 2 }, trait: 'sociable', salary: 400, expiresDay: 999 }); g.dispatch({ type: 'hire', candidateId: `H${i}` }); }
-    // Lia has been here over a year and grew: a promotion is due; Teo is worth more and asks for a raise; Mar is underpaid.
+    // Lia has been here over a year and grew: a promotion is due (and she asks for it); Teo is worth more: B2 (D-205) the
+    // raise comes on its own on payday; Mar is underpaid.
     const [lia, teo, mar] = s.empirians.slice(1);
     s.empirians[0].skills.design = 2; s.empirians[0].skills.tech = 5; // a team heavy on code: design is the gap
     lia.hiredDay = s.day - 400; lia.skills.tech = 6.6;
     teo.skills.tech += 2; teo.hiredDay = s.day - 100;
-    teo.hr.ask = { kind: 'raise', day: s.day, amount: teo.salary + 120 };
+    lia.hr.ask = { kind: 'promotion', day: s.day, title: 'senior' };
     mar.salary = 260;
     // A candidate who would cover a gap.
     fit('desk_basic');
@@ -65,12 +66,22 @@ async function run(browser, label, ctxOpts) {
   check(`${label}: the team panel fits without sideways scrolling`, await page.evaluate(fits('.card.team')));
   await page.screenshot({ path: path.join(out, `${label}-team.png`), fullPage: true });
 
-  // 2. Answering the request from the panel changes the salary and writes it down.
-  const teo0 = await page.evaluate(() => window.__empires.game.state.empirians[2].salary);
-  await page.click('#team-requests [data-answer="accept"]');
+  // 2. B2 (D-205): no haggling — a request has two answers; saying no to a promotion is written down.
+  const answers = await page.evaluate(() => [...document.querySelectorAll('#team-requests [data-answer]')].map((b) => b.dataset.answer));
+  check(`${label}: a request has yes or no (no negotiating)`, answers.join(',') === 'accept,reject', answers.join(','));
+  await page.click('#team-requests [data-answer="reject"]');
   await page.waitForTimeout(300);
-  const teo1 = await page.evaluate(() => { const e = window.__empires.game.state.empirians[2]; return { salary: e.salary, ask: !!e.hr.ask, last: e.log.at(-1).key, left: document.querySelectorAll('#team-requests [data-request]').length }; });
-  check(`${label}: accepting gives what they asked and logs it; the request goes away`, teo1.salary === teo0 + 120 && !teo1.ask && teo1.last === 'hr.log.raise_accepted' && teo1.left === 0, JSON.stringify(teo1));
+  const lia1 = await page.evaluate(() => { const e = window.__empires.game.state.empirians[1]; return { ask: !!e.hr.ask, last: e.log.at(-1).key, left: document.querySelectorAll('#team-requests [data-request]').length }; });
+  check(`${label}: saying no is logged and the request goes away`, !lia1.ask && lia1.last === 'hr.log.promo_rejected' && lia1.left === 0, JSON.stringify(lia1));
+  // 2b. Teo is worth more: on payday his pay rises on its own, in one discreet notice that says why.
+  await page.evaluate(() => document.querySelector('.backdrop .close')?.click());
+  const teo0 = await page.evaluate(() => window.__empires.game.state.empirians[2].salary);
+  await page.evaluate(() => { const E = window.__empires; const d0 = E.game.state.day; while (E.game.state.day === d0 || (E.game.state.day - 1) % 7 !== 0) E.advance(1); });
+  await page.waitForTimeout(400);
+  const teo1 = await page.evaluate(() => { const E = window.__empires, e = E.game.state.empirians[2]; return { salary: e.salary, last: e.log.at(-1).key, tray: E.ui.tray.list().map((n) => n.text).filter((x) => /Subidas de sueldo|Pay rises/.test(x)) }; });
+  check(`${label}: on payday the raise comes on its own, with the reason, in one notice`, teo1.salary > teo0 && teo1.last === 'hr.log.auto_raise' && teo1.tray.length === 1 && /Teo/.test(teo1.tray[0]) && /mejorado|better/.test(teo1.tray[0]), JSON.stringify({ teo0, ...teo1 }));
+  await page.evaluate(() => window.__empires.ui.showTeam());
+  await page.waitForTimeout(300);
 
   // 3. A meeting: its effect, then its wait.
   const m0 = await page.evaluate(() => window.__empires.game.state.empirians.map((e) => e.morale));
@@ -85,6 +96,16 @@ async function run(browser, label, ctxOpts) {
   const card = await page.evaluate(() => ({ slider: !!document.querySelector('#hr-salary'), mood: document.querySelector('#hr-pay-mood')?.textContent || '', warn: !!document.querySelector('#hr-unhappy'), bonus: document.querySelectorAll('#hr-bonus [data-bonus]').length, history: document.querySelectorAll('#hr-log li').length }));
   check(`${label}: an underpaid person's card warns and the slider says how the pay feels`, card.slider && card.warn && /Mal pagad/.test(card.mood), JSON.stringify(card));
   check(`${label}: three bonus sizes and their own history`, card.bonus === 3 && card.history >= 1, JSON.stringify(card));
+  // B2 (D-205): the warning says why, from when they could leave, and fixes it in one tap.
+  const why = await page.evaluate(() => { const w = document.querySelector('#hr-unhappy'); return w ? { why: w.dataset.why, text: w.textContent, fix: !!w.querySelector('#hr-fix') } : null; });
+  check(`${label}: the warning gives the reason, the date and a one-tap fix`, !!why && why.why === 'pay' && /a partir del|from/.test(why.text) && why.fix, JSON.stringify(why));
+  await page.evaluate(() => { window.__empires.game.state.empirians[3].hr.salaryDay = -99; }); // (the slider below needs a fresh week)
+  await page.click('#hr-fix');
+  await page.waitForTimeout(300);
+  const fixed = await page.evaluate(() => { const E = window.__empires, e = E.game.state.empirians[3]; return { warn: !!document.querySelector('#hr-unhappy'), salary: e.salary }; });
+  check(`${label}: after the fix the warning is gone`, !fixed.warn && fixed.salary > 260, JSON.stringify(fixed));
+  await page.evaluate(() => { const e = window.__empires.game.state.empirians[3]; e.salary = 260; e.hr.salaryDay = -99; window.__empires.ui.showEmpirian(e.id); });
+  await page.waitForTimeout(300);
   const slid = await page.evaluate(() => { const r = document.querySelector('#hr-salary'); r.value = r.max; r.dispatchEvent(new Event('input', { bubbles: true })); return { mood: document.querySelector('#hr-pay-mood').textContent, applyOn: !document.querySelector('#hr-salary-apply').disabled, value: Number(r.value) }; });
   check(`${label}: moving the slider updates how it would feel before applying`, /Bien pagad/.test(slid.mood) && slid.applyOn, JSON.stringify(slid));
   await page.evaluate(() => { const r = document.querySelector('#hr-salary'); r.value = String(Math.round((Number(r.min) + (Number(r.max) - Number(r.min)) * 0.35) / 10) * 10); r.dispatchEvent(new Event('input', { bubbles: true })); });

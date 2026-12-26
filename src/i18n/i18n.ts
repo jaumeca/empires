@@ -53,6 +53,12 @@ export function getLocale(): Locale {
   return locale;
 }
 
+/** B2 (D-205): «Ana», «Ana y Teo», «Ana, Teo y Marta» (the joining word is translated). */
+export function listNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} ${t('common.and')} ${names[names.length - 1]}`;
+}
+
 export function fmtInt(n: number): string {
   return Math.round(n).toLocaleString(INTL[locale]);
 }

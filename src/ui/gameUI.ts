@@ -57,7 +57,7 @@ import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TA
 import { HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
-import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, payRatio, salaryRange, teamGaps, type MeetingKind } from '../sim/systems/hr';
+import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, openRequests, payRatio, salaryRange, teamGaps, unhappyWhy, type MeetingKind } from '../sim/systems/hr';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
@@ -87,7 +87,7 @@ import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { busy as busyFor } from '../sim/systems/products';
-import { fmtMoney, fmtNum1, fmtPrice, getLocale, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
+import { fmtMoney, fmtNum1, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
 import { PROJECT_ID } from '../sim/systems/hardware';
 import { defaultEngine, engineBehind, engineCapacity, engineChoices, engineQuality, licenceFee, type EngineChoice } from '../sim/systems/engine';
 
@@ -923,8 +923,17 @@ export class GameUI {
           break;
         }
         case 'hr_unhappy': {
+          // B2 (D-205): the reason and the fix; a tap opens the team (their card has the fix, one tap away).
           const who = this.state.empirians.find((x) => x.id === e.empirianId);
-          if (who) this.toast(t('toast.hr_unhappy', { name: who.name }), 'alert');
+          if (who) this.toast(t(e.why === 'pay' ? 'toast.hr_unhappy.pay' : 'toast.hr_unhappy.mood', { name: who.name, fair: salaryRange(this.state, who).fair }), 'alert', { go: 'team' });
+          break;
+        }
+        case 'salary_auto': {
+          // B2 (D-205): this payday's raises in one discreet notice, with the reason.
+          const names = (reason: 'living' | 'worth') => e.raises.filter((r) => r.reason === reason).map((r) => this.state.empirians.find((x) => x.id === r.empirianId)?.name).filter(Boolean) as string[];
+          const parts = (['worth', 'living'] as const).map((r) => ({ r, who: names(r) })).filter((x) => x.who.length).map((x) => t(`toast.salary_auto.${x.r}`, { names: listNames(x.who) }));
+          const extra = e.raises.reduce((a, r) => a + r.to - r.from, 0);
+          if (parts.length) this.toast(t('toast.salary_auto', { parts: parts.join(' · '), extra }), 'coin', { level: 'secondary' });
           break;
         }
         case 'resigned': {
@@ -1302,7 +1311,8 @@ export class GameUI {
       closeBtn: () => this.closeBtn(),
       closeModal: (resume) => this.closeModal(resume),
       openModal: (kind, card, opts) => this.openModal(kind, card, opts),
-      showPets: (focus, confirmHome) => this.showPets(focus, confirmHome),
+      showPets: (focus, confirmHome, watch) => this.showPets(focus, confirmHome, watch),
+      watchTime: () => { if (this.game.clock.speed === 0 && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed || this.lastPlaySpeed || 1); },
       hubHead: (group, current) => this.hubHead(group, current),
       more: (id, label, ...content) => this.more(id, label, ...content),
     };
@@ -2768,22 +2778,48 @@ export class GameUI {
     this.openModal('empirian', card, { cls: 'desk-side' }); // B1 (D-203): time stops while you look at someone
   }
 
-  /** M7: an open request (raise or promotion) with its three answers. */
+  /** M7: an open promotion request, yes or no. B2 (D-205): raises come on their own; no haggling. */
   private requestRow(e: Empirian, after: () => void): HTMLElement | null {
     const ask = e.hr?.ask;
-    if (!ask) return null;
-    const answer = (a: 'accept' | 'negotiate' | 'reject') => {
+    if (!ask || ask.kind !== 'promotion') return null;
+    const answer = (a: 'accept' | 'reject') => {
       const r = this.game.dispatch({ type: 'answer_request', empirianId: e.id, answer: a });
       if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
       after();
     };
     return h('div.hr-request', { dataset: { request: e.id } },
-      h('div', null, h('b', null, e.name), ' ', ask.kind === 'raise' ? t('hr.asks_raise', { from: e.salary ?? 0, to: ask.amount ?? 0 }) : t('hr.asks_promo', { title: t(`hr.title.${ask.title ?? 'senior'}`) })),
+      h('div', null, h('b', null, e.name), ' ', t('hr.asks_promo', { title: t(`hr.title.${ask.title ?? 'senior'}`) })),
       h('div.hint', null, t('hr.ask_expires', { day: ask.day + SIM_CONFIG.hr.askDays })),
       h('div.row', null,
         h('button.big-btn.mint.small', { dataset: { answer: 'accept' }, onclick: () => answer('accept') }, t('hr.accept')),
-        ask.kind === 'raise' ? h('button.big-btn.ghost.small', { dataset: { answer: 'negotiate' }, title: t('hr.negotiate_hint'), onclick: () => answer('negotiate') }, t('hr.negotiate')) : null,
         h('button.big-btn.coral.small', { dataset: { answer: 'reject' }, onclick: () => answer('reject') }, t('hr.reject'))));
+  }
+
+  /**
+   * B2 (D-205): someone thinking of leaving — why, from when, and the simple way to keep them
+   * (pay what is fair, or a one-to-one talk), one tap away.
+   */
+  private unhappyRow(e: Empirian): HTMLElement | null {
+    const s = this.state;
+    const why = unhappyWhy(s, e);
+    if (!why) return null;
+    const fair = salaryRange(s, e).fair;
+    const from = (e.hr?.warnDay ?? s.day) + SIM_CONFIG.hr.quitWarnDays;
+    const fix = why === 'pay'
+      ? h('button.big-btn.mint.small', { id: 'hr-fix', onclick: () => {
+        const r = this.game.dispatch({ type: 'set_salary', empirianId: e.id, salary: fair });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.showEmpirian(e.id);
+      } }, t('hr.fix.pay', { fair }))
+      : h('button.big-btn.mint.small', { id: 'hr-fix', onclick: () => {
+        const r = this.game.dispatch({ type: 'team_meeting', kind: 'one_on_one' });
+        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        this.showEmpirian(e.id);
+      } }, t('hr.fix.mood'));
+    return h('div.hr-unhappy', { id: 'hr-unhappy', dataset: { why } },
+      h('p.hint.warn', null, t(why === 'pay' ? 'hr.unhappy_pay' : 'hr.unhappy_mood', { name: e.name })),
+      h('p.hint', null, t('hr.leave_from', { day: Math.max(from, s.day) })),
+      h('div.row', null, fix));
   }
 
   /** M7: pay, requests, bonuses, promotion and their own history, on their card. */
@@ -2812,7 +2848,7 @@ export class GameUI {
     const log = [...(e.log ?? [])].reverse();
     return h('div.section.emp-hr', { id: 'emp-hr' },
       h('div.label', null, t('hr.title'), e.hr?.title ? h('span.chip.small.good', { id: 'hr-title', style: { marginLeft: '6px' } }, t(`hr.title.${e.hr.title}`)) : null),
-      isUnhappy(s, e) ? h('p.hint.warn', { id: 'hr-unhappy' }, t(payRatio(s, e) < K.quitPay ? 'hr.unhappy_pay' : 'hr.unhappy_mood', { name: e.name })) : null,
+      this.unhappyRow(e),
       this.requestRow(e, () => this.showEmpirian(e.id)),
       this.more('emp-hr-more', t('emp.more_hr'),
       h('div.row.between', null, h('span', null, t('hr.salary'), ': ', val), mood),
@@ -2843,7 +2879,7 @@ export class GameUI {
     if (!employees(s).length) return null;
     const lead = sideLead(s);
     const gaps = teamGaps(s, freeWorkstations(s).length, lead ? lead.name : null);
-    const asks = s.empirians.filter((e) => e.hr?.ask);
+    const asks = openRequests(s);
     const meeting = (k: MeetingKind) => {
       const err = meetingBlock(s, k);
       return h('button.big-btn.ghost.small.meeting', { dataset: { meeting: k }, disabled: !!err, title: err ? t(`error.${err}`) : t(`hr.meeting.${k}.desc`, { cost: SIM_CONFIG.hr.lunchCost * s.empirians.length }), onclick: () => {
@@ -2912,7 +2948,7 @@ export class GameUI {
         this.portraitOf(e.appearance, e.morale >= 60 ? 'happy' : 'neutral'),
         h('div.t', null, e.name),
         h('div.d', null, e.id === s.founderId ? t('team.founder') : e.hr?.title ? t(`hr.title.${e.hr.title}`) : t(`trait.${e.trait}`)),
-        isUnhappy(s, e) ? h('span.badge.warn', { title: t('hr.gap.unhappy') }, '!') : e.hr?.ask ? h('span.badge', { title: t('hr.requests') }, '?') : null,
+        isUnhappy(s, e) ? h('span.badge.warn', { title: t('hr.gap.unhappy') }, '!') : e.hr?.ask?.kind === 'promotion' ? h('span.badge', { title: t('hr.requests') }, '?') : null,
       ))),
       this.teamHrSection(),
       h('div.section', null, h('div.label', null, t('team.candidates')),
@@ -3331,8 +3367,8 @@ export class GameUI {
    * facility the pieces wait here (and the window says how to show them).
    */
   /** 0.43.0 (D-153): the Pets menu (0.45.0, E2: built in ./panels/petsPanel). */
-  showPets(focus?: string, confirmHome?: string): void {
-    showPetsPanel(this.panelHost, focus, confirmHome);
+  showPets(focus?: string, confirmHome?: string, watch = false): void {
+    showPetsPanel(this.panelHost, focus, confirmHome, watch);
   }
 
   /** HW (D-186): the first console is on sale — a moment, with its colour, before the windows. */

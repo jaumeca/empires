@@ -104,6 +104,8 @@ export interface EmpirianHr {
   safeUntil?: number;
   bonusDay?: number;
   salaryDay?: number;
+  /** B2 (D-205): work anniversaries already reviewed (the yearly raise comes on the payday after). */
+  reviewed?: number;
 }
 export interface EmpirianLogEntry { day: number; key: string; params?: Record<string, string | number> }
 

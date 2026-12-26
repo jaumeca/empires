@@ -20,7 +20,9 @@ export interface PanelHost {
   closeBtn(): HTMLElement;
   closeModal(resume?: boolean): void;
   openModal(kind: string, card: HTMLElement, opts?: { pause?: boolean; cls?: string }): void;
-  showPets(focus?: string, confirmHome?: string): void;
+  showPets(focus?: string, confirmHome?: string, watch?: boolean): void;
+  /** B1 (D-204): time runs (at the speed it had) so an action can be seen, even from a pausing window. */
+  watchTime(): void;
   /** UX (D-169): the head of a destination window (its tabs; in the Studio, the goal and the notices). */
   hubHead(group: 'studio' | 'games', current: string): HTMLElement;
   /** UX (D-173): a «more» fold, closed by default, remembered per browser. */

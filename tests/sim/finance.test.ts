@@ -72,13 +72,14 @@ describe('the books (D-092)', () => {
 });
 
 describe('yearly salary review (D-092)', () => {
-  it('on each anniversary the salary rises to what they are worth (skills, studio fame); never down; explained', async () => {
+  it('on each anniversary the salary rises to what they are worth (skills, studio fame) on their terms; never down; explained', async () => {
     const { marketSalary, salaryReview } = await import('../../src/sim/systems/team');
     const g = new Game(createNewGame(41));
     g.dispatch({ type: 'setup_founder', name: 'A', companyName: 'A', appearance: DEFAULT_APPEARANCE });
     const s = g.state;
     const f = s.empirians[0]!;
-    const e = { ...JSON.parse(JSON.stringify(f)), id: 'E-x', name: 'X', salary: 400, hiredDay: 1, skills: { tech: 7, design: 6, creativity: 5, management: 3 } };
+    // B2 (D-205): paid what they were worth when they agreed (deal 1): the review follows their full worth.
+    const e = { ...JSON.parse(JSON.stringify(f)), id: 'E-x', name: 'X', salary: 400, hiredDay: 1, skills: { tech: 7, design: 6, creativity: 5, management: 3 }, hr: { deal: 1 } };
     s.empirians.push(e);
     s.company.reputation = 20;
     const low = marketSalary(s, e);
@@ -95,5 +96,12 @@ describe('yearly salary review (D-092)', () => {
     expect(e.salary).toBe(high); // never down
     salaryReview(s, f, () => {}); // the founder has no salary
     expect(f.salary).toBeUndefined();
+    // B2 (D-205): hired for less than their worth (deal 0.8) → the review keeps that share; no jump to full value.
+    const c = { ...JSON.parse(JSON.stringify(e)), id: 'E-y', name: 'Y', salary: 300, hr: { deal: 0.8 } };
+    s.empirians.push(c);
+    s.company.reputation = 90;
+    salaryReview(s, c, () => {});
+    expect(c.salary).toBe(Math.round((marketSalary(s, c) * 0.8) / 10) * 10);
+    expect(c.salary).toBeLessThan(marketSalary(s, c));
   });
 });

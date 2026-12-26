@@ -71,7 +71,7 @@ describe('pay against worth (A)', () => {
     expect(e.morale).toBe(m2);
     expect(g.dispatch({ type: 'set_salary', empirianId: e.id, salary: max - 50 })).toEqual({ ok: false, error: 'salary_recent' });
     expect(e.log!.map((l) => l.key).filter((k) => k.startsWith('hr.log.salary'))).toEqual(['hr.log.salary_down', 'hr.log.salary_up', 'hr.log.salary_up']);
-    expect(e.log!.some((l) => l.key === 'hr.log.unhappy')).toBe(true); // paid at the bottom of the range for a week: they said so
+    expect(e.log!.some((l) => l.key.startsWith('hr.log.unhappy'))).toBe(true); // paid at the bottom of the range for a week: they said so (B2: with the reason)
   });
   it('B1 (D-203): right after a raise, raising more with the slider works (it used to be refused for a week)', () => {
     const g = newGame();
@@ -92,39 +92,84 @@ describe('pay against worth (A)', () => {
   });
 });
 
-describe('raise and promotion requests (B, F)', () => {
-  it('worth clearly more than they earn → they ask; accept, negotiate or say no', () => {
-    for (const answer of ['accept', 'negotiate', 'reject'] as const) {
-      const g = newGame();
-      const e = addEmp(g.state, { daysAgo: 100 });
-      dealOf(g.state, e);
-      e.skills.tech += 2; // they grew
-      const { ev, emit } = sink();
-      hrWeek(g.state, emit);
-      expect(ev.some((x) => x.type === 'hr_request' && x.empirianId === e.id)).toBe(true);
-      const ask = e.hr!.ask!;
-      expect(ask.kind).toBe('raise');
-      expect(ask.amount).toBe(fairSalary(g.state, e));
-      const before = e.salary!, m0 = e.morale;
-      expect(g.dispatch({ type: 'answer_request', empirianId: e.id, answer }).ok).toBe(true);
-      expect(e.hr!.ask).toBeUndefined();
-      if (answer === 'accept') { expect(e.salary).toBe(ask.amount); expect(e.morale).toBeGreaterThan(m0); }
-      if (answer === 'negotiate') { expect(e.salary).toBeGreaterThan(before); expect(e.salary).toBeLessThan(ask.amount!); }
-      if (answer === 'reject') { expect(e.salary).toBe(before); expect(e.morale).toBeLessThan(m0); expect(payMoodShift(g.state, e)).toBeLessThan(payMoodShift(g.state, { ...e, hr: { ...e.hr, snubUntil: 0 } })); }
-    }
-  });
-  it('a request left unanswered expires and they feel ignored; no new request for a while', () => {
+describe('raises on their own and promotion requests (B, F; B2 D-205)', () => {
+  it('B2 (D-205): worth clearly more than they earn → the raise comes on payday, with no request to answer', () => {
     const g = newGame();
     const e = addEmp(g.state, { daysAgo: 100 });
     dealOf(g.state, e);
+    e.skills.tech += 2; // they grew
+    const { ev, emit } = sink();
+    const before = e.salary!, m0 = e.morale;
+    hrWeek(g.state, emit);
+    expect(e.hr?.ask).toBeUndefined();
+    expect(ev.some((x) => x.type === 'hr_request')).toBe(false);
+    expect(e.salary).toBe(fairSalary(g.state, e));
+    expect(e.salary).toBeGreaterThan(before * (1 + K.askGap) - 1);
+    expect(e.morale).toBe(m0 + K.autoRaiseMorale);
+    const auto = ev.find((x) => x.type === 'salary_auto');
+    expect(auto && auto.type === 'salary_auto' && auto.raises).toEqual([{ empirianId: e.id, from: before, to: e.salary, reason: 'worth' }]);
+    expect(e.log!.at(-1)!.key).toBe('hr.log.auto_raise');
+    // Not again for a while, and never haggled over.
     e.skills.tech += 2;
+    g.state.day += 7;
+    const s1 = e.salary!;
     hrWeek(g.state, () => {});
+    expect(e.salary).toBe(s1);
+    g.state.day += K.askEveryDays;
+    hrWeek(g.state, () => {});
+    expect(e.salary).toBeGreaterThan(s1);
+  });
+  it('B2 (D-205): too new, or worth only a little more → no raise yet', () => {
+    const g = newGame();
+    const fresh = addEmp(g.state, { daysAgo: 10 });
+    const close = addEmp(g.state, { daysAgo: 200 });
+    dealOf(g.state, fresh); dealOf(g.state, close);
+    fresh.skills.tech += 2;
+    close.salary = Math.round(fairSalary(g.state, close) / (1 + K.askGap / 2));
+    const s0 = fresh.salary, s1 = close.salary;
+    hrWeek(g.state, () => {});
+    expect(fresh.salary).toBe(s0);
+    expect(close.salary).toBe(s1);
+  });
+  it('B2 (D-205): several raises the same payday → one grouped event, each with its reason', () => {
+    const g = newGame();
+    const a = addEmp(g.state, { daysAgo: 100 }), b = addEmp(g.state, { daysAgo: 365 });
+    dealOf(g.state, a); dealOf(g.state, b);
+    a.skills.tech += 2;
+    b.hr!.reviewed = 0; // their first anniversary is due
+    g.state.day += 365; // a year on: the cost of living went up for everyone
+    a.hiredDay! += 365; // (a: still 100 days in)
+    const { ev, emit } = sink();
+    hrWeek(g.state, emit);
+    const autos = ev.filter((x) => x.type === 'salary_auto');
+    expect(autos).toHaveLength(1);
+    const raises = autos[0]!.type === 'salary_auto' ? autos[0]!.raises : [];
+    expect(raises.map((r) => [r.empirianId, r.reason]).sort()).toEqual([[a.id, 'worth'], [b.id, 'living']].sort());
+  });
+  it('B2 (D-205): an old save\'s raise request becomes the raise; negotiating is no longer possible', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { daysAgo: 100 });
+    e.hr = { ...(e.hr ?? {}), ask: { kind: 'raise', day: g.state.day, amount: e.salary! + 120 } };
+    const want = e.salary! + 120;
+    expect(g.dispatch({ type: 'answer_request', empirianId: e.id, answer: 'negotiate' })).toEqual({ ok: false, error: 'cannot_negotiate' });
+    hrWeek(g.state, () => {});
+    expect(e.hr!.ask).toBeUndefined();
+    expect(e.salary).toBeGreaterThanOrEqual(want);
+  });
+  it('a promotion request left unanswered expires and they feel ignored', () => {
+    const g = newGame();
+    const e = addEmp(g.state, { daysAgo: 400, tech: 6.5 });
+    dealOf(g.state, e);
+    hrWeek(g.state, () => {});
+    g.state.day += K.promoAskDays;
+    hrWeek(g.state, () => {});
+    expect(e.hr!.ask?.kind).toBe('promotion');
     const m0 = e.morale;
     g.state.day += K.askDays;
     hrWeek(g.state, () => {});
     expect(e.hr!.ask).toBeUndefined();
-    expect(e.morale).toBe(m0 - K.ignoreMorale);
-    expect(e.log!.at(-1)!.key).toBe('hr.log.ignored');
+    expect(e.morale).toBeLessThan(m0);
+    expect(e.log!.some((l) => l.key === 'hr.log.ignored')).toBe(true);
   });
   it('promotions: senior with experience, lead with management; a raise, morale and no thought of leaving', () => {
     const g = newGame();

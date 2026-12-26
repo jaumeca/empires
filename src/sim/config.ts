@@ -117,6 +117,8 @@ export const SIM_CONFIG = {
     salaryReview: true,
     /** Market salary grows with the studio's reputation (a famous studio pays its people more). */
     salaryFame: 0.8,
+    /** B2 (D-205): salaries go up a little every year with the cost of living (worth and new applicants). */
+    inflation: 0.03,
   },
 
   work: {
@@ -393,8 +395,13 @@ export const SIM_CONFIG = {
     /** Leaving: unhappy (morale below quitMorale, or paid below quitPay of what is fair) warns, then may go. */
     quitMorale: 30,
     quitPay: 0.85,
-    quitWarnDays: 14,
-    quitChance: 0.4,
+    /** B2 (D-205): four weeks' warning, then a one-in-four chance each payday (was 14 days and 0.4). */
+    quitWarnDays: 28,
+    quitChance: 0.25,
+    /** Underpaid people already have offers: after the warning they go sooner (otherwise paying little wins). */
+    quitChancePay: 0.8,
+    /** B2 (D-205): a raise that comes on its own (no request to answer): a little joy. */
+    autoRaiseMorale: 3,
     resignMorale: 4,
     /** People talk: a studio people leave is less attractive (firing costs 2). */
     resignReputation: 1,
