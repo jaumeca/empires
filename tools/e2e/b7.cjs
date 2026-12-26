@@ -1,8 +1,10 @@
 /**
  * Block 7 of the owner's iPhone notes (D-203/D-210), the interface:
- * 29. no window scrolls (it turns pages instead), no smaller text, no button under 44 px;
- * 30. polished navigation: you always know where you are (title, tab, «2 / 3»), «‹ Back» is consistent, and
- *     nothing chosen is lost (the page you were on, the tab, the plan of a game closed before starting it).
+ * 29. (D-212, replacing D-210's pages) a window has one thing that scrolls — its body, under a fixed head and foot —
+ *     and nothing else inside it scrolls; no smaller text, no button under 44 px;
+ * 30. polished navigation: you always know where you are (the section lit on the bar, its tab lit, the title),
+ *     «‹ Back» is consistent, and nothing chosen is lost (where you had scrolled to, the plan of a game closed before
+ *     starting it).
  * Phone portrait and landscape, tablet and desktop. The audit (tools/e2e/audit.cjs) measures the same rules
  * on twelve screens for the main windows; this script goes through every window of a grown studio.
  * Usage: node tools/e2e/b7.cjs http://localhost:4173 <outDir>
@@ -16,14 +18,15 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const DEVICES = [['iphone-v', 390, 844, true], ['iphone-h', 844, 390, true], ['ipad', 820, 1180, true], ['desktop', 1366, 768, false]].filter((d) => !process.env.B7_ONLY || process.env.B7_ONLY.split(',').includes(d[0]));
-const WINDOWS = ['showHub', 'showNotices', 'showTeam', 'showResearch', 'showFinance', 'showPets', 'showHardware', 'showProducts', 'showDaily', 'showStory', 'showRivals', 'showIndustry', 'showMenu', 'showContracts', 'showProjectPanel', 'showAchievements', 'showMuseum', 'showHelp', 'showNewProject', 'showExpand'];
+const WINDOWS = ['showOverview', 'showNotices', 'showTeam', 'showResearch', 'showFinance', 'showPets', 'showHardware', 'showProducts', 'showDaily', 'showStory', 'showRivals', 'showIndustry', 'showMenu', 'showContracts', 'showProjectPanel', 'showAchievements', 'showMuseum', 'showHelp', 'showNewProject', 'showExpand'];
 
 /** What the player sees in the open window: whatever scrolls, buttons under 44 px, text under 11 px, its pages. */
 function look() {
   const card = document.querySelector('.backdrop .card');
   if (!card) return null;
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.closest('details:not([open]) > :not(summary)'); };
-  const scroll = [card, ...card.querySelectorAll('*')].filter((el) => vis(el) && /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2).map((el) => `${el.id || el.className}+${el.scrollHeight - el.clientHeight}`);
+  // D-212: the body of a sheet is the one place that scrolls; anything else that scrolls is a fault.
+  const scroll = [card, ...card.querySelectorAll('*')].filter((el) => vis(el) && !(el.classList.contains('sheet-body') && el.parentElement === card) && /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2).map((el) => `${el.id || el.className}+${el.scrollHeight - el.clientHeight}`);
   const small = [...card.querySelectorAll('button, input, select, [role="button"]')].filter((el) => vis(el) && el.type !== 'range' && el.type !== 'checkbox' && el.type !== 'radio').filter((el) => { const r = el.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((el) => `${el.id || el.dataset && Object.values(el.dataset)[0] || el.textContent.trim().slice(0, 14)} ${Math.round(el.getBoundingClientRect().width)}×${Math.round(el.getBoundingClientRect().height)}`);
   const tiny = [...card.querySelectorAll('*')].filter((el) => vis(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) < 11).length;
   const r = card.getBoundingClientRect();
@@ -86,38 +89,42 @@ function look() {
       if (pages > 1) paged.push(`${fn}:${pages}`);
       if (fn === 'showTeam' || fn === 'showHelp') await page.screenshot({ path: path.join(out, `${label}-${fn}.png`) });
     }
-    check(`29 ${label}: no window scrolls — pages instead (${paged.join(' ') || 'all fit'})`, bad.length === 0, bad.join(' | '));
+    check(`29 ${label}: only a window's body scrolls, nothing else inside it${paged.length ? ` (paged: ${paged.join(' ')})` : ''}`, bad.length === 0, bad.join(' | '));
     check(`29 ${label}: every window fits the screen`, cut.length === 0, cut.join(', '));
     check(`29 ${label}: no button under 44 px (also with a mouse)`, small.length === 0, small.join(' | '));
     check(`29 ${label}: no text under 11 px`, tiny.length === 0, tiny.join(' | '));
 
     // ------------------------------------------------------------ 30: where you are, «‹ Back», nothing lost
-    await page.evaluate(() => { for (let i = 0; i < 4; i++) window.__empires.ui.closeModal(); window.__empires.ui.showHub(); });
+    // D-212: the bar of sections is the way between them; inside one, its tabs; «‹ Back» only from a card reached from a tab.
+    const where = () => page.evaluate(() => ({ kind: window.__empires.ui.modalKind, sec: document.querySelector('.rail .rail-btn.on')?.dataset.sec, tab: document.querySelector('.sec-head [data-sec-tab].on')?.dataset.secTab, title: document.querySelector('.sec-head .sec-title')?.textContent?.trim() ?? '', back: document.querySelector('#win-back')?.textContent ?? null }));
+    await page.evaluate(() => { for (let i = 0; i < 4; i++) window.__empires.ui.closeModal(); window.__empires.ui.showOverview(); });
     await page.waitForTimeout(300);
-    await page.click('#hub-team');
+    await page.click('[data-sec-tab="team"]');
     await page.waitForTimeout(350);
-    const t1 = await page.evaluate(() => ({ kind: window.__empires.ui.modalKind, back: document.querySelector('#win-back')?.textContent ?? '', tab: document.querySelector('.hub-tab.on')?.dataset.hubTab }));
-    check(`30 ${label}: from the Studio, Team says where you are and offers «‹ Back»`, t1.kind === 'team' && /‹/.test(t1.back) && t1.tab === 'team', JSON.stringify(t1));
-    await page.click('[data-hub-tab="research"]');
-    await page.waitForTimeout(350);
-    const t2 = await page.evaluate(() => ({ kind: window.__empires.ui.modalKind, back: document.querySelector('#win-back')?.textContent ?? '' }));
-    check(`30 ${label}: a tab beside it keeps the same way back`, t2.kind === 'research' && t2.back === t1.back, JSON.stringify(t2));
-    await page.click('#win-back');
-    await page.waitForTimeout(350);
-    const t3 = await page.evaluate(() => ({ kind: window.__empires.ui.modalKind, back: !!document.querySelector('#win-back') }));
-    check(`30 ${label}: «‹ Back» returns to the Studio (and there is nothing further back)`, t3.kind === 'hub' && !t3.back, JSON.stringify(t3));
-    // The page you were on: kept when the window is rebuilt by something done inside it, and when coming back.
+    const t1 = await where();
+    check(`30 ${label}: in Studio › Team the bar lights Studio, the tab lights Team, and there is a title`, t1.kind === 'team' && t1.sec === 'studio' && t1.tab === 'team' && t1.title.length > 1 && t1.back === null, JSON.stringify(t1));
+    const member = await page.evaluate(() => document.querySelector('.backdrop [data-member]')?.dataset.member ?? null);
+    if (member) {
+      await page.click(`.backdrop [data-member="${member}"]`);
+      await page.waitForTimeout(350);
+      const t2 = await where();
+      check(`30 ${label}: a card opened from Team offers «‹ Team» and keeps Studio lit`, /‹/.test(t2.back ?? '') && t2.sec === 'studio', JSON.stringify(t2));
+      await page.click('#win-back');
+      await page.waitForTimeout(350);
+      const t3 = await where();
+      check(`30 ${label}: «‹ Back» returns to Team (and there is nothing further back)`, t3.kind === 'team' && t3.tab === 'team' && t3.back === null, JSON.stringify(t3));
+    } else check(`30 ${label}: a card opened from Team offers «‹ Team»`, false, 'no member in Team');
+    // Where you had scrolled to: kept when the panel is rebuilt by something done inside it, and when coming back.
     await page.evaluate(() => { window.__empires.ui.closeModal(); window.__empires.ui.showHelp(); });
     await page.waitForTimeout(300);
-    const hp = await page.evaluate(() => window.__empires.ui.pager?.pages ?? 1);
-    if (hp > 1) {
-      await page.click('.pg-bar .pg-next');
+    const room = await page.evaluate(() => { const b = document.querySelector('.card.sheet > .sheet-body'); if (!b || b.scrollHeight <= b.clientHeight + 40) return 0; b.scrollTop = 120; b.dispatchEvent(new Event('scroll')); return b.scrollTop; });
+    if (room > 0) {
       await page.waitForTimeout(150);
       await page.evaluate(() => window.__empires.ui.showHelp());
       await page.waitForTimeout(300);
-      const at = await page.evaluate(() => window.__empires.ui.pager?.page);
-      check(`30 ${label}: a window rebuilt keeps the page you were on`, at === 1, String(at));
-    } else check(`30 ${label}: (help fits on one page here)`, true);
+      const at = await page.evaluate(() => document.querySelector('.card.sheet > .sheet-body')?.scrollTop ?? -1);
+      check(`30 ${label}: a panel rebuilt keeps where you had scrolled to`, Math.abs(at - room) <= 2, `${room} → ${at}`);
+    } else check(`30 ${label}: (help fits without scrolling here)`, true);
     // The plan of a game: closed by mistake, reopened as it was.
     await page.evaluate(() => { for (let i = 0; i < 4; i++) window.__empires.ui.closeModal(); window.__empires.ui.showNewProject(); });
     await page.waitForTimeout(400);

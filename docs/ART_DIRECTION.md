@@ -195,6 +195,17 @@ Reglas: máximo 1 burbuja persistente + 1 efímera por Empirian; prioridad a lo 
 
 ---
 
+### 6.1 Interfaz 0.48 (D-212 a D-215) `[PROPUESTA]`
+- **Misma identidad, más pulida**: papel cálido, menta y coral, sombras de juguete; un solo nivel de tarjeta
+  (superficies crema sin bordes interiores) en lugar de tarjetas dentro de tarjetas.
+- **Color por sección** (Estudio menta, Juegos coral, Investigar lavanda, Industria azul, Negocio mostaza, Decorar
+  melocotón, Menú tinta): tiñe la cabecera del panel, la pestaña activa y el botón de la barra.
+- **Bloques agrupados** (`.grp`) con un título pequeño para lo que va junto; sin cajas que no agrupen nada.
+- **Miniaturas de muebles** dibujadas por el propio juego desde los modelos voxel (`src/render/thumbs.ts`): la misma
+  luz y paleta que la oficina; nada dibujado aparte.
+- **Iconos**: los mismos píxeles 8×8 (`src/render/icons.ts`); la sugerencia de girar usa el icono `rotate`.
+- Detalle y medidas en `docs/INTERFAZ.md` §3.
+
 ## 7. Restricciones de originalidad
 
 Lista de comprobación para cada recurso nuevo:

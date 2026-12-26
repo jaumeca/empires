@@ -103,6 +103,9 @@ const visible = (page, sel) => page.waitForFunction((s) => { const el = document
     check(`${label}: milestones became museum pieces (the first game, the business…)`, museum.pieces.includes('first_game') && museum.pieces.includes('abroad'), museum.pieces.join(','));
     await page.waitForTimeout(800);
     await closeAll();
+    // Time stopped while reading the museum (a decision of the world could take the screen otherwise).
+    await page.evaluate(() => window.__empires.ui.setSpeed(0));
+    await closeAll();
     await page.evaluate(() => window.__empires.ui.showMuseum());
     check(`${label}: the museum window: each piece with why it exists, when, and who was there`, await visible(page, '.museum-piece') && /Día|Day/.test(await page.textContent('.museum-piece')) && (await page.locator('.museum-piece .why').count()) === museum.pieces.length);
     check(`${label}: …on display in the museum facility`, !museum.has || (await page.locator('.museum-piece[data-shown="1"]').count()) > 0, String(museum.has));

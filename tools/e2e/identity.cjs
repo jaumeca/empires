@@ -35,8 +35,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   // Character sheet beside the office.
   await page.keyboard.press('f');
   await page.waitForTimeout(400);
-  const box = await page.evaluate(() => { const r = document.querySelector('.sheet').getBoundingClientRect(); return { left: r.left, width: innerWidth }; });
-  check('sheet opens beside the office (desktop)', box.left > box.width * 0.45, `${Math.round(box.left)} / ${box.width}`);
+  // D-212: every panel opens at the left, beside the bar of sections; the office keeps the rest of the screen.
+  const box = await page.evaluate(() => { const r = document.querySelector('.sheet').getBoundingClientRect(); return { left: r.left, right: r.right, width: innerWidth }; });
+  check('sheet opens beside the office (desktop)', box.right < box.width * 0.6, `${Math.round(box.left)}–${Math.round(box.right)} / ${box.width}`);
   const bio = await page.textContent('.sheet .bio');
   check('biography from real facts (founder, strength)', /Fundó|Founded/.test(bio) && /punto fuerte|Strength/.test(bio), bio.slice(0, 90));
   check('current task, seniority and story sections', (await page.isVisible('.sheet .task')) && /desde el día|since day/.test(await page.textContent('.sheet')));

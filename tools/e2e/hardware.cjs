@@ -41,8 +41,9 @@ async function run(browser, label, viewport) {
   const rows = await page.$$eval('#industry-card .hw-row', (xs) => xs.length);
   check(`${label}: the industry lists the consoles on sale before the studio can make one`, rows >= 2, String(rows));
   await page.screenshot({ path: path.join(out, `${label}-industry.png`) });
-  const tabs = await page.$$eval('#industry-card [data-hub-tab]', (xs) => xs.map((x) => x.dataset.hubTab));
-  check(`${label}: the Games hub has an Industry tab`, tabs.includes('industry'), tabs.join());
+  // D-212: the industry is a section of the bar of its own (it was a tab of the Games hub); no Hardware tab yet.
+  const ind = await page.evaluate(() => ({ on: !!document.querySelector('#hud-industry.on'), tabs: [...document.querySelectorAll('.sec-head [data-sec-tab]')].map((x) => x.dataset.secTab) }));
+  check(`${label}: the Industry section holds the industry (and no Hardware tab before the research)`, ind.on && !ind.tabs.includes('hardware'), JSON.stringify(ind));
   await closeAll(page);
   await page.evaluate(() => window.__empires.ui.showResearch());
   await page.waitForTimeout(300);

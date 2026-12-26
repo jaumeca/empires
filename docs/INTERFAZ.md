@@ -76,18 +76,29 @@ Variables en `src/ui/theme.css` (cargado después de `style.css`).
 
 ## 4. Decorar (D-214)
 
-Rehecho desde cero (`src/ui/decorUI.ts`, la lógica de colocación y los comandos no cambian):
+Rehecho desde cero (`src/ui/decorUI.ts`); la colocación, la validación y los comandos de la simulación son los
+mismos, más un comando nuevo para cambiar un mueble por otro.
 
-- **Catálogo visual** en un panel lateral (horizontal) u hoja inferior (vertical): barra de **categorías con
-  icono** (Zonas listas, Paredes y suelo, Distribución, Almacén, Ordenadores, Sillas, Escritorios, Mesas, Estanterías
-  y almacenaje, Creatividad, Descanso, Plantas, Iluminación, Decoración, Tecnología, Instalaciones, Prestigio,
-  Trofeos, Mascotas) y una rejilla de **tarjetas con miniatura** del objeto, nombre y precio que se desliza.
-- **Miniaturas generadas en el propio juego** a partir de los modelos voxel (`src/render/thumbs.ts`): no hay recursos nuevos.
-- **Estados** claros: disponible, comprado (cuántos hay), demasiado caro, bloqueado (candado y qué falta).
-- **Colocar**: tocar una tarjeta la selecciona (anillo) y abre su ficha; «Colocar» pone una vista previa en la
-  oficina, que se mueve con el dedo o el ratón y gira; una barra flotante muestra el objeto, el **coste** y
-  Girar / Cancelar / **Comprar aquí**. Cancelar no cuesta nada y no deja nada a medias.
-- La cámara encuadra la oficina en el espacio que deja el catálogo (también a los lados).
+- **Un panel cuadrado a la izquierda**, pegado a la barra de secciones, con el mismo lenguaje que el resto de
+  paneles (cabecera, pestañas, cuerpo que se desliza). La oficina queda a la derecha, encuadrada en el espacio libre.
+  En vertical es una hoja inferior con la misma estructura.
+- **Cinco grupos** en la cabecera (`.decor-groups`): Muebles · Zonas · Estilo · Mascotas · Guardado. Dentro de cada
+  grupo, **fichas de categoría** (`.decor-tabs`, una fila que se desliza) que llevan a su apartado de **un único
+  catálogo que se desliza** (`.decor-scroll`, apartados `#dsec-<categoría>`). Sin páginas ni ventanas encima.
+- **Tarjetas con miniatura** del propio modelo voxel (`src/render/thumbs.ts`, generadas en el juego; no hay recursos
+  nuevos), nombre, precio y estado. **Estados claros**: disponible · demasiado caro (precio en coral) · bloqueado
+  (candado y qué falta) · secreto · regalo de la guía · ya tienes N · colocado.
+- **Seleccionar**: tocar un objeto de la oficina o una tarjeta muestra arriba su **ficha** (`#decor-sel`) con
+  Mover · Girar · Guardar · Vender y la fila **«Cambiar por…»**: los muebles de la misma función que se pueden poner
+  en su sitio. Cambiar es un toque (`replace_item`: vende el viejo al precio de reventa y compra el nuevo en el mismo
+  sitio y orientación; si no cabe o no hay dinero, no cambia nada).
+- **Colocar**: «Colocar» esconde el panel (`.away`) y muestra una **barra flotante** (`.decor-place`) con la
+  miniatura, el coste y Girar · Cancelar · **Comprar aquí**. La vista previa sigue al dedo o al ratón y se tiñe de
+  verde o coral según quepa; la cámara no se mueve mientras se arrastra. Cancelar no cuesta nada.
+- **Plegar** (`#decor-collapse`) reduce el panel a una fila para ver la oficina entera; **cerrar** (`#decor-done`,
+  en la fila de herramientas) deja la oficina despejada: sin panel, sin barra, sin vista previa, con la cámara
+  como estaba.
+- **Partidas guardadas**: no cambia el formato; las partidas antiguas se abren igual.
 
 ## 5. Orientación (D-213)
 
@@ -95,7 +106,11 @@ Rehecho desde cero (`src/ui/decorUI.ts`, la lógica de colocación y los comando
 - **Vertical se conserva** en la web con una disposición compacta (barra de secciones abajo, paneles como hoja
   inferior). Razones: Safari en iPhone no permite bloquear la orientación de una web; quitarlo dejaría la web
   inutilizable en vertical; y la disposición compacta cabe sin comprimir los menús.
-- En un **teléfono en vertical** aparece una vez por sesión una sugerencia discreta de girar el dispositivo (se
-  puede cerrar; no bloquea el juego).
+- En un **teléfono en vertical** aparece una vez por sesión una sugerencia discreta de girar el dispositivo
+  (`#rotate-tip`): se cierra con su botón, sola a los 9 s o al girar el teléfono; no bloquea el juego y no vuelve en
+  la misma sesión (`sessionStorage`). No aparece en horizontal ni en tableta (prueba `tools/e2e/rotatetip.cjs`).
+- **Teléfono en vertical, barra superior en una fila**: dinero y fecha a la izquierda, avisos y tiempo a la derecha.
+  El **objetivo** no cabe entero en esa fila, así que espera en el Resumen del Estudio, en palabras completas (como
+  en D-169); en horizontal, tableta y ordenador sigue en la barra superior.
 - **App iOS**: iPhone solo en horizontal (`UISupportedInterfaceOrientations`); iPad mantiene todas las
   orientaciones (lo exige la multitarea de iPadOS y su vertical es amplio). Reversible en `Info.plist`.

@@ -52,7 +52,8 @@ async function walkPlan(page, label) {
     const m = await page.evaluate(() => {
       const c = document.querySelector('.np-wizard');
       const pg = document.querySelector('.np-page:not([hidden])');
-      const scroll = [c, ...c.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).length;
+      // D-212: the window's body is the one thing that scrolls (like every panel); nothing else inside may.
+      const scroll = [c, ...c.querySelectorAll('*')].filter((e) => !e.classList.contains('sheet-body') && e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).length;
       const cut = pg ? pg.scrollHeight - pg.clientHeight : 0;
       const wide = document.documentElement.scrollWidth > innerWidth + 1 || c.scrollWidth > c.clientWidth + 2;
       return { no: document.getElementById('np-stepno')?.textContent || document.querySelector('.np-step.on')?.dataset.tab, scroll, cut, wide, sliders: c.querySelectorAll('input[type=range]').length, fwd: !!document.querySelector('#np-forward:not([hidden])') };
@@ -81,7 +82,7 @@ async function walkPlan(page, label) {
     await page.evaluate(() => { const E = window.__empires; E.unlockAll(); E.game.state.company.money = 60000; E.ui.showNewProject(); });
     await page.waitForTimeout(500);
     const full = await walkPlan(page, label);
-    check(`15 ${label}: every screen of the plan fits — no scroll, nothing cut, no sliders (${first.screens} + ${full.screens} screens)`, !first.bad.length && !full.bad.length, [...first.bad, ...full.bad].join(' | '));
+    check(`15 ${label}: every screen of the plan fits — only its body scrolls, nothing cut, no sliders (${first.screens} + ${full.screens} screens)`, !first.bad.length && !full.bad.length, [...first.bad, ...full.bad].join(' | '));
     check(`15 ${label}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
@@ -142,7 +143,7 @@ async function walkPlan(page, label) {
   // 20. An old game: no patch, DLC or port — re-releases apart.
   await page.evaluate(() => { const s = window.__empires.game.state; const p = s.projects.find((x) => x.name === 'Turbo'); p.result.releasedDay = s.day - 800; window.__empires.ui.showCare('patch'); });
   await page.waitForTimeout(400);
-  const old = await page.evaluate(() => ({ items: [...document.querySelectorAll('.care-item .name')].map((n) => n.textContent), about: document.querySelector('.care-card > p.hint')?.textContent || '', tabs: [...document.querySelectorAll('[data-care-tab]')].map((b) => b.dataset.careTab) }));
+  const old = await page.evaluate(() => ({ items: [...document.querySelectorAll('.care-item .name')].map((n) => n.textContent), about: document.querySelector('.care-card > p.hint, .care-card > .sheet-body > p.hint')?.textContent || '', tabs: [...document.querySelectorAll('[data-care-tab]')].map((b) => b.dataset.careTab) }));
   check('20: a game from two years ago gets no patch (and the window says why)', !old.items.includes('Turbo') && /último año/.test(old.about), JSON.stringify(old));
   await page.tap('[data-care-tab="reissue"]');
   await page.waitForTimeout(300);
@@ -177,17 +178,18 @@ async function walkPlan(page, label) {
     await closeAll(d.page); await d.page.waitForTimeout(500); await closeAll(d.page);
     await d.page.evaluate(() => { const s = window.__empires.game.state; s.projects[0].bugs.hidden = 8; window.__empires.ui.showWorkChooser(); });
     await d.page.waitForTimeout(400);
-    const fits = await d.page.evaluate(() => { const c = document.querySelector('.work-card'); return c.scrollHeight <= c.clientHeight + 2; });
+    // D-212: a window fits = inside the screen, and only its body scrolls (as every panel).
+    const fits = await d.page.evaluate(() => { const fitsWin = (c) => { const r = c.getBoundingClientRect(); const inner = [c, ...c.querySelectorAll('*')].filter((e) => !e.classList.contains('sheet-body') && e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)); return r.top >= -1 && r.bottom <= innerHeight + 1 && inner.length === 0; }; return fitsWin(document.querySelector('.work-card')); });
     await d.page.screenshot({ path: path.join(out, `${label}-ordenador.png`) });
     await d.page.evaluate(() => window.__empires.ui.showCare('update'));
     await d.page.waitForTimeout(400);
-    const careFits = await d.page.evaluate(() => { const c = document.querySelector('.care-card'); const fp = c.querySelector('.fit-page').getBoundingClientRect(); const items = [...c.querySelectorAll('.care-item')].filter((i) => i.offsetParent); return c.scrollHeight <= c.clientHeight + 2 && items.every((i) => { const b = i.querySelector('[data-care-go]').getBoundingClientRect(); return b.bottom <= fp.bottom + 1 && b.height > 0; }); });
+    const careFits = await d.page.evaluate(() => { const fitsWin = (c) => { const r = c.getBoundingClientRect(); const inner = [c, ...c.querySelectorAll('*')].filter((e) => !e.classList.contains('sheet-body') && e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)); return r.top >= -1 && r.bottom <= innerHeight + 1 && inner.length === 0; }; const c = document.querySelector('.care-card'); const items = [...c.querySelectorAll('.care-item')].filter((i) => i.offsetParent); return fitsWin(c) && items.length > 0 && items.every((i) => i.querySelector('[data-care-go]').getBoundingClientRect().height > 0); });
     await d.page.screenshot({ path: path.join(out, `${label}-cuidar.png`) });
     await d.page.evaluate(() => window.__empires.ui.showSalesSummary(window.__empires.game.state.projects.find((x) => x.name === 'Turbo').id));
     await d.page.waitForTimeout(300);
-    const sumFits = await d.page.evaluate(() => { const c = document.querySelector('.sales-summary'); return c.scrollHeight <= c.clientHeight + 2; });
+    const sumFits = await d.page.evaluate(() => { const fitsWin = (c) => { const r = c.getBoundingClientRect(); const inner = [c, ...c.querySelectorAll('*')].filter((e) => !e.classList.contains('sheet-body') && e.scrollHeight > e.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)); return r.top >= -1 && r.bottom <= innerHeight + 1 && inner.length === 0; }; return fitsWin(document.querySelector('.sales-summary')); });
     await d.page.screenshot({ path: path.join(out, `${label}-resumen.png`) });
-    check(`17/18/21 ${label}: the computer, care window and summary fit without scroll`, fits && careFits && sumFits, JSON.stringify({ fits, careFits, sumFits }));
+    check(`17/18/21 ${label}: the computer, care window and summary fit (only their body scrolls)`, fits && careFits && sumFits, JSON.stringify({ fits, careFits, sumFits }));
     await d.ctx.close();
   }
 

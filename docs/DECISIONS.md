@@ -1646,6 +1646,58 @@ Decisiones del titular tras jugar en el iPhone. Se aplican por bloques y en este
 - **Traje (puntos 31 y 32).** Nueva prenda «Traje» (chaqueta con solapas, camisa blanca y corbata) en el editor. Alrededor de la mitad de los candidatos con gestión 4 o más llega con traje; se decide con la prenda ya sorteada, sin gastar números aleatorios nuevos (todo lo demás sale igual). Las partidas antiguas conservan su ropa.
 - **Personajes hechos a mano (punto 33).** `src/content/customCharacters.ts` tiene la lista `CUSTOM_CHARACTERS`, **vacía**: no se ha inventado ninguno. Cada personaje que se añada (nombre, aspecto, habilidades 1–8, personalidad y, si se quiere, una frase `custom.<id>.intro` en es/en) aparece de vez en cuando entre los candidatos (25 %), una sola vez por partida, con el sueldo de la regla normal, y se recuerda al contratarlo. Las entradas rotas se descartan con el motivo. Con la lista vacía la partida es exactamente la misma (sin sorteo extra). Guía en `docs/PERSONAJES.md`. Datos de prueba solo en `tests/fixtures/customCharacters.testdata.ts`; una prueba comprueba que nada de `src/` los importa. **Guardado:** campos opcionales (`customId`, `hiring.customSeen`); sin migración.
 
+### D-212 — Una sola navegación: barra de secciones y paneles que se deslizan [PROPUESTA]
+Encargo «Rediseño completo de interfaz, menús y navegación» (2026-12-26). Detalle en `docs/INTERFAZ.md` §1–2.
+- **Barra de secciones** (`nav.rail`), igual en todos los tamaños: a la izquierda en horizontal y abajo en vertical.
+  Siete destinos: Estudio · Juegos · Investigar · Industria (cuando existe) · Negocio · Decorar · Menú. La sección
+  abierta se ilumina. La barra superior queda para el estado: dinero y fecha, objetivo, avisos y tiempo.
+- **Las secciones son paneles** pegados a la barra (`.card.sheet`): cabecera con título y pestañas, **un único cuerpo
+  que se desliza** (`.sheet-body`) y pie fijo. La oficina queda visible al lado; la cámara la encuadra en el espacio
+  libre. Cada panel recuerda su pestaña y dónde se había desplazado.
+- **Sustituye** la paginación de ventanas de D-210 («‹ 1/3 ›», `windowPager`) y la ventana «Más»/Estudio de D-169
+  (`#hub`): sus tareas y su objetivo pasan al Resumen del Estudio. Se mantienen los 44 px y el tamaño de letra.
+  Las pestañas son raíces (la barra es el camino entre ellas); «‹ Volver» solo aparece en una ficha abierta desde una
+  pestaña (una persona desde Equipo).
+- **Diálogos** solo para lo que pide respuesta (decisiones, confirmaciones, resultados, el asistente de nuevo juego).
+- **Pruebas e2e adaptadas sin rebajar comprobaciones**: «no se desplaza» pasa a «solo se desplaza el cuerpo del
+  panel, nada más dentro»; «dónde estás» se comprueba con la sección iluminada en la barra y la pestaña activa; en la
+  medición UX (`tools/e2e/lib/uxmeasure.cjs`) la barra de secciones se cuenta aparte (≤ 7) del resto de controles de las
+  barras (≤ 6 en teléfono), y una «pantalla» es la altura de la pantalla.
+
+### D-213 — Horizontal primero; vertical se conserva compacto [PROPUESTA]
+- **Horizontal es la referencia** (iPhone, iPad y ordenador). **Vertical se conserva** en la web: Safari no permite
+  bloquear la orientación y quitarlo dejaría la web inservible. En teléfono vertical: barra abajo, paneles como hoja
+  inferior, barra superior en una fila; el objetivo espera en el Resumen del Estudio.
+- Una vez por sesión, en teléfono vertical, una **sugerencia de girar** que no bloquea (`#rotate-tip`).
+- **App iOS**: iPhone solo en horizontal (`ios/App/App/Info.plist`, `UISupportedInterfaceOrientations` sin
+  `Portrait`); iPad conserva todas las orientaciones (multitarea de iPadOS). Reversible añadiendo de nuevo
+  `UIInterfaceOrientationPortrait`. **Pendiente de que el propietario lo confirme antes de publicar la app.** Android no
+  se ha tocado.
+
+### D-214 — Decorar rehecho: panel a la izquierda, catálogo visual y cambio directo [PROPUESTA]
+Detalle en `docs/INTERFAZ.md` §4.
+- Panel cuadrado a la izquierda con cinco grupos (Muebles, Zonas, Estilo, Mascotas, Guardado), fichas de categoría y
+  **un único catálogo que se desliza** con miniaturas del propio modelo voxel; estados disponible / caro / bloqueado /
+  secreto / regalo / tienes N / colocado. Colocar con vista previa y barra flotante Girar · Cancelar · Comprar aquí.
+  Al cerrar, la oficina queda despejada.
+- **Comando nuevo `replace_item`** (simulación, con 6 pruebas): cambia un mueble por otro de la misma función en el
+  mismo sitio y orientación; vende el viejo al precio de reventa y compra el nuevo. Es **neutro en dinero** respecto a
+  vender y comprar a mano (no regala ni cobra nada extra); si el nuevo no cabe o no hay dinero, no cambia nada.
+- **Arreglo de un fallo real**: la pieza regalada por la guía se rechazaba con «no hay dinero» cuando costaba más de
+  lo que quedaba; ahora el regalo se comprueba antes del dinero (prueba en `tests/sim/guide.test.ts`).
+- **Arreglo de un fallo real (táctil)**: tocar la oficina podía «hacer clic» además en el botón que aparecía bajo el
+  dedo (por ejemplo, «Llamar» al tocar a Nico). Un escudo de 500 ms absorbe ese clic fantasma.
+- El formato de guardado no cambia.
+
+### D-215 — Sistema visual: superficies sin bordes, color por sección y bloques agrupados [PROPUESTA]
+Detalle en `docs/INTERFAZ.md` §3. Misma identidad (papel cálido, menta y coral, sombras de juguete), más pulida.
+- Un solo nivel de tarjeta; filas con relleno suave sin borde; cada sección con su color (cabecera, pestaña activa,
+  barra). La información relacionada se agrupa en bloques (`.grp`) con título; sin cajas innecesarias.
+- En pantallas grandes la letra crece un poco (×1,08 desde 1000 × 740, ×1,14 desde 1400 × 900) en vez de dejar
+  huecos; multiplica el tamaño elegido por el jugador (los tres niveles se mantienen).
+- La tarjeta de la guía y las de los hitos se apartan de lo que hay que tocar, de la barra de secciones, del panel de
+  decorar y de la píldora del proyecto y «Publicar».
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -1661,7 +1713,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

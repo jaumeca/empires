@@ -453,3 +453,60 @@ html[data-decor] #hud-decor { --sec: #ffb98a; }
 /* The selected piece's actions: one line each (the sale's price included). */
 .decor-sel .sel-actions > button { white-space: nowrap; }
 .decor-sel .sel-actions #decor-sell canvas, .decor-sel .sel-actions #decor-sell img { display: none; }
+/* Upright phones: the seven buttons always fit across (their names shorten with «…», never off the screen). */
+@media (orientation: portrait) and (max-width: 760px) {
+  .rail-main { min-width: 0; }
+  .rail-main .rail-btn { min-width: 44px; overflow: hidden; }
+  .rail-btn .rail-label { min-width: 0; }
+  .rail-end .rail-btn { width: auto; min-width: 46px; flex: 0 0 auto; padding: 2px 2px; }
+  .rail-end { padding-left: 2px; }
+}
+/* Decorate's card chips: never under 11 px. */
+.dc .chip.small { font-size: calc(11.5px * var(--ts, 1)); }
+@media (orientation: portrait) and (max-width: 380px) { .rail-main, .rail-end { gap: 1px; } .rail { padding: 4px 3px; } .rail-end .rail-btn { min-width: 44px; } }
+@media (orientation: portrait) and (max-width: 760px) {
+  /* Each button as wide as its name needs (Investigar, Industria are longer): full names, no «…». */
+  .rail-main .rail-btn { flex: 1 1 auto; padding: 2px 0; }
+  .rail-btn .rail-label { letter-spacing: -0.02em; }
+}
+@media (orientation: portrait) and (max-width: 380px) { .rail-btn .rail-label { font-size: calc(9.5px * var(--ts, 1)); letter-spacing: -0.03em; } }
+/* Upright phones: the status bar is one row across the top (money · notices); the goal waits in the Studio's overview,
+   in full words (D-169), so nothing in the bar is cut. Notices centre on the screen (there is no side rail here). */
+@media (orientation: portrait) and (max-width: 760px) {
+  .hud .hud-top { left: calc(var(--gap) + var(--safe-left)); flex-wrap: nowrap; }
+  .hud .hud-top .goal-chip { display: none; }
+  .toasts, html[data-panel] .toasts, html[data-decor] .toasts { left: 50%; max-width: calc(100vw - 2 * var(--gap) - var(--safe-left) - var(--safe-right)); }
+}
+/* Section names always whole (D-212): a little more room in the bar, and when a bigger text size does not fit,
+   the name wraps (hyphenated where the browser can) instead of ending in «…». */
+.rail { padding-left: 4px; padding-right: 4px; }
+.rail-btn { padding-left: 1px; padding-right: 1px; }
+.rail-btn .rail-label { white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.05; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --rail-w: 76px; }
+  .rail { padding: 5px 3px; }
+}
+/* Phones sideways: the head of a panel in one row (its tabs beside the money) so the body gets the height. The bar
+   of sections already says which section this is, so the name and icon step aside when there are tabs to show. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .card.sheet:not(.decor-panel) > .sec-head:has(.sec-tab + .sec-tab) { display: flex; align-items: center; gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+  .card.sheet:not(.decor-panel) > .sec-head:has(.sec-tab + .sec-tab) > .sec-title { display: contents; }
+  .card.sheet:not(.decor-panel) > .sec-head:has(.sec-tab + .sec-tab) .sec-ic,
+  .card.sheet:not(.decor-panel) > .sec-head:has(.sec-tab + .sec-tab) .sec-name { display: none; }
+  .card.sheet:not(.decor-panel) > .sec-head:has(.sec-tab + .sec-tab) > .sec-tabs { order: 1; flex: 1 1 auto; min-width: 0; margin-top: 0; }
+  .card.sheet:not(.decor-panel) > .sec-head:has(.sec-tab + .sec-tab) .sec-money { order: 2; margin-left: 0; flex: none; }
+}
+/* Two pets side by side never push the second one out of the panel. */
+.pets-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.pets-list > * { min-width: 0; }
+@media (max-height: 520px) and (orientation: landscape) { .pets-menu .pets-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The goal never ends in «…»: when it does not fit in one line it takes two (a bigger text size, a narrow bar). */
+.goal-chip .t { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; }
+/* Phones sideways with bigger text: the bar of sections keeps its seven buttons in the height of the screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  html.text-l .rail-btn .rail-ic, html.text-xl .rail-btn .rail-ic { height: 20px; }
+  html.text-l .rail-btn .rail-ic img, html.text-xl .rail-btn .rail-ic img { width: 18px; height: 18px; }
+  html.text-l .rail-btn, html.text-xl .rail-btn { min-height: 40px; padding-top: 2px; padding-bottom: 2px; }
+  html.text-xl .rail-btn { font-size: calc(9.5px * var(--ts, 1)); }
+  html.text-l .rail-main, html.text-l .rail-end, html.text-xl .rail-main, html.text-xl .rail-end { gap: 1px; }
+}

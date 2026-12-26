@@ -29,7 +29,9 @@ const MEASURE = () => {
   const all = [...document.querySelectorAll(SEL)].filter((e) => visible(e) && !e.disabled);
   const controls = all.filter(reachable);
   const covered = all.filter((e) => !reachable(e)).map((e) => e.id || e.textContent.trim().slice(0, 20) || e.className);
-  const inHud = controls.filter((e) => e.closest('.hud, #cam-overview'));
+  // D-212: the bar of sections (seven fixed destinations) is counted apart from the game's own controls in the bars.
+  const inHud = controls.filter((e) => e.closest('.hud, #cam-overview') && !e.closest('.rail'));
+  const inRail = controls.filter((e) => e.closest('.rail'));
   const small = controls.filter((e) => { const r = e.getBoundingClientRect(); return (r.width < 43.5 || r.height < 43.5) && !e.matches('input[type=checkbox], input[type=radio], input[type=range]') && !e.closest('.chips, .tabs'); }).map((e) => e.id || e.textContent.trim().slice(0, 18));
   const area = (e) => { const r = e.getBoundingClientRect(); return r.width * r.height; };
   const card = [...document.querySelectorAll('.card, .decor-dock')].filter((e) => visible(e) && !e.closest('.hud, .toast, .tutorial, .coach') && !e.parentElement.closest('.card')).sort((x, y) => area(y) - area(x))[0] || null;
@@ -39,7 +41,9 @@ const MEASURE = () => {
     let best = card, bestOver = card.scrollHeight - card.clientHeight;
     for (const e of card.querySelectorAll('*')) { if (e.clientHeight < 40 || !visible(e)) continue; const o = e.scrollHeight - e.clientHeight; const st = getComputedStyle(e); if (o > bestOver && /(auto|scroll)/.test(st.overflowY)) { best = e; bestOver = o; } }
     scroller = best;
-    screens = Math.round((best.scrollHeight / Math.max(1, best.clientHeight)) * 100) / 100;
+    // A «screen» is the phone's screen: since D-212 a panel shares it with the office (an upright sheet is shorter than
+    // the screen), so its content is measured against the screen's height, not the sheet's.
+    screens = Math.round((best.scrollHeight / Math.max(1, Math.max(best.clientHeight, vh * 0.8))) * 100) / 100;
   }
   const cut = [...document.querySelectorAll('body *')].filter((e) => {
     if (!visible(e) || !e.childNodes.length) return false;
@@ -51,7 +55,7 @@ const MEASURE = () => {
   const badges = [...document.querySelectorAll('.badge')].filter(visible).length;
   const top = [...document.querySelectorAll('.hud .hud-tr > *, .hud .hud-tl > *, .hud .hud-top > *')].filter(visible).map((e) => Math.round(e.getBoundingClientRect().top / 10));
   const hudRows = new Set(top).size;
-  return { controls: controls.length, hudControls: inHud.length, hudIds: inHud.map((e) => e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 14)), words, screens, cut: [...new Set(cut)], toasts, badges, hudRows, covered: covered.slice(0, 8), small: small.slice(0, 10), card: card ? card.id || card.className : null };
+  return { controls: controls.length, railControls: inRail.length, hudControls: inHud.length, hudIds: inHud.map((e) => e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 14)), words, screens, cut: [...new Set(cut)], toasts, badges, hudRows, covered: covered.slice(0, 8), small: small.slice(0, 10), card: card ? card.id || card.className : null };
 };
 
 module.exports = { SIZES, MEASURE };

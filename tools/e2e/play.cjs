@@ -140,7 +140,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
 
   // Export + import through the real UI (file download / file chooser)
   await page.click('button[aria-label="Menú"]');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Exportar partida')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#menu-export')]);
   const exportPath = path.join(outDir, '_export.empires');
   await download.saveAs(exportPath);
   const exported = JSON.parse(require('fs').readFileSync(exportPath, 'utf8'));
@@ -148,7 +148,7 @@ const check = (name, ok, detail = '') => { checks.push({ name, ok, detail }); co
   await page.click('.card .close');
   await page.evaluate(() => { for (let i = 0; i < 80; i++) window.__empires.game.tick(); });
   await page.click('button[aria-label="Menú"]');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('text=Importar partida')]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#menu-import')]);
   await chooser.setFiles(exportPath);
   // 0.39.0 (D-120): replacing the game in progress asks first, in the game's own window.
   await page.waitForSelector('#confirm-yes', { timeout: 5000 });

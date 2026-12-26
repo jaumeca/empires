@@ -30,7 +30,7 @@ const setup = (page) => page.evaluate(() => {
   E.ui.setSpeed(1);
 });
 const hudIssues = (page) => page.evaluate(() => {
-  const els = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-top > .status-pill, .hud-right > *, .hud-nav > *, .hud-bottom > *')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none');
+  const els = [...document.querySelectorAll('.hud-tl > *, .hud-tr > *, .hud-top > .status-pill, .hud-top > .goal-chip, .hud-right > *, .hud-nav > *, .hud-bottom > *, .rail')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none');
   const bad = [];
   for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
     if (els[i].contains(els[j]) || els[j].contains(els[i])) continue; // a group and its own buttons
@@ -50,7 +50,7 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
   const open = async (w, hgt, opts = {}) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, hasTouch: !!opts.touch, isMobile: !!opts.touch && w < 900, reducedMotion: opts.reducedMotion || 'no-preference' });
     if (opts.text) await ctx.addInitScript((ts) => localStorage.setItem('empires.a11y', JSON.stringify({ text: ts, motion: 'auto' })), opts.text);
-    if (opts.seen) await ctx.addInitScript(() => localStorage.setItem('empires.iconSeen', JSON.stringify({ 'hud-research': 9, 'hud-news': 9, 'hud-pets': 9, 'hud-decor': 9, 'hud-products': 9, 'hud-team': 9, 'hud-bell': 9, 'hud-menu': 9 })));
+    if (opts.seen) await ctx.addInitScript(() => localStorage.setItem('empires.iconSeen', JSON.stringify({ 'hud-research': 9, 'hud-news': 9, 'hud-pets': 9, 'hud-decor': 9, 'hud-products': 9, 'hud-team': 9, 'hud-bell': 9, 'hud-menu': 9, 'hud-studio': 9, 'hud-games': 9, 'hud-industry': 9, 'hud-market': 9, 'hud-notices': 9 })));
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${base}/?fresh&debug&seed=7`);
@@ -84,9 +84,9 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
   {
     const { ctx, page } = await open(360, 740, { touch: true });
     check('narrow phone: the day is inside the money pill, the calendar pill is hidden', (await shown(page, '.day-mini')) && !(await shown(page, '.day-pill')), await page.textContent('#hud-money'));
-    // UX (D-169): the goal left the bar; it is in the launcher (and Studio), in full words.
+    // UX (D-169): on an upright phone the goal is not in the bar; it is in Studio's overview, in full words (D-212).
     { const inBar = await shown(page, '#hud-goal');
-      await page.tap('#hud-more'); await page.waitForSelector('#hub');
+      await page.tap('#hud-studio'); await page.waitForSelector('#hub-goal');
       const goal = ((await page.textContent('#hub-goal').catch(() => '')) || '').trim();
       await page.evaluate(() => window.__empires.ui.closeModal(true));
       check('…the goal is not in the bar; the launcher shows it in full words', !inBar && goal.length > 10, goal); }
@@ -109,31 +109,29 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
     check('…the speed menu sets 4x', (await page.evaluate(() => { const E = window.__empires; return E.game.clock.speed === 4 || (E.game.clock.speed === 0 && E.ui.lastPlaySpeed === 4); })) && !(await page.isVisible('#speed-pop')));
 
     // D2: labels the first sessions, flask for research, long press.
-    // UX (D-169): every destination on the bar carries its full name, always (not only the first sessions).
-    const names = await page.evaluate(() => [...document.querySelectorAll('.hud .nav-btn')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => { const l = b.querySelector('.nav-label'); return l && l.getBoundingClientRect().height > 0 ? l.textContent.trim() : ''; }));
+    // UX (D-169): every destination on the bar carries its full name, always (not only the first sessions). D-212: the bar of sections.
+    const names = await page.evaluate(() => [...document.querySelectorAll('.rail .rail-btn')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => { const l = b.querySelector('.rail-label'); return l && l.getBoundingClientRect().height > 0 ? l.textContent.trim() : ''; }));
     check('every button on the bar for a destination shows its full name', names.length >= 1 && names.every((n) => n.length >= 3), names.join(','));
     await page.evaluate(() => window.__empires.ui.setSpeed(0));
     await calm(page);
-    await page.tap('#hud-more'); await page.waitForSelector('#hub');
-    check('research has the flask icon (not the idea bulb)', await page.evaluate(() => { const b = document.querySelector('#hub-research canvas, #hub-research img'); return !!b && b.dataset.icon === 'flask'; }));
-    await page.evaluate(() => window.__empires.ui.closeModal(true));
+    check('research has the flask icon (not the idea bulb)', await page.evaluate(() => { const b = document.querySelector('#hud-research canvas, #hud-research img'); return !!b && b.dataset.icon === 'flask'; }));
     await page.evaluate(() => window.__empires.ui.setSpeed(0));
     await calm(page);
-    await page.waitForSelector('#hud-more', { state: 'visible' });
-    const box = await page.locator('#hud-more').boundingBox();
+    await page.waitForSelector('#hud-menu', { state: 'visible' });
+    const box = await page.locator('#hud-menu').boundingBox();
     const cdp = await ctx.newCDPSession(page);
     const pt = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
     await page.waitForTimeout(650);
-    const tip = await page.evaluate(() => { const e = document.querySelector('.icon-tip'); return e ? e.textContent : null; });
+    const tip = await page.evaluate(() => { const e = document.querySelector('.icon-tip'); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth ? e.textContent : `off-screen: ${e.textContent}`; });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(250);
-    check('a long press on a button says what it is, and does not open it', !!tip && /Menú|Menu/.test(tip) && !(await page.isVisible('.backdrop')), String(tip));
+    check('a long press on a button says what it is (in sight), and does not open it', !!tip && /^(Menú|Menu)/.test(tip) && !(await page.isVisible('.backdrop')), String(tip));
     await ctx.close();
   }
   {
     const { ctx, page } = await open(360, 740, { touch: true });
-    const again = await page.evaluate(() => [...document.querySelectorAll('.hud .nav-btn .nav-label')].filter((l) => l.getBoundingClientRect().height > 0).length);
+    const again = await page.evaluate(() => [...document.querySelectorAll('.rail .rail-btn .rail-label')].filter((l) => l.getBoundingClientRect().height > 0).length);
     await ctx.close();
     check('…(names stay in later sessions too)', again >= 1);
   }
@@ -145,12 +143,10 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
     await calm(page);
     await page.evaluate(() => { const u = window.__empires.ui; u.tray.markAllRead(); u.toast('Prueba importante', 'alert'); u.toast('Prueba importante', 'alert'); u.toast('Dinero recibido', 'coin'); });
     await page.waitForTimeout(200);
-    // UX (D-169): the tray is reached from Studio's head («Notices (n)»); the bar has one dot, no counter.
-    const dot = await page.evaluate(() => !!document.querySelector('#hud-studio .dot, #hud-more .dot'));
-    await page.click('#hud-studio'); await page.waitForSelector('#hub-notices');
-    const chip = (await page.textContent('#hub-notices')) || '';
-    check('Studio shows how many notices are unread (and the bar a single dot)', dot && /\((\d+)\)/.test(chip) && Number(/\((\d+)\)/.exec(chip)[1]) >= 2, `dot ${dot} «${chip.trim()}»`);
-    await page.click('#hub-notices');
+    // D-212: the tray has its bell in the status bar, with the number of unread notices.
+    const chip = ((await page.textContent('#hud-notices')) || '').trim();
+    check('the bell shows how many notices are unread', /\d+/.test(chip) && Number(/\d+/.exec(chip)[0]) >= 2, `«${chip}»`);
+    await page.click('#hud-notices');
     await page.waitForSelector('#notices');
     const items = await page.$$eval('#notices .notice', (els) => els.map((e) => ({ t: e.textContent, level: e.dataset.level, go: e.dataset.go })));
     const dupe = items.filter((i) => i.t.includes('Prueba importante'));
@@ -202,13 +198,16 @@ const shown = (page, sel) => page.evaluate((s) => { const e = document.querySele
     // D8 from the menu.
     await page.evaluate(() => window.__empires.ui.showMenu('settings'));
     await page.waitForSelector('#menu-textsize');
+    // D-215: a big screen multiplies the player's size by a screen factor (1.08 at 1280×800); the three levels keep their steps.
+    const ts0 = Number(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ts').trim()));
     await page.click('#menu-textsize');
     await page.waitForTimeout(150);
     const ts1 = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ts').trim());
     await page.click('#menu-textsize');
     await page.waitForTimeout(150);
     const ts2 = await page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue('--ts').trim(), document.documentElement.classList.contains('text-xl')]);
-    check('text size: three levels from the menu', ts1 === '1.15' && ts2[0] === '1.3' && ts2[1], `${ts1} ${ts2}`);
+    const near = (v, want) => Math.abs(Number(v) - Math.round(want * 100) / 100) < 0.011;
+    check('text size: three levels from the menu', ts0 >= 1 && near(ts1, 1.15 * ts0) && near(ts2[0], 1.3 * ts0) && ts2[1], `${ts0} → ${ts1} → ${ts2}`);
     await page.click('#menu-motion');
     await page.waitForTimeout(150);
     check('reduced motion from the menu', await page.evaluate(() => document.documentElement.classList.contains('reduce-motion')));

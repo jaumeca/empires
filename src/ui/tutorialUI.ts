@@ -180,11 +180,14 @@ export class TutorialUI {
         h('button.big-btn.mint.small', { id: 'guide-go', onclick: () => { done(); this.host.goMoment?.(m); } }, t('guide.go')),
         h('button.link', { id: 'guide-later', onclick: () => done() }, t('guide.later'))));
     this.root.append(this.card);
+    // A milestone card keeps clear of the game's controls too (the project's pill, «Publicar», the bars).
+    queueMicrotask(() => this.keepClear());
   }
 
   /** The HUD was rebuilt: highlight the new button right away. */
   reglow(): void {
     this.place();
+    if (!this.view && this.card) queueMicrotask(() => this.keepClear()); // a milestone card: the HUD may have moved
   }
 
   /**
@@ -201,6 +204,8 @@ export class TutorialUI {
     const pad = (r: { left: number; top: number; right: number; bottom: number }, m: number, w = 10): Box => ({ left: r.left - m, top: r.top - m, right: r.right + m, bottom: r.bottom + m, w });
     if (this.glowing) { const r = this.glowing.getBoundingClientRect(); if (r.width || r.height) avoid.push(pad(r, 6)); }
     if (this.arrow && this.arrow.style.display !== 'none') { const r = this.arrow.getBoundingClientRect(); avoid.push({ left: r.left - 60, right: r.right + 60, top: r.top - 40, bottom: r.bottom + 90, w: 10 }); }
+    // D-212: nor the game's own controls at the bottom (the project's pill, «Publicar»).
+    for (const el of document.querySelectorAll('.hud-bottom > *')) { const r = el.getBoundingClientRect(); if (r.width && r.height) avoid.push(pad(r, 4)); }
     if (this.host.decorActive()) {
       for (const el of document.querySelectorAll('.decor-top, .decor-dock, .decor-cat-panel, .decor-place')) { const r = el.getBoundingClientRect(); if (r.height) avoid.push(pad(r, 4)); }
       const g = this.scene.ghostScreenRect?.();
@@ -223,7 +228,12 @@ export class TutorialUI {
     const xs = [left, W - cw - m, ...avoid.flatMap((a) => [a.right + 6, a.left - cw - 6])].filter((x) => x >= left - 1 && x + cw <= W - 4);
     // The usual corners first, then right beside each thing to keep clear (above or below it).
     const ys = [low, topY, (H - ch) / 2, ...avoid.flatMap((a) => [a.bottom + 6, a.top - ch - 6])].filter((y) => y >= 4 && y + ch <= H - 4);
-    const spots: [string, number, number][] = [['bl', left, low], ...ys.flatMap((y, i) => xs.map((x, j) => [`s${i}${j}`, x, y] as [string, number, number]))];
+    // The stylesheet's own place, measured where it really is (it differs per layout: above the bottom bar upright).
+    const st = card.style, prev = { l: st.left, t: st.top, r: st.right, b: st.bottom };
+    st.left = st.top = st.right = st.bottom = '';
+    const home = card.getBoundingClientRect();
+    st.left = prev.l; st.top = prev.t; st.right = prev.r; st.bottom = prev.b;
+    const spots: [string, number, number][] = [['bl', home.left, home.top], ...ys.flatMap((y, i) => xs.map((x, j) => [`s${i}${j}`, x, y] as [string, number, number]))];
     const cost = (x: number, y: number) => avoid.reduce((sum, a) => sum + a.w * Math.max(0, Math.min(x + cw, a.right) - Math.max(x, a.left)) * Math.max(0, Math.min(y + ch, a.bottom) - Math.max(y, a.top)), 0);
     let pick = spots[0]!, best = Infinity;
     for (const sp of spots) { const c = cost(sp[1], sp[2]); if (c < best) { best = c; pick = sp; if (c === 0) break; } }

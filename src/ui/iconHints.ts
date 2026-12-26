@@ -72,6 +72,12 @@ export function installLongPress(root: HTMLElement): void {
       shown.style.left = `${Math.round(r.left + r.width / 2)}px`;
       shown.style.top = `${Math.round(r.bottom + 6)}px`;
       document.body.append(shown);
+      // D-212: the bar can sit at the bottom (upright phone) or at the left edge: the bubble stays inside the screen,
+      // above the button when there is no room under it.
+      const b = shown.getBoundingClientRect();
+      if (b.bottom > innerHeight - 4) shown.style.top = `${Math.round(r.top - 6 - b.height)}px`;
+      const half = b.width / 2;
+      shown.style.left = `${Math.round(Math.min(innerWidth - 6 - half, Math.max(6 + half, r.left + r.width / 2)))}px`;
       swallow = true;
       setTimeout(hide, 1600);
     }, LONG_PRESS_MS);

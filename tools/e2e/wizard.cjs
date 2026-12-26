@@ -41,17 +41,13 @@ async function run(browser, label, ctxOpts) {
   // Choices on the first screens (B4: the topic, then size and price; the name is on the summary).
   const topic = await page.evaluate(() => [...document.querySelectorAll('[data-topic]')].map((b) => b.dataset.topic)[2]);
   await page.click(`[data-topic="${topic}"]`);
-  await page.click('#np-forward');
-  await page.waitForTimeout(250);
-  check(`${label}: Next first shows the rest of the game step (size and price), Back appears`, (await step(page)) === 'game' && (await visible(page, '.np-page:not([hidden]) .seg')) && (await visible(page, '#np-back')));
+  await page.waitForTimeout(150);
+  // D-212 (was B4/B5's pages): the game step is one screen that scrolls — topic, size and price one under the other.
+  check(`${label}: the game step holds the size and the price under the topics (one screen that scrolls)`, (await step(page)) === 'game' && (await page.locator('.np-page:not([hidden]) .seg').count()) > 0 && (await page.locator('.np-page:not([hidden]) #np-price').count()) > 0);
   await page.click('.np-page:not([hidden]) #np-sizes [data-size="medium"]'); // B5 (D-208): the ladder starts with the minigame
   await page.waitForTimeout(200);
   const strip1 = await page.textContent('#np-strip');
   check(`${label}: the plan line follows the choices`, /mediano/i.test(strip1), strip1);
-  await page.click('#np-forward');
-  await page.waitForTimeout(250);
-  // B5 (D-208): the price has its own screen, still in «The game».
-  check(`${label}: Next shows the price, still in the game step`, (await step(page)) === 'game' && (await visible(page, '.np-page:not([hidden]) #np-price')));
   await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: Next goes to production`, (await step(page)) === 'production' && (await visible(page, '#np-back')));

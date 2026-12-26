@@ -72,7 +72,7 @@ const WINDOWS = [
   ['notices', () => window.__empires.ui.showNotices()],
   ['pets', () => window.__empires.ui.showPets()],
   ['menu', () => window.__empires.ui.showMenu()],
-  ['hub', () => window.__empires.ui.showHub()],
+  ['overview', () => window.__empires.ui.showOverview()], // D-212: the Studio's overview (was the hub)
   ['results', () => { const E = window.__empires; E.ui.showResults(E.game.state.projects.find((p) => p.phase === 'released').id); }],
   ['empirian', () => { const E = window.__empires; E.scene.onTap({ kind: 'empirian', id: E.game.state.empirians.at(-1).id }); }],
 ];
@@ -103,7 +103,8 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
     const m = await measure(page);
     await page.screenshot({ path: path.join(out, `${size}-office.png`) });
     // Counting everything, the second team's line included (D-175: it is inside the main game's pill).
-    check(`${size}: ${phone ? '≤6' : '≤8'} controls in the bars with a game in production (second team free)`, m.hudControls <= (phone ? 6 : 8), `${m.hudControls}: ${m.hudIds.join(', ')}`);
+    // D-212: the bar of sections holds seven fixed destinations; the goal counts the game's other controls in the bars.
+    check(`${size}: ${phone ? '≤6' : '≤8'} controls in the bars with a game in production (second team free), besides the ≤7 sections`, m.hudControls <= (phone ? 6 : 8) && m.railControls <= 7, `${m.hudControls}: ${m.hudIds.join(', ')} · sections ${m.railControls}`);
     check(`${size}: the top bar is one row`, m.hudRows === 1, `rows ${m.hudRows}`);
     check(`${size}: nothing in the bars is cut off`, m.cut.length === 0, m.cut.join(' | '));
     check(`${size}: no badge counters (one dot at most)`, m.badges === 0, `badges ${m.badges}`);
@@ -134,28 +135,21 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
 
     // Common actions, tapped like a player, from the office.
     await settle(page);
-    const ROUTES = phone ? [
-      ['finances (1 tap)', ['#hud-money'], 'finance'],
-      ['project (1 tap)', ['#hud-project'], 'project'],
-      ['pause (1 tap)', ['#hud-playpause'], null],
-      ['speed ×2 (2 taps)', ['#hud-speed-menu', '[data-speed="2"]'], null],
-      ['team (2 taps)', ['#hud-more', '#hub-team'], 'team'],
-      ['hire (2 taps)', ['#hud-more', '#hub-hire'], 'hire'],
-      ['decorate (2 taps)', ['#hud-more', '#hub-decor'], 'decor'],
-      ['notices (2 taps)', ['#hud-more', '#hub-notices'], 'notices'],
-      ['games (2 taps)', ['#hud-more', '#hub-products'], 'products'],
-      ['menu (2 taps)', ['#hud-more', '#hub-menu'], 'menu'],
-    ] : [
-      ['finances (1 click)', ['#hud-money'], 'finance'],
-      ['project (1 click)', ['#hud-project'], 'project'],
-      ['pause (1 click)', ['#hud-playpause'], null],
-      ['speed ×2 (2 clicks)', ['#hud-speed-menu', '[data-speed="2"]'], null],
-      ['team (1 click)', ['#hud-studio'], 'team'],
-      ['hire (2 clicks)', ['#hud-studio', '.candidate [data-hire]:not([disabled])'], 'hire'],
-      ['decorate (1 click)', ['#hud-decor'], 'decor'],
-      ['notices (2 clicks)', ['#hud-studio', '#hub-notices'], 'notices'],
-      ['games (1 click)', ['#hud-games'], 'products'],
-      ['menu (1 click)', ['#hud-menu'], 'menu'],
+    // D-212: one navigation on every screen — the bar of sections (Studio's overview offers the best applicant when a
+    // desk is free, the bell is in the status bar). Every common action stays within two taps from the office.
+    const tap = phone ? 'tap' : 'click';
+    const ROUTES = [
+      [`finances (1 ${tap})`, ['#hud-money'], 'finance'],
+      [`project (1 ${tap})`, ['#hud-project'], 'project'],
+      [`pause (1 ${tap})`, ['#hud-playpause'], null],
+      [`speed ×2 (2 ${tap}s)`, ['#hud-speed-menu', '[data-speed="2"]'], null],
+      [`team (2 ${tap}s)`, ['#hud-studio', '[data-sec-tab="team"]'], 'team'],
+      // Studio opens on the tab it was left on (D-212): the best applicant is in the overview, every applicant in Team.
+      [`hire (2 ${tap}s)`, ['#hud-studio', '#hub-hire:not([disabled]), .candidate [data-hire]:not([disabled])'], 'hire'],
+      [`decorate (1 ${tap})`, ['#hud-decor'], 'decor'],
+      [`notices (1 ${tap})`, ['#hud-notices'], 'notices'],
+      [`games (2 ${tap}s)`, ['#hud-games', '[data-sec-tab="products"]'], 'products'],
+      [`menu (1 ${tap})`, ['#hud-menu'], 'menu'],
     ];
     for (const [what, sels, want] of ROUTES) {
       await reset(page);

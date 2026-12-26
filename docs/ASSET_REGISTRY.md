@@ -59,6 +59,8 @@ Todo recurso que entre en el repositorio (modelos, texturas, animaciones, fuente
 | A-051 | Textos de la revisión de economía: conocimiento del estudio, seis etapas, caminos tecnológicos de los rivales, previsión de finanzas y próximos temas | `src/i18n/es.ts`, `src/i18n/en.ts` | Claude Code | Código | Todos los derechos reservados | Originales (D-193 a D-199) | 2026-12-25 |
 | A-052 | Prenda «Traje» del Empirian (chaqueta con solapas, camisa y corbata) | `src/render/models/empirian.ts` | Claude Code | Código (definición voxel) | Todos los derechos reservados | Original (D-211) | 2026-12-26 |
 | A-053 | Textos de la guía (regalo, hitos, tareas), las páginas de las ventanas y «Volver» | `src/i18n/es.ts`, `src/i18n/en.ts` | Claude Code | Código | Todos los derechos reservados | Originales (D-209, D-210) | 2026-12-26 |
+| A-054 | Miniaturas del catálogo de Decorar (D-214): imágenes de cada mueble dibujadas en el momento a partir de los mismos modelos voxel de la oficina; no se guardan como archivos | `src/render/thumbs.ts` | Claude Code | Código (render en el juego) | Todos los derechos reservados | Original; sin recursos nuevos | 2026-12-26 |
+| A-055 | Textos de la interfaz nueva (D-212 a D-214): nombres de secciones y pestañas, Decorar (grupos, estados, «Cambiar por…»), sugerencia de girar el teléfono | `src/i18n/es.ts`, `src/i18n/en.ts` | Claude Code | Código | Todos los derechos reservados | Originales (D-212 a D-214) | 2026-12-26 |
 
 Tipografía: la interfaz usa la fuente del sistema (`system-ui`/`ui-rounded`); no se incluye ningún archivo de fuente. Sin sonidos ni música todavía.
 

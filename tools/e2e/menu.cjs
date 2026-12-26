@@ -68,7 +68,9 @@ async function run(label, ctxOpts) {
   // 3. The in-game menu, in tabs; save to a slot.
   await page.evaluate(() => { const E = window.__empires; E.game.dispatch({ type: 'tutorial', action: 'skip' }); E.ui.setSpeed(0); E.advance(5); });
   await page.click('#hud-menu');
-  check(`${label}: the in-game menu has four tabs, version always visible`, (await page.locator('[data-menu-tab]').count()) === 4 && (await page.isVisible('#menu-version')));
+  // D-212: the Menu is a section like the others; its tabs also hold Achievements (and Help, as before).
+  const menuTabs = await page.evaluate(() => [...document.querySelectorAll('.sec-head [data-sec-tab]')].map((b) => b.dataset.secTab));
+  check(`${label}: the in-game menu has its tabs (game, settings, achievements, help, about), version always visible`, ['game', 'settings', 'achievements', 'help', 'about'].every((id) => menuTabs.includes(id)) && menuTabs.length === 5 && (await page.isVisible('#menu-version')), menuTabs.join(','));
   await page.click('[data-menu-tab="settings"]');
   check(`${label}: settings tab: quality, camera, language, sound`, (await page.isVisible('#menu-camera')) && (await page.isVisible('#menu-language')) && (await page.isVisible('#menu-sound')));
   await page.click('[data-menu-tab="game"]');

@@ -445,6 +445,7 @@ export class GameUI {
 
   renderHud(force = false): void {
     syncConsoleNames(this.state);
+    this.maybeRotateTip();
     const s = this.state;
     const p = getActiveProject(s);
     // Structure is rebuilt only when it changes; values are patched in place so
@@ -729,6 +730,15 @@ export class GameUI {
     const tabs = this.sectionTabs(sec);
     if (tabs.some((x) => x.id === cur)) this.secTab[sec] = cur;
     const solo = PANEL_SOLO[kind];
+    // The current tab is always in sight, also when the row of tabs is narrower than the tabs and slides.
+    requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>('.card.sheet > .sec-head .sec-tabs');
+      const on = row?.querySelector<HTMLElement>('.sec-tab.on');
+      if (!row || !on || row.scrollWidth <= row.clientWidth + 1) return;
+      const l = on.offsetLeft - row.offsetLeft, r = l + on.offsetWidth;
+      if (l < row.scrollLeft) row.scrollLeft = Math.max(0, l - 8);
+      else if (r > row.scrollLeft + row.clientWidth * 0.92) row.scrollLeft = r - row.clientWidth * 0.92 + 8;
+    });
     return h('div.sec-head', { dataset: { sec } },
       h('div.sec-title', null, h('span.sec-ic', { 'aria-hidden': 'true' }, icon(solo ? solo[0] : SECTION_ICON[sec], 20)), h('span.sec-name', null, solo ? t(solo[1]) : t(`sec.${sec}`)),
         // On a phone held sideways the status bar gives way to the panel: the money stays in sight here.
@@ -1643,6 +1653,33 @@ export class GameUI {
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+  }
+
+  /**
+   * D-213: on an upright phone, once per session, a quiet suggestion to turn it (EMPIRES is laid out for landscape).
+   * It never blocks: it closes with its button, by itself after a while, or as soon as the phone is turned.
+   */
+  private rotateTipShown = false;
+  private rotateTipClose: (() => void) | null = null;
+  private maybeRotateTip(): void {
+    if (this.modal && this.rotateTipClose) { this.rotateTipClose(); return; } // a panel opened: it steps aside for good
+    if (this.rotateTipShown || this.titleMode || this.modal || !this.state.setupComplete) return;
+    // The test sandbox (?debug) leaves it out so it never sits over what a check taps; ?rotatetip brings it back.
+    if (this.debug && !/[?&]rotatetip\b/.test(location.search)) return;
+    let mq: MediaQueryList;
+    try { mq = matchMedia('(orientation: portrait) and (max-width: 760px)'); } catch { return; }
+    if (!mq.matches) return;
+    this.rotateTipShown = true;
+    try { if (sessionStorage.getItem('empires.rotateTip')) return; sessionStorage.setItem('empires.rotateTip', '1'); } catch { /* private mode: this page only */ }
+    const close = () => { tip.remove(); mq.removeEventListener?.('change', onTurn); clearTimeout(timer); this.rotateTipClose = null; };
+    const onTurn = () => { if (!mq.matches) close(); };
+    const tip = h('div.rotate-tip', { id: 'rotate-tip', role: 'status' },
+      h('span.rot-ic', { 'aria-hidden': 'true' }, icon('rotate', 28)), h('span', null, t('sec.rotate')),
+      h('button.big-btn.mint.small', { id: 'rotate-ok', onclick: close }, t('sec.rotate_ok')));
+    const timer = window.setTimeout(close, 9000);
+    mq.addEventListener?.('change', onTurn);
+    this.rotateTipClose = close;
+    this.root.append(tip);
   }
 
   private leaveTitle(): void {
