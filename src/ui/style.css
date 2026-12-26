@@ -695,22 +695,23 @@ canvas.cover { border-radius: 6px; box-shadow: 0 2px 0 rgba(46, 36, 32, 0.25); i
  * 0.39.0: touch screens get finger-sized targets (44 px, Apple's and Google's guidance), without
  * changing the desktop layout. `html.touch` is set by the app (maxTouchPoints / coarse pointer).
  * Small visual buttons keep their look: only their tappable area grows.
+ * B7 (D-203/D-210): the owner asked for no button under 44 px anywhere — these rules now apply with a mouse too.
  */
-html.touch .card .close { width: 44px; height: 44px; top: 8px; right: 8px; }
-html.touch .speeds button { min-width: 44px; min-height: 44px; }
-html.touch .stepper button { width: 44px; height: 44px; }
-html.touch .seg button { min-height: 44px; }
-html.touch .big-btn.small { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
-html.touch .big-btn { min-height: 44px; }
-html.touch .tile { min-height: 44px; }
-html.touch button.chip, html.touch .hud-tl > *, html.touch #hud-goal { min-height: 44px; }
-html.touch .update-ready .close { width: 44px; height: 44px; }
-html.touch .coach button, html.touch .coach a { min-height: 44px; display: inline-flex; align-items: center; }
-html.touch .toggle, html.touch label.check { min-height: 44px; display: inline-flex; align-items: center; }
-html.touch .swatch { width: 44px; height: 44px; }
-html.touch [data-cat] { min-height: 44px; }
-html.touch input[type="text"], html.touch input:not([type]), html.touch select { min-height: 44px; }
-html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
+html:not(.b7-off) .card .close { width: 44px; height: 44px; top: 8px; right: 8px; }
+html:not(.b7-off) .speeds button { min-width: 44px; min-height: 44px; }
+html:not(.b7-off) .stepper button { width: 44px; height: 44px; }
+html:not(.b7-off) .seg button { min-height: 44px; }
+html:not(.b7-off) .big-btn.small { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
+html:not(.b7-off) .big-btn { min-height: 44px; }
+html:not(.b7-off) .tile { min-height: 44px; }
+html:not(.b7-off) button.chip, html:not(.b7-off) .hud-tl > *, html:not(.b7-off) #hud-goal { min-height: 44px; }
+html:not(.b7-off) .update-ready .close { width: 44px; height: 44px; }
+html:not(.b7-off) .coach button, html:not(.b7-off) .coach a { min-height: 44px; display: inline-flex; align-items: center; }
+html:not(.b7-off) .toggle, html:not(.b7-off) label.check { min-height: 44px; display: inline-flex; align-items: center; }
+html:not(.b7-off) .swatch { width: 44px; height: 44px; }
+html:not(.b7-off) [data-cat] { min-height: 44px; }
+html:not(.b7-off) input[type="text"], html:not(.b7-off) input:not([type]), html:not(.b7-off) select { min-height: 44px; }
+html:not(.b7-off) #hud-goal { min-height: 46px; box-sizing: border-box; }
 /* 0.39.0: phones and tablets held upright — notices go above the bottom bar (never over day, money and goal), two at a time. */
 @media (max-width: 1100px) and (orientation: portrait) {
   .toasts { top: auto; bottom: calc(84px + var(--safe-bottom)); width: calc(100vw - 32px); }
@@ -834,7 +835,7 @@ html.touch #hud-goal { min-height: 46px; box-sizing: border-box; }
 .tcats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; scrollbar-width: thin; }
 .tcats .chip { flex: 0 0 auto; min-height: 36px; cursor: pointer; }
 .tcats .chip.on { background: var(--mint, #8fd6b8); border-color: var(--edge); }
-@media (pointer: coarse) { .tcats .chip { min-height: 44px; } }
+.tcats .chip { min-height: 44px; } /* B7 (D-210): 44 px also with a mouse */
 /* The chips row must not widen its column (its content does not count towards the column's width). */
 .tcats { width: 0; min-width: 100%; }
 
@@ -1102,7 +1103,7 @@ button.pill { font: inherit; font-weight: 800; color: var(--ink); cursor: pointe
 .hub-head { margin: 0 0 8px; }
 .hub-title { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; padding-right: 50px; min-height: 44px; flex-wrap: wrap; }
 .hub-title .hub-bell { margin-left: auto; text-transform: none; letter-spacing: 0; min-height: 40px; }
-html.touch .hub-title .hub-bell { min-height: 44px; }
+html:not(.b7-off) .hub-title .hub-bell { min-height: 44px; }
 .hub-head > .goal-line { margin-top: 4px; width: 100%; font-size: calc(13px * var(--ts, 1)); }
 .hub-status { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-top: 6px; }
 .goal-line { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: calc(14px * var(--ts, 1)); text-align: left; color: var(--ink); background: #fffaf0; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; min-height: 44px; cursor: pointer; }
@@ -1148,7 +1149,7 @@ details.more[open] > summary::before { transform: rotate(90deg); }
 .project-panel .pp-pace { margin-top: 10px; }
 .project-panel .pp-extra { gap: 8px; margin-top: 10px; }
 .project-panel details.more .cols { margin-top: 4px; }
-html.touch .np-step { min-height: 44px; }
+html:not(.b7-off) .np-step { min-height: 44px; }
 .card.project-panel { width: min(640px, 100%); }
 
 /* ---------- UX (D-173): team, finances and research — the answer first, the rest folded ---------- */
@@ -1156,7 +1157,7 @@ html.touch .np-step { min-height: 44px; }
 .cand-head .big-btn { flex: none; }
 details.more.mini { margin-top: 4px; border-top: 0; padding-top: 0; }
 details.more.mini > summary { min-height: 36px; font-size: calc(13px * var(--ts, 1)); }
-html.touch details.more.mini > summary { min-height: 44px; }
+html:not(.b7-off) details.more.mini > summary { min-height: 44px; }
 .fin-next, .fin-year { margin: 6px 0; font-weight: 800; }
 .fin-next.warn { color: var(--coral-dark); }
 .fin-year.neg { color: var(--coral-dark); }
@@ -1186,7 +1187,7 @@ html.touch details.more.mini > summary { min-height: 44px; }
   .card:has(> .hub-head) > :not(.hub-head):not(.close) { grid-column: 2; }
   .hub-head .hub-tabs { flex-direction: column; }
   .hub-head .hub-tab { flex: none; flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 40px; font-size: calc(12px * var(--ts, 1)); padding: 4px 8px; }
-  html.touch .hub-head .hub-tab { min-height: 44px; }
+  html:not(.b7-off) .hub-head .hub-tab { min-height: 44px; }
   .hub-head .hub-title { padding-right: 0; }
   .hub-head .hub-title .hub-bell { margin-left: 0; }
   .card:has(> .hub-head) > h2, .card:has(> .hub-head) > h2 + p.sub { padding-right: 44px; }
@@ -1218,7 +1219,7 @@ html.touch details.more.mini > summary { min-height: 44px; }
 .big-btn.quiet { opacity: 0.85; font-size: calc(13px * var(--ts, 1)); }
 .sheet-actions { margin-top: 10px; flex-wrap: wrap; gap: 8px; }
 details.news-body > summary { font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-weight: 800; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-html.touch details.news-body > summary { min-height: 44px; }
+html:not(.b7-off) details.news-body > summary { min-height: 44px; }
 /* UX: no text cut in the decoration dock — names and effect chips wrap instead of ending in «…». */
 .decor-dock .decor-item .t { white-space: normal; overflow: visible; line-height: 1.15; }
 .decor-dock .decor-item .row { flex-wrap: wrap; overflow: visible; }
@@ -1230,8 +1231,8 @@ html.touch details.news-body > summary { min-height: 44px; }
 .hub-tab { position: relative; }
 .hub-tab .n { position: absolute; top: 2px; right: 4px; background: var(--ink); color: #fff; border-radius: 999px; min-width: 18px; padding: 0 5px; font-size: calc(11px * var(--ts, 1)); line-height: 18px; }
 /* UX: the plan's step buttons and «Change» links are full 44 px targets on touch (new-player walk, 0.45 UX). */
-html.touch .np-step { min-width: 44px; justify-content: center; }
-html.touch .np-summary button.link, html.touch button.link[data-edit] { min-height: 44px; min-width: 44px; padding: 0 6px; }
+html:not(.b7-off) .np-step { min-width: 44px; justify-content: center; }
+html:not(.b7-off) .np-summary button.link, html:not(.b7-off) button.link[data-edit] { min-height: 44px; min-width: 44px; padding: 0 6px; }
 /* UX: a game's results. Everywhere it reads as one column in the usual order (verdict, reviews, sales, why, the
    product's story, buttons); on a phone held sideways, the verdict and the why at the left, the reviews beside them. */
 .card.results { display: flex; flex-direction: column; }
@@ -1265,7 +1266,7 @@ html.touch .np-summary button.link, html.touch button.link[data-edit] { min-heig
 .pp-switch { margin: 6px 0 2px; }
 .pp-switch button { flex: 1 1 0; min-width: 0; }
 .goal-line.pp-second { margin: 6px 0 2px; width: 100%; flex: none; }
-html.touch .pp-switch button { min-height: 44px; }
+html:not(.b7-off) .pp-switch button { min-height: 44px; }
 /* UX (D-176): the first candidate, with its hire button, in the launcher. */
 .hub-hire { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; margin: 4px 0 8px; }
 .hub-hire canvas { width: 36px !important; height: 36px !important; flex: none; }
@@ -1489,3 +1490,15 @@ html.touch .pp-switch button { min-height: 44px; }
   .task-list > .label { display: none; }
   .task-list .goal-line span:not(.go) { font-size: inherit; }
 }
+
+/* B7 (D-210): windows that do not fit turn pages instead of scrolling (windowPager.ts). */
+.card.paged { overflow: hidden; }
+.card .pg-off { display: none !important; }
+.card .pg-flat { max-height: none !important; overflow: visible !important; }
+.pg-bar { order: 99; flex: 0 0 auto; grid-column: 1 / -1; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; padding-top: 6px; border-top: 2px dashed var(--paper-2); }
+.pg-bar button { width: 56px; height: 44px; border-radius: 12px; border: 2px solid var(--edge); background: var(--paper); font: inherit; font-size: calc(22px * var(--ts, 1)); font-weight: 900; cursor: pointer; color: var(--ink); }
+.pg-bar button:disabled { opacity: 0.35; cursor: default; }
+.pg-where { font-weight: 800; color: var(--ink-soft); min-width: 64px; text-align: center; }
+/* B7 (D-210): «‹ Back» to the window this one was opened from. */
+.win-nav { display: flex; margin: -4px 52px 6px 0; order: -1; flex: 0 0 auto; width: auto; }
+.win-back { min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 2px solid var(--edge); background: var(--paper-2); font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }

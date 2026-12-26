@@ -82,6 +82,7 @@ import {
   BEARD_COUNT, BROWS_COUNT, CLOTH_COLORS, GLASSES_COUNT, HAIR_COLORS, HAIR_STYLE_COUNT, hexToCss, PALETTE_HEX, PANTS_COLORS, SKIN_TONES, TOP_COUNT,
 } from '../render/palette';
 import { clear, h } from './dom';
+import { paginate, type Pager } from './windowPager';
 import { showPetsPanel } from './panels/petsPanel';
 import { hardwareTabOpen, showHardwarePanel, showIndustryPanel } from './panels/hardwarePanel';
 import type { PanelHost } from './panels/host';
@@ -187,6 +188,11 @@ type LooksTab = (typeof LOOKS_TABS)[number];
 const MENU_TABS = ['game', 'settings', 'studio', 'about'] as const;
 type MenuTab = (typeof MENU_TABS)[number];
 
+/** B7 (D-210): windows that are tabs of one destination (moving between them is sideways, not deeper). */
+const TAB_GROUPS = [['team', 'research', 'hardware', 'finance', 'pets'], ['products', 'daily', 'rivals', 'industry', 'story']];
+/** Windows that never offer «‹ Back» (questions that must be answered, the start of a game, confirmations). */
+const NO_BACK = ['decision', 'confirm', 'creator', 'newgame', 'title', 'dayone', 'announce', 'red', 'load', 'designer', 'console-party'];
+
 export class GameUI {
   /** 0.28.0 (audit): the candidates notice is shown once, then only when hiring is possible. */
   private cvToastShown = false;
@@ -246,6 +252,8 @@ export class GameUI {
       },
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
+    // B7 (D-210): a turned screen splits the open window again (pages that fit the new shape).
+    window.addEventListener('resize', () => this.pager?.refresh());
     // 0.21.0: back to the whole office (only shown when the camera moved or follows someone).
     this.camBtn = h('button.pill.cam-overview', { id: 'cam-overview', onclick: () => this.scene.rig.overview() });
     root.append(this.camBtn);
@@ -1289,6 +1297,7 @@ export class GameUI {
   private openModal(kind: string, card: HTMLElement, opts: { pause?: boolean; cls?: string } = {}): void {
     // Moving from a window that paused (Team) to one that does not (Pets, a tab away): time runs again.
     const pausedBefore = !!this.modal && this.modalPaused;
+    const replacedKind = this.modal ? this.modalKind : '';
     this.closeModal(false, true);
     if (opts.pause === false && pausedBefore && this.resumeSpeed && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
     this.logModal(`open ${kind}`);
@@ -1312,8 +1321,62 @@ export class GameUI {
       },
     }, card);
     this.root.append(this.modal);
+    // B7 (D-210): no window scrolls — one that does not fit turns pages. Rebuilt by an action inside it (same
+    // window), it stays on the page the player was on.
+    // B7 (D-210): «‹ Back» returns to the window this one was opened from (tabs of the same group are side by side:
+    // they share the way back). Closing with × leaves every window.
+    if (replacedKind && replacedKind !== kind) {
+      const lateral = TAB_GROUPS.some((g) => g.includes(replacedKind) && g.includes(kind));
+      if (this.backing) this.backing = false;
+      else if (!lateral && this.reopenable(replacedKind) && !NO_BACK.some((k) => kind.startsWith(k))) this.navStack.push({ kind: replacedKind, page: this.windowPage });
+    } else if (!replacedKind) this.navStack = [];
+    const back = replacedKind !== kind || this.navStack.length ? this.navStack[this.navStack.length - 1] : undefined;
+    if (back && !NO_BACK.some((k) => kind.startsWith(k))) {
+      const where = this.windowName(back.kind);
+      const btn = h('button.win-back', { id: 'win-back', 'aria-label': t('nav.back_to', { where }), onclick: () => this.goBack() }, '‹ ', where);
+      card.insertBefore(h('div.win-nav', null, btn), card.querySelector(':scope > .close')?.nextSibling ?? card.firstChild);
+    }
+    const keepPage = replacedKind === kind ? this.windowPage : this.restorePage ?? 0;
+    this.restorePage = null;
+    this.windowPage = keepPage;
+    this.pager = paginate(card, keepPage, (p) => { this.windowPage = p; });
     this.renderHud(true);
   }
+  /** B7 (D-210): the windows the open one was reached from (for «‹ Back»), and the page to restore. */
+  private navStack: { kind: string; page: number }[] = [];
+  /** The tab chosen inside a window, so going back finds it as it was. */
+  private lastTab: { story?: 'diary' | 'lessons'; rivals?: 'studios' | 'brands' } = {};
+  private backing = false;
+  private restorePage: number | null = null;
+  private reopenable(kind: string): boolean { return !!this.reopener(kind); }
+  private reopener(kind: string): (() => void) | null {
+    const m: Record<string, () => void> = {
+      hub: () => this.showHub(), notices: () => this.showNotices(), team: () => this.showTeam(), research: () => this.showResearch(),
+      finance: () => this.showFinance(), pets: () => this.showPets(), hardware: () => this.showHardware(), products: () => this.showProducts(),
+      daily: () => this.showDaily(), story: () => this.showStory(this.lastTab.story), rivals: () => this.showRivals(this.lastTab.rivals), industry: () => this.showIndustry(),
+      menu: () => this.showMenu(), contracts: () => this.showContracts(), project: () => this.showProjectPanel(), achievements: () => this.showAchievements(),
+      museum: () => this.showMuseum(), help: () => this.showHelp(),
+    };
+    return m[kind] ?? null;
+  }
+  /** The name of a window, as its button or tab calls it. */
+  private windowName(kind: string): string {
+    const k: Record<string, string> = { hub: 'hub.more', notices: 'notices.title', project: 'nav.project', menu: 'hub.more', contracts: 'nav.contracts', achievements: 'nav.achievements', museum: 'nav.museum', help: 'nav.help' };
+    return t(k[kind] ?? `hub.tab.${kind}`);
+  }
+  /** «‹ Back»: the previous window, rebuilt from the game as it is now, on the page the player left it. */
+  goBack(): void {
+    const prev = this.navStack.pop();
+    const open = prev && this.reopener(prev.kind);
+    if (!prev || !open) return;
+    this.backing = true;
+    this.restorePage = prev.page;
+    open();
+    this.backing = false;
+  }
+  /** B7 (D-210): the open window's pages, and the page the player is on. */
+  pager: Pager | null = null;
+  private windowPage = 0;
 
   closeModal(resume = false, replacing = false): void {
     if (!this.modal) return;
@@ -1321,8 +1384,14 @@ export class GameUI {
     // The reviews step counts once the player has seen (and closed) the results — not when something replaced them.
     if (this.modalKind.startsWith('results:') && !replacing) this.tutorial.mark('reviews');
     if (!replacing) this.sfx('close');
+    const hook = this.modalCloseHook;
+    this.modalCloseHook = null;
+    hook?.();
     this.modal.remove();
     this.modal = null;
+    this.pager?.destroy();
+    this.pager = null;
+    if (!replacing) this.navStack = [];
     this.modalKind = '';
     if (resume && this.state.setupComplete && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
     this.renderHud(true);
@@ -1749,6 +1818,14 @@ export class GameUI {
       platforms: ['pc'] as string[],
       engine: defaultEngine(s) as EngineChoice,
     };
+    // B7 (D-210): closed without starting, the plan is kept — reopened, it is as the player left it (what is no
+    // longer possible falls back to the defaults; the start checks everything again).
+    const draft = this.npDraft && this.npDraft.second === second && !opts.sequel && this.npDraft.day >= s.day - 120 ? this.npDraft : null;
+    if (draft) {
+      const d = draft.plan as typeof plan;
+      Object.assign(plan, { name: d.name, topicId: TOPICS.some((x) => x.id === d.topicId) ? d.topicId : plan.topicId, size: d.size, focus: d.focus, budget: Math.min(d.budget, maxBudget), days: d.days, price: d.price, features: [...d.features], prototype: d.prototype, audience: d.audience, platforms: [...d.platforms], engine: d.engine, soundtrack: d.soundtrack, visuals: d.visuals, big: { ...d.big } });
+    }
+    let started = false;
     // HW (D-189): the engine is a choice once the studio is in the technology stage (before: as always).
     const engineOpen = !!s.company.engine || hwBranchesOpen(s);
     const est = h('div.row', { id: 'np-estimate' });
@@ -2196,8 +2273,8 @@ export class GameUI {
     type NpPage = { el: HTMLElement; on: () => boolean };
     const pages: Record<NpTab, NpPage[]> = { game: [], production: [], content: [], market: [], summary: [] };
     const visiblePages = (k: NpTab) => pages[k].filter((p) => p.on());
-    let curTab: NpTab = 'game';
-    let curPage = 0;
+    let curTab: NpTab = draft?.tab && (draft.tab as NpTab) in pages ? (draft.tab as NpTab) : 'game';
+    let curPage = draft?.page ?? 0;
     const visited = new Set<NpTab>(['game']);
     const tabBar = h('ol.np-steps', { 'aria-label': t('np.steps') });
     const stepNo = h('span.np-stepno', { id: 'np-stepno' });
@@ -2310,6 +2387,8 @@ export class GameUI {
     startWrap.append(h('button.big-btn.mint', { id: 'start-project', onclick: () => {
       const res = this.game.dispatch(startCmd());
       if (!res.ok) return this.toast(res.error === 'no_reserve' ? this.fundsWhy(planFunds(s, startCmd())) : t(`error.${res.error}`), 'alert');
+      started = true;
+      this.npDraft = null;
       this.closeModal();
       this.setSpeed(this.resumeSpeed || 1);
       this.toast(t('toast.go'), 'rocket');
@@ -2332,9 +2411,14 @@ export class GameUI {
     pager(() => dealBox.querySelector('.tiles'));
     pager(() => directionBox.querySelector('.tiles'));
     new ResizeObserver(() => relayout()).observe(body);
-    showTab(curTab);
+    showTab(curTab, curPage);
     this.openModal('new-project', card);
+    this.modalCloseHook = () => { if (!started) this.npDraft = { second, day: s.day, tab: curTab, page: curPage, plan: JSON.parse(JSON.stringify(plan)) }; };
   }
+  /** B7 (D-210): the plan of a game closed before starting it. */
+  private npDraft: { second: boolean; day: number; tab: string; page: number; plan: unknown } | null = null;
+  /** Called when the open window closes (or is replaced), once. */
+  private modalCloseHook: (() => void) | null = null;
 
   // ---------------------------------------------------------- project panel
   /** 0.27.0 (D-083): announcing the game — a promise (or none) and a campaign; costs and risks in words. */
@@ -2815,6 +2899,7 @@ export class GameUI {
 
   showStory(tab: 'diary' | 'lessons' = 'diary'): void {
     const s = this.state;
+    this.lastTab.story = tab;
     this.tutorial.mark('story');
     const mems = [...s.story.memories].reverse();
     // Prerelease 1 (D-135): the journal and «what we've learned», in two tabs (one screen each).
@@ -3729,6 +3814,7 @@ export class GameUI {
    */
   showRivals(tab: 'studios' | 'brands' = 'studios'): void {
     const s = this.state;
+    this.lastTab.rivals = tab;
     const rivals = s.world.rivals ?? {};
     const strong = playerStronghold(s);
     const tabs = h('div.chips.ach-tabs', { role: 'tablist' }, ...(['studios', 'brands'] as const).map((k) =>

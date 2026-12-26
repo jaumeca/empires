@@ -7,7 +7,9 @@
  * - buttons or inputs cut off by the screen edge (not reachable);
  * - on touch screens, tap targets smaller than 44 × 44 px (0.39.0; was 32);
  * - text smaller than 11 px; text cut inside its box (a label wider than its button);
- * - the window's close button covered or off-screen.
+ * - the window's close button covered or off-screen;
+ * - B7 (D-203/D-210): a window (or the decoration dock) that needs scrolling — no scroll anywhere: steps, tabs
+ *   or pages instead; and controls under 44 px also with a mouse.
  * Emulation only (Chromium, software GPU): it says nothing about a real
  * phone's speed or its browser quirks — see the physical checklist in docs.
  * Usage: node tools/e2e/audit.cjs http://localhost:4173 <outDir> [sizes]
@@ -68,8 +70,17 @@ function measure(arg) {
     const inRow = hsr && hsr.left >= -1 && hsr.right <= W + 1;
     if (!inRow && (r.right > W + 1 || r.left < -1)) issues.push({ kind: 'control_cut_sideways', detail: label(el) });
     else if (!inScroller && (r.bottom > H + 1 || r.top < -1)) issues.push({ kind: 'control_off_screen', detail: label(el) });
-    if (touch && el.type !== 'range' && el.type !== 'checkbox' && (r.width < TAP || r.height < TAP) && !el.closest('.diag')) issues.push({ kind: 'small_tap_target', detail: `${label(el)} ${Math.round(r.width)}×${Math.round(r.height)}` });
+    if ((touch || arg.tapAll) && el.type !== 'range' && el.type !== 'checkbox' && (r.width < TAP || r.height < TAP) && !el.closest('.diag')) issues.push({ kind: 'small_tap_target', detail: `${label(el)} ${Math.round(r.width)}×${Math.round(r.height)}` });
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX === 'hidden') issues.push({ kind: 'text_cut', detail: label(el) });
+  }
+  // B7: nothing that scrolls up and down in what the player is looking at (a window, or the decoration dock).
+  {
+    const roots = [modal, document.querySelector('.decor-dock')].filter(Boolean);
+    for (const root of roots) for (const el of [root, ...root.querySelectorAll('*')]) {
+      if (!vis(el)) continue;
+      const oy = getComputedStyle(el).overflowY;
+      if (/(auto|scroll)/.test(oy) && el.scrollHeight > el.clientHeight + 2) issues.push({ kind: 'window_scrolls', detail: `${label(el).slice(0, 40)}.${String(el.className).split(' ')[0]} +${el.scrollHeight - el.clientHeight}px` });
+    }
   }
   const texts = [...scope.querySelectorAll('*')].filter((el) => el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(el) && !el.closest('.diag'));
   const tiny = texts.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 11);
@@ -110,7 +121,7 @@ function measure(arg) {
       await page.waitForTimeout(wait);
       await page.addStyleTag({ content: '.diag{display:none!important}' });
       if (size.safe) await page.addStyleTag({ content: `:root{--safe-top:${size.safe[0]}px;--safe-right:${size.safe[1]}px;--safe-bottom:${size.safe[2]}px;--safe-left:${size.safe[3]}px}` });
-      const m = await page.evaluate(measure, { touch: size.touch, tap: TAP });
+      const m = await page.evaluate(measure, { touch: size.touch, tap: TAP, tapAll: true });
       rows.screens[name] = m;
       await page.screenshot({ path: path.join(out, `${size.id}-${name}.jpg`), type: 'jpeg', quality: 70 });
     };
