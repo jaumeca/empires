@@ -44,7 +44,7 @@ import { launchTier } from '../sim/systems/launch';
 import { scoreBand } from '../sim/systems/scoreBand';
 import { currentPrefs, reducedMotion, savePrefs, TEXT_SIZES } from './a11y';
 import { installLongPress } from './iconHints';
-import { classify, NoticeTray, ToastQueue, type Floating, type NoticeGo, type NoticeLevel } from './notifications';
+import { classify, NoticeTray, readMs, ToastQueue, type Floating, type NoticeGo, type NoticeLevel } from './notifications';
 import { ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTechPath, rivalTitle } from '../sim/systems/industry';
@@ -1170,9 +1170,14 @@ export class GameUI {
   }
   private armFloat(el: HTMLElement): void {
     clearTimeout(this.floatTimer);
-    // Shorter when others are waiting, so the line moves.
-    const ms = (Number(el.dataset.ms) || 3800) - (this.floatQueue.waiting.length ? 1000 : 0);
-    this.floatTimer = window.setTimeout(() => this.endFloat(), ms);
+    // B1 (D-203): an important notice waits until it is tapped (it says so); the rest stay as long as
+    // their text takes to read. Every one of them is in the tray, to read again.
+    if (el.dataset.level === 'important') {
+      el.classList.add('sticky');
+      if (!el.querySelector('.toast-tap')) el.append(h('span.toast-tap', { 'aria-hidden': 'true' }, '×'));
+      return;
+    }
+    this.floatTimer = window.setTimeout(() => this.endFloat(), readMs(el.textContent ?? '', this.floatQueue.waiting.length > 0));
   }
   private endFloat(): void {
     clearTimeout(this.floatTimer);

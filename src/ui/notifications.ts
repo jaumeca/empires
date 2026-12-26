@@ -151,3 +151,13 @@ export class ToastQueue<T extends Floating = Floating> {
     this.line = [];
   }
 }
+
+/**
+ * B1 (D-203): how long a notice stays: what its text takes to read (≈ 230 words a minute, plus a moment
+ * to notice it), between 3.5 and 12 seconds; a little shorter when others are waiting.
+ */
+export function readMs(text: string, others = false): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const ms = Math.min(12000, Math.max(3500, 1800 + words * 260));
+  return others ? Math.max(3000, Math.round(ms * 0.8)) : ms;
+}

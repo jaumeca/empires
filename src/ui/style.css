@@ -1327,3 +1327,7 @@ html.touch .pp-switch button { min-height: 44px; }
 .btn-refused { animation: btn-refused 0.32s ease; }
 @keyframes btn-refused { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .btn-refused { animation: none; } }
+
+/* B1 (D-203): an important notice waits to be tapped; the × says it can be closed. */
+.toast.sticky { padding-right: 34px; position: relative; }
+.toast .toast-tap { position: absolute; top: 4px; right: 8px; font-weight: 900; font-size: calc(18px * var(--ts, 1)); color: var(--ink-soft); }

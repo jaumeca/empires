@@ -85,3 +85,20 @@ describe('ToastQueue', () => {
     expect(q.waiting).toHaveLength(2);
   });
 });
+
+/** B1 (D-203): a notice stays as long as its text takes to read (it used to be 3.8 s for any text). */
+import { readMs } from '../../src/ui/notifications';
+describe('readMs', () => {
+  it('gives a long notice more time than a short one, within limits', () => {
+    const short = readMs('Guardado.');
+    const long = readMs('Marta quiere hablar contigo sobre su sueldo: dice que en otros estudios le pagarían bastante más y que se lo está pensando en serio.');
+    expect(short).toBeGreaterThanOrEqual(3500);
+    expect(long).toBeGreaterThan(short + 3000);
+    expect(readMs('palabra '.repeat(200))).toBe(12000);
+  });
+  it('is a little shorter when others are waiting, never under 3 s', () => {
+    const t = 'Un aviso de longitud media con unas cuantas palabras dentro para leer.';
+    expect(readMs(t, true)).toBeLessThan(readMs(t));
+    expect(readMs('Hola', true)).toBeGreaterThanOrEqual(3000);
+  });
+});
