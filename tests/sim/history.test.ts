@@ -42,8 +42,9 @@ describe('long games: history and saves', () => {
     // 0.42.0 (M3): the computer models already announced — bounded by the catalogue, not per product.
     // M5: the weekly bill, the bank's memory and the last weeks of income — bounded too.
     const fixed = JSON.stringify(s.company.pcSeen ?? []).length + JSON.stringify(s.company.accrued ?? {}).length + JSON.stringify(s.company.incomeWeeks ?? []).length + JSON.stringify(s.company.credit ?? {}).length + 40;
-    expect((text.length - industry - fixed) / s.projects.length).toBeLessThan(5200); // ~5 KB per product (more decisions per game since F3.4/D-058). M6: 5120 → 5200 — the slower climb changed this career's path
+    expect((text.length - industry - fixed) / s.projects.length).toBeLessThan(5250); // ~5 KB per product (more decisions per game since F3.4/D-058). M6: 5120 → 5200 — the slower climb changed this career's path
     // (5126 → 5148 B; the difference is which story events happened, not a new per-product field: checked key by key).
+    // B5 (D-208): 5200 → 5250 — the yearly agenda changed this career's path (5210 B: a press preview happened; same keys, checked).
     expect(deserialize(text)).toEqual(s);
   });
   it('a long game is still deterministic (compaction included)', () => {

@@ -24,7 +24,7 @@ export function maybeOfferBigIdea(state: GameState, p: Project, founder: Empiria
   p.bigIdeaOffered = true;
   // 0.28.0 (D-085): fewer repeated interruptions — always in the first games, then in about half of them.
   if (state.projects.filter((q) => q.result).length >= 3 && hashUnit(state.seed, p.id, 'big-idea') >= 0.5) return;
-  const extraDays = p.size === 'small' ? 10 : 14;
+  const extraDays = p.size === 'mini' ? 7 : p.size === 'small' ? 10 : 14;
   const decision: PendingDecision = {
     id: newId(state, 'D'),
     kind: 'big_idea',
@@ -119,7 +119,7 @@ export function resolveDecision(
   } else if (d.kind === 'super_crossroads') {
     resolveCrossroads(state, p, optionId); // 0.36.0 (D-105)
   } else if (d.kind === 'big_idea') {
-    const extraDays = p.size === 'small' ? 10 : 14;
+    const extraDays = p.size === 'mini' ? 7 : p.size === 'small' ? 10 : 14;
     if (optionId === 'approve') {
       const cfg = SIM_CONFIG.bigIdea.approve;
       const id = record(state, { kind: 'decision', text: { key: 'ledger.big_idea.approve', params: { days: extraDays } }, causes: [], tone: 1, projectId: p.id });

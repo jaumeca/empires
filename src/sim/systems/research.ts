@@ -273,7 +273,7 @@ export function specialtyFits(s: GameState, p: Project): boolean {
     case 'ai': return f.includes('smart_ai') || f.includes('open_world') || p.topicId === 'city';
     case 'design': return f.includes('story') || p.topicId === 'mystery';
     case 'sound': return !!p.soundtrack;
-    case 'tools': return p.size !== 'small';
+    case 'tools': return p.size !== 'small' && p.size !== 'mini';
     case 'optimization': return (p.platforms?.length ?? 1) >= 2;
     case 'production': return p.size === 'large';
     case 'quality': return true;

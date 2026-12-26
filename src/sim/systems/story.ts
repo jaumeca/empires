@@ -78,7 +78,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'veteran', cat: 'social', done: (s) => s.empirians.some((e) => e.id !== s.founderId && e.hiredDay !== undefined && s.day - e.hiredDay >= 5 * 365) },
   // Decisions.
   { id: 'worth_the_wait', cat: 'decisions', done: (s) => games(s).some((p) => p.deadlineDay > p.originalDeadlineDay && p.result!.averageScore >= 8) },
-  { id: 'on_our_own', cat: 'decisions', done: (s) => games(s).some((p) => p.size !== 'small' && !p.deal && !p.commission && p.result!.averageScore >= 8) },
+  { id: 'on_our_own', cat: 'decisions', done: (s) => games(s).some((p) => p.size !== 'small' && p.size !== 'mini' && !p.deal && !p.commission && p.result!.averageScore >= 8) },
   // The long run.
   { id: 'decade', cat: 'long', done: (s) => s.day >= 10 * 365 },
   { id: 'twenty_games', cat: 'long', done: (s) => games(s).length >= 20 },
@@ -91,7 +91,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'underdog', cat: 'secret', secret: true, done: (s) => (s.company.awards ?? []).some((a) => a.cat === 'goty' && s.projects.find((p) => p.id === a.projectId)?.size === 'small') },
   { id: 'late_love', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.lateFame !== undefined) },
   { id: 'second_life', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.result!.revived) },
-  { id: 'spotless', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.size !== 'small' && !!p.bugs && p.bugs.hidden + p.bugs.known === 0) },
+  { id: 'spotless', cat: 'secret', secret: true, done: (s) => games(s).some((p) => p.size !== 'small' && p.size !== 'mini' && !!p.bugs && p.bugs.hidden + p.bugs.known === 0) },
   { id: 'cat_people', cat: 'secret', secret: true, done: (s) => games(s).filter((p) => p.topicId === 'cat-puzzle').length >= 3 },
 ];
 

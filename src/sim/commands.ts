@@ -277,6 +277,12 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       const large = cmd.size === 'large';
       // M6: medium games once the studio has several small ones behind it (the interface shows what is missing).
       if (cmd.size === 'medium' && !unlocked(state, 'studio')) return fail('size_locked');
+      // B5 (D-208): the minigame, from the second game on; short and cheap.
+      if (cmd.size === 'mini') {
+        if (!unlocked(state, 'planning')) return fail('size_locked');
+        if (cmd.days > SIM_CONFIG.mini.maxDays) return fail('invalid_duration');
+        if (cmd.price > SIM_CONFIG.mini.maxPrice) return fail('invalid_price');
+      }
       if (large) {
         if (!unlocked(state, 'bigproduction')) return fail('locked');
         if (state.empirians.length < B.minTeam) return fail('large_team');

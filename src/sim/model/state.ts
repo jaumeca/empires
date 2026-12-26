@@ -171,7 +171,7 @@ export interface Relation {
 }
 
 /** Progression unlocks (D-062, docs/PROGRESSION.md). */
-export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label' | 'commissions' | 'distribution';
+export type UnlockId = 'equipment' | 'planning' | 'newspaper' | 'contracts' | 'team' | 'studio' | 'expansion' | 'products' | 'bigproduction' | 'direction' | 'teams' | 'research' | 'platforms' | 'label' | 'commissions' | 'distribution' | 'superproduction';
 
 /** D.4: indie (small, small team), ambitious (medium with features) or standard. */
 export type ProjectProfile = 'indie' | 'ambitious' | 'standard' | 'blockbuster';
@@ -253,7 +253,8 @@ export interface Hiring {
 }
 
 export type ProjectPhase = 'concept' | 'production' | 'polish' | 'released';
-export type ProjectSize = 'small' | 'medium' | 'large';
+/** B5 (D-208): five sizes — mini, small, medium, large and (a large game with `big.super`) superproduction. */
+export type ProjectSize = 'mini' | 'small' | 'medium' | 'large';
 
 export interface DecisionOption {
   id: string;

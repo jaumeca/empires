@@ -170,7 +170,8 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   p.phase = 'released';
   p.result = { releasedDay: state.day, price: p.price, reviews, averageScore, weeklySales: [], totalUnits: 0, revenue: 0, explanation };
   // R-021 (D-200): the par grows with fame — a famous studio stays famous with good games, not with any game.
-  state.company.reputation = Math.max(0, Math.min(100, state.company.reputation + (averageScore - famePar(state.company.reputation)) * 4));
+  // B5 (D-208): a minigame moves the studio's name half as much (no reputation by churning out minis).
+  state.company.reputation = Math.max(0, Math.min(100, state.company.reputation + (averageScore - famePar(state.company.reputation)) * 4 * (p.size === 'mini' ? SIM_CONFIG.mini.milestoneWeight : 1)));
   founder.activity = 'celebrating';
   gainXp(state, founder, 'management', C.progression.managementPerRelease, emit);
   relationsRelease(state, p, emit);

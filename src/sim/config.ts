@@ -26,7 +26,7 @@ export const SIM_CONFIG = {
     overlap: 1,
     maxPlatforms: 3,
     /** Certification and testing fee multiplier by size. */
-    certSize: { small: 1, medium: 3, large: 8 } as Record<string, number>,
+    certSize: { mini: 1, small: 1, medium: 3, large: 8 } as Record<string, number>,
     /** Exclusive to one platform (not PC): kits lent, featured in its store, no port for a while. */
     exclusiveBoost: 1.5,
     exclusiveHype: 0.4,
@@ -96,13 +96,13 @@ export const SIM_CONFIG = {
   /** 0.33.0 (D-097): publishers' advances (per game size, before the publisher's own multiplier). */
   deals: {
     /** With no game of that size yet: what the publisher cautiously expects it to make. */
-    unknownRevenue: { small: 30000, medium: 90000, large: 250000 } as Record<string, number>,
+    unknownRevenue: { mini: 10000, small: 30000, medium: 90000, large: 250000 } as Record<string, number>,
     /** That figure with reputation 0 (×1 at reputation 50, up to ×(2 − repFloor) at 100). */
     repFloor: 0.6,
     /** Recent games of the same size the publisher looks at. */
     recentGames: 3,
     /** 0.35.0: below this advance the publisher is not interested (no hollow 0 € offers). */
-    minAdvance: { small: 1000, medium: 3000, large: 8000 } as Record<string, number>,
+    minAdvance: { mini: 400, small: 1000, medium: 3000, large: 8000 } as Record<string, number>,
     /** 0.38.0 (D-114): each week past the delivery date adds this to the publisher's share (capped). */
     latePerWeek: 0.03, lateMaxShare: 0.15,
   },
@@ -125,7 +125,7 @@ export const SIM_CONFIG = {
     /** Work points per tick for a skill-5 founder at full efficiency. */
     basePointsPerTick: 1.0,
     /** Points of work required per project size. */
-    requiredPoints: { small: 220, medium: 520, large: 1250 } as Record<string, number>,
+    requiredPoints: { mini: 95, small: 220, medium: 520, large: 1250 } as Record<string, number>,
     /** Fraction of required points that make up the concept phase. */
     conceptFraction: 0.15,
     /** Productivity multiplier from budget: 1 + maxBoost * (1 - e^(-dailySpend / spendScale)). */
@@ -188,6 +188,14 @@ export const SIM_CONFIG = {
     platformsGames: 4,
     researchGames: 5, // kept at 5: at 6 the pause to research paid by itself (career sim, RN vs RS)
     expansionGames: 5,
+    /** B5 (D-208): games released before the superproduction rung is presented (and year 5). */
+    superGames: 10,
+    /**
+     * B5 (D-208): something new every year from 1 to 5. Besides its milestone, an unlock waits for this year of
+     * the game (year 1 = from the start). Measured with tools/sim-runner/years.report.ts. The superproduction
+     * (a size, not an unlock) waits for year 5 (`superprod.minYear`).
+     */
+    minYear: { platforms: 2, commissions: 2, distribution: 3, label: 4, superproduction: 5 } as Partial<Record<string, number>>, // big productions keep their own pace (~year 2): from year 3 they stopped paying off (bigProduction.test)
   },
   progression: {
     gainMax: 3,
@@ -333,7 +341,7 @@ export const SIM_CONFIG = {
      * people, each extra one adds only `crowdShare` of what they would (small and
      * medium games; large games have room for everyone).
      */
-    crowdCap: { small: 3, medium: 6 } as Partial<Record<string, number>>,
+    crowdCap: { mini: 2, small: 3, medium: 6 } as Partial<Record<string, number>>,
     crowdShare: 0.3,
     severanceWeeks: 2,
     fireMorale: 12,
@@ -686,8 +694,8 @@ export const SIM_CONFIG = {
     /** Bigger games reach more players and justify higher prices (D-030). */
     // 0.38.0 (D-116): large 2.6 → 3.0. A big game costs 2.4× the work of a medium one; with 2.6 it reached only 1.37×
     // the players and almost never paid off in five years (1 of 12 seeds). Now a real bet: it loses more often than it wins.
-    sizeAudience: { small: 1, medium: 1.9, large: 3.0 } as Record<string, number>,
-    sizePriceBonus: { small: 0, medium: 3, large: 6 } as Record<string, number>,
+    sizeAudience: { mini: 0.45, small: 1, medium: 1.9, large: 3.0 } as Record<string, number>,
+    sizePriceBonus: { mini: -1.5, small: 0, medium: 3, large: 6 } as Record<string, number>,
   },
   /** GT.6 (D-064): products after launch. See docs/PRODUCTS.md. */
   /** Creative identity (0.28.0, D-086): audience and direction. Measured with tools/sim-runner/identity.report.ts. */
@@ -732,7 +740,7 @@ export const SIM_CONFIG = {
     surpriseAt: 7.8,
     surpriseSales: 1.2,
     surpriseDays: 28,
-    campaignCost: { small: [0, 2000, 6000], medium: [0, 4000, 12000], large: [0, 0, 0] } as Record<string, readonly number[]>,
+    campaignCost: { mini: [0, 1000, 3000], small: [0, 2000, 6000], medium: [0, 4000, 12000], large: [0, 0, 0] } as Record<string, readonly number[]>,
     /** A promised date makes the on-time / late effect on reliability count this much more. */
     dateFactor: 1.5,
     /** A "polished game" promise is kept with this score or more. */
@@ -757,7 +765,7 @@ export const SIM_CONFIG = {
     /** Console and handheld players love a showcase look (their share of the launch). */
     showcaseConsole: 1.15,
     /** Its own soundtrack: money up front (by size), a little more polish, and fans who remember it. */
-    soundtrackCost: { small: 3000, medium: 9000, large: 25000 } as Record<string, number>,
+    soundtrackCost: { mini: 1500, small: 3000, medium: 9000, large: 25000 } as Record<string, number>,
     soundtrackCeiling: 0.15,
     soundtrackFans: 1.3,
     /** Games with smart AI or open worlds keep selling longer with a simulation engine. */
@@ -888,6 +896,11 @@ export const SIM_CONFIG = {
    */
   eras: { onlineYear: 8, worldsYear: 15, onlineMultiplayer: 1.2, onlineMultiplatform: 1.1, worldsLiving: 1.2, worldsLarge: 1.1 },
 
+  /**
+   * B5 (D-208): the minigame — the smallest size. Quick and cheap, but it reaches few players at a low price,
+   * has room for one feature, scores lower on content and counts as half a game for the studio's milestones.
+   */
+  mini: { maxDays: 42, maxPrice: 9.99, milestoneWeight: 0.5 },
   /** 0.36.0 (D-105): superproductions (systems/superproduction.ts). Measured with careers.ts (strategy SP). */
   superprod: {
     minTeam: 8,

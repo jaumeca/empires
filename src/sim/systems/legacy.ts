@@ -29,7 +29,7 @@ export function studioIdentity(s: GameState): { id: Identity; params: Record<str
   if ((last.length >= 4 && avg >= 8) || awards.some((a) => a.cat === 'goty')) out.push({ id: 'quality', score: 3 + avg / 3 + awards.filter((a) => a.cat === 'goty').length, params: {} });
   const feats = last.length ? last.reduce((a, p) => a + (p.features?.length ?? 0), 0) / last.length : 0;
   if (awards.some((a) => a.cat === 'innovation') || (last.length >= 4 && feats >= 2)) out.push({ id: 'innovators', score: 3 + feats, params: {} });
-  if (awards.some((a) => a.cat === 'indie') || (rel.length >= 4 && s.empirians.length <= 2 && rel.every((p) => p.size === 'small') && avg >= 7.5)) out.push({ id: 'indie', score: 3.5, params: {} });
+  if (awards.some((a) => a.cat === 'indie') || (rel.length >= 4 && s.empirians.length <= 2 && rel.every((p) => p.size === 'small' || p.size === 'mini') && avg >= 7.5)) out.push({ id: 'indie', score: 3.5, params: {} });
   const byTopic: Record<string, number[]> = {};
   for (const p of rel) (byTopic[p.topicId] ??= []).push(p.result!.averageScore);
   const master = Object.entries(byTopic).filter(([, xs]) => xs.length >= 4 && xs.reduce((a, b) => a + b, 0) / xs.length >= 7).sort((a, b) => b[1].length - a[1].length)[0];

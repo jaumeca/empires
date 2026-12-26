@@ -5,6 +5,7 @@ import type { Empirian, GameState, PendingDecision, Project, TextRef } from '../
 import { book } from './finance';
 import { productionProgress } from './project';
 import { techUnlock } from './research';
+import { unlocked } from './progress';
 import { remember } from './story';
 import { addNews } from './world';
 import { atLeast } from '../../content/officeSizes';
@@ -25,6 +26,8 @@ const k = (key: string, params?: TextRef['params']): TextRef => (params ? { key,
 /** Why this studio can't make a superproduction now (null = it can). */
 export function superBlock(s: GameState, budget: number, days: number): string | null {
   if (!techUnlock(s, 'superproduction')) return 'locked';
+  // B5 (D-208): the top of the ladder, presented in year 5 (a studio that already made one keeps it).
+  if (!unlocked(s, 'superproduction') && !s.projects.some((p) => !!p.big?.super)) return 'super_year';
   if (!atLeast(s.office.size, 'hq')) return 'super_office'; // the headquarters or the studio's own building (D-132)
   if (s.empirians.length < S().minTeam) return 'super_team';
   if (budget < S().minBudget || budget > S().maxBudget) return 'super_budget';

@@ -24,7 +24,7 @@ const K = () => SIM_CONFIG.ambition;
 
 export function profileFor(state: GameState, size: string, features: number): ProjectProfile {
   if (size === 'large') return 'blockbuster';
-  if (size === 'small' && state.empirians.length <= 2) return 'indie';
+  if ((size === 'small' || size === 'mini') && state.empirians.length <= 2) return 'indie';
   if (size === 'medium' && features >= K().ambitiousFeatures) return 'ambitious';
   return 'standard';
 }

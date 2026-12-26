@@ -1,3 +1,4 @@
+import { unlockYear } from '../../src/sim/systems/progress';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
@@ -30,6 +31,9 @@ describe('indie label (D-109)', () => {
     expect(g.state.company.label).toBeUndefined();
     madeGames(g.state, 'kart', K.unlockGames);
     g.state.company.reputation = K.unlockRep;
+    // B5 (D-208): eight games and a name are not enough before year 4.
+    expect(unlocked(g.state, 'label')).toBe(false);
+    g.state.day = (unlockYear('label') - 1) * 365;
     expect(unlocked(g.state, 'label')).toBe(true);
   });
 

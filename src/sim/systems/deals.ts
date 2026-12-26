@@ -16,7 +16,7 @@ import { record } from '../core/ledger';
  * The advance grows with the game's size and the studio's reputation.
  */
 const K = () => SIM_CONFIG.deals;
-const SIZE_ORDER: Record<ProjectSize, number> = { small: 0, medium: 1, large: 2 };
+const SIZE_ORDER: Record<ProjectSize, number> = { mini: -1, small: 0, medium: 1, large: 2 };
 
 export function dealsOpen(s: GameState): boolean {
   return unlocked(s, 'studio');

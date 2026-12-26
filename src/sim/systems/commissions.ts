@@ -26,7 +26,7 @@ import { TITLE_WORDS } from './industry';
  * - A late or weak delivery costs part of the fee, reputation and the client's trust.
  */
 const K = () => SIM_CONFIG.commissions;
-const SIZE_ORDER: Record<ProjectSize, number> = { small: 0, medium: 1, large: 2 };
+const SIZE_ORDER: Record<ProjectSize, number> = { mini: -1, small: 0, medium: 1, large: 2 };
 
 export interface CommissionOffer {
   id: string;

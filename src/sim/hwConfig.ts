@@ -32,7 +32,7 @@ export const HW = {
     /** Vértice, the licensed engine: always current, a bit of ceiling and less work, for a fee per game. */
     licensed: 0.82,
     licensedWork: 0.93,
-    licenceFee: { small: 2500, medium: 12000, large: 45000 } as Record<string, number>,
+    licenceFee: { mini: 1000, small: 2500, medium: 12000, large: 45000 } as Record<string, number>,
     /** A new version: research work and money (grow with the version and the generation). */
     versionWork: 600,
     versionCost: 40000,

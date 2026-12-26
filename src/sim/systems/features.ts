@@ -79,7 +79,7 @@ export function hashUnit(seed: number, a: string, b: string): number {
 /** Why a feature can't be chosen now (null = available). */
 export function featureLock(state: GameState, f: FeatureDef, size: string): string | null {
   if (f.replacedByPlatforms && unlocked(state, 'platforms')) return 'replaced';
-  if (f.minSize === 'medium' && size === 'small') return 'too_small';
+  if (f.minSize === 'medium' && (size === 'small' || size === 'mini')) return 'too_small';
   const u = f.unlock;
   if (!u) return null;
   const released = state.projects.filter((p) => p.phase === 'released').length;

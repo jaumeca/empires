@@ -93,7 +93,7 @@ export interface Strategy {
 }
 interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
-const game = (topicId: string, size: 'small' | 'medium' | 'large' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size: size as 'small', budget, days });
+const game = (topicId: string, size: 'mini' | 'small' | 'medium' | 'large' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size: size as 'small', budget, days });
 const kart = () => game('kart');
 /** EC: a game whose deadline a sensible player sets from the team's pace (production plus about as much again of polish). */
 const planned = (s: GameState, topicId: string, size: 'small' | 'medium' | 'large', budget: number): Next =>
@@ -138,6 +138,9 @@ function bestPort(s: GameState): { p: GameState['projects'][number]; d: Platform
 
 export const STRATEGIES: Strategy[] = [
   { name: 'A games only (small)', next: () => kart() },
+  // B5 (D-208): minigames — after the first game, only minis; or a mini whenever money is short.
+  { name: 'G1 minigames after the first game', next: (_s, c) => (c.games === 0 ? kart() : game('kart', 'mini', 500, 28)) },
+  { name: 'G2 a minigame while money is short (<8000 €)', next: (s, c) => (c.games > 0 && s.company.money < 8000 ? game('kart', 'mini', 500, 28) : kart()) },
   { name: 'B growth (medium when rich)', next: (s, c) => (c.games >= 2 && s.company.money > 14000 ? game('kart', 'medium', 3000, 98) : kart()) },
   // Since D-062 clients call once the first game is on sale: one game, then contracts only.
   { name: 'C contracts only (after a first game)', next: (_s, c) => (c.games === 0 ? kart() : { kind: 'contract' }) },
@@ -471,7 +474,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       } else if (n.kind === 'game') {
         // M6: a player can only pick a size the studio has earned (medium after several small games).
         if (n.size === 'medium' && !unlocked(s, 'studio')) n.size = 'small';
-        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, visuals: n.visuals, soundtrack: n.soundtrack, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: withOwn(s, st, n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined)), engine: engineFor(s, st, n.size), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: n.big?.super ? 29.99 : (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : 9.99 });
+        const r = g.dispatch({ type: 'start_project', name: `P${ctx.games}`, topicId: n.topicId, features: n.features, ideaId: n.ideaId, sequelOf: n.sequelOf, big: n.big, visuals: n.visuals, soundtrack: n.soundtrack, audience: n.audience && unlocked(s, 'studio') ? n.audience : undefined, direction: n.direction && unlocked(s, 'direction') ? n.direction : undefined, publisher: n.publisher && dealsOpen(s) && !dealOffer(s, n.publisher, n.size)?.declined ? n.publisher : undefined, platforms: withOwn(s, st, n.platforms ?? (st.platforms && unlocked(s, 'platforms') ? st.platforms(s, n) ?? undefined : undefined)), engine: engineFor(s, st, n.size), size: n.size, focus: getTopic(n.topicId).idealFocus, budget: Math.min(n.budget, Math.max(0, s.company.money - 1000)), days: n.days, price: n.big?.super ? 29.99 : (n.size as string) === 'large' ? 19.99 : n.size === 'medium' ? 14.99 : (n.size as string) === 'mini' ? 4.99 : 9.99 });
         if (r.ok) { pid = g.state.activeProjectId; ctx.justContracted = false; if (st.announce) g.dispatch({ type: 'announce', ...st.announce }); }
       }
     }

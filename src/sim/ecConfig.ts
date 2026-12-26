@@ -15,9 +15,9 @@ export const EC = {
   techReliefMax: 1.15,
   /** D-194: the audience of each size of game, per era (the market grows up: small games reach fewer players). */
   sizeAudience: {
-    garage: { small: 1, medium: 1.9, large: 3.0 },
-    online: { small: 0.8, medium: 1.9, large: 3.3 },
-    worlds: { small: 0.62, medium: 1.8, large: 3.6 },
+    garage: { mini: 0.45, small: 1, medium: 1.9, large: 3.0 },
+    online: { mini: 0.36, small: 0.8, medium: 1.9, large: 3.3 },
+    worlds: { mini: 0.28, small: 0.62, medium: 1.8, large: 3.6 },
   } as Record<string, Record<string, number>>,
   /**
    * R-021 (D-200): fame raises the bar. A release moves the reputation by (score − par) × 4. The par is 5

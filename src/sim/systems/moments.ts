@@ -39,7 +39,7 @@ export function momentOrder(state: GameState, p: Project): MomentDef[] {
 /** Moments a project may still ask (fewer for an experienced studio, and fewer still in its small games). */
 export function momentCap(state: GameState, p: Project): number {
   const released = state.projects.filter((q) => q.result).length;
-  if (p.size === 'small' && released >= MOMENT_RULES.veteranGames) return MOMENT_RULES.smallVeteranMax;
+  if ((p.size === 'small' || p.size === 'mini') && released >= MOMENT_RULES.veteranGames) return MOMENT_RULES.smallVeteranMax;
   return released >= 3 ? MOMENT_RULES.maxPerProject - 1 : MOMENT_RULES.maxPerProject;
 }
 

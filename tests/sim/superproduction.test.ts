@@ -15,6 +15,7 @@ function studio(people = 8, seed = 362) {
   g.state.company.money = 3_000_000;
   g.state.office.size = 'hq';
   (g.state.company.tech ??= {}).superproduction = 1;
+  g.state.day = 4 * 365; // B5 (D-208): the top of the ladder, presented in year 5 (unlockAll opens it)
   const f = g.state.empirians[0]!;
   for (let i = 1; i < people; i++) g.state.empirians.push({ ...(JSON.parse(JSON.stringify(f)) as Empirian), id: `E-s${i}`, name: `S${i}`, hiredDay: 1, salary: 400 });
   return g;
@@ -28,6 +29,13 @@ describe('superproductions (D-105)', () => {
     expect(superBlock(g.state, 200000, 300)).toBe(null);
     expect(superBlock(g.state, 100000, 300)).toBe('super_budget');
     expect(superBlock(g.state, 2_000_000, 300)).toBe('super_budget');
+    // B5 (D-208): everything else ready, but the rung not presented yet (before year 5): not yet.
+    g.state.progress!.seen = g.state.progress!.seen.filter((id) => id !== 'superproduction');
+    g.state.day = 4 * 365 - 1;
+    expect(superBlock(g.state, 200000, 300)).toBe('super_year');
+    g.state.day = 4 * 365;
+    expect(superBlock(g.state, 200000, 300)).toBe('super_year'); // year 5 alone is not enough: a career behind (10 games)
+    g.state.progress!.seen.push('superproduction');
     g.state.office.size = 'studio';
     expect(superBlock(g.state, 200000, 300)).toBe('super_office');
     const small = studio(5);

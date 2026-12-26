@@ -60,7 +60,7 @@ const BASE_FEATURES: readonly FeatureDef[] = [
 
 export const FEATURES: readonly FeatureDef[] = BASE_FEATURES.map((f) => ({ ...f, fit: { ...f.fit, ...Object.fromEntries(Object.entries(NEWER_FIT).filter(([, v]) => v[f.id] !== undefined).map(([t, v]) => [t, v[f.id]!])) } }));
 
-export const FEATURE_SLOTS: Record<string, number> = { small: 2, medium: 3, large: 4 };
+export const FEATURE_SLOTS: Record<string, number> = { mini: 1, small: 2, medium: 3, large: 4 };
 
 export function getFeature(id: string): FeatureDef | undefined {
   return FEATURES.find((f) => f.id === id);

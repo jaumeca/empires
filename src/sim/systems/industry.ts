@@ -156,7 +156,7 @@ export function awardsWeek(s: GameState, emit: EventSink, addNews: (kind: 'award
   }
   // Indie: a small game from a small team (the player's studio of up to 3); the small rival competes.
   {
-    const m = team <= 3 ? best(mine.filter((p) => p.size === 'small' && p.result!.averageScore >= AWARD_MIN.indie), (p) => p.result!.averageScore) : null;
+    const m = team <= 3 ? best(mine.filter((p) => (p.size === 'small' || p.size === 'mini') && p.result!.averageScore >= AWARD_MIN.indie), (p) => p.result!.averageScore) : null;
     const r = best(theirs.filter((x) => RIVAL_STYLE[x.id] === 'indie' && x.g.score >= AWARD_MIN.indie), (x) => x.g.score);
     cats.push({ cat: 'indie', me: m ? { p: m.x, v: m.v } : null, rival: r ? { ...r.x, v: r.v } : null });
   }
