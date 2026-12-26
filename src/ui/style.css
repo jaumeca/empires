@@ -1319,3 +1319,10 @@ html.touch .pp-switch button { min-height: 44px; }
   .hw-sheet { position: static; order: -1; }
   .hw-stats li { font-size: 12px; }
 }
+
+/* B1 (D-203): why a button did nothing, right under it. */
+.btn-why { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 2px; padding: 8px 10px; border-radius: 10px; background: #ffe9e3; color: #8a2e1c; font-size: calc(14px * var(--ts, 1)); line-height: 1.3; text-align: left; }
+.btn-why svg { flex: none; margin-top: 1px; }
+.btn-refused { animation: btn-refused 0.32s ease; }
+@keyframes btn-refused { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .btn-refused { animation: none; } }

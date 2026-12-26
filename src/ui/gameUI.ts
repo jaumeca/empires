@@ -238,6 +238,11 @@ export class GameUI {
     root.append(this.camBtn);
     // A soft click on every button (0.18.0); specific moments add their own sound.
     root.addEventListener('pointerdown', (ev) => { if ((ev.target as Element | null)?.closest?.('button:not([disabled])')) this.sfx('click'); });
+    // B1 (D-203): remember the button just tapped, so a «no» is said next to it (not only in a floating notice).
+    document.addEventListener('click', (ev) => {
+      const b = (ev.target as Element | null)?.closest?.('button');
+      this.lastTap = b ? { el: b, at: performance.now() } : null;
+    }, true);
     this.decor = new DecorUI(root, scene, {
       state: () => this.game.state,
       dispatch: (cmd) => this.game.dispatch(cmd),
@@ -1097,7 +1102,31 @@ export class GameUI {
       this.tray.push({ text, icon: ic, level, go, day: this.state.day });
       this.updateDot();
     }
-    this.float({ text, level, go, topic: opts.topic, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) });
+    // B1 (D-203): a refusal right after a tap is shown under that button, at once (the floating queue may be busy).
+    const tap = this.lastTap;
+    const floatIt = () => this.float({ text, level, go, topic: opts.topic, build: () => h('div.toast', null, icon(ic, 18), h('span.toast-text', null, text)) });
+    if (ic === 'alert' && tap && tap.el.isConnected && performance.now() - tap.at < 1500 && this.whyAt(tap.el, text, floatIt)) return;
+    floatIt();
+  }
+
+  private lastTap: { el: Element; at: number } | null = null;
+  /** B1 (D-203): the reason a button did nothing, right under it (replaces an earlier one there). False if it cannot be shown. */
+  private whyAt(btn: Element, text: string, fallback: () => void): boolean {
+    const r = (btn as HTMLElement).getBoundingClientRect?.();
+    if (!r || (r.width === 0 && r.height === 0)) return false;
+    const anchor = btn.closest('.row, .actions, .np-start') ?? btn;
+    const parent = anchor.parentElement;
+    if (!parent) return false;
+    parent.querySelectorAll(':scope > .btn-why').forEach((x) => x.remove());
+    const why = h('p.btn-why', { role: 'alert', 'aria-live': 'assertive' }, icon('alert', 16), h('span', null, text));
+    anchor.after(why);
+    btn.classList.remove('btn-refused');
+    void (btn as HTMLElement).offsetWidth;
+    btn.classList.add('btn-refused');
+    why.scrollIntoView?.({ block: 'nearest' });
+    // The window may redraw right after (and take the note with it): then the floating notice says it.
+    setTimeout(() => { if (!why.isConnected) fallback(); }, 80);
+    return true;
   }
 
   /**
