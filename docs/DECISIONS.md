@@ -1663,6 +1663,9 @@ Encargo «Rediseño completo de interfaz, menús y navegación» (2026-12-26). D
   panel, nada más dentro»; «dónde estás» se comprueba con la sección iluminada en la barra y la pestaña activa; en la
   medición UX (`tools/e2e/lib/uxmeasure.cjs`) la barra de secciones se cuenta aparte (≤ 7) del resto de controles de las
   barras (≤ 6 en teléfono), y una «pantalla» es la altura de la pantalla.
+- **[CONFIRMADO por el titular, 2026-12-27] En móvil horizontal los paneles pueden deslizarse:** el objetivo «cabe en
+  1,5 pantallas» de `uxgoals` se mantiene en vertical; en horizontal la medida se imprime como dato (antes Equipo
+  2,11, Mascotas 2,18, ficha 2,09, Finanzas 1,86, Diario 1,88, Resultados 1,66, Investigar 1,68, Avisos 1,54).
 
 ### D-213 — Horizontal primero; vertical se conserva compacto [PROPUESTA]
 - **Horizontal es la referencia** (iPhone, iPad y ordenador). **Vertical se conserva** en la web: Safari no permite

@@ -20,7 +20,7 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 - Pruebas e2e adaptadas a la navegación nueva **sin rebajar comprobaciones** (detalle en D-212): wizard, hardware, b4, b7, play, ui045, uxgoals, identity, business, menu y el «jugador» `lib/player.cjs`.
 
 ### Riesgos y deuda
-- **Móvil horizontal, «cabe en 1,5 pantallas» (uxgoals):** 8 paneles quedan entre 1,54 y 2,18 pantallas (Equipo 2,11; Mascotas 2,18; Ficha 2,09; Finanzas 1,86; Diario 1,88; Resultados 1,66; Investigar 1,68; Avisos 1,54). Antes pasaban porque D-210 partía cada ventana en páginas; con D-212 el contenido se desliza. Las comprobaciones **siguen activas y en rojo**; hay que decidir entre compactar más esos paneles o aceptar el desplazamiento en horizontal.
+- **Móvil horizontal, «cabe en 1,5 pantallas» (uxgoals):** 8 paneles quedan entre 1,54 y 2,18 pantallas (Equipo 2,11; Mascotas 2,18; Ficha 2,09; Finanzas 1,86; Diario 1,88; Resultados 1,66; Investigar 1,68; Avisos 1,54). Antes pasaban porque D-210 partía cada ventana en páginas; con D-212 el contenido se desliza. **Decidido por el titular (2026-12-27): se acepta que se deslicen en horizontal.** `uxgoals` mantiene el límite en vertical e imprime la medida en horizontal como dato: **158/158**.
 - La orientación de la app iPhone (solo horizontal) es una propuesta: no se ha compilado en Xcode (no hay Mac en este entorno).
 - La batería e2e tarda unos 60 minutos; recompilar mientras corre puede provocar fallos falsos.
 

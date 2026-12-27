@@ -5,7 +5,8 @@
  *   production, and the top bar in one row. Laptop: at most 8 — also with two games at once or the second
  *   team busy or free (its line lives inside the main game's pill, D-175).
  * - One floating notice at a time, however many arrive.
- * - Phone portrait: every main window fits in 1.5 screens with its «more» sections closed.
+ * - Phone portrait: every main window fits in 1.5 screens with its «more» sections closed. Phone landscape: the
+ *   owner accepted (2026-12-27, D-212) that panels scroll there; the measure is printed, not checked.
  * - No text cut off with «…» in the bars or the windows, also with the text at 130 %.
  * - Touch: the bars' controls and the windows' main buttons measure at least 44 px.
  * - Common actions within two taps from the office: finances, project, pause, speed, team, hire, decorate,
@@ -124,9 +125,11 @@ const reset = async (page) => { await page.evaluate(() => { window.__empires.ui.
       await page.waitForTimeout(450);
       await settled(page);
       const w = await measure(page);
-      if (phone) { // both orientations of a phone (the goal is for phones, upright and sideways)
+      if (phone) {
         await page.screenshot({ path: path.join(out, `${size}-${name}.png`) });
-        check(`${size}: ${name} fits in 1.5 screens with «more» closed`, w.screens <= 1.5, `${w.screens} screens, ${w.words} words`);
+        // D-212 (owner, 2026-12-27): upright, a window fits in 1.5 screens; sideways its panel may scroll (shown as data).
+        if (size === 'portrait') check(`${size}: ${name} fits in 1.5 screens with «more» closed`, w.screens <= 1.5, `${w.screens} screens, ${w.words} words`);
+        else console.log(`INFO  ${size}: ${name} measures ${w.screens} screens (${w.words} words); sideways panels scroll (D-212)`);
       }
       check(`${size}: ${name} has no text cut off`, w.cut.length === 0, w.cut.join(' | '));
       if (phone) check(`${size}: ${name}'s controls measure ≥44 px`, w.small.length === 0, w.small.join(', '));
