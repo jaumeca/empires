@@ -1,6 +1,6 @@
 # EMPIRES — Roadmap
 
-> **Estado (2026-12-27, versión candidata 0.49.0, compilación 4900 — D-216 a D-220):** integrada en `despliegue`; publicación web autorizada por el titular el 2026-12-27.
+> **Estado (2026-12-27, versión 0.49.0, compilación 4900 — D-216 a D-220):** integrada en `despliegue` (`8477de1`) y **publicada en empires.top** (`production-web` `e7c8416`, comprobada 14/14), con autorización del titular.
 
 > Versión 0.4 · 2026-11-16 ("A Living Studio" LS.1–LS.9 terminada) · Roadmap incremental. Se puede reorganizar con motivo justificado, pero **no** se eliminan funcionalidades ni se reduce la visión sin consultar al propietario.
 >
