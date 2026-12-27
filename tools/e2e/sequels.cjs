@@ -47,20 +47,20 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.click('[data-sequel]');
   await page.waitForTimeout(300);
   const planned = await page.evaluate(() => ({ topic: document.querySelector('[data-topic].on')?.dataset.topic, name: document.querySelector('.card input[type=text]')?.value, on: !!document.querySelector('[data-sequel].on') }));
-  check('…tapping it sets the same world and a numbered name', planned.topic === 'kart' && planned.name === 'Turbo 2' && planned.on, JSON.stringify(planned));
+  check('…tapping it sets the same world and a numbered name (Roman numerals since AJ3, D-216)', planned.topic === 'kart' && planned.name === 'Turbo II' && planned.on, JSON.stringify(planned));
   await page.evaluate(() => document.getElementById('np-sequels')?.scrollIntoView());
   await page.screenshot({ path: path.join(out, 'sequel-dialog.png') });
   await page.click('#np-kind-new');
   await page.waitForTimeout(200);
   const unpicked = await page.evaluate(() => ({ on: !!document.querySelector('[data-sequel].on'), name: document.querySelector('#np-name')?.value }));
-  check('…choosing «New game» un-picks it (and gives the name back)', !unpicked.on && unpicked.name !== 'Turbo 2', JSON.stringify(unpicked));
+  check('…choosing «New game» un-picks it (and gives the name back)', !unpicked.on && unpicked.name !== 'Turbo II', JSON.stringify(unpicked));
   await page.click('#np-kind-sequel');
   await page.waitForTimeout(200);
   await page.click('[data-sequel]');
   await page.click('#start-project');
   await page.waitForTimeout(400);
   const started = await page.evaluate(() => { const s = window.__empires.game.state; const p = s.projects.find((q) => q.id === s.activeProjectId); const o = s.projects.find((q) => q.name === 'Turbo'); return { sequelOf: p?.sequelOf === o.id, fans: p?.sequelFans, name: p?.name }; });
-  check('the sequel starts, linked to its original, with fans waiting', started.sequelOf && started.fans > 0 && started.name === 'Turbo 2', JSON.stringify(started));
+  check('the sequel starts, linked to its original, with fans waiting', started.sequelOf && started.fans > 0 && started.name === 'Turbo II', JSON.stringify(started));
   await page.evaluate(() => window.__empires.ui.showNewProject());
   await page.waitForTimeout(300);
   await closeAll();
@@ -69,7 +69,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     const E = window.__empires, g = E.game, s = g.state;
     s.projects.find((q) => q.name === 'Turbo').result.averageScore = 9.7;
     for (let i = 0; i < 30000 && g.state.activeProjectId; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[d.options.length - 1].id }); else E.advance(1); }
-    const p = s.projects.find((q) => q.name === 'Turbo 2');
+    const p = s.projects.find((q) => q.name === 'Turbo II');
     return { keys: p.result.explanation.map((id) => s.ledger.find((l) => l.id === id)?.text.key), saga: s.story.memories.some((m) => m.kind === 'saga') };
   });
   check('critics compare it with the original (explained in the results) and the saga is remembered', verdict.keys.includes('factor.sequel_letdown') && verdict.saga, JSON.stringify(verdict));

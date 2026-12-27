@@ -104,7 +104,7 @@ async function walkPlan(page, label) {
   await page.tap('#np-kind-sequel');
   await page.waitForTimeout(300);
   const seq = await page.evaluate(() => ({ list: [...document.querySelectorAll('[data-sequel]')].map((b) => b.textContent), name: document.querySelector('#np-name').value, topic: document.querySelector('[data-topic].on')?.dataset.topic }));
-  check('16: «Sequel» offers the game people liked (not the flop) and fills in its world and name', seq.list.length === 1 && /Turbo/.test(seq.list[0]) && seq.name === 'Turbo 2' && seq.topic === 'kart', JSON.stringify(seq));
+  check('16: «Sequel» offers the game people liked (not the flop) and fills in its world and name', seq.list.length === 1 && /Turbo/.test(seq.list[0]) && seq.name === 'Turbo II' && seq.topic === 'kart', JSON.stringify(seq));
   await page.screenshot({ path: path.join(out, 'b4-secuela.png') });
   await page.tap('#np-forward');
   await page.waitForTimeout(250);

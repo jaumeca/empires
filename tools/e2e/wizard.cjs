@@ -51,9 +51,36 @@ async function run(browser, label, ctxOpts) {
   await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: Next goes to production`, (await step(page)) === 'production' && (await visible(page, '#np-back')));
-  // B4: buttons instead of sliders — + until 3000 €.
-  for (let i = 0; i < 30 && Number(await page.$eval('#np-budget', (e) => e.dataset.value)) < 3000; i++) await page.click('#np-budget-plus');
-  check(`${label}: the budget goes up with its + button (no slider)`, Number(await page.$eval('#np-budget', (e) => e.dataset.value)) === 3000 && !(await page.$('.np-wizard input[type=range]')));
+  // AJ1 (D-216): the budget is a thick bar again — any point of it takes the finger or the mouse, the amount above it
+  // changes while sliding, and − / + still step it one notch (B4's buttons stay at its ends).
+  const bud = () => page.evaluate(() => ({ v: Number(document.querySelector('#np-budget').dataset.value), max: Number(document.querySelector('#np-budget').dataset.max), min: Number(document.querySelector('#np-budget').dataset.min), shown: document.querySelector('#np-budget-value').textContent, aria: document.querySelector('#np-budget-track').getAttribute('aria-valuenow') }));
+  const tb = await page.locator('#np-budget-track').boundingBox();
+  check(`${label}: the budget bar is thick and wide (a comfortable touch zone)`, !!tb && tb.height >= 44 && tb.width >= 160, JSON.stringify(tb));
+  const touch = !!ctxOpts.hasTouch;
+  const at = async (f) => { const x = tb.x + tb.width * f, y = tb.y + tb.height / 2; if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); await page.waitForTimeout(120); return bud(); };
+  const hi = await at(0.97), lo = await at(0.03);
+  check(`${label}: a ${touch ? 'tap' : 'click'} at the ends of the bar sets the highest and the lowest budget`, hi.v === hi.max && lo.v === lo.min && hi.aria === String(hi.max), JSON.stringify({ hi, lo }));
+  // Dragged from the start to the middle: the amount shown follows while sliding (not only on release).
+  const seen = new Set();
+  if (touch) {
+    const cdp = await page.context().newCDPSession(page);
+    const y = tb.y + tb.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tb.x + 25, y }] });
+    for (let k = 1; k <= 8; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tb.x + 25 + (tb.width * 0.55 - 25) * k / 8, y }] }); seen.add((await bud()).shown); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.mouse.move(tb.x + 25, tb.y + tb.height / 2); await page.mouse.down();
+    for (let k = 1; k <= 8; k++) { await page.mouse.move(tb.x + 25 + (tb.width * 0.55 - 25) * k / 8, tb.y + tb.height / 2); seen.add((await bud()).shown); }
+    await page.mouse.up();
+  }
+  const mid = await bud();
+  check(`${label}: dragging the bar changes the amount shown as it slides`, seen.size >= 3 && mid.v > mid.min && mid.v < mid.max, JSON.stringify({ seen: [...seen], mid }));
+  // Keyboard: Home / End / arrows.
+  await page.focus('#np-budget-track'); await page.keyboard.press('Home'); const kh = await bud(); await page.keyboard.press('ArrowRight'); const kr = await bud();
+  check(`${label}: the bar works with the keyboard too`, kh.v === kh.min && kr.v > kh.v, JSON.stringify({ kh, kr }));
+  // − / + at its ends: + until 3000 € (and nothing else on the page is a native slider).
+  for (let i = 0; i < 40 && Number(await page.$eval('#np-budget', (e) => e.dataset.value)) < 3000; i++) await page.click('#np-budget-plus');
+  check(`${label}: the budget goes up with its + button too`, Number(await page.$eval('#np-budget', (e) => e.dataset.value)) === 3000 && !(await page.$('.np-wizard input[type=range]')));
   await page.click('#np-forward');
   await page.waitForTimeout(250);
   check(`${label}: then content`, (await step(page)) === 'content');

@@ -63,7 +63,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     await closeCards(); }
   await page.screenshot({ path: path.join(out, 'after-first-launch.png') });
   for (let i = 0; i < 6 && !(await page.isVisible('#start-project')); i++) { await closeCards(); if (await page.isVisible('#hud-new-project')) await page.click('#hud-new-project'); await page.waitForTimeout(500); }
-  const planned = await page.evaluate(() => ({ features: document.querySelectorAll('button.feature').length, locked: document.querySelectorAll('button.feature.locked').length, ranges: document.querySelectorAll('.card .stepper').length }));
+  // AJ1 (D-216): the budget is a bar again (.budget-slider); price and the rest keep their − / + steppers: still 3 controls.
+  const planned = await page.evaluate(() => ({ features: document.querySelectorAll('button.feature').length, locked: document.querySelectorAll('button.feature.locked').length, ranges: document.querySelectorAll('.card .stepper, .card .budget-slider').length }));
   check('the second game can set price, budget and features (still no padlocks)', planned.features >= 2 && planned.locked === 0 && planned.ranges === 3, JSON.stringify(planned));
   await closeCards();
 

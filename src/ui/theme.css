@@ -522,7 +522,7 @@ html[data-decor] #hud-decor { --sec: #ffb98a; }
 .bs-track.drag .bs-knob, .bs-track:focus-visible .bs-knob { transform: translate(-50%, -50%) scale(1.12); }
 .bs-track:focus-visible .bs-rail { box-shadow: 0 0 0 3px var(--sky); }
 .budget-slider .bs-scale { display: flex; justify-content: space-between; padding: 0 54px; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); font-weight: 700; }
-@media (max-height: 500px) and (orientation: landscape) { .bs-track { height: 48px; } .budget-slider .bs-v { font-size: calc(18px * var(--ts, 1)); } }
+@media (max-height: 500px) and (orientation: landscape) { .bs-track { height: 48px; } .budget-slider .bs-v { font-size: calc(18px * var(--ts, 1)); } .budget-slider { gap: 0; } .budget-slider .bs-scale { margin-top: -12px; pointer-events: none; position: relative; } }
 /* AJ2 (D-216): every button of the bar of sections sits in its own small square box, so each one reads as
    something to press; the lit one keeps its section colour. Same paper, edge and toy shadow as the rest. */
 .rail-btn { border: 2px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--paper-2) 55%, var(--paper)); box-shadow: 0 2px 0 rgba(110, 69, 48, 0.14); }

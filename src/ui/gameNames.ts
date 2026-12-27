@@ -68,29 +68,34 @@ function hash(text: string): number {
  */
 export function suggestNames(s: GameState, topicId: string, roll = 0, count = 5): string[] {
   const used = usedNames(s);
-  const rand = rng(hash(topicId) ^ Math.imul(s.day + 1, 2654435761) ^ Math.imul(s.projects.length + 1, 40503) ^ Math.imul(roll + 1, 97));
+  // One shuffled order of every free name (the topic's first, then the other topics'), fixed for this moment of the
+  // game; each «Other ideas» shows the next `count` of it, so draws do not repeat until the list runs out.
+  const rand = rng(hash(topicId) ^ Math.imul(s.day + 1, 2654435761) ^ Math.imul(s.projects.length + 1, 40503));
   const shuffle = <T,>(xs: T[]): T[] => {
     const a = [...xs];
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
     return a;
   };
-  const out: string[] = [];
+  const list: string[] = [];
   const seen = new Set<string>();
   const take = (names: string[], topic: string) => {
     for (const i of shuffle(names.map((_, k) => k))) {
-      if (out.length >= count) return;
       const n = names[i]!;
       const k = normName(n);
       if (seen.has(k) || used.has(k) || usedIndex(topic, i, used)) continue;
       seen.add(k);
-      out.push(n);
+      list.push(n);
     }
   };
   take(topicNames(topicId), topicId);
-  for (const other of shuffle(TOPICS.map((x) => x.id).filter((id) => id !== topicId))) {
-    if (out.length >= count) break;
-    take(topicNames(other), other);
-  }
+  // Other topics only fill in when this one has few names left (never a full list of strangers).
+  const own = list.length;
+  if (own < count * 2) for (const other of shuffle(TOPICS.map((x) => x.id).filter((id) => id !== topicId))) { take(topicNames(other), other); if (list.length >= count * 2) break; }
+  if (!list.length) return [];
+  const pool = own >= count ? list.slice(0, own) : list;
+  const start = (Math.max(0, roll) * count) % pool.length;
+  const out: string[] = [];
+  for (let k = 0; k < Math.min(count, pool.length); k++) out.push(pool[(start + k) % pool.length]!);
   return out;
 }
 

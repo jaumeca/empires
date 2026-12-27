@@ -46,6 +46,12 @@ describe('suggestions', () => {
     const draws = new Set(Array.from({ length: 6 }, (_, r) => suggestNames(s, 'pirates', r).join('|')));
     expect(draws.size).toBeGreaterThan(1);
   });
+  it('«Other ideas» does not repeat the names just shown: four draws cover the topic\'s 20 names once', () => {
+    const s = fresh();
+    const seen = Array.from({ length: 4 }, (_, r) => suggestNames(s, 'pirates', r)).flat();
+    expect(new Set(seen.map(normName)).size).toBe(20);
+    expect([...seen].sort()).toEqual([...topicNames('pirates')].sort());
+  });
   it('a name used in this game never comes back — whether picked from the ideas or written by hand', () => {
     const s = fresh();
     const first = suggestNames(s, 'pirates');
