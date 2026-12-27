@@ -4,7 +4,7 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
-> **Estado (2026-12-27, rediseño de interfaz, D-212 a D-215 — en `desarrollo`, commits locales, sin push, sin integrar ni publicar):**
+> **Estado (2026-12-27, versión candidata 0.48.0, compilación 4800 — rediseño de interfaz, D-212 a D-215):** integrada en `despliegue`; publicación web autorizada por el titular el 2026-12-27.
 > - ✅ **R1 Auditoría** de 0.47.0 y **R2 arquitectura** (`docs/INTERFAZ.md`).
 > - ✅ **R3 Navegación**: barra de secciones (izquierda en horizontal, abajo en vertical) y paneles laterales que se deslizan; adiós a «Más» y a la paginación de ventanas.
 > - ✅ **R4 Decorar desde cero**: panel a la izquierda, catálogo con miniaturas, «Cambiar por…» (`replace_item`), vista previa con Girar · Cancelar · Comprar aquí, oficina despejada al cerrar.

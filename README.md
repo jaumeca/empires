@@ -2,7 +2,7 @@
 
 Videojuego premium de simulación y gestión en el que pequeños personajes voxel, los **Empirians**, construyen software en oficinas en miniatura y levantan un imperio tecnológico.
 
-**Estado:** versión candidata **0.47.0** (compilación 4700): las notas del iPhone (D-203): sueldos que suben solos, decoración para el dedo, crear juegos por pantallas, algo nuevo cada año, guía por hitos, ventanas sin desplazamiento y traje. La web pública sirve 0.47.0 desde el 2026-12-26 (`docs/WEB_RELEASES.md`).
+**Estado:** versión candidata **0.48.0** (compilación 4800): interfaz rehecha (barra de secciones y paneles que se deslizan junto a la oficina), Decorar desde cero (catálogo con miniaturas, cambiar un mueble por otro, vista previa) y horizontal primero con un vertical compacto (D-212 a D-215). Registro de versiones publicadas en `docs/WEB_RELEASES.md`.
 
 **Ramas:** `desarrollo` (trabajo) y `despliegue` (última versión validada); ver [`docs/RAMAS.md`](docs/RAMAS.md).
 
