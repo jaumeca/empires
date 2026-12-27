@@ -565,3 +565,16 @@ html[data-decor] #hud-decor { --sec: #ffb98a; }
   :is(button.chip, button.pill, button.tile, button.option, .seg > button, button.goal-line, button.idea, button.sec-tab,
       button.swatch, button.team-pill, button.move-choice, button.notice-btn, button.close, button.link, .chips > button):not(:disabled):active { scale: none; }
 }
+
+/* D-220: the bar of sections without room for every button (e.g. an iPhone on its side whose browser keeps
+   a strip at the top). «Menu» is in the top bar, «Decorate» joins the sections, and the bar may use the
+   bottom corner (the home indicator is in the middle, far from it). Buttons share the height, never <40 px. */
+html.rail-tight .rail { bottom: calc(var(--gap) + min(var(--safe-bottom), 4px)); justify-content: flex-start; }
+html.rail-tight .rail-main { flex: 1 1 auto; min-height: 0; }
+html.rail-tight .rail-main .rail-btn { flex: 1 1 0; min-height: 40px; }
+html.rail-tight .rail-main #hud-decor { margin-top: 4px; }
+.menu-pill { justify-content: center; min-width: 50px; min-height: 46px; padding: 4px 10px; }
+@media (max-height: 500px) and (orientation: landscape) { .menu-pill { min-width: 46px; min-height: 44px; } }
+.menu-pill.on { background: color-mix(in srgb, var(--sec, var(--mint)) 32%, var(--paper)); }
+/* The page's own colour under everything: the browser tints its bars with it (otherwise a grey strip). */
+html { background-color: #f6d9c4; }

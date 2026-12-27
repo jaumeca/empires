@@ -313,7 +313,8 @@ export class GameUI {
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
     // D-212: a turned screen frames the office again beside the open panel.
-    window.addEventListener('resize', () => this.frameForPanel());
+    window.addEventListener('resize', () => { this.frameForPanel(); this.refitRail(); });
+    window.visualViewport?.addEventListener('resize', () => this.refitRail());
     // 0.21.0: back to the whole office (only shown when the camera moved or follows someone).
     this.camBtn = h('button.pill.cam-overview', { id: 'cam-overview', onclick: () => this.scene.rig.overview() });
     root.append(this.camBtn);
@@ -523,6 +524,31 @@ export class GameUI {
     if (n) { const u = this.tray.unread(); n.textContent = u ? String(Math.min(u, 99)) : ''; n.hidden = !u; }
   }
 
+  /** D-220: true while the bar of sections lacks the height for all its buttons (see buildHud). */
+  private railTight = false;
+  private railFitTimer = 0;
+
+  /** Measures the bar of sections once it is on screen; if its buttons spill out, rebuild it compact. */
+  private checkRailFit(): void {
+    const rail = this.hud.querySelector<HTMLElement>('nav.rail');
+    if (!rail || this.railTight || !matchMedia('(orientation: landscape)').matches) return;
+    if (rail.scrollHeight <= rail.clientHeight + 1) return;
+    this.railTight = true;
+    document.documentElement.classList.add('rail-tight');
+    this.renderHud(true);
+  }
+
+  /** After a turn or a resize, measure again from the full bar (there may be room now). */
+  private refitRail(): void {
+    clearTimeout(this.railFitTimer);
+    this.railFitTimer = window.setTimeout(() => {
+      if (!this.railTight) { this.checkRailFit(); return; }
+      this.railTight = false;
+      document.documentElement.classList.remove('rail-tight');
+      this.renderHud(true);
+    }, 160);
+  }
+
   private buildHud(): void {
     const s = this.state;
     const p = getActiveProject(s);
@@ -547,12 +573,18 @@ export class GameUI {
     r.dot = [studioBtn];
     const g = nextGoal(s);
     r.bellN = h('span.n', { hidden: true });
+    const decorBtn = railBtn('hud-decor', 'decor', 'decor', t('decor.button'), () => { if (this.decor.active) { this.decor.close(); return; } this.closeModal(); this.decor.open(); }, 'D');
+    // D-220: when the bar of sections does not fit (a phone on its side whose browser keeps a strip at
+    // the top), «Menu» goes up beside the notices and «Decorate» joins the sections: no button off screen.
+    const tight = this.railTight;
+    const menuOn = open === 'menu';
+    const menuBtn = tight
+      ? h(`button.pill.menu-pill${menuOn ? '.on' : ''}`, { id: 'hud-menu', title: t('kbd.tip', { label: t('sec.menu'), key: 'M' }), 'aria-label': t('sec.menu'), 'aria-pressed': String(menuOn), dataset: { sec: 'menu', label: t('sec.menu') }, onclick: () => this.toggleSection('menu') }, icon('menu', 20))
+      : railBtn('hud-menu', 'menu', 'menu', t('sec.menu'), () => this.toggleSection('menu'), 'M');
     this.hud.append(
       h('nav.rail', { 'aria-label': t('hub.nav') },
-        h('div.rail-main', null, ...main),
-        h('div.rail-end', null,
-          railBtn('hud-decor', 'decor', 'decor', t('decor.button'), () => { if (this.decor.active) { this.decor.close(); return; } this.closeModal(); this.decor.open(); }, 'D'),
-          railBtn('hud-menu', 'menu', 'menu', t('sec.menu'), () => this.toggleSection('menu'), 'M'))),
+        h('div.rail-main', null, ...main, tight ? decorBtn : null),
+        tight ? null : h('div.rail-end', null, decorBtn, menuBtn)),
       h('div.hud-top', null,
         // Money and day: one pill (tap: the books).
         h('button.pill.status-pill', { id: 'hud-money', title: t('fin.button'), 'aria-label': t('fin.button'), onclick: () => this.showFinance() },
@@ -560,6 +592,7 @@ export class GameUI {
         // The next goal, always in sight (tap: go there).
         g ? h('button.pill.goal-chip', { id: 'hud-goal', dataset: { goal: g.id }, title: tr(g.text), 'aria-label': t('hub.goal', { goal: tr(g.text) }), onclick: () => this.goToGoal(g) }, icon('star', 16), h('span.t', null, tr(g.text))) : null,
         h('div.hud-right', null,
+          tight ? menuBtn : null,
           h('button.pill.bell-btn', { id: 'hud-notices', title: t('notices.title'), 'aria-label': t('notices.title'), onclick: () => (this.modalKind === 'notices' ? this.closeModal(true) : this.showNotices()) }, icon('bell', 20), r.bellN),
           // Time: pause / play and the speed (a small menu); keys Space and 1–4 as always.
           h('div.pill.speeds.time-ctl', null,
@@ -569,6 +602,7 @@ export class GameUI {
       ),
     );
     this.updateDot();
+    if (!tight) requestAnimationFrame(() => this.checkRailFit());
     const bottom = h('div.hud-bottom');
     const p2 = getSecondProject(s);
     const p2Live = p2 && p2.phase !== 'released' ? p2 : null;
