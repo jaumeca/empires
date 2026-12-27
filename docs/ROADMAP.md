@@ -1,5 +1,7 @@
 # EMPIRES — Roadmap
 
+> **Estado (2026-12-27, versión candidata 0.49.0, compilación 4900 — D-216 a D-220):** integrada en `despliegue`; publicación web autorizada por el titular el 2026-12-27.
+
 > Versión 0.4 · 2026-11-16 ("A Living Studio" LS.1–LS.9 terminada) · Roadmap incremental. Se puede reorganizar con motivo justificado, pero **no** se eliminan funcionalidades ni se reduce la visión sin consultar al propietario.
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
