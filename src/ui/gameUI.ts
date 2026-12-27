@@ -1,4 +1,5 @@
 import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lessons';
+import { sequelName, suggestNames } from './gameNames';
 import { creditName, creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
@@ -1997,7 +1998,7 @@ export class GameUI {
     const planning = unlocked(s, 'planning');
     const studio = unlocked(s, 'studio');
     const plan = {
-      name: ((ideas) => ideas[s.projects.length % ideas.length]!)(t('name_ideas').split('|')),
+      name: suggestNames(s, TOPICS[0]!.id)[0] ?? '', // AJ3 (D-216): the first of the topic's suggestions
       topicId: TOPICS[0]!.id,
       size: 'small' as ProjectSize,
       focus: 0.5,
@@ -2030,6 +2031,7 @@ export class GameUI {
     const est = h('div.row', { id: 'np-estimate' });
     let onRefresh = () => {}; // D-143: the wizard's summary line follows every change
     let relayout = () => {}; // B4 (D-207): grids that turn pages re-measure after every change
+    let nameSync = () => {}; // AJ3 (D-216): name ideas follow the topic
     const budgetLbl = h('span');
     const daysLbl = h('span');
     const focusLbl = h('span');
@@ -2074,6 +2076,7 @@ export class GameUI {
       focusLbl.textContent = t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced');
       for (const f of steppers) f();
       focusMeter.style.left = `${Math.round(plan.focus * 100)}%`;
+      nameSync();
       onRefresh();
     };
     const topicTiles = h('div.tiles');
@@ -2191,7 +2194,7 @@ export class GameUI {
     const pickSequel = (q: Project) => {
       plan.sequelOf = q.id;
       plan.topicId = q.topicId;
-      plan.name = t('np.sequel_name', { game: q.name, n: sagaOf(s, q).length + 1 });
+      plan.name = sequelName(s, q); // AJ3 (D-216): «Name II», «Name III»… (always editable)
       (nameInput as HTMLInputElement).value = plan.name;
       drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); refresh();
     };
@@ -2219,7 +2222,40 @@ export class GameUI {
       draw();
       return el;
     };
-    const nameInput = h('input', { type: 'text', id: 'np-name', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => { plan.name = (e.target as HTMLInputElement).value; refresh(); } });
+    /**
+     * AJ3 (D-216): five name ideas for the chosen topic, none already used in this game. Until the player writes or
+     * picks a name, the name follows the topic (its first idea); «Other ideas» draws five more.
+     */
+    let nameTouched = !!draft;
+    let nameRoll = 0;
+    let ideasFor = '';
+    let nameIdeas: string[] = [];
+    const ideasBox = h('div.np-name-ideas', { id: 'np-name-ideas', role: 'group', 'aria-label': t('np.name_ideas') });
+    const drawNameIdeas = () => {
+      clear(ideasBox);
+      for (const n of nameIdeas) {
+        const on = n === plan.name;
+        ideasBox.append(h(`button.chip.name-idea${on ? '.on' : ''}`, { dataset: { nameIdea: n }, 'aria-pressed': on ? 'true' : 'false', onclick: () => {
+          plan.name = n; nameTouched = true; (nameInput as HTMLInputElement).value = n; drawNameIdeas(); refresh();
+        } }, n));
+      }
+      ideasBox.append(h('button.chip.toggle.name-more', { id: 'np-name-more', onclick: () => {
+        nameRoll++; ideasFor = ''; syncNameIdeas(true);
+      } }, icon('rotate', 14), t('np.name_more')));
+    };
+    /** New ideas when the topic changes (or on «Other ideas»); the name follows them only if the player has not chosen one. */
+    const syncNameIdeas = (force = false) => {
+      const key = `${plan.topicId}|${nameRoll}`;
+      if (!force && key === ideasFor) return;
+      ideasFor = key;
+      nameIdeas = suggestNames(s, plan.topicId, nameRoll);
+      if (!nameTouched && !plan.sequelOf && nameIdeas[0]) { plan.name = nameIdeas[0]; (nameInput as HTMLInputElement).value = plan.name; }
+      drawNameIdeas();
+      if (force) refresh();
+    };
+    const nameInput = h('input', { type: 'text', id: 'np-name', 'aria-label': t('np.name'), value: plan.name, maxLength: 32, oninput: (e: Event) => { plan.name = (e.target as HTMLInputElement).value; nameTouched = true; drawNameIdeas(); refresh(); } });
+    nameSync = () => syncNameIdeas();
+    syncNameIdeas();
     // 0.26.0 (D-080): big productions get a bigger budget range, more time and their own plan.
     const B = SIM_CONFIG.big;
     const bigMaxBudget = Math.max(0, Math.floor(Math.min(s.company.money - 500, 120000) / 1000) * 1000);
@@ -2268,7 +2304,74 @@ export class GameUI {
       steppers.push(sync);
       return el;
     };
-    const budgetStep = stepper('np-budget', t('np.budget'), () => plan.budget, (v) => { plan.budget = v; if (plan.size === 'large' && plan.big.super) drawBig(); }, budgetLadder, () => [h('b', null, fmtMoney(plan.budget))]);
+    /**
+     * AJ1 (D-216): the budget is a thick slider again (D-207 had made it − / +). The whole bar takes the
+     * finger or the mouse: pressing anywhere jumps there and dragging follows, snapped to the same ladder of
+     * round values; the amount above it changes while sliding. − and + stay at its ends for one rung at a time,
+     * and the keyboard moves it (arrows, Page Up/Down, Home/End).
+     */
+    const slider = (id: string, label: string, get: () => number, set: (v: number) => void, ladder: () => number[], show: () => string) => {
+      const val = h('b.bs-v', { id: `${id}-value`, 'aria-live': 'polite' });
+      const fill = h('i.bs-fill');
+      const knob = h('i.bs-knob');
+      const track = h('div.bs-track', { id: `${id}-track`, role: 'slider', tabindex: '0', 'aria-label': label }, h('i.bs-rail', null, fill), knob);
+      const lo = h('span.bs-lo');
+      const hi = h('span.bs-hi');
+      const pick = (v: number) => { if (v === get()) return; set(v); refresh(); };
+      const step = (d: number) => {
+        const L = ladder(), cur = get();
+        const i = L.findIndex((x) => x >= cur - 1e-9);
+        pick(L[Math.max(0, Math.min(L.length - 1, (i < 0 ? L.length - 1 : i) + d))]!);
+      };
+      const minus = h('button.stp-b', { id: `${id}-minus`, 'aria-label': t('np.less', { what: label }), onclick: () => step(-1) }, '−');
+      const plus = h('button.stp-b', { id: `${id}-plus`, 'aria-label': t('np.more', { what: label }), onclick: () => step(1) }, '+');
+      const at = (clientX: number) => {
+        const L = ladder(), r = track.getBoundingClientRect();
+        const pad = knob.offsetWidth / 2 || 19; // the knob's centre reaches both ends
+        const f = Math.max(0, Math.min(1, (clientX - r.left - pad) / Math.max(1, r.width - 2 * pad)));
+        pick(L[Math.round(f * (L.length - 1))]!);
+      };
+      track.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        track.setPointerCapture(ev.pointerId);
+        track.classList.add('drag');
+        (track as HTMLElement).focus({ preventScroll: true });
+        at(ev.clientX);
+      });
+      track.addEventListener('pointermove', (ev) => { if (track.hasPointerCapture(ev.pointerId)) at(ev.clientX); });
+      const end = (ev: PointerEvent) => { if (track.hasPointerCapture(ev.pointerId)) track.releasePointerCapture(ev.pointerId); track.classList.remove('drag'); };
+      track.addEventListener('pointerup', end);
+      track.addEventListener('pointercancel', end);
+      track.addEventListener('keydown', (ev) => {
+        const L = ladder();
+        const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -3, PageUp: 3, Home: -L.length, End: L.length }[ev.key];
+        if (d === undefined) return;
+        ev.preventDefault();
+        step(d);
+      });
+      const el = h('div.budget-slider', { id, role: 'group', 'aria-label': label }, val, h('div.bs-row', null, minus, track, plus), h('div.bs-scale', null, lo, hi));
+      steppers.push(() => {
+        const L = ladder(), cur = get();
+        const i = Math.max(0, L.findIndex((x) => x >= cur - 1e-9));
+        const pct = L.length > 1 ? (i / (L.length - 1)) * 100 : 0;
+        val.textContent = show();
+        (track as HTMLElement).style.setProperty('--p', String(pct / 100));
+        lo.textContent = fmtMoney(L[0] ?? cur);
+        hi.textContent = fmtMoney(L[L.length - 1] ?? cur);
+        el.dataset.value = String(cur);
+        el.dataset.min = String(L[0] ?? cur);
+        el.dataset.max = String(L[L.length - 1] ?? cur);
+        track.setAttribute('aria-valuemin', String(L[0] ?? cur));
+        track.setAttribute('aria-valuemax', String(L[L.length - 1] ?? cur));
+        track.setAttribute('aria-valuenow', String(cur));
+        track.setAttribute('aria-valuetext', show());
+        (minus as HTMLButtonElement).disabled = !L.some((x) => x < cur - 1e-9);
+        (plus as HTMLButtonElement).disabled = !L.some((x) => x > cur + 1e-9);
+      });
+      return el;
+    };
+    const budgetStep = slider('np-budget', t('np.budget'), () => plan.budget, (v) => { plan.budget = v; if (plan.size === 'large' && plan.big.super) drawBig(); }, budgetLadder, () => fmtMoney(plan.budget));
     const daysStep = stepper('np-days', t('np.deadline'), () => plan.days, (v) => { plan.days = v; }, daysLadder, () => [h('b', null, t('np.sum.days', { days: plan.days }))]);
     const focusMeter = h('i.focus-dot');
     const focusStep = stepper('np-focus', t('np.focus'), () => plan.focus, (v) => { plan.focus = v; }, focusLadder, () => [h('span.focus-meter', { 'aria-hidden': 'true' }, focusMeter), h('b', null, t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'))]);
@@ -2443,7 +2546,7 @@ export class GameUI {
     const budgetSec = planning ? h('div.section', null, h('label', null, t('np.budget')), budgetStep, h('div.hint', null, budgetLbl)) : null;
     const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysStep,
       h('div.row.stp-row', null, h('div.hint', null, daysLbl), h('button.chip.toggle', { id: 'np-days-fit', onclick: () => { fitDays(); syncRanges(); } }, icon('clock', 16), t('np.days_fit'))));
-    const nameSec = h('div.section', null, h('label', null, t('np.name')), nameInput);
+    const nameSec = h('div.section.np-name', null, h('label', null, t('np.name')), nameInput, h('div.hint.np-name-hint', null, t('np.name_hint')), ideasBox);
     const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicCats, topicTiles);
     // B4 (D-207, point 16): first of all, a new game or a sequel (only when a sequel is possible).
     const freshName = plan.name;
@@ -2455,7 +2558,7 @@ export class GameUI {
         h('div.tiles.small.np-kinds', null,
           h(`button.tile${kind === 'new' ? '.on' : ''}`, { id: 'np-kind-new', onclick: () => {
             kind = 'new';
-            if (plan.sequelOf) { plan.sequelOf = undefined; plan.name = freshName; (nameInput as HTMLInputElement).value = plan.name; }
+            if (plan.sequelOf) { plan.sequelOf = undefined; plan.name = freshName; (nameInput as HTMLInputElement).value = plan.name; nameTouched = false; ideasFor = ''; }
             drawKind(); drawTopics(); drawFeatures(); drawIdeas(); refresh();
           } }, h('div.t', null, icon('rocket', 18), ' ', t('np.kind.new')), h('div.d', null, t('np.kind.new_desc'))),
           h(`button.tile${kind === 'sequel' ? '.on' : ''}`, { id: 'np-kind-sequel', onclick: () => { kind = 'sequel'; if (!plan.sequelOf) pickSequel(sequelable[0]!); drawKind(); } },
@@ -3614,7 +3717,7 @@ export class GameUI {
     const offer = (o: CommissionOffer) => {
       const fee = o.upfront + o.onDelivery;
       const orig = o.sequelOf ? s.projects.find((p) => p.id === o.sequelOf) : undefined;
-      const name = orig ? t('commission.sequel_name', { game: orig.name }) : t('commission.title_fmt', { game: o.title });
+      const name = orig ? sequelName(s, orig) : t('commission.title_fmt', { game: o.title }); // AJ3 (D-216): «Name II»
       return h('div.offer.commission', { dataset: { commission: o.id } },
         h('div.t', null, t(orig ? 'commission.offer_sequel' : 'commission.offer', { client: o.clientId, game: name })),
         h('div.row', null,

@@ -509,3 +509,38 @@ html[data-decor] #hud-decor { --sec: #ffb98a; }
   html.text-xl .rail-btn { font-size: calc(9.5px * var(--ts, 1)); }
   html.text-l .rail-main, html.text-l .rail-end, html.text-xl .rail-main, html.text-xl .rail-end { gap: 1px; }
 }
+/* AJ1 (D-216): the budget slider — a thick bar the whole of which takes the finger or the mouse. The amount sits
+   above it, big; − and + at its ends move one rung. Touch zone: the full 56 px row (the visible bar is 20 px). */
+.budget-slider { display: flex; flex-direction: column; gap: 4px; }
+.budget-slider .bs-v { align-self: center; font-size: calc(22px * var(--ts, 1)); font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.budget-slider .bs-row { display: flex; align-items: center; gap: 10px; }
+.budget-slider .stp-b { width: 44px; height: 44px; font-size: calc(20px * var(--ts, 1)); }
+.bs-track { position: relative; flex: 1; min-width: 0; height: 56px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; outline: none; border-radius: 16px; }
+.bs-track .bs-rail { position: absolute; left: 0; right: 0; top: 50%; height: 20px; transform: translateY(-50%); border-radius: 999px; background: var(--paper-2); border: 3px solid var(--edge); box-sizing: border-box; overflow: hidden; box-shadow: inset 0 2px 0 rgba(110, 69, 48, 0.12); }
+.bs-track .bs-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * (100% - 38px) + 19px); background: var(--mint); border-right: 2px solid var(--mint-dark); box-sizing: border-box; }
+.bs-track .bs-knob { position: absolute; top: 50%; left: calc(var(--p, 0) * (100% - 38px) + 19px); width: 38px; height: 38px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--paper); border: 4px solid var(--mint-dark); box-sizing: border-box; box-shadow: 0 3px 0 rgba(110, 69, 48, 0.25); transition: transform 0.12s ease; pointer-events: none; }
+.bs-track.drag .bs-knob, .bs-track:focus-visible .bs-knob { transform: translate(-50%, -50%) scale(1.12); }
+.bs-track:focus-visible .bs-rail { box-shadow: 0 0 0 3px var(--sky); }
+.budget-slider .bs-scale { display: flex; justify-content: space-between; padding: 0 54px; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); font-weight: 700; }
+@media (max-height: 500px) and (orientation: landscape) { .bs-track { height: 48px; } .budget-slider .bs-v { font-size: calc(18px * var(--ts, 1)); } }
+/* AJ2 (D-216): every button of the bar of sections sits in its own small square box, so each one reads as
+   something to press; the lit one keeps its section colour. Same paper, edge and toy shadow as the rest. */
+.rail-btn { border: 2px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--paper-2) 55%, var(--paper)); box-shadow: 0 2px 0 rgba(110, 69, 48, 0.14); }
+.rail-btn:hover { border-color: var(--edge); background: var(--paper-2); }
+.rail-btn:hover .rail-ic { background: transparent; }
+.rail-btn:active { box-shadow: none; transform: translateY(1px) scale(.97); }
+.rail-btn.on { border-color: var(--sec-ink); box-shadow: 0 2px 0 color-mix(in srgb, var(--sec-ink) 45%, transparent); }
+.rail-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 1px; }
+/* Upright bar (computer, tablet): square boxes, centred in the bar. */
+@media (min-height: 501px) and (orientation: landscape), (orientation: portrait) and (min-width: 761px) {
+  :root { --rail-w: 92px; }
+  .rail-btn { width: min(100%, 72px, calc((100dvh - 110px) / 7.4)); min-height: 0; aspect-ratio: 1 / 1; align-self: center; }
+  .rail-main, .rail-end { align-items: center; }
+}
+@media (min-width: 1400px) and (min-height: 860px) { :root { --rail-w: 96px; } }
+/* AJ3 (D-216): five name ideas under the name; the one in the box is lit. */
+.np-name-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.np-name-ideas .name-idea { min-height: 40px; padding: 6px 12px; font-weight: 800; border: 2px solid var(--line); background: var(--paper); cursor: pointer; }
+.np-name-ideas .name-idea.on { border-color: var(--mint-dark); background: color-mix(in srgb, var(--mint) 35%, var(--paper)); }
+.np-name-ideas .name-more { min-height: 40px; }
+.np-name .np-name-hint { margin-top: 4px; }
