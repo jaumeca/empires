@@ -1130,6 +1130,16 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
   Decoración pura (sin efectos).
 - **Muebles tapados:** tocar otra vez la pieza seleccionada elige la que hay detrás.
 
+## 43. Comprar estudios rivales `[IMPLEMENTADO]` (D-218, [AUTÓNOMA])
+
+Un objetivo caro y con historia para los años tardíos (R-021). Desde el quinto año, cada uno de los cuatro rivales se puede comprar desde Negocio → Competencia.
+- El precio depende de cuánto vale: el tipo de estudio, su prestigio, la industria y su momento. Uno que pierde brillo sale barato.
+- Solo vende a un estudio más famoso que él.
+- Una vez comprado sigue haciendo sus juegos con su personalidad; cada lanzamiento deja una parte de lo pagado, más cuanto mejor sea la nota. Mantenerlo cuesta cada año.
+- Ya no se mete en el género estrella del jugador.
+- Se puede vender pasados seis meses, nunca por todo lo que vale.
+- Es una apuesta: bien elegido, suma un poco a largo plazo; mal elegido, o comprado a costa de otros planes (consolas), pierde dinero. Cifras en `ECONOMIA.md` §5.8.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

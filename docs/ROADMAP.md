@@ -4,6 +4,12 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-27, en `desarrollo`, sin integrar — ciclos autónomos, D-217/D-218):** el titular confirma D-216 y pide trabajar con autonomía (D-217). Solo en `desarrollo`.
+> - ✅ **C1 Avisos que no tapan ventanas centradas:** esperan ocultos a que se cierre la ventana; «Créditos» separado de la nota.
+> - ✅ **C2 Comprar estudios rivales (R-021):** sistema, interfaz, periódico, historia, cuentas, pruebas (`tests/sim/acquisitions.test.ts`, e2e `acquire.cjs`) y calibración a 20 años (`acquire.report.ts`).
+> - ✅ **C3 Three.js en un archivo aparte** (las actualizaciones no lo vuelven a descargar).
+> - **Siguiente tarea recomendada:** probar la compra de estudios en una partida larga real y revisar las cifras de D-218.
+
 > **Estado (2026-12-27, en `desarrollo`, sin integrar — ajustes de interfaz y creación de juegos, D-216):** pedido del titular. Solo en `desarrollo`: sin integración en `despliegue` ni publicación.
 > - ✅ **AJ1 Presupuesto con barra gruesa**: se pulsa o arrastra desde cualquier punto, ratón y dedo, cantidad en directo; − / + y teclado. e2e en `wizard.cjs` (portátil, tableta y móvil).
 > - ✅ **AJ2 Recuadro en la barra de secciones**: cajas cuadradas en ordenador y tableta, compactas en móvil.
@@ -426,7 +432,7 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | R-018 | 🟦 **Parcial en 0.36.0 (D-102…D-107); 0.37.0 añade el sello indie (D-109), modesto a propósito:** destinos que importan (árbol, superproducciones), medido en `docs/balance/`. **Dinero acumulado** (bloque 9): incluso con impuestos y revisión salarial (D-092) quedan 5,7–7,2 M a 10 años | Reescalar ingresos o costes de forma global requiere decisión del propietario (afecta a la progresión D-062) |
 | R-019 | 🟦 **Coste de crecer en Prerelease 1** (medido en 0.40.0, `docs/balance/r022-10y-0.40.txt` y `r022-20y-0.40.txt`): los estudios con equipo acaban con un 10–14 % menos de dinero que en 0.39 (20 años: 2 contratados 17,4 → 15,8 M; imperio 19,9 → 17,0 M), aunque ingresan más al año y sacan mejor nota. Causa probable, **sin aislar**: el gasto en oficinas y mudanzas por etapas (D-132) y el equipo completo de cada mesa nueva (D-134). El fundador en solitario (16,4 M) les supera en dinero, pero no a las grandes producciones (18,9 M) ni al imperio; no hay estrategia dominante. | Decisión del propietario tras jugar: dejarlo así (crecer es caro y da calidad) o abaratar alquileres o mudanzas. No se ha tocado la economía sin su aprobación. |
 | R-020 | 🟦 **Recompensa de las consolas a 30 años** (medido en HW7, `docs/HARDWARE.md` §12): el fabricante sensato acaba con 90–95 M frente a 19–27 M sin consolas; a 20 años es alto riesgo (25 / 26 / 6 / 25 M frente a 12 M). | Decisión del propietario tras jugar: dejarlo (el «imperio tecnológico» es la meta de la etapa 6 desde D-198) o subir `HW.console.lineWeekly` / `HW.market.ageW` y volver a medir con `hardware.report.ts`. |
-| R-021 | 🟨 **Saturación tardía**, mitigada en parte por D-200 (la fama exige y la fórmula cansa). Antes, a 20 años: A 6,6 M y B 23,3 M. Ahora: A 5,2 M (sus ingresos bajan de 701 k a 497 k al año) y B 20,5 M. El dinero de B sigue creciendo de forma lineal. | Falta un gasto grande opcional a largo plazo. Decidirlo tras jugar. Medir con `ecscen.report.ts` (EC_YEARS=20). |
+| R-021 | 🟩 **Saturación tardía, mitigada por D-200 y D-218.** D-200: la fama exige y la fórmula cansa (a 20 años, A 5,2 M y B 20,5 M). D-218: comprar estudios rivales da al dinero un destino caro, opcional y con riesgo (en caja queda la mitad; patrimonio entre −3 % y +25 % según cómo se compre; `ECONOMIA.md` §5.8). | Falta un gasto grande opcional a largo plazo. Decidirlo tras jugar. Medir con `ecscen.report.ts` (EC_YEARS=20). |
 | R-022 | 🟩 **Temas que se abren pronto**, resuelto por D-201. Hacia el año 3 hay entre 15 y 19 temas abiertos (antes 22) y todos hacia el año 5. Los avanzados se abren antes con experiencia en su familia. | Confirmar el ritmo jugando. |
 
 ## Preguntas abiertas

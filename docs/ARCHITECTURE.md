@@ -477,3 +477,8 @@ Todos los sistemas nuevos viven en `src/sim/systems/`, son deterministas (flujos
   usados leídos de `state.projects`, azar propio de la interfaz (nunca el de la simulación), `sequelName` con números
   romanos.
 - **Barra de presupuesto:** control propio en `showNewProject` (`slider()`), con `pointer capture`, rol `slider` y teclado.
+
+## D-218 (2026-12-27)
+- `src/sim/systems/acquisitions.ts`: precio (`rivalValue`), condiciones (`acquireBlock`/`sellBlock`), comandos `acquire_rival` y `sell_rival`, pago por lanzamiento (`subsidiaryRelease`, llamado por `worldWeek` y por el evento de rival tras `rivalRelease`) y coste semanal (`subsidiariesWeek`, en `marketWeek`). Constantes en `SIM_CONFIG.acquire`. Estado: `RivalState.owned` y `formerlyOwned` (opcionales, sin migración). No consume tiradas del generador: el mundo es idéntico con o sin compras.
+- UI: `GameUI.acquireBox` en la ventana de rivales. Avisos: `holdFloat`/`releaseFloat` y la clase `.toast.held` mientras hay una ventana centrada (`dialogUp`).
+- `vite.config.ts`: `manualChunks` separa `three` en su propio archivo.

@@ -291,7 +291,7 @@ Medido con los mismos escenarios: 4 semillas hasta 10 años y 3 hasta 20.
 - La diferencia entre buena y mala gestión pasa de 10,6× a 21×.
 - Repetir la misma fórmula ya no da ingresos estables: bajan.
 - Temas abiertos en el año 3: de 15 a 19 (antes 22). Todos en el año 5.
-- **Sin resolver:** el dinero de B sigue creciendo de forma lineal. Falta un gasto grande opcional a largo plazo (R-021).
+- **Sin resolver:** el dinero de B sigue creciendo de forma lineal. Falta un gasto grande opcional a largo plazo (R-021). → Mitigado por D-218 (comprar estudios rivales, §5.8).
 
 ### 5.6 Sueldos y marchas (D-205, notas del iPhone, bloque 2)
 `tools/sim-runner/hr.report.ts`, 6 semillas, 5 años. «Escucha»: responde a las peticiones (antes) o usa el arreglo del aviso (ahora). Cifras por año.
@@ -351,6 +351,19 @@ Antes, de los años 3 a 5 solo llegaban temas y ordenadores. Ahora todas las sem
 - Los encargos más grandes no son dinero fácil: el equipo que los usa gana algo menos (K −7 % a 2 años).
 
 **Minijuegos** (`care.report.ts`, 8 semillas, 2 años): «solo minijuegos tras el primero» 316 k frente a 549 k de A (0/8); «un minijuego cuando falta dinero» 517 k (1/8). No dominan.
+
+### 5.8 Comprar estudios rivales (D-218, R-021)
+`tools/sim-runner/acquire.report.ts`, 20 años, 3 semillas. Patrimonio = dinero − deuda + lo que darían los estudios comprados al venderlos (80 % de su valor).
+
+| Escenario | No comprar | El más barato (colchón ×2) | Mejor relación prestigio/precio | Solo los que pierden brillo | Todo lo posible |
+|---|---|---|---|---|---|
+| B Buena gestión | 20,9 M | 22,4 M (+7 %) | 21,8 M (+5 %) | 24,0 M (+15 %) | 26,2 M (+25 %; una semilla, igual que no comprar) |
+| A Principiante | 5,3 M | 5,3 M (−1 %) | 5,2 M (−3 %) | 5,4 M (0 %) | 6,4 M (+19 %; una semilla, +54 %) |
+| E Consolas (2 semillas, 1,2 %) | 22,3 M | 5,0 M | 5,5 M | 9,8 M | 6,2 M |
+
+- El dinero en caja baja a la mitad o menos en todas las compras: R-021 queda mitigado (el dinero tiene un destino caro, opcional y con riesgo).
+- Calibraciones descartadas: pagar sobre el valor actual (el 3,5 % daba ×2,4 de patrimonio comprando todo pronto; con el 2 %, +139 %) y el 1,2 % sobre lo pagado (comprar con sensatez perdía un 5–8 %).
+- El fabricante de consolas es el caso que más pierde: la compra vacía el colchón que necesitan sus consolas. Es un coste de oportunidad real, no un fallo.
 
 ## 6. Riesgos y pendientes
 

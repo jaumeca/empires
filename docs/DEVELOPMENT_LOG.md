@@ -4,6 +4,33 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-27 — Ciclo autónomo 1: comprar estudios rivales, avisos y respuesta al toque (D-217, D-218)
+
+El titular confirma D-216 y pide trabajar con autonomía (D-217). Auditoría de las capturas de iPhone, iPad y ordenador y de la economía a 20 años.
+
+### Hecho
+- **Comprar estudios rivales (R-021):** sistema nuevo `src/sim/systems/acquisitions.ts`, comandos `acquire_rival` / `sell_rival`, caja en la ventana de rivales con confirmación, periódico (`rival_acquired`, `rival_sold`, `sub_release`), historia del estudio y categoría en las cuentas. Calibrado con `tools/sim-runner/acquire.report.ts` en cuatro rondas. La primera daba ×2,4 de patrimonio; la final da entre −3 % y +25 % según cuándo y qué se compre, y perjudica al fabricante de consolas (`ECONOMIA.md` §5.8).
+- **Avisos bajo ventanas centradas:** esperan ocultos y salen al cerrar. La batería encontró un caso: el error de importación (respuesta inmediata) quedaba oculto si sustituía a otro aviso. El aviso guarda ahora que es urgente.
+- **Respuesta al toque** en chips, pestañas, opciones, tarjetas y botones pequeños. La primera versión usaba `transform` y descolocaba el botón «Ver toda la oficina» al pulsarlo (lo detectó `camera.cjs`); ahora usa `scale`.
+- **Resultados:** «Créditos» ya no toca la nota grande.
+- **Three.js en un archivo aparte** (123 kB comprimido); el del juego baja de 562 a 439 kB.
+
+### Pruebas (ejecutadas)
+- `tsc` limpio; unitarias **1144/1144** (nueva: `tests/sim/acquisitions.test.ts`, 8: precio, condiciones, compra, pagos por nota, mundo idéntico con o sin compra, sin rivalidad, venta, guardado).
+- Batería e2e de **80 suites** (nueva `acquire.cjs` 28/28, ordenador y móvil): 75 a la primera.
+  - `transfer`: fallo real (corregido); 30/30 tras corregir.
+  - `camera`: fallo real del estado pulsado (corregido); 16/16 tras corregir.
+  - `story`: 11/11 al repetirla, como `uxgoals` (158/158) y `petcare` (52/52). Coincidieron con una compilación lanzada a mitad de la batería o con carga (medida de rendimiento con 4 procesos a la vez).
+  - Auditoría limpia, webprod 13/13, primeros minutos sin errores.
+- `uxgoals`, `acquire` y `transfer` repetidas con la compilación final: en verde.
+- Informe de decisiones (`decisions.report.ts`, 8 semillas): sin cambios; las opciones «dominantes» siguen siendo contextuales (dependen de la situación), como en revisiones anteriores.
+
+### Riesgos
+- Las cifras de la compra son de 2–3 semillas por escenario. La reputación llega a 100 en todos los estudios buenos, así que el requisito de fama solo pesa entre los años 5 y 8.
+- Sin prueba en dispositivo real del estado pulsado ni de la caja de compra.
+
+---
+
 ## 2026-12-27 — Ajustes de interfaz y creación de juegos (D-216)
 
 ### Hecho

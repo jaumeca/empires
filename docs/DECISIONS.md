@@ -1701,7 +1701,8 @@ Detalle en `docs/INTERFAZ.md` §3. Misma identidad (papel cálido, menta y coral
 - La tarjeta de la guía y las de los hitos se apartan de lo que hay que tocar, de la barra de secciones, del panel de
   decorar y de la píldora del proyecto y «Publicar».
 
-### D-216 — Ajustes de interfaz y creación de juegos: barra de presupuesto, recuadros, nombres y cuadros de pared [PROPUESTA]
+### D-216 — Ajustes de interfaz y creación de juegos: barra de presupuesto, recuadros, nombres y cuadros de pared [CONFIRMADO]
+**Confirmada por el titular el 2026-12-27** (sin esperar a probarla en el iPhone).
 Pedido por el titular («Ajustes de interfaz y creación de juegos», 2026-12-27), sin cambiar el estilo visual.
 - **Presupuesto con barra (revierte en parte D-207):** vuelve la barra deslizante, pero gruesa (zona táctil de 56 px,
   48 en móvil horizontal bajo) y propia (no `input[type=range]`): se puede pulsar o arrastrar desde cualquier punto,
@@ -1734,6 +1735,34 @@ Pedido por el titular («Ajustes de interfaz y creación de juegos», 2026-12-27
 - Restricciones que se mantienen por la mecánica: la última mesa, la mesa en uso y la última vitrina no se venden; las
   mesas no se guardan; los objetos de mesa van sobre una mesa; los premios y piezas de museo se ganan.
 
+### D-217 — Autonomía para mejoras normales [CONFIRMADO]
+Instrucción del titular (2026-12-27): Claude Code actúa como desarrollador principal y responsable de calidad. Detecta,
+prioriza e implementa mejoras razonables (técnicas, visuales y de juego) **sin pedir aprobación para cada una**, con
+pruebas y documentación. Solo consulta ante riesgo serio de pérdida de datos, decisiones irreversibles, costes, temas
+legales o lo que requiera al titular. Límites de Git: solo `desarrollo` (commits y push); nada en `despliegue` ni
+`production-web`, nada en Hostinger, sin `main`, sin force push, sin borrar ramas ni worktrees. Las decisiones de
+diseño que se tomen así se registran como **[AUTÓNOMA]**: aplicadas, revisables por el titular cuando juegue.
+
+### D-218 — Comprar estudios rivales, avisos que no tapan ventanas y Three.js aparte [AUTÓNOMA]
+Decidida por Claude Code bajo D-217 (2026-12-27); revisable por el titular cuando juegue.
+- **Comprar estudios rivales (R-021).** El dinero de los estudios buenos crecía en línea recta sin nada en qué invertirlo. Desde el quinto año, cada rival se puede comprar desde Negocio → Competencia:
+  - **Precio:** su valor según el tipo de estudio (grande 4 M, seguro 2,5 M, innovador 3 M, pequeño 1,2 M con prestigio 6,5), el prestigio al cuadrado, el crecimiento de la industria (×1,8 como máximo) y su momento (pierde brillo ×0,7, estancado ×0,9, en racha ×1,15).
+  - **Condiciones:** solo vende a un estudio con más fama que él (reputación ≥ prestigio × 10) y siempre queda la reserva de seguridad. Comprar y vender piden confirmación.
+  - **Qué da:** sigue haciendo sus juegos (las mismas tiradas del mundo: nada más cambia; comprobado en pruebas). Cada lanzamiento paga el 1,4 % de lo que se pagó × ((nota − 6) / 2,5)^1,5: casi nada por debajo de 7 y más del doble con un 9,5. Ya no compite contra la especialidad del jugador.
+  - **Qué cuesta:** mantenerlo cuesta el 5 % del precio al año.
+  - **Vender:** a partir de los seis meses, por el 80 % de lo que vale entonces. La historia de cada compra se conserva.
+  - Periódico, historia del estudio («Compramos…») y libro de cuentas (categoría propia).
+  - Sin migración: campos opcionales (`owned`, `formerlyOwned`) en el rival.
+- **Medido** (`tools/sim-runner/acquire.report.ts`, 20 años, 3 semillas, patrimonio = dinero − deuda + lo que darían los estudios al venderlos):
+  - Buena gestión: no comprar 20,9 M; el más barato +7 %; «mejor relación» +5 %; los que pierden brillo +15 %; todo lo posible desde el año 5–7 +25 % (con una semilla igual que no comprar).
+  - Principiante: entre −3 % y +19 %.
+  - Fabricante de consolas: comprar le perjudica (compite con el dinero que necesitan las consolas).
+  - En todos los casos el dinero en caja baja a la mitad o menos: se convierte en estudios.
+  - Descartados: pagos sobre el valor actual (comprar pronto y barato y cobrar sobre el valor que dobla la industria: ×2,4 de patrimonio) y el 1,2 % (comprar con sensatez perdía dinero).
+- **Avisos y ventanas centradas.** Un aviso flotante que llegaba con una ventana centrada abierta (resultados del lanzamiento, una decisión, una confirmación) tapaba su contenido en el móvil. Ahora espera oculto, con el reloj parado, y aparece al cerrarla. Si es la respuesta a lo que el jugador acaba de hacer, sale al momento. Los paneles junto a la barra no cambian. Los «Créditos» de los resultados ya no tocan la nota grande.
+- **Todo lo que se toca responde.** Chips, pestañas, opciones de decisión, tarjetas, controles segmentados y botones pequeños no reaccionaban al dedo en el móvil (el destello del navegador está apagado). Ahora se hunden un poco al pulsarlos, igual que los botones grandes; con «reducir movimiento», solo se oscurecen.
+- **Three.js en un archivo aparte** (`three-*.js`, 123 kB comprimido): una actualización del juego no obliga a descargarlo otra vez. El total no cambia.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -1749,7 +1778,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-216 (barra de presupuesto, recuadros, nombres, cuadros de pared). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

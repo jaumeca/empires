@@ -122,3 +122,7 @@ mismos, más un comando nuevo para cambiar un mueble por otro.
   en D-169); en horizontal, tableta y ordenador sigue en la barra superior.
 - **App iOS**: iPhone solo en horizontal (`UISupportedInterfaceOrientations`); iPad mantiene todas las
   orientaciones (lo exige la multitarea de iPadOS y su vertical es amplio). Reversible en `Info.plist`.
+
+## Avisos y respuesta al toque (D-218)
+- Un aviso flotante no se dibuja encima de una ventana centrada (resultados, decisiones, confirmaciones, pasos del juego nuevo): espera oculto, con su reloj parado, y aparece al cerrarla. La respuesta a lo que el jugador acaba de hacer (un error al importar, una compra) sale al momento. Junto a los paneles laterales no cambia nada.
+- Todo elemento que se toca se hunde un poco al pulsarlo (escala 0,96 y algo más oscuro); con «reducir movimiento», solo se oscurece.
