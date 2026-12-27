@@ -14,7 +14,9 @@ export type BookCat =
   | 'sales' | 'contracts' | 'support' | 'events' | 'deals'
   | 'living' | 'salaries' | 'running' | 'budgets' | 'office' | 'research' | 'marketing' | 'editions' | 'platforms' | 'tax' | 'label' | 'commissions' | 'distribution' | 'loan' | 'interest' | 'other'
   // HW (D-189/D-187): engine licences (paid and earned) and the hardware business.
-  | 'licences' | 'hardware';
+  | 'licences' | 'hardware'
+  // D-218: buying, running and selling rival studios (and what their games pay).
+  | 'acquisitions';
 export const BOOK_IN: readonly BookCat[] = ['sales', 'hardware', 'licences', 'distribution', 'contracts', 'commissions', 'deals', 'support', 'label', 'events', 'loan', 'other'];
 export const BOOK_OUT: readonly BookCat[] = ['living', 'salaries', 'running', 'budgets', 'office', 'research', 'hardware', 'licences', 'marketing', 'editions', 'platforms', 'distribution', 'label', 'commissions', 'events', 'tax', 'loan', 'interest', 'other'];
 export const BOOK_YEARS = 25;

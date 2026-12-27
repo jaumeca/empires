@@ -6,6 +6,7 @@ import { applyLayout, LAYOUTS, type LayoutId } from './systems/layouts';
 import { crewStart } from './systems/crew';
 import { projectReactions, teamMoved } from './systems/reactions';
 import { declinePitch, fundPitch } from './systems/label';
+import { acquireRival, sellRival } from './systems/acquisitions';
 import { book } from './systems/finance';
 import { dealOffer, dealsOpen } from './systems/deals';
 import { canMeetup, holdMeetup } from './systems/community';
@@ -162,6 +163,9 @@ export type Command =
   | { type: 'dev_fund' }
   /** 0.37.0 (D-109): the indie label. */
   | { type: 'label_fund'; pitchId: string }
+  /** D-218: buy or sell a rival studio. */
+  | { type: 'acquire_rival'; companyId: string }
+  | { type: 'sell_rival'; companyId: string }
   | { type: 'label_decline'; pitchId: string }
   /** 0.38.0 (D-112): games made to order and their rights. `name` = the working title in the player's language. */
   | { type: 'commission_accept'; offerId: string; name: string; secondTeam?: boolean }
@@ -731,6 +735,14 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
     }
     case 'label_fund': {
       const err = fundPitch(state, cmd.pitchId, emit);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'acquire_rival': {
+      const err = acquireRival(state, cmd.companyId, emit);
+      return err ? fail(err) : { ok: true };
+    }
+    case 'sell_rival': {
+      const err = sellRival(state, cmd.companyId, emit);
       return err ? fail(err) : { ok: true };
     }
     case 'label_decline': {

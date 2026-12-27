@@ -493,7 +493,9 @@ export type NewsKind =
   | 'rival_rivalry' | 'rival_reference' | 'rival_focus' | 'rival_growing' | 'rival_stalling' | 'rival_shift' | 'rival_fading'
   // HW (D-183 to D-190): technology, engines and the hardware industry.
   | 'tech_generation' | 'studio_stage' | 'console_announced' | 'console_launched' | 'console_hit' | 'console_flop' | 'console_retired'
-  | 'console_leader' | 'maker_enters' | 'maker_exits' | 'engine_licensed' | 'engine_version' | 'rival_tech';
+  | 'console_leader' | 'maker_enters' | 'maker_exits' | 'engine_licensed' | 'engine_version' | 'rival_tech'
+  // D-218: buying rival studios.
+  | 'rival_acquired' | 'rival_sold' | 'sub_release';
 
 /** 0.24.0 (D-074): a rival's released game (title from word pools; n = saga entry). */
 export interface RivalGame { day: number; topicId: string; score: number; a: number; b: number; n: number }
@@ -503,7 +505,12 @@ export interface RivalState {
   focus?: string; reference?: string; mood?: 'growing' | 'steady' | 'stalling'; cautiousUntil?: number;
   rivalry?: string[]; pendingRivalry?: string; topicHits?: Record<string, number>; peak?: number; faded?: boolean;
   log?: { day: number; kind: import('../systems/rivals').RivalChange; topic?: string; score?: number }[];
+  /** D-218: the player's studio owns it (systems/acquisitions.ts): when, what it paid, what it earned and cost to run. */
+  owned?: RivalOwnership;
+  /** D-218: earlier ownerships, sold. */
+  formerlyOwned?: (RivalOwnership & { sold: number; value: number })[];
 }
+export interface RivalOwnership { day: number; price: number; earned: number; upkeep: number }
 
 export interface NewsItem {
   id: string;

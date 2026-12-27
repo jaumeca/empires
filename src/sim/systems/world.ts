@@ -8,6 +8,7 @@ import { openTopics } from './research';
 import { awardsWeek, RIVAL_STYLE, rivalQuality, rivalRelease } from './industry';
 import { rivalTopic } from './rivals';
 import { hashUnit } from './features';
+import { subsidiaryRelease } from './acquisitions';
 
 /**
  * Empires Daily (LS.5): a world that evolves on its own with the clock and the
@@ -140,6 +141,7 @@ export function worldWeek(state: GameState, emit: EventSink): void {
     const mine = state.projects.find((p) => p.id === state.activeProjectId)?.topicId ?? state.projects.at(-1)?.topicId;
     // 0.24.0: the rival remembers it (track record, sagas); hits, flops and surprises make their own news.
     const own = rivalRelease(state, c.id, topicId, score, emit, (k, p, imp) => addNews(state, k, p, imp, emit));
+    if (w.rivals?.[c.id]?.owned) subsidiaryRelease(state, c.id, emit); // D-218
     // The innovator's hit makes its topic fashionable (a real trend, announced as usual).
     if (own && score >= 8.5 && RIVAL_STYLE[c.id] === 'innovator' && !w.trends.some((t) => t.topicId === topicId && day < t.endDay) && w.trends.filter((t) => day < t.endDay).length < W().maxTrends) {
       const u = hashUnit(state.seed, `trend-${c.id}`, `d${day}`);

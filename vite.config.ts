@@ -73,7 +73,9 @@ export default defineConfig({
     __EMPIRES_COMMIT__: JSON.stringify(info.commit),
     __EMPIRES_BUILD_DATE__: JSON.stringify(info.date),
   },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900, outDir: 'dist', emptyOutDir: true },
+  // D-218: Three.js in a file of its own — it changes far less often than the game, so an update can reuse the
+  // copy the browser already has (hashed names), and both files download in parallel.
+  build: { target: 'es2022', chunkSizeWarningLimit: 1400, outDir: 'dist', emptyOutDir: true, rollupOptions: { output: { manualChunks: (id: string) => (id.includes('/node_modules/three/') ? 'three' : undefined) } } },
   test: {
     include: process.env.EMPIRES_REPORT ? ['tools/**/*.report.ts'] : ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     environment: 'node',

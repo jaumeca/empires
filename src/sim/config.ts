@@ -881,6 +881,23 @@ export const SIM_CONFIG = {
     fadePeak: 7.5, fadeDrop: 1.2,
     strongholdDays: 730, rivalryChance: 0.25,
   },
+  /** D-218 (R-021): buying a rival studio (systems/acquisitions.ts). Calibrated with tools/sim-runner/acquire.report.ts. */
+  acquire: {
+    /** From the fifth year. */
+    minDay: 365 * 4,
+    /** Worth of each kind of studio at prestige 6.5 in a young industry (euros). */
+    base: { blockbuster: 4000000, safe: 2500000, innovator: 3000000, indie: 1200000 } as Record<string, number>,
+    prestigeExp: 2, growth: 0.8,
+    faded: 0.7, growing: 1.15, stalling: 0.9,
+    /** Sells only to a studio with reputation ≥ its prestige × this. */
+    fameFactor: 10,
+    /** Each release pays price paid × yieldPerGame × ((score − yieldScore) / yieldSpan) ^ yieldExp. */
+    yieldPerGame: 0.014, yieldScore: 6, yieldSpan: 2.5, yieldExp: 1.5,
+    /** Running it: this share of the price a year. */
+    upkeepYear: 0.05,
+    /** Selling brings this share of its worth then, after holding it this long. */
+    sellShare: 0.8, minHoldDays: 180,
+  },
   /** 0.38.0 (D-118): late recognition of modest games (systems/afterlife.ts). */
   afterlife: {
     minScore: 6, maxScore: 8, sagaScore: 8, age: 730,

@@ -54,6 +54,12 @@ export function rivalRelease(s: GameState, companyId: string, topicId: string, s
   if (r.games.length > KEEP_GAMES) r.games.shift();
   r.prestige = Math.round((r.prestige * 0.75 + score * 0.25) * 100) / 100;
   rivalEvolves(s, companyId, game, (k, p, imp) => addNewsW(s, k, p, imp, emit), emit); // 0.38.0 (D-115)
+  // D-218: a studio the player owns — its record counts as ever; the paper speaks of it as the player's (subsidiaryRelease).
+  if (r.owned) {
+    if (score >= 8.5) r.hits++;
+    else if (score < 5) r.flops++;
+    return true;
+  }
   const params = { company: companyId, topic: topicId, score, game: rivalTitle(game) };
   if (saga && score < prev.score - 1) {
     addNews('rival_saga_tired', { ...params, prev: rivalTitle(prev) }, 'minor');

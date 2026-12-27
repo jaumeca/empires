@@ -11,6 +11,7 @@ import { addNews } from './world';
 import { speakerOf, STORY_EVENTS } from './storyEvents';
 import { noteFame } from './reputation';
 import { unlocked } from './progress';
+import { subsidiaryRelease } from './acquisitions';
 /** Score of the similar game a rival launches after the rival_similar event. */
 const C_RIVAL_SCORE = 7.4;
 
@@ -289,7 +290,7 @@ export function applyScheduled(state: GameState, emit: EventSink): void {
         // 0.37.0: the rival's game really exists — in its catalog too (its card no longer contradicts the news).
         if (!(e.company in RIVAL_STYLE) || !rivalRelease(state, e.company, e.topic, C_RIVAL_SCORE, emit, (kk, pp, imp) => addNews(state, kk, pp, imp, emit))) {
           addNews(state, 'competitor_release', { company: e.company, topic: e.topic, score: C_RIVAL_SCORE }, 'major', emit);
-        }
+        } else if (state.world.rivals?.[e.company]?.owned) subsidiaryRelease(state, e.company, emit); // D-218
         break;
       case 'fix_bugs': {
         const p = proj(state, e.projectId);

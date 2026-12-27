@@ -28,6 +28,7 @@ import { compactHistory } from './history';
 import { demandFactor, worldWeek } from './world';
 import { gainXp } from './progression';
 import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
+import { subsidiariesWeek } from './acquisitions';
 import { promiseRelease } from './marketing';
 import { aspectProfile, balanceTilts, criticTilts, writeReviews } from './reviews';
 import { cultTail, identityReach, identityVerdict } from './identity';
@@ -200,6 +201,7 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
 /** Called at the start of each new week. */
 export function marketWeek(state: GameState, emit: EventSink): void {
   worldWeek(state, emit);
+  subsidiariesWeek(state); // D-218: running the studios it owns
   eraWeek(state, emit); // 0.36.0 (D-107)
   fameWeek(state);
   communityWeek(state, emit); // 0.33.0 (D-096)

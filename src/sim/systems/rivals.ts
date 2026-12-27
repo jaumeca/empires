@@ -48,7 +48,7 @@ export function rivalTopic(s: GameState, id: string, style: string, drawn: strin
   const h = (k: string) => hashUnit(s.seed, `${id}-topic-${s.day}`, k);
   // Cautious after flops: back to what it knows best — among its usual genres.
   if (r.cautiousUntil && s.day < r.cautiousUntil) { const safe = r.focus ?? bestTopic(r); return safe && own.includes(safe) ? safe : drawn; }
-  const strong = playerStronghold(s);
+  const strong = r.owned ? null : playerStronghold(s); // D-218: a studio the player owns does not fight it
   if (strong) {
     // The big studio fights for the genre everyone is talking about; the small one keeps away from it.
     // (Only into a genre that is not already one of its own: there it already competes.)

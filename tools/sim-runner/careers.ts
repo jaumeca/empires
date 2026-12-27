@@ -90,6 +90,8 @@ export interface Strategy {
   console?: { design: (s: GameState) => ConsoleDesign; cushion: number; again?: boolean; retire?: boolean };
   /** HW (D-186): make each game for the studio's console too (launch titles while it is in development). */
   ownPlatform?: boolean;
+  /** D-218: the rival studio to buy now, if any (checked once a day; the command still says no if it cannot). */
+  acquire?: (s: GameState) => string | null;
 }
 interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
@@ -321,6 +323,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   let spentOffice = 0, contracts = 0, late = 0, hires = 0, hireRetryDay = 0, supports = 0, researched = 0, seconds = 0, meetups = 0, ports = 0, labelBets = 0, commissions = 0, rightsBought = 0, distributed = 0;
   st = { ...st, research: st.research ? [...st.research] : undefined };
   const decisions = new Set<string>();
+  let acquireCheckDay = -1, acquired = 0;
   const scores: number[] = [];
   const shop = [...(st.shopping ?? [])];
   // 0.20.0: days with something notable happening (to find long quiet stretches).
@@ -407,6 +410,12 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       const p = (s.company.label?.pitches ?? []).find((x) => !fundBlock(s, x.id) && s.company.money > x.ask + 50000 && (st.label === 'blind' || pitchRead(s, x) === 'promising'));
       if (p && g.dispatch({ type: 'label_fund', pitchId: p.id }).ok) { labelBets++; continue; }
     }
+    // D-218: buying a rival studio.
+    if (st.acquire && s.day !== acquireCheckDay) {
+      acquireCheckDay = s.day;
+      const id = st.acquire(s);
+      if (id && g.dispatch({ type: 'acquire_rival', companyId: id }).ok) { acquired++; continue; }
+    }
     // 0.33.0 (D-096): a fan meetup when possible.
     if (st.meetup && canMeetup(s) === 'ok' && s.company.money > meetupCost(s) + 20000 && g.dispatch({ type: 'community_meetup' }).ok) { meetups++; continue; }
     // 0.29.0: a second team on contracts next to the game.
@@ -490,6 +499,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
   }
   const f = g.state.empirians[0]!;
   return {
+    acquired,
     fired, money: g.state.company.money, minMoney, labelBets, commissions, rightsBought, distributed, supports, ports, platformGames: g.state.projects.filter((p) => p.result && p.platforms).length, researched, seconds, meetups, community: { members: Math.round(g.state.company.community?.members ?? 0), mood: Math.round(g.state.company.community?.mood ?? 0), fulfilled: g.state.company.community?.fulfilled ?? 0 }, allGames: g.state.projects.filter((p) => p.result).length, allScore: mean(g.state.projects.filter((p) => p.result).map((p) => p.result!.averageScore)), tech: { ...(g.state.company.tech ?? {}) }, notable, games: scores.length, score: mean(scores), contracts, late,
     spentOffice, hires, salaries: g.state.hiring.salariesPaid, team: g.state.empirians.length, rep: g.state.company.reputation, fame: { ...(g.state.company.fame ?? { quality: 0, reliability: 0, innovation: 0 }) }, skill: `${f.skills.tech.toFixed(1)}/${f.skills.design.toFixed(1)}/${f.skills.creativity.toFixed(1)}/${f.skills.management.toFixed(1)}`, decisions,
     unlockDays: g.state.progress?.days ?? {},

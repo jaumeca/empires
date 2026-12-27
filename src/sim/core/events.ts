@@ -49,6 +49,8 @@ export type SimEvent =
   | { type: 'studio_stage'; stage: number; severity: 'important' }
   /** HW (D-189): a new version of the studio's engine is ready. */
   | { type: 'engine_built'; version: number; gen: number; severity: 'important' }
+  /** D-218: the studio bought a rival studio. */
+  | { type: 'rival_acquired'; companyId: string; price: number; severity: 'important' }
   /** HW (D-186/D-187): the studio's console — development finished and launched, a weekly report, retired. */
   | { type: 'console_launched'; consoleId: string; first: boolean; severity: 'decisive' }
   | { type: 'console_retired'; consoleId: string; severity: 'important' }

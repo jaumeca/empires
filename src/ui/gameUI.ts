@@ -11,6 +11,7 @@ import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsO
 const NO_BUSINESS: BusinessState = { offers: [], nextOffer: 0, rights: [], clients: {}, done: 0 };
 const bizOf = (s: GameState): BusinessState => s.company.business ?? NO_BUSINESS;
 import { playerStronghold } from '../sim/systems/rivals';
+import { acquireBlock, acquireOpen, fameNeeded, rivalValue, saleValue, sellBlock } from '../sim/systems/acquisitions';
 import { displayedPieces, museumCapacity } from '../sim/systems/museum';
 import { distributionOpen, localizeWork, territoryExpectation, type DistributionOffer } from '../sim/systems/distribution';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
@@ -154,7 +155,7 @@ export function syncConsoleNames(s: GameState): void {
   setDynamicPlatformNames(names);
 }
 /** UX (D-170): a floating notice — its text and level (for the queue), where it leads, how it is drawn. */
-interface FloatItem extends Floating { go?: NoticeGo; build: () => HTMLElement }
+interface FloatItem extends Floating { go?: NoticeGo; build: () => HTMLElement; /** D-218: the answer to what the player just did — never held under a window. */ now?: boolean }
 
 /** UX (D-171): which «More details» the player keeps open (this browser only; not in the saved game). */
 const MORE_KEY = 'empires.ui.more';
@@ -1311,6 +1312,7 @@ export class GameUI {
   private floatEl: HTMLElement | null = null;
   private floatTimer = 0;
   private float(item: FloatItem, now = false): void {
+    if (now) item.now = true;
     const offer = this.floatQueue.offer(item, now);
     if (offer === 'merged') {
       const el = this.floatEl;
@@ -1323,11 +1325,11 @@ export class GameUI {
       }
       return;
     }
-    if (offer === 'show') this.drawFloat(item);
+    if (offer === 'show') this.drawFloat(item, now);
     else if (offer === 'supersede') this.endFloat();
     else if (this.floatEl?.classList.contains('sticky')) this.armFloat(this.floatEl); // B3: a waiting notice gives way
   }
-  private drawFloat(item: FloatItem): void {
+  private drawFloat(item: FloatItem, now = false): void {
     this.floatEl?.remove();
     const el = item.build();
     el.dataset.text = item.text;
@@ -1341,9 +1343,29 @@ export class GameUI {
     };
     this.toastBox.append(el);
     this.floatEl = el;
+    // D-218: under a centred window it waits, hidden, unless it answers what the player just did.
+    if (!now && !item.now && this.dialogUp()) el.classList.add('held');
+    this.armFloat(el);
+  }
+  /**
+   * D-218: a centred window (launch results, a decision, the new-game steps…) fills a phone's screen: a floating
+   * notice drawn over it hid its content. Now the notice waits, hidden and with its clock stopped, until the
+   * window closes (it is already in the tray). Panels beside the bar leave room, so there it floats as before.
+   */
+  private dialogUp(): boolean { return !!this.modal && !isPanel(this.modalKind) && this.modalKind !== 'title'; }
+  private holdFloat(): void {
+    if (!this.floatEl || !this.dialogUp()) return;
+    clearTimeout(this.floatTimer);
+    this.floatEl.classList.add('held');
+  }
+  private releaseFloat(): void {
+    const el = this.floatEl;
+    if (!el?.classList.contains('held') || this.dialogUp()) return;
+    el.classList.remove('held');
     this.armFloat(el);
   }
   private armFloat(el: HTMLElement): void {
+    if (el.classList.contains('held')) return;
     if (el.dataset.yield) return; // already giving way to the next one (B3)
     clearTimeout(this.floatTimer);
     // B1 (D-203): an important notice waits until it is tapped (it says so); the rest stay as long as
@@ -1445,6 +1467,7 @@ export class GameUI {
       },
     }, card);
     this.root.append(this.modal);
+    this.holdFloat();
     if (panel) document.documentElement.dataset.panel = PANEL_TAB[kind]![0];
     else delete document.documentElement.dataset.panel;
     // «‹ Back» returns to the window this one was opened from. The tabs of the bar are roots (the bar itself is
@@ -1568,7 +1591,7 @@ export class GameUI {
     this.modalKind = '';
     if (resume && this.state.setupComplete && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
     this.renderHud(true);
-    if (!replacing) this.showWaiting();
+    if (!replacing) { this.releaseFloat(); this.showWaiting(); }
   }
 
   /** What had to wait for the screen to be free: a pending decision first, then launch results (0.17.0). */
@@ -4139,6 +4162,8 @@ export class GameUI {
       h('h2', null, t('rivals.title')), tabs,
       h('p.sub', null, t('rivals.sub')),
       strong ? h('p.hint', { id: 'rivals-stronghold' }, icon('star', 14), ' ', t('rivals.stronghold', { topic: strong })) : null,
+      // D-218: from the fifth year, rival studios can be bought.
+      acquireOpen(s) ? h('p.hint', { id: 'rivals-buy-sub' }, icon('coin', 14), ' ', t('rivals.buy.sub', { pct: Math.round(SIM_CONFIG.acquire.upkeepYear * 100) })) : null,
       h('div.rival-list', null, ...COMPETITORS.map((c) => {
         const r = rivals[c.id];
         const mood = r?.mood ?? 'steady';
@@ -4152,7 +4177,7 @@ export class GameUI {
         ].filter(Boolean);
         return h('section.rival-sheet', { dataset: { rival: c.id, mood } },
           h('div.row.between', null,
-            h('h3', null, t(`company.${c.id}`)),
+            h('h3', null, t(`company.${c.id}`), r?.owned ? h('span.chip.good.owned-chip', { dataset: { owned: c.id } }, icon('star', 12), t('rivals.owned')) : null),
             h(`span.chip.mood-${mood}`, { dataset: { mood } }, t(`rivals.mood.${mood}`))),
           h('div.row', null,
             h('span.chip', null, t(`rival.style.${RIVAL_STYLE[c.id] ?? 'safe'}`)),
@@ -4164,10 +4189,55 @@ export class GameUI {
           why.length ? h('p.hint.rival-why', null, why.join(' ')) : h('p.hint', null, t('rivals.why.none')),
           r?.games.length ? h('div.rival-games', null, ...[...r.games].reverse().map((g) => h('div.rival-game', null, t('rivals.game', { game: rivalTitle(g), topic: g.topicId, score: g.score, day: g.day })))) : h('p.hint', null, t('rival.none')),
           r?.log?.length ? h('ul.rival-log', null, ...[...r.log].reverse().slice(0, 5).map((l) => h('li', { dataset: { change: l.kind } }, t('rivals.log_day', { day: l.day }), ' ', t(`rivals.log.${l.kind}`, { topic: l.topic ?? '', score: l.score ?? 0 })))) : null,
+          this.acquireBox(c.id),
         );
       })),
     );
     this.openModal('rivals', card, { cls: 'desk-side' });
+  }
+
+  /**
+   * D-218: buying a rival studio — its price, why it will not sell yet, or (once it is the player's) what it has
+   * earned and cost, what it is worth, and selling it. Millions change hands: both steps ask first.
+   */
+  private acquireBox(id: string): HTMLElement | null {
+    const s = this.state;
+    const r = s.world.rivals?.[id];
+    const past = (r?.formerlyOwned ?? []).map((o) => h('p.hint', null, t('rivals.past', { day: o.day, sold: o.sold, price: o.price, earned: o.earned, upkeep: o.upkeep, value: o.value })));
+    if (r?.owned) {
+      const o = r.owned;
+      const value = saleValue(s, id);
+      const block = sellBlock(s, id);
+      return h('div.acquire-box.owned', { dataset: { acquire: id } },
+        h('p.hint', null, t('rivals.owned.detail', { day: o.day, price: o.price, earned: o.earned, upkeep: o.upkeep }), ' ', t('rivals.owned.value', { value: rivalValue(s, id) })),
+        h('div.actions', null, h('button.big-btn.ghost.small', { dataset: { sellRival: id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+          void this.askConfirm(t('rivals.sell.confirm', { company: id, value }), t('rivals.sell.yes')).then((yes) => {
+            if (yes) {
+              const res = this.game.dispatch({ type: 'sell_rival', companyId: id });
+              if (!res.ok) this.toast(t(`error.${res.error}`), 'alert'); else { this.toast(t('rivals.sold.toast', { company: id }), 'coin', { now: true }); this.services.save(); }
+            }
+            this.showRivals('studios');
+          });
+        } }, t('rivals.sell', { value }))),
+        ...past);
+    }
+    if (!acquireOpen(s)) return past.length ? h('div.acquire-box', null, ...past) : null;
+    const price = rivalValue(s, id);
+    const block = acquireBlock(s, id);
+    const upkeep = Math.round(price * SIM_CONFIG.acquire.upkeepYear / 1000) * 1000;
+    const why = block === 'acquire_fame' ? t('rivals.buy.fame', { need: fameNeeded(s, id), fame: Math.round(s.company.reputation) }) : block === 'acquire_money' ? t('rivals.buy.money', { price }) : '';
+    return h('div.acquire-box', { dataset: { acquire: id } },
+      why ? h('p.hint.warn', null, why) : null,
+      h('div.actions', null, h('button.big-btn.mint.small', { dataset: { buyRival: id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+        void this.askConfirm(t('rivals.buy.confirm', { company: id, price, upkeep }), t('rivals.buy.yes')).then((yes) => {
+          if (yes) {
+            const res = this.game.dispatch({ type: 'acquire_rival', companyId: id });
+            if (!res.ok) this.toast(t(`error.${res.error}`), 'alert'); else { this.sfx('celebrate'); this.toast(t('rivals.bought.toast', { company: id }), 'star', { now: true }); this.services.save(); }
+          }
+          this.showRivals('studios');
+        });
+      } }, t('rivals.buy', { price }))),
+      ...past);
   }
 
   // ------------------------------------------------------------------- menu
