@@ -98,7 +98,15 @@ mismos, más un comando nuevo para cambiar un mueble por otro.
 - **Plegar** (`#decor-collapse`) reduce el panel a una fila para ver la oficina entera; **cerrar** (`#decor-done`,
   en la fila de herramientas) deja la oficina despejada: sin panel, sin barra, sin vista previa, con la cámara
   como estaba.
-- **Partidas guardadas**: no cambia el formato; las partidas antiguas se abren igual.
+- **Partidas guardadas**: no cambia el formato; las partidas antiguas se abren igual (los cuadros de pared de D-216 sí suben el esquema a 18, con migración).
+
+### 4.1 Cuadros de pared y piezas tapadas (D-216)
+- Categoría **«Cuadros»** (capa `wall`): se cuelgan en la pared del fondo o en la izquierda. Al colocarlos, la vista
+  previa sigue al dedo o al ratón **por las paredes** (`OfficeScene.wallAt`); desde el suelo se usa la pared más
+  cercana. «Girar» pasa el cuadro a la otra pared. Sobre una ventana la vista previa se tiñe de coral y «Aquí» se
+  desactiva. El corcho, fuera de Decorar, abre el periódico.
+- **Piezas tapadas:** tocar otra vez la pieza seleccionada elige la siguiente que hay debajo del dedo; la ficha avisa
+  («¿Buscabas lo de detrás?…») cuando hay más de una.
 
 ## 5. Orientación (D-213)
 

@@ -1701,6 +1701,39 @@ Detalle en `docs/INTERFAZ.md` §3. Misma identidad (papel cálido, menta y coral
 - La tarjeta de la guía y las de los hitos se apartan de lo que hay que tocar, de la barra de secciones, del panel de
   decorar y de la píldora del proyecto y «Publicar».
 
+### D-216 — Ajustes de interfaz y creación de juegos: barra de presupuesto, recuadros, nombres y cuadros de pared [PROPUESTA]
+Pedido por el titular («Ajustes de interfaz y creación de juegos», 2026-12-27), sin cambiar el estilo visual.
+- **Presupuesto con barra (revierte en parte D-207):** vuelve la barra deslizante, pero gruesa (zona táctil de 56 px,
+  48 en móvil horizontal bajo) y propia (no `input[type=range]`): se puede pulsar o arrastrar desde cualquier punto,
+  con ratón o dedo (`pointer capture`), y la cantidad grande de encima cambia mientras se desliza. Mantiene los
+  escalones redondos de D-207, los botones − / + en los extremos y el teclado (flechas, Re Pág/Av Pág, Inicio/Fin).
+  El resto del plan sigue con − / +.
+- **Recuadro en la barra de secciones:** cada botón va en una caja con borde suave, cuadrada en ordenador y tableta
+  (72 px; 96 px de barra en pantallas grandes) y compacta en móvil. Mismos colores y sombras.
+- **Nombres de juegos:** 20 nombres por temática (30 temáticas, en español e inglés con el mismo orden), originales
+  (se sustituyeron los que recordaban obras existentes). El plan muestra 5 ideas sin repetir; «Otras ideas» enseña
+  las 5 siguientes de un mismo orden barajado (no repite hasta agotar la lista); el nombre es libre. **Un nombre ya
+  usado en la partida no se vuelve a sugerir**, elegido de las ideas o escrito a mano y en cualquier idioma (cuenta
+  la posición en el catálogo). Se lee de los juegos guardados: no hay campo nuevo ni migración. El azar es de la
+  interfaz (semilla con el día y el número de juegos), nunca el de la simulación.
+- **Secuelas con número romano:** «Piratas del Caribe» → «… II» → «… III», también desde una secuela renombrada y en
+  los encargos de secuela; rellenado y editable. Si el nombre ya existe, sube el número.
+- **Cuadros de la oficina (fallo real):** el póster del cohete y el corcho estaban **dibujados como parte de las
+  paredes** (`officeScene.buildRoom`), no eran muebles: Decorar no podía seleccionarlos, moverlos, cambiarlos ni
+  quitarlos. Ahora son muebles de una **capa nueva `wall`** (categoría «Cuadros»: póster del cohete, corcho de notas y
+  un paisaje enmarcado nuevo). Se cuelgan en la pared del fondo (giro 0) o en la izquierda (giro 1), ocupan 2 tramos,
+  no ocupan suelo, nunca sobre una ventana ni sobre otro cuadro. Se mueven (siguen al dedo o al ratón por la pared),
+  «Girar» los pasa a la otra pared, se cambian por otro cuadro, se guardan, se duplican y se venden. El corcho sigue
+  abriendo el periódico fuera de Decorar. **Sin efectos ni mantenimiento:** la economía no cambia (es decoración, como
+  la pintura de las paredes).
+- **Guardado:** esquema **17 → 18**. La migración da a las partidas antiguas sus dos cuadros como muebles propios, donde
+  estaban (o en el sitio libre más cercano de las paredes, o al almacén). Al mudarse a un edificio con otras ventanas,
+  un cuadro que quedaría sobre una ventana se cuelga en otro sitio o va al almacén; nunca se pierde.
+- **Muebles tapados:** una pieza pequeña detrás de otra alta (una papelera tras una estantería) no se podía tocar desde
+  la cámara. Ahora, **tocar otra vez la pieza seleccionada elige la de detrás**, con un aviso cuando hay algo detrás.
+- Restricciones que se mantienen por la mecánica: la última mesa, la mesa en uso y la última vitrina no se venden; las
+  mesas no se guardan; los objetos de mesa van sobre una mesa; los premios y piezas de museo se ganan.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -1716,7 +1749,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-216 (barra de presupuesto, recuadros, nombres, cuadros de pared). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

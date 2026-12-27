@@ -464,3 +464,16 @@ Todos los sistemas nuevos viven en `src/sim/systems/`, son deterministas (flujos
 - **Registro de errores** (D-160): `src/platform/errorLog.ts` (30 entradas, recortes, sin rutas ni nombres), informe en Menú → Acerca de.
 - **Interfaz**: lógica pura en `src/ui/a11y.ts`, `iconHints.ts`, `notifications.ts`, `projectSummary.ts` (probada en Node); `src/ui/panels/` con `PanelHost` (lo único que un panel puede usar de `GameUI`) y el primer panel extraído (`petsPanel.ts`). `src/render/empirianActor.ts` sale de `officeScene.ts`. Tamaños de letra con `calc(Npx * var(--ts, 1))`.
 - **Pruebas**: `tools/e2e/lib/browser.cjs` (`EMPIRES_BROWSER`), `tools/e2e/matrix.sh`, `tools/e2e/ui045.cjs`, `tools/e2e/compact.cjs`, `tools/e2e/downgrade-web.cjs`; detector `tools/sim-runner/decisionAudit.ts`.
+
+## Ajustes D-216 (2026-12-27)
+
+- **Cuadros de pared:** capa `wall` en `ItemDef.layer` (`content/officeItems.ts`); reglas en `systems/office.ts`
+  (`wallSpan`, `canHang`, `freeWallSpot`, `rehangWallArt`): giro 0 = pared del fondo, giro 1 = pared izquierda, sin
+  huella en el suelo. Las ventanas de cada edificio (`stageWindows`) pasan a `content/officeShell.ts` para que la
+  simulación las consulte; `render/models/furniture.ts` las reexporta. `OfficeScene.wallAt()` da el punto de pared bajo
+  el puntero (vista previa de cuadros); `ItemDef.tap` conserva el toque del corcho (periódico). Esquema 18 (migración
+  17 → 18 en `save/migrations.ts`).
+- **Nombres de juegos:** `src/ui/gameNames.ts` (interfaz, sin estado propio): catálogos `names.<tema>` en i18n, nombres
+  usados leídos de `state.projects`, azar propio de la interfaz (nunca el de la simulación), `sequelName` con números
+  romanos.
+- **Barra de presupuesto:** control propio en `showNewProject` (`slider()`), con `pointer capture`, rol `slider` y teclado.

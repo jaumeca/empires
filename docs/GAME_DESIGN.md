@@ -1119,6 +1119,17 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - El traje es una prenda más; algunos candidatos con cabeza para la gestión llegan con él.
 - Un sitio sencillo para añadir personajes contratables hechos a mano (`docs/PERSONAJES.md`). El juego no trae ninguno.
 
+## 42. Ajustes de interfaz y creación de juegos `[IMPLEMENTADO]` (D-216, [PROPUESTA])
+- **Presupuesto:** una barra gruesa que se pulsa o se arrastra desde cualquier punto, con ratón o dedo; la cantidad
+  cambia mientras se desliza. − y + en los extremos.
+- **Barra de secciones:** cada botón en su recuadro.
+- **Nombres:** 5 ideas por temática (20 por temática), «Otras ideas», nombre libre. Lo ya usado en la partida no se
+  vuelve a proponer. Las secuelas proponen el nombre con número romano (II, III…), editable.
+- **Cuadros de pared:** el póster y el corcho son muebles: se mueven por las paredes, pasan a la otra pared, se
+  cambian, se guardan o se venden; nunca sobre una ventana. Nueva categoría «Cuadros» con un paisaje enmarcado.
+  Decoración pura (sin efectos).
+- **Muebles tapados:** tocar otra vez la pieza seleccionada elige la que hay detrás.
+
 ## 22. Contradicciones y tensiones identificadas
 
 | # | Tensión | Propuesta de resolución |

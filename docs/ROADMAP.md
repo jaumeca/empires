@@ -4,6 +4,14 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-27, en `desarrollo`, sin integrar — ajustes de interfaz y creación de juegos, D-216):** pedido del titular. Solo en `desarrollo`: sin integración en `despliegue` ni publicación.
+> - ✅ **AJ1 Presupuesto con barra gruesa**: se pulsa o arrastra desde cualquier punto, ratón y dedo, cantidad en directo; − / + y teclado. e2e en `wizard.cjs` (portátil, tableta y móvil).
+> - ✅ **AJ2 Recuadro en la barra de secciones**: cajas cuadradas en ordenador y tableta, compactas en móvil.
+> - ✅ **AJ3 Nombres**: 20 por temática (es/en), 5 ideas sin repetir, «Otras ideas», nombre libre; lo usado no vuelve (también tras recargar); secuelas «II», «III». Unitarias `tests/ui/gameNames.test.ts`, e2e `gamenames.cjs`.
+> - ✅ **AJ4 Cuadros no modificables (fallo real)**: póster y corcho eran parte de las paredes; ahora muebles de la capa `wall` (mover, otra pared, cambiar, guardar, vender), esquema 18 con migración; tocar otra vez elige la pieza tapada. Unitarias `tests/sim/wallArt.test.ts`, e2e `wallart.cjs`.
+> - ✅ **AJ5 Validación**: unitarias 1136/1136; batería e2e de 79 suites (76 a la primera; `progression`, `petcare` y `hardware` esperaban el esquema 17 o el presupuesto con − / +, corregidas y en verde al repetirlas); auditoría limpia; webprod 13/13; primeros minutos sin errores.
+> - **Siguiente tarea recomendada:** que el titular pruebe los cuatro ajustes (en especial arrastrar la barra y colgar cuadros en el iPhone) y decida D-216; después, integrar en `despliegue` si lo autoriza.
+
 > **Estado (2026-12-27, versión candidata 0.48.0, compilación 4800 — rediseño de interfaz, D-212 a D-215):** integrada en `despliegue` y **publicada en empires.top** el 2026-12-27 (`production-web` 4887e45; 77/77 e2e sobre la candidata; web real comprobada 14/14).
 > - ✅ **R1 Auditoría** de 0.47.0 y **R2 arquitectura** (`docs/INTERFAZ.md`).
 > - ✅ **R3 Navegación**: barra de secciones (izquierda en horizontal, abajo en vertical) y paneles laterales que se deslizan; adiós a «Más» y a la paginación de ventanas.

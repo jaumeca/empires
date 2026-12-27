@@ -4,6 +4,27 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-27 — Ajustes de interfaz y creación de juegos (D-216)
+
+### Hecho
+- **Presupuesto:** barra gruesa propia (56 px de zona táctil; 48 en móvil horizontal bajo) que se pulsa o arrastra desde cualquier punto con ratón o dedo; la cantidad cambia mientras se desliza; − / + en los extremos; teclado. Mismos escalones redondos.
+- **Barra de secciones:** cada botón en su recuadro (72 × 72 px en ordenador y tableta; 64 × 48 en iPhone horizontal; 44–58 × 54 en vertical).
+- **Nombres:** 600 nombres originales (20 × 30 temáticas, es/en). 5 ideas sin repetir; «Otras ideas» no repite las anteriores hasta agotar la lista; nombre libre. Lo ya usado en la partida (elegido o escrito) no vuelve. Secuelas con número romano, también en encargos. Sin cambios de guardado.
+- **Cuadros (fallo real):** el póster del cohete y el corcho estaban dibujados como parte de las paredes, por eso no se podían tocar. Ahora son muebles de la capa `wall` con su categoría «Cuadros» (más un paisaje enmarcado). Se cuelgan en el fondo o en la izquierda, nunca sobre ventanas; se mueven por las paredes, cambian de pared, se cambian por otro cuadro, se guardan, se duplican y se venden. Sin efectos: la economía no cambia. Esquema 17 → 18 con migración (las partidas antiguas reciben sus dos cuadros donde estaban). Al mudarse, un cuadro que quedaría sobre una ventana se recoloca o va al almacén.
+- **Muebles tapados:** sondeo en una sede con 80 muebles: 6 piezas pequeñas no se podían tocar desde la cámara (papelera, cactus, juguetes, cama de mascota, cuadro en caballete detrás de piezas altas). Ahora tocar otra vez la pieza seleccionada elige la de detrás, con aviso. Ningún mueble queda bloqueado por la simulación (todos aceptan moverse a su sitio).
+
+### Pruebas (ejecutadas)
+- `npx tsc --noEmit` y `vite build` correctos. Unitarias **1136/1136** (nuevas: `tests/ui/gameNames.test.ts` 13, `tests/sim/wallArt.test.ts` 11).
+- Batería e2e de **79 suites** (dos nuevas: `wallart` 32/32 y `gamenames` 32/32, en ordenador y móvil): 76 en verde a la primera. `progression`, `petcare` y `hardware` fallaron porque esperaban el esquema 17 o el presupuesto con − / +; se actualizó lo esperado sin quitar comprobaciones y pasan (15/15, 52/52, 46/46). `wizard` 63/63 con las comprobaciones nuevas de la barra (clic, toque, arrastre con ratón y con dedo, teclado). Auditoría limpia, webprod 13/13, primeros minutos sin errores.
+- Pruebas actualizadas por el cambio pedido (no para ocultar fallos): secuela «Turbo 2» → «Turbo II» (`sequels`, `b4`); número de esquema 17 → 18 (`pets`, `petCare`, `techgen`, `hardware`, `petcare`); en `history.test` los dos cuadros cuentan como tamaño fijo de la partida (≈130 B en total), con el mismo límite de 5250 B por juego.
+
+### Riesgos y deuda
+- En la sede «campus» la pared del fondo es casi todo ventanal: los cuadros caben sobre todo en la pared izquierda.
+- Probado en Chromium emulado (ratón y táctil); falta probar el arrastre de la barra y colgar cuadros en un iPhone y un iPad reales.
+- Los cuadros no tienen efecto en el juego (decisión: decoración pura para no tocar la economía). Si el titular quiere que aporten ambiente, habría que medirlo con `npm run sim`.
+
+---
+
 ## 2026-12-27 — 0.48.0 publicada en empires.top
 
 - Con autorización del titular («publica en web»): versión 0.48.0 (compilación 4800) desde `despliegue` d346491.
