@@ -1,7 +1,7 @@
 {
-  "version": "0.48.0",
-  "sourceCommit": "d34649124d93e1198fc45a556e47962d419c8ffb",
+  "version": "0.49.0",
+  "sourceCommit": "8477de14e6a0a074b4799875671e5b18bcc35c9b",
   "date": "2026-12-27",
-  "bundleHash": "00d218e348c18db48f32a016fad9b89f8f526fb83e6e4a856080fdfda84432cc",
+  "bundleHash": "77310845544c997bb41aca8e17d2bd69720587a6ac8ab729c0c38cffcc73b982",
   "layout": "compiled files at the root (the content of dist/), served as is by Hostinger"
 }
