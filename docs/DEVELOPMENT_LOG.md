@@ -4,6 +4,15 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-27 — 0.48.0 publicada en empires.top
+
+- Con autorización del titular («publica en web»): versión 0.48.0 (compilación 4800) desde `despliegue` d346491.
+- Sobre la candidata exacta: 1109 unitarias, **77/77 suites e2e**, auditoría limpia en 12 pantallas, webprod 13/13, primeros minutos sin errores, `web-preflight` correcto.
+- `production-web` 84a16ab..4887e45 (push normal); `site-check` sobre https://empires.top/ 14/14 en escritorio y móvil.
+- Punto de restauración: 84a16ab (0.47.0). Las partidas no cambian de formato (esquema 17).
+
+---
+
 ## 2026-12-27 — Rediseño de interfaz, menús y navegación; Decorar desde cero (D-212 a D-215)
 
 ### Hecho
