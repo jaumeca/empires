@@ -27,7 +27,9 @@ const calm = (page) => page.evaluate(() => { const E = window.__empires; for (le
 const settle = async (page) => { for (let i = 0; i < 4; i++) { await calm(page); await page.waitForTimeout(350); } await page.evaluate(() => { const E = window.__empires; E.ui.renderHud(true); E.ui.setSpeed(1); }); await page.waitForTimeout(300); };
 // A window that opens grows in (CSS animation): measure it once it has finished, not halfway (finite animations only).
 const settled = (page) => page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming?.().iterations !== Infinity).map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]));
-const measure = async (page) => { await page.addStyleTag({ content: '.diag { display: none !important; }' }); return page.evaluate(MEASURE); };
+// Sizes are measured at rest: entry animations (a card popping in scales its buttons for 0.25 s) finish first
+// — under load the measure could land mid-animation and read a 44 px button as 41 px (seen 2026-12-27).
+const measure = async (page) => { await page.addStyleTag({ content: '.diag { display: none !important; }' }); await settled(page); return page.evaluate(MEASURE); };
 
 /** A studio with everything to show: a released game, four people, two pets, applicants; one game in production (two with `two`). */
 async function studio(browser, size, { two = false, text = 'm' } = {}) {
