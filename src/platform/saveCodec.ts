@@ -69,28 +69,35 @@ class BitReader {
 
 /** Compresses any string (all UTF-16 code units are allowed). */
 export function compress(text: string): string {
-  const dict = new Map<string, number>();
+  // D-219: the dictionary is a tree of numbers (entry code × 65536 + next character → entry code)
+  // instead of a map of strings: no new string per character, the same entries in the same order,
+  // so the output is identical to the first version's (a test compares both).
+  const single = new Int32Array(65536).fill(-1);
+  const next = new Map<number, number>();
   let size = 2; // 0 = literal, 1 = end
   const out = new BitWriter();
-  let w = '';
+  let w = -1; // code of the string being matched (-1 = none yet)
   for (let i = 0; i < text.length; i++) {
-    const c = text[i]!;
-    if (!dict.has(c)) {
+    const c = text.charCodeAt(i);
+    const s = single[c]!;
+    if (s < 0) {
       // A character never seen: flush what we have, then write it raw. Both sides add the same entries.
-      if (w) { out.put(dict.get(w)!, width(size)); dict.set(w + c, size++); }
+      if (w >= 0) { out.put(w, width(size)); next.set(w * 65536 + c, size++); }
       out.put(0, width(size));
-      out.put(c.charCodeAt(0), 16);
-      dict.set(c, size++);
-      w = '';
+      out.put(c, 16);
+      single[c] = size++;
+      w = -1;
       continue;
     }
-    const wc = w + c;
-    if (dict.has(wc)) { w = wc; continue; }
-    out.put(dict.get(w)!, width(size));
-    dict.set(wc, size++);
-    w = c;
+    if (w < 0) { w = s; continue; }
+    const key = w * 65536 + c;
+    const hit = next.get(key);
+    if (hit !== undefined) { w = hit; continue; }
+    out.put(w, width(size));
+    next.set(key, size++);
+    w = s;
   }
-  if (w) { out.put(dict.get(w)!, width(size)); size++; }
+  if (w >= 0) { out.put(w, width(size)); size++; }
   out.put(1, width(size));
   return CODEC_MARK + out.done();
 }

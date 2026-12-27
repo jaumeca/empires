@@ -37,12 +37,27 @@ export class MemoryStorage implements SaveStorage {
  * damaged slot, quarantines it and falls back to a backup — never a crash.
  */
 export class CompressedStorage implements SaveStorage {
+  /**
+   * D-219: the last few (plain text ⇄ compact text) pairs. One save writes and reads the same text
+   * several times (temp copy, read back, backups rotated, the slot, read back): each used to compress
+   * or decompress it again, about 200 ms in a long game, a visible stutter every autosave. A pair
+   * only enters here once the compact text is known to give back exactly the plain one, and the
+   * codec is deterministic, so a reused result is the very string the codec would produce.
+   */
+  private memo: { plain: string; packed: string }[] = [];
   constructor(readonly inner: SaveStorage, private readonly enabled = true) {}
+  private remember(plain: string, packed: string): void {
+    this.memo = [{ plain, packed }, ...this.memo.filter((m) => m.packed !== packed)].slice(0, 4);
+  }
   read(slot: string): string | null {
     const raw = this.inner.read(slot);
     if (raw === null || !isCompressed(raw)) return raw;
+    const hit = this.memo.find((m) => m.packed === raw);
+    if (hit) return hit.plain;
     try {
-      return decompress(raw);
+      const plain = decompress(raw);
+      this.remember(plain, raw);
+      return plain;
     } catch {
       return raw;
     }
@@ -50,10 +65,17 @@ export class CompressedStorage implements SaveStorage {
   write(slot: string, data: string): boolean {
     let stored = data;
     if (this.enabled) {
-      try {
-        stored = compress(data);
-      } catch {
-        stored = data;
+      const hit = this.memo.find((m) => m.plain === data);
+      if (hit) stored = hit.packed;
+      else {
+        try {
+          const packed = compress(data);
+          // Checked once here (it used to be checked only through the read-back): a compact copy
+          // that would not give back the same text is never stored — the plain text is.
+          if (decompress(packed) === data) { stored = packed; this.remember(data, packed); }
+        } catch {
+          stored = data;
+        }
       }
     }
     return this.inner.write(slot, stored);
