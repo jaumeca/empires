@@ -434,6 +434,13 @@ Preferencias iniciales `[CONFIRMADO]`:
 - **iOS y Android** nativas, más adelante, con Capacitor y las adaptaciones de cada plataforma.
 - En ordenador la interfaz no debe parecer un móvil estirado; en móvil, la escena se prioriza en horizontal, con zonas seguras y botones grandes.
 
+`[IMPLEMENTADO]` (0.48 candidata, D-212 a D-215, pendiente de confirmar; `docs/INTERFAZ.md`) **Interfaz rehecha, horizontal primero:**
+una sola navegación en todos los tamaños (barra de secciones: Estudio, Juegos, Investigar, Industria, Negocio,
+Decorar, Menú), secciones como paneles laterales que dejan ver la oficina y se deslizan (sin páginas), **Decorar
+rehecho** (panel a la izquierda, catálogo con miniaturas, cambiar un mueble por otro con un toque, vista previa y
+barra Girar · Cancelar · Comprar aquí) y un sistema visual más limpio con la misma identidad. En teléfono vertical se
+mantiene una disposición compacta y una sugerencia de girar, una vez por sesión (D-213).
+
 `[PREGUNTA]` Q-005: El dominio indicado es **empires.top**. ¿Es correcto o se refiere a **empires.top**? Uso pendiente (web del juego, versión web, presskit).
 
 `[PREGUNTA]` Q-006: "EMPIRES" es un nombre muy genérico y existen títulos con "Empires" en las tiendas. Recomiendo una búsqueda de marcas y de disponibilidad en tiendas antes de invertir en logotipo/marketing (posible nombre comercial ampliado, p. ej. "EMPIRES: Little People, Big Ideas").

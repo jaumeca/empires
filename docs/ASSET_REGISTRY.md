@@ -61,6 +61,7 @@ Todo recurso que entre en el repositorio (modelos, texturas, animaciones, fuente
 | A-053 | Textos de la guía (regalo, hitos, tareas), las páginas de las ventanas y «Volver» | `src/i18n/es.ts`, `src/i18n/en.ts` | Claude Code | Código | Todos los derechos reservados | Originales (D-209, D-210) | 2026-12-26 |
 | A-054 | Miniaturas del catálogo de Decorar (D-214): imágenes de cada mueble dibujadas en el momento a partir de los mismos modelos voxel de la oficina; no se guardan como archivos | `src/render/thumbs.ts` | Claude Code | Código (render en el juego) | Todos los derechos reservados | Original; sin recursos nuevos | 2026-12-26 |
 | A-055 | Textos de la interfaz nueva (D-212 a D-214): nombres de secciones y pestañas, Decorar (grupos, estados, «Cambiar por…»), sugerencia de girar el teléfono | `src/i18n/es.ts`, `src/i18n/en.ts` | Claude Code | Código | Todos los derechos reservados | Originales (D-212 a D-214) | 2026-12-26 |
+| A-056 | Capturas «antes y después» del rediseño de interfaz (0.47.0 frente al rediseño; iPhone horizontal y vertical, iPad horizontal, ordenador): oficina, Equipo y Decorar | `docs/ux/rediseno-*.jpg` | Claude Code | Capturas del juego compilado | Todos los derechos reservados | Original | 2026-12-27 |
 
 Tipografía: la interfaz usa la fuente del sistema (`system-ui`/`ui-rounded`); no se incluye ningún archivo de fuente. Sin sonidos ni música todavía.
 

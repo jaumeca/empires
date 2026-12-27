@@ -469,7 +469,6 @@ html[data-decor] #hud-decor { --sec: #ffb98a; }
   .rail-main .rail-btn { flex: 1 1 auto; padding: 2px 0; }
   .rail-btn .rail-label { letter-spacing: -0.02em; }
 }
-@media (orientation: portrait) and (max-width: 380px) { .rail-btn .rail-label { font-size: calc(9.5px * var(--ts, 1)); letter-spacing: -0.03em; } }
 /* Upright phones: the status bar is one row across the top (money · notices); the goal waits in the Studio's overview,
    in full words (D-169), so nothing in the bar is cut. Notices centre on the screen (there is no side rail here). */
 @media (orientation: portrait) and (max-width: 760px) {

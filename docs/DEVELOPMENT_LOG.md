@@ -4,6 +4,28 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-27 — Rediseño de interfaz, menús y navegación; Decorar desde cero (D-212 a D-215)
+
+### Hecho
+- **Navegación única (D-212):** barra de secciones (Estudio, Juegos, Investigar, Industria, Negocio, Decorar, Menú); secciones como paneles junto a la oficina con un solo cuerpo que se desliza; pestañas que recuerdan dónde estabas; «‹ Volver» solo en fichas abiertas desde una pestaña.
+- **Decorar (D-214):** panel cuadrado a la izquierda con grupos, fichas de categoría y un solo catálogo con miniaturas voxel; estados claros; «Cambiar por…» con el comando nuevo `replace_item` (6 pruebas); colocación con vista previa y barra flotante; plegar y cerrar.
+- **Orientación (D-213):** horizontal primero; vertical compacto con la barra superior en una fila; sugerencia de girar una vez por sesión (`tools/e2e/rotatetip.cjs`); `Info.plist` con iPhone solo en horizontal (iPad todas).
+- **Sistema visual (D-215):** superficies sin bordes interiores, color por sección, bloques agrupados, letra algo mayor en pantallas grandes.
+- **Fallos reales corregidos:** el regalo de la guía se rechazaba por falta de dinero (prueba nueva en `guide.test`); clic fantasma al tocar la oficina en pantallas táctiles; tarjeta de la guía y de los hitos tapando la píldora del proyecto y «Publicar»; globo del toque largo fuera de la pantalla con la barra abajo; fichas de mascotas saliéndose del panel; barra superior en tres filas en vertical.
+
+### Pruebas (ejecutadas)
+- `npx tsc --noEmit` y `npm run build` correctos. Unitarias **1109/1109**.
+- Batería e2e (77 suites) sobre el commit 220d9d7: 75 en verde; `routines` falló una vez (encuentro de una pareja en el descanso) y pasó al repetirla; `uxgoals` 160/170.
+- Tras los últimos ajustes: `uxgoals` **162/170**, `ui045` 27/27, `routines` 9/9, `rotatetip` 12/12, `b7` 40/40; auditoría **limpia** en 12 pantallas; webprod 13/13; primeros minutos sin errores.
+- Pruebas e2e adaptadas a la navegación nueva **sin rebajar comprobaciones** (detalle en D-212): wizard, hardware, b4, b7, play, ui045, uxgoals, identity, business, menu y el «jugador» `lib/player.cjs`.
+
+### Riesgos y deuda
+- **Móvil horizontal, «cabe en 1,5 pantallas» (uxgoals):** 8 paneles quedan entre 1,54 y 2,18 pantallas (Equipo 2,11; Mascotas 2,18; Ficha 2,09; Finanzas 1,86; Diario 1,88; Resultados 1,66; Investigar 1,68; Avisos 1,54). Antes pasaban porque D-210 partía cada ventana en páginas; con D-212 el contenido se desliza. Las comprobaciones **siguen activas y en rojo**; hay que decidir entre compactar más esos paneles o aceptar el desplazamiento en horizontal.
+- La orientación de la app iPhone (solo horizontal) es una propuesta: no se ha compilado en Xcode (no hay Mac en este entorno).
+- La batería e2e tarda unos 60 minutos; recompilar mientras corre puede provocar fallos falsos.
+
+---
+
 ## 2026-12-26 — Integración en `despliegue` y versión candidata 0.47.0
 
 - **Integración** autorizada por el titular: `despliegue` avanzó por fast-forward hasta `desarrollo` (2e09828). Comprobado desde `despliegue` antes de subir: compilación de producción, unitarias 1102/1102, e2e play 21/21, transfer 30/30, b7 40/40 y webprod 13/13.
