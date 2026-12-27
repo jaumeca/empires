@@ -6,7 +6,7 @@ import type { GameState, PlacedItem } from '../model/state';
 import { NEXT_SIZE, OFFICE_SIZES, STAGE_STYLE, type OfficeSize } from '../../content/officeSizes';
 import { getItemDef } from '../../content/officeItems';
 import { book } from './finance';
-import { SELL_REFUND, syncPetItems } from './office';
+import { rehangWallArt, SELL_REFUND, syncPetItems } from './office';
 import { unlocked } from './progress';
 import { remember } from './story';
 import { ensureDesks } from './desks';
@@ -149,6 +149,7 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   s.office.lastMoveDay = s.day;
   delete s.office.moveOffer;
   delete s.office.history; // nothing to undo across a move
+  rehangWallArt(s.office); // AJ4 (D-216): pictures that would hang on a new window move along the wall (or to the storeroom)
   ensureDesks(s); // desks (and who sits at each) come along: D-133
   syncPetItems(s.office); // 0.44.0: their toys, beds and bowls too (on free floor)
   ensurePets(s.office); // the pets come along too, to free floor in the new room (D-153)

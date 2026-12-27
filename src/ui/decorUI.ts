@@ -4,10 +4,10 @@ import { moveStatus } from '../sim/systems/moves';
 import { LAYOUT_PLANS, LAYOUT_ZONES, LAYOUTS, type LayoutId } from '../sim/systems/layouts';
 import type { Command, CommandResult } from '../sim/commands';
 import type { GameState, PlacedItem, Rot } from '../sim/model/state';
-import { canPlace, canPlaceTop, founderDesk, freeTopSpot, getItemDef, officeEffects, rotatedSize, SELL_REFUND, topsOn, topSize, type TopSpot } from '../sim/systems/office';
+import { canPlace, canPlaceTop, founderDesk, freeTopSpot, freeWallSpot, getItemDef, officeEffects, rotatedSize, SELL_REFUND, topsOn, topSize, type TopSpot } from '../sim/systems/office';
 import { tutorialGift } from '../sim/systems/tutorial';
 import { iconUrl, type IconName } from '../render/icons';
-import type { OfficeScene, SurfacePoint, TapTarget } from '../render/officeScene';
+import type { OfficeScene, SurfacePoint, TapTarget, WallPoint } from '../render/officeScene';
 import { fmtMoney, t } from '../i18n/i18n';
 import { achievementForItem, isUnlocked } from '../sim/systems/story';
 import { techUnlock } from '../sim/systems/research';
@@ -52,8 +52,10 @@ type Placement = { mode: 'buy' | 'move' | 'stored' | 'duplicate' | 'kit'; /** B3
 type DecorGroup = 'items' | 'zones' | 'style' | 'pets' | 'stored';
 type DecorCat = ItemCategory | 'style' | 'stored' | 'layout' | 'pets' | 'kits';
 const CAT_ICON: Partial<Record<ItemCategory, IconName>> = { computer: 'code', chair: 'sweat', desk: 'briefcase', creative: 'idea', comfort: 'cup', plant: 'heart', light: 'star', decor: 'decor', table: 'box', awards: 'trophy', storage: 'book', tech: 'flask', facility: 'key', prestige: 'star' };
-const CATEGORY_ORDER: ItemCategory[] = ['computer', 'chair', 'desk', 'creative', 'comfort', 'plant', 'light', 'decor', 'table', 'awards', 'storage', 'tech', 'facility', 'prestige'];
+const CATEGORY_ORDER: ItemCategory[] = ['computer', 'chair', 'desk', 'creative', 'comfort', 'plant', 'light', 'decor', 'wall', 'table', 'awards', 'storage', 'tech', 'facility', 'prestige'];
 const isTop = (defId: string) => getItemDef(defId).layer === 'top';
+/** AJ4 (D-216): a picture — it hangs on a wall (rot 0 back wall, rot 1 left wall) and follows the walls when placed. */
+const isWall = (defId: string) => getItemDef(defId).layer === 'wall';
 const icon = (name: IconName, size = 20) => h('img.px', { src: iconUrl(name, 32), width: size, height: size, alt: '' });
 
 /** Plain-language effect chips (no numbers, GDD §23.2). */
@@ -192,6 +194,17 @@ export class DecorUI {
         if (this.scene.lastPointerType === 'mouse' && this.placementError() === null) this.confirmPlacement();
         return;
       }
+      // AJ4: a picture goes where the finger is on a wall (a tap on the picture itself, with a finger, moves it to the other wall).
+      if (isWall(this.placement.defId)) {
+        if (target.kind !== 'floor' && target.kind !== 'item') return;
+        const p = this.placement, span = getItemDef(p.defId).size.w;
+        const w = target.wall;
+        const onIt = w && (w.wall === 'back' ? p.rot === 0 : p.rot === 1) && w.at >= (p.rot === 0 ? p.x : p.z) && w.at <= (p.rot === 0 ? p.x : p.z) + span;
+        if (this.scene.lastPointerType !== 'mouse' && onIt) { this.rotatePlacement(); return; }
+        this.moveWallGhostTo(w, target.cell);
+        if (this.scene.lastPointerType === 'mouse' && this.placementError() === null) this.confirmPlacement();
+        return;
+      }
       // While placing, a tap always means "the floor cell under my finger" (even over a rug or a chair).
       if ((target.kind === 'floor' || target.kind === 'item') && target.cell) {
         // Touch (D-133): a tap on the outline itself turns it; anywhere else brings it there.
@@ -211,6 +224,7 @@ export class DecorUI {
     if (target.kind === 'item') {
       if (this.selected !== target.uid) { this.deskEdit = null; this.mountPick = null; }
       this.selected = target.uid;
+      this.stacked = (target.stacked ?? 1) > 1;
       // D-214: the panel shows it on top, with the other models of its kind right below to swap it.
       const it = s.office.items.find((i) => i.uid === target.uid);
       if (it) { const c = getItemDef(it.defId).category; this.category = c === 'pet' ? 'pets' : c; }
@@ -262,6 +276,15 @@ export class DecorUI {
         if (!spot) { this.placement = null; this.host.sfx?.('error'); this.host.toast(t(tables.length ? 'decor.tables_full' : 'decor.needs_table'), 'alert'); this.render(); return; }
         p.on = spot;
       }
+    } else if (isWall(p.defId)) {
+      // A picture: where it hangs (a move), else the first free place on the walls (next to the original for a copy).
+      if (p.mode !== 'move') {
+        const office = this.host.state().office;
+        const near = p.mode === 'duplicate' ? this.wallNear(p.rot === 1 ? 'left' : 'back', p.rot === 1 ? p.z + 1 : p.x + 1) : null;
+        const spot = near ?? freeWallSpot(office, p.defId);
+        if (spot) { p.x = spot.x; p.z = spot.z; p.rot = spot.rot; }
+        else { p.x = 0; p.z = 0; p.rot = 0; this.host.toast(t('decor.walls_full'), 'alert'); }
+      }
     } else if (p.mode !== 'move') {
       // Start at the first valid spot near the middle of the room (a copy: next to the original).
       const found = this.findSpot(p.defId, p.rot, p.mode === 'duplicate' ? [p.x, p.z] : undefined);
@@ -281,9 +304,47 @@ export class DecorUI {
     return cells.find(([x, z]) => canPlace(office, defId, x, z, rot) === null) ?? null;
   }
 
+  /** AJ4: the placement of the picture on `wall`, centred at `at` cells along it (kept on the wall). */
+  private wallPlace(wall: 'back' | 'left', at: number): { x: number; z: number; rot: Rot } | null {
+    const p = this.placement;
+    if (!p) return null;
+    const office = this.host.state().office, span = getItemDef(p.defId).size.w;
+    const len = wall === 'back' ? office.w : office.d;
+    const i = Math.max(0, Math.min(len - span, Math.round(at - span / 2)));
+    return wall === 'back' ? { x: i, z: 0, rot: 0 } : { x: 0, z: i, rot: 1 };
+  }
+
+  /** AJ4: the nearest free place to `at` on `wall` (either side), or null. */
+  private wallNear(wall: 'back' | 'left', at: number): { x: number; z: number; rot: Rot } | null {
+    const p = this.placement;
+    if (!p) return null;
+    const office = this.host.state().office, len = wall === 'back' ? office.w : office.d;
+    for (let k = 0; k < len; k++) for (const sgn of [1, -1]) {
+      const i = Math.round(at) + sgn * k;
+      if (i < 0 || i >= len) continue;
+      const spot = wall === 'back' ? { x: i, z: 0, rot: 0 as Rot } : { x: 0, z: i, rot: 1 as Rot };
+      if (canPlace(office, p.defId, spot.x, spot.z, spot.rot, p.uid) === null) return spot;
+    }
+    return null;
+  }
+
+  /** AJ4: brings the picture being placed to a point on a wall (or, from a floor cell, to the nearer wall). */
+  private moveWallGhostTo(wall: { wall: 'back' | 'left'; at: number } | null | undefined, cell?: [number, number] | null): void {
+    const p = this.placement;
+    if (!p) return;
+    const w = wall ?? (cell ? (cell[1] <= cell[0] ? { wall: 'back' as const, at: cell[0] + 0.5 } : { wall: 'left' as const, at: cell[1] + 0.5 }) : null);
+    if (!w) return;
+    const spot = this.wallPlace(w.wall, w.at);
+    if (!spot || (spot.x === p.x && spot.z === p.z && spot.rot === p.rot)) return;
+    Object.assign(p, spot);
+    this.updateGhost();
+    this.render();
+  }
+
   private moveGhostTo(cell: [number, number]): void {
     const p = this.placement;
     if (!p) return;
+    if (p.mode !== 'kit' && isWall(p.defId)) return this.moveWallGhostTo(null, cell);
     const office = this.host.state().office;
     const rs = p.mode === 'kit' ? kitSize(getKit(p.kit!)!, p.rot) : rotatedSize(getItemDef(p.defId), p.rot);
     const x = Math.max(0, Math.min(office.w - rs.w, cell[0] - Math.floor((rs.w - 1) / 2)));
@@ -321,8 +382,9 @@ export class DecorUI {
   }
 
   /** Mouse hover (desktop): the ghost follows the cursor. */
-  onHover(cell: [number, number] | null, surface?: SurfacePoint | null): void {
+  onHover(cell: [number, number] | null, surface?: SurfacePoint | null, wall?: WallPoint | null): void {
     if (!this.el || !this.placement) return;
+    if (this.placement.mode !== 'kit' && isWall(this.placement.defId)) { if (wall || cell) this.moveWallGhostTo(wall, cell); return; }
     if (this.placement.mode !== 'kit' && isTop(this.placement.defId)) { if (surface) this.moveTopGhostTo(surface); return; }
     if (cell) this.moveGhostTo(cell);
   }
@@ -473,6 +535,15 @@ export class DecorUI {
     const p = this.placement;
     if (!p) return;
     const office = this.host.state().office;
+    if (p.mode !== 'kit' && isWall(p.defId)) {
+      // A picture turns onto the other wall (the nearest free place there, else the same place along it).
+      const to = p.rot === 1 ? 'back' : 'left', at = p.rot === 1 ? p.z : p.x;
+      const spot = this.wallNear(to, at) ?? this.wallPlace(to, at + getItemDef(p.defId).size.w / 2);
+      if (spot) Object.assign(p, spot);
+      this.updateGhost();
+      this.render();
+      return;
+    }
     p.rot = ((p.rot + 1) % 4) as Rot;
     if (p.mode === 'kit') {
       const b = kitSize(getKit(p.kit!)!, p.rot);
@@ -506,11 +577,13 @@ export class DecorUI {
    * and turn, a moment later so the editor answers the tap first.
    */
   private validTimer = 0;
+  /** AJ4: the last tap that selected something had other pieces behind it (a tap again picks the next one). */
+  private stacked = false;
   private refreshValid(): void {
     clearTimeout(this.validTimer);
     this.scene.setValidCells(null);
     const p = this.placement;
-    if (!p || (p.mode !== 'kit' && isTop(p.defId))) return;
+    if (!p || (p.mode !== 'kit' && (isTop(p.defId) || isWall(p.defId)))) return;
     this.validTimer = window.setTimeout(() => {
       const q = this.placement;
       if (q !== p || !this.el) return;
@@ -680,6 +753,23 @@ export class DecorUI {
         return;
       }
       this.host.toast(t('error.place_overlap'), 'alert');
+      return;
+    }
+    if (isWall(it.defId)) {
+      // AJ4: «Turn» moves a picture to the other wall, at the nearest free place to where it was.
+      const office = this.host.state().office, to = it.rot === 1 ? 'back' : 'left', at = it.rot === 1 ? it.z : it.x, len = to === 'back' ? office.w : office.d;
+      for (let k = 0; k < len; k++) for (const sgn of [1, -1]) {
+        const i = at + sgn * k;
+        if (i < 0 || i >= len) continue;
+        const spot = to === 'back' ? { x: i, z: 0, rot: 0 as Rot } : { x: 0, z: i, rot: 1 as Rot };
+        if (canPlace(office, it.defId, spot.x, spot.z, spot.rot, it.uid) !== null) continue;
+        const res = this.host.dispatch({ type: 'move_item', uid: it.uid, ...spot });
+        if (!res.ok) { this.host.toast(t(`error.${res.error}`), 'alert'); return; }
+        this.host.sfx?.('place');
+        this.render();
+        return;
+      }
+      this.host.toast(t('decor.walls_full'), 'alert');
       return;
     }
     for (let k = 1; k <= 3; k++) {
@@ -915,7 +1005,7 @@ export class DecorUI {
       name = t(`item.${def.id}.name`);
       pic = this.thumb(def.id, 48);
       price = p.mode === 'buy' ? (tutorialGift(s, def) ? 0 : def.price + (def.category === 'desk' ? getItemDef('pc_basic').price + getItemDef('chair_basic').price : 0)) : p.mode === 'duplicate' ? this.duplicateCost(p.src!) : 0;
-      hint = t(def.layer === 'top' ? (finePointer() ? 'decor.place_top_hint_mouse' : 'decor.place_top_hint_touch') : finePointer() ? 'decor.place_hint_mouse' : 'decor.place_hint_touch');
+      hint = t(def.layer === 'top' ? (finePointer() ? 'decor.place_top_hint_mouse' : 'decor.place_top_hint_touch') : def.layer === 'wall' ? (finePointer() ? 'decor.place_wall_hint_mouse' : 'decor.place_wall_hint_touch') : finePointer() ? 'decor.place_hint_mouse' : 'decor.place_hint_touch');
       turns = def.rotatable;
     }
     const what = p.mode === 'move' ? t('dec.moving') : p.mode === 'stored' ? t('decor.stored_free') : price ? fmtMoney(price) : t('decor.gift');
@@ -1026,6 +1116,7 @@ export class DecorUI {
         def.category === 'desk' ? act('decor-desk', 'heart', t('desk.edit'), () => { this.deskEdit = { uid: it.uid, items: [...(it.personal?.items ?? [])], mat: it.personal?.mat ?? 0 }; this.render(); }) : null,
         act('decor-sell', 'coin', t('decor.sell', { refund }), () => this.sell(it), { cls: 'coral' })),
       swaps || def.category === 'desk' ? h('div.hint.swap-hint', null, icon('rotate', 14), ' ', t('dec.swap_hint', { kind: t(`cat.${def.category}`) })) : null,
+      this.stacked ? h('div.hint.behind-hint', { id: 'decor-behind-hint' }, t(finePointer() ? 'decor.behind_hint_mouse' : 'decor.behind_hint_touch')) : null,
       finePointer() ? null : h('div.hint.drag-hint', null, t('decor.drag_hint')));
   }
 

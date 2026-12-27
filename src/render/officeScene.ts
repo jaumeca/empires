@@ -26,7 +26,7 @@ import { PetActor } from './petView';
 import { PET_ITEM_MODELS } from './models/petItems';
 import { petFloor, planPet, type PetContext } from '../sim/systems/pets';
 import { petDef, type PetAct, type PetId } from '../content/pets';
-import { buildCorkBoard, buildPoster, buildRoomShell, ROOM, stageWindows, type RoomStage } from './models/furniture';
+import { buildRoomShell, ROOM, stageWindows, type RoomStage } from './models/furniture';
 import { CLOTH_COLORS, P, PALETTE_HEX, SHELL_PALETTE } from './palette';
 import { meshVoxels, VOXEL, type VoxelGrid } from './voxel';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -37,11 +37,14 @@ export type GraphicsQuality = 'high' | 'medium' | 'low';
 export type TapTarget =
   | { kind: 'empirian'; id: string }
   | { kind: 'computer' | 'shelf' | 'poster' | 'plant' | 'window' | 'beanbag' | 'news' }
-  | { kind: 'floor'; cell?: [number, number]; surface?: SurfacePoint }
-  | { kind: 'item'; uid: string; cell?: [number, number]; surface?: SurfacePoint }
+  | { kind: 'floor'; cell?: [number, number]; surface?: SurfacePoint; wall?: WallPoint }
+  | { kind: 'item'; uid: string; cell?: [number, number]; surface?: SurfacePoint; wall?: WallPoint; stacked?: number }
   | { kind: 'product'; id: string }
   | { kind: 'museum'; id: string }
   | { kind: 'pet'; id: string };
+
+/** AJ4 (D-216): a point on one of the two walls — which one, and where along it, in cells (fractional). */
+export interface WallPoint { wall: 'back' | 'left'; at: number }
 
 /** 0.43.0 (D-152): a point on a table's top — the table and where, in slots of its own frame (fractional). */
 export interface SurfacePoint { host: string; sx: number; sz: number }
@@ -119,7 +122,7 @@ export class OfficeScene {
   private focusId: string | null = null;
   onTap: (t: TapTarget) => void = () => {};
   /** Mouse hover over the floor (decoration mode only): the cell under the cursor. */
-  onHover: (cell: [number, number] | null, surface?: SurfacePoint | null) => void = () => {};
+  onHover: (cell: [number, number] | null, surface?: SurfacePoint | null, wall?: WallPoint | null) => void = () => {};
   /** B3 (D-206): decoration — a finger pressed on a placed piece and dragged: start moving it (true if it did). */
   onItemDrag: (uid: string) => boolean = () => false;
   /** B3: the finger dragging the piece being placed was lifted. */
@@ -177,6 +180,8 @@ export class OfficeScene {
   private decorGrid: LineSegments | null = null;
   private ghost: Group | null = null;
   private ghostKey = '';
+  /** AJ4: the layer of the piece being placed (a picture follows the walls, not the floor). */
+  private ghostLayer: string | null = null;
   /** B3: the cells where the piece being placed would fit (soft tiles on the floor). */
   private validTiles: Mesh | null = null;
   decorMode = false;
@@ -380,9 +385,7 @@ export class OfficeScene {
 
   private buildRoom(): void {
     this.applyRoomStyle(this.realStyle);
-    // Wall fixtures (not part of the catalog yet).
-    this.place(buildPoster(), 2, 18, 0, 'poster', 0.01);
-    this.place(buildCorkBoard(), 0, 16, 5, 'news', 0.01);
+    // AJ4 (D-216): the poster and the cork board are furniture now (items on the 'wall' layer), drawn with the rest.
   }
 
   // ------------------------------------------------------------------ office
@@ -428,7 +431,7 @@ export class OfficeScene {
       m.castShadow = !opts.ghost && def.layer !== 'floor';
       m.receiveShadow = !opts.ghost;
       m.userData.itemUid = item.uid;
-      m.userData.kind = tapKindFor(def.category);
+      m.userData.kind = def.tap ?? tapKindFor(def.category);
       inner.add(m);
       pick.push(m);
     };
@@ -813,6 +816,7 @@ export class OfficeScene {
     const key = g ? `${g.defId}|${g.x}|${g.z}|${g.rot}|${g.valid}|${g.hideUid ?? ''}|${g.on ? `${g.on.host}:${g.on.sx},${g.on.sz}` : ''}` : '';
     if (key === this.ghostKey) return;
     this.ghostKey = key;
+    this.ghostLayer = g ? getItemDef(g.defId).layer : null;
     if (this.ghost) {
       this.ghost.removeFromParent();
       this.ghost.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); });
@@ -841,13 +845,14 @@ export class OfficeScene {
       this.scene.add(this.ghost);
       return;
     }
-    { const r = rotatedSize(def, g.rot); this.ghostRect = { x: g.x, z: g.z, w: r.w, d: r.d }; this.stepAside(this.ghostRect); }
+    { const r = rotatedSize(def, g.rot); this.ghostRect = { x: g.x, z: g.z, w: r.w, d: r.d }; if (def.layer !== 'wall') this.stepAside(this.ghostRect); }
     const built = this.buildItemGroup({ uid: '__ghost', defId: g.defId, x: g.x, z: g.z, rot: g.rot, ...(def.category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) }, { ghost: true });
-    // Footprint tile under the ghost.
+    // Footprint tile under the ghost (a picture has none: its tinted outline on the wall says it all).
     const rs = rotatedSize(def, g.rot);
     const tile = new Mesh(new PlaneGeometry(rs.w * CELL * VOXEL, rs.d * CELL * VOXEL), new MeshBasicMaterial({ color: g.valid ? 0x4fae95 : 0xe2675a, transparent: true, opacity: 0.45, depthWrite: false }));
     tile.rotation.x = -Math.PI / 2;
     tile.position.copy(this.cellToWorld(g.x + rs.w / 2, g.z + rs.d / 2, 0.15));
+    tile.visible = def.layer !== 'wall';
     this.ghost = new Group();
     this.ghost.add(built.group, tile);
     this.scene.add(this.ghost);
@@ -914,6 +919,11 @@ export class OfficeScene {
     return this.project(this.cellToWorld(x + 0.5, z + 0.5));
   }
 
+  /** AJ4: screen position (CSS px) of a point on a wall, `at` cells along it, `vy` voxels above the floor (tests / debug). */
+  wallScreenPos(wall: 'back' | 'left', at: number, vy = 24): { x: number; y: number } {
+    return this.project(wall === 'back' ? fw(at * CELL, vy, 0) : fw(0, vy, at * CELL));
+  }
+
   /** Office cell under a screen point (null if outside the floor). */
   floorCellAt(clientX: number, clientY: number): [number, number] | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -925,6 +935,34 @@ export class OfficeScene {
     const cx = Math.floor(vx / CELL), cz = Math.floor(vz / CELL);
     if (cx < 0 || cz < 0 || cx >= this.officeW || cz >= this.officeD) return null;
     return [cx, cz];
+  }
+
+  /**
+   * AJ4 (D-216): the point on the back or left wall under a screen point (the nearer of the two), or null.
+   * Pictures follow it while being placed; without it (a point on the floor) the nearer wall to that cell counts.
+   */
+  private ghostOnWall(): boolean {
+    return this.ghostLayer === 'wall';
+  }
+
+  wallAt(clientX: number, clientY: number): WallPoint | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const ray = this.raycaster.ray;
+    let best: WallPoint | null = null, bestD = Infinity;
+    const walls: ['back' | 'left', Plane][] = [['back', new Plane(new Vector3(0, 0, 1), -WALL * VOXEL)], ['left', new Plane(new Vector3(1, 0, 0), -WALL * VOXEL)]];
+    for (const [wall, plane] of walls) {
+      const hit = new Vector3();
+      if (!ray.intersectPlane(plane, hit)) continue;
+      const vx = hit.x / VOXEL - WALL, vy = hit.y / VOXEL - FLOOR_Y, vz = hit.z / VOXEL - WALL;
+      if (vy < 0 || vy > ROOM.wallH + 6) continue;
+      const along = wall === 'back' ? vx : vz, len = (wall === 'back' ? this.officeW : this.officeD) * CELL;
+      if (along < 0 || along > len) continue;
+      const d = hit.distanceTo(ray.origin);
+      if (d < bestD) { bestD = d; best = { wall, at: along / CELL }; }
+    }
+    return best;
   }
 
   /**
@@ -2126,6 +2164,9 @@ export class OfficeScene {
         const c = this.floorCellAt(ev.clientX, ev.clientY);
         const r = this.ghostRect;
         if (c && c[0] >= r.x - 1 && c[0] <= r.x + r.w && c[1] >= r.z - 1 && c[1] <= r.z + r.d) ghostDrag = true;
+        // A picture: pressed on it (on its wall) drags it along the walls.
+        const w = this.ghostOnWall() ? this.wallAt(ev.clientX, ev.clientY) : null;
+        if (w && (w.wall === 'back' ? r.z === 0 && r.d === 1 && w.at >= r.x - 0.5 && w.at <= r.x + r.w + 0.5 : r.x === 0 && r.w === 1 && w.at >= r.z - 0.5 && w.at <= r.z + r.d + 0.5)) ghostDrag = true;
       }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
@@ -2138,7 +2179,7 @@ export class OfficeScene {
     el.addEventListener('pointermove', (ev) => {
       // Desktop: in decoration mode the ghost follows the mouse (one pick per frame at most).
       if (ev.pointerType === 'mouse' && this.decorMode && ev.buttons === 0) {
-        if (!hoverQueued) requestAnimationFrame(() => { const e = hoverQueued; hoverQueued = null; if (e) this.onHover(this.floorCellAt(e.clientX, e.clientY), this.surfaceAt(e.clientX, e.clientY)); });
+        if (!hoverQueued) requestAnimationFrame(() => { const e = hoverQueued; hoverQueued = null; if (e) this.onHover(this.floorCellAt(e.clientX, e.clientY), this.surfaceAt(e.clientX, e.clientY), this.ghostOnWall() ? this.wallAt(e.clientX, e.clientY) : null); });
         hoverQueued = ev;
       }
       if (!pointers.has(ev.pointerId)) return;
@@ -2152,7 +2193,7 @@ export class OfficeScene {
         if ((uid === this.decorSelected || ev.pointerType === 'mouse' || performance.now() - down.t >= 280) && this.onItemDrag(uid)) ghostDrag = true;
       }
       if (ghostDrag && pointers.size === 1) {
-        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 8) { dragging = true; this.onHover(this.floorCellAt(ev.clientX, ev.clientY), this.surfaceAt(ev.clientX, ev.clientY)); }
+        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) >= 8) { dragging = true; this.onHover(this.floorCellAt(ev.clientX, ev.clientY), this.surfaceAt(ev.clientX, ev.clientY), this.ghostOnWall() ? this.wallAt(ev.clientX, ev.clientY) : null); }
         return;
       }
       // One pointer dragging (past the tap threshold): pan; right button or Shift: orbit (0.21.0).
@@ -2286,10 +2327,15 @@ export class OfficeScene {
     let target: TapTarget | null = null;
     if (this.decorMode) {
       // Decoration: furniture is selectable; everything else means "this floor cell".
-      const item = hits.find((h) => h.object.userData.itemUid);
+      // AJ4 (D-216): every piece under the finger, nearest first. Tapping the selected one again picks the one behind
+      // it, so nothing small hidden behind a tall piece (a bin behind a shelf) is ever out of reach.
+      const stack = [...new Set(hits.map((h) => h.object.userData.itemUid as string | undefined).filter((u): u is string => !!u))];
+      const at = this.decorSelected ? stack.indexOf(this.decorSelected) : -1;
+      const uid = !this.ghost && at >= 0 && stack.length > 1 ? stack[(at + 1) % stack.length] : stack[0];
       const cell = this.floorCellAt(clientX, clientY) ?? undefined;
       const surface = this.surfaceAt(clientX, clientY) ?? undefined;
-      target = item ? { kind: 'item', uid: item.object.userData.itemUid as string, cell, surface } : { kind: 'floor', cell, surface };
+      const wall = this.wallAt(clientX, clientY) ?? undefined;
+      target = uid ? { kind: 'item', uid, cell, surface, wall, stacked: stack.length } : { kind: 'floor', cell, surface, wall };
       this.onTap(target);
       return target;
     }

@@ -11,7 +11,7 @@
  *  - ambiance: decoration adds up with strong diminishing returns.
  */
 import type { TechUnlock } from './tech';
-export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige' | 'pet';
+export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'wall' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige' | 'pet';
 
 export interface ItemEffects {
   /** Multiplier on technical work at this workstation (computer). */
@@ -53,7 +53,13 @@ export interface ItemDef {
    * (0.43.0, D-152) stand on a table's surface (`top` gives their size there) and
    * have no footprint of their own.
    */
-  layer: 'solid' | 'floor' | 'mount' | 'top' | 'pet';
+  /**
+   * AJ4 (D-216): 'wall' hangs on a wall and takes no floor: rot 0 on the back wall (z = 0), rot 1 on the left wall
+   * (x = 0); `size.w` cells along the wall. Never on a window, never over another picture.
+   */
+  layer: 'solid' | 'floor' | 'mount' | 'top' | 'pet' | 'wall';
+  /** AJ4: what a tap on it does outside decoration (the cork board opens the newspaper, as the old fixture did). */
+  tap?: 'news' | 'poster';
   /**
    * 0.44.0 (D-155): things for the pets ('pet' layer, one cell). Nobody bumps into
    * them (people and pets walk past), but they never go on furniture, on a cell
@@ -191,6 +197,12 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'printer', category: 'tech', price: 260, upkeep: 2, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'printer', effects: { testing: 1.05 } },
   { id: 'waste_bin', category: 'decor', price: 25, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'waste_bin', effects: { ambiance: 0.2 } },
   { id: 'standing_clock', category: 'decor', price: 260, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'standing_clock', effects: { ambiance: 0.9 } },
+  // --- AJ4 (D-216): wall art. The rocket poster and the cork board were fixed to the wall (not furniture): now they are
+  // pieces like the rest — moved, swapped, stored or sold. Purely decorative, as they always were (no effect: the economy
+  // does not change); a framed landscape to swap them for.
+  { id: 'wall_poster', category: 'wall', price: 40, size: { w: 2, d: 1 }, layer: 'wall', rotatable: true, model: 'wall_poster', tap: 'poster', effects: {} },
+  { id: 'wall_cork', category: 'wall', price: 60, size: { w: 2, d: 1 }, layer: 'wall', rotatable: true, model: 'wall_cork', tap: 'news', effects: {} },
+  { id: 'wall_frame', category: 'wall', price: 50, size: { w: 2, d: 1 }, layer: 'wall', rotatable: true, model: 'wall_frame', effects: {} },
   { id: 'poster_pixel', category: 'decor', price: 70, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'poster_pixel', effects: { ambiance: 0.6 } },
   { id: 'painting', category: 'decor', price: 180, size: { w: 1, d: 1 }, layer: 'solid', rotatable: true, model: 'painting', effects: { ambiance: 1.1 } },
   { id: 'corkboard', category: 'creative', price: 150, size: { w: 2, d: 1 }, layer: 'solid', reserve: { w: 2, d: 1 }, spot: { x: 6, z: 9, pose: 'stand' }, rotatable: true, model: 'corkboard', use: 'board', effects: { inspiration: 1.04 } },
@@ -259,4 +271,7 @@ export const STARTING_ITEMS: { defId: string; x: number; z: number; rot: 0 | 1 |
   { defId: 'bookshelf', x: 0, z: 3, rot: 1 },
   { defId: 'rug_checker', x: 3, z: 4, rot: 0 },
   { defId: 'armchair', x: 9, z: 6, rot: 0 },
+  // AJ4 (D-216): the poster and the cork board, where the fixed ones were (back wall, left wall).
+  { defId: 'wall_poster', x: 0, z: 0, rot: 0 },
+  { defId: 'wall_cork', x: 0, z: 1, rot: 1 },
 ];

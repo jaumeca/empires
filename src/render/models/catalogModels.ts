@@ -6,7 +6,7 @@ import { computerLook } from './computers';
 import { PET_ITEM_MODELS } from './petItems';
 import { VoxelGrid } from '../voxel';
 import {
-  buildArmchair, buildBookshelf, buildChair, buildDesk, buildDeskLamp, buildKeyboard, buildMonitor, buildMug, buildPlant,
+  buildArmchair, buildBookshelf, buildChair, buildDesk, buildDeskLamp, buildKeyboard, buildMonitor, buildMug, buildPlant, buildPoster, buildWallCork, buildWallFrame,
 } from './furniture';
 
 /**
@@ -371,6 +371,10 @@ export function itemModel(model: string): ItemModel {
     case 'printer': return { parts: [{ grid: printer(), at: [0, 0, 0] }] };
     case 'waste_bin': return { parts: [{ grid: wasteBin(), at: [0, 0, 0] }] };
     case 'standing_clock': return { parts: [{ grid: standingClock(), at: [0, 0, 0.5] }] };
+    // AJ4 (D-216): wall pieces — built facing the room, flat against the wall at local z = 0.
+    case 'wall_poster': return { parts: [{ grid: buildPoster(), at: [0, 18, 0] }] };
+    case 'wall_cork': return { parts: [{ grid: buildWallCork(), at: [0, 17, 0] }] };
+    case 'wall_frame': return { parts: [{ grid: buildWallFrame(), at: [0, 17, 0] }] };
     case 'poster_pixel': return { parts: [{ grid: posterPixel(), at: [0, 0, 1.5] }] };
     case 'painting': return { parts: [{ grid: painting(), at: [0, 0, 1] }] };
     case 'corkboard': return { parts: [{ grid: corkboard(), at: [0, 0, 1.5] }] };

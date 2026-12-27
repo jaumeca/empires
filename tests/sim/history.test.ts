@@ -3,6 +3,7 @@ import { autoplayCareer } from '../../src/sim/autoplay';
 import { HISTORY } from '../../src/sim/systems/history';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import { Game } from '../../src/sim/game';
+import { getItemDef } from '../../src/content/officeItems';
 
 const policy = (i: number) => ({ bigIdea: (i % 2 ? 'approve' : 'keep') as 'approve' | 'keep', pace: (i % 3 ? 'normal' : 'crunch') as 'normal' | 'crunch', atDeadline: 'extend7' as const });
 
@@ -41,7 +42,8 @@ describe('long games: history and saves', () => {
     expect(industry).toBeLessThan(9216); // measured 4.1 KB (0.25.0) → 6.15 KB (0.27.0: + the yearly Expo, ~0.35 KB a year) in this 30-game career; memories are capped globally too
     // 0.42.0 (M3): the computer models already announced — bounded by the catalogue, not per product.
     // M5: the weekly bill, the bank's memory and the last weeks of income — bounded too.
-    const fixed = JSON.stringify(s.company.pcSeen ?? []).length + JSON.stringify(s.company.accrued ?? {}).length + JSON.stringify(s.company.incomeWeeks ?? []).length + JSON.stringify(s.company.credit ?? {}).length + 40;
+    const fixed = JSON.stringify(s.company.pcSeen ?? []).length + JSON.stringify(s.company.accrued ?? {}).length + JSON.stringify(s.company.incomeWeeks ?? []).length + JSON.stringify(s.company.credit ?? {}).length + 40
+      + JSON.stringify(s.office.items.filter((i) => getItemDef(i.defId).layer === 'wall')).length; // AJ4 (D-216): the pictures on the walls (2 items, ~130 B for the whole game, not per product)
     expect((text.length - industry - fixed) / s.projects.length).toBeLessThan(5250); // ~5 KB per product (more decisions per game since F3.4/D-058). M6: 5120 → 5200 — the slower climb changed this career's path
     // (5126 → 5148 B; the difference is which story events happened, not a new per-product field: checked key by key).
     // B5 (D-208): 5200 → 5250 — the yearly agenda changed this career's path (5210 B: a press preview happened; same keys, checked).

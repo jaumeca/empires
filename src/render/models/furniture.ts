@@ -9,30 +9,9 @@ import { VoxelGrid } from '../voxel';
 
 export const ROOM = { w: 60, d: 48, wallH: 36, wallT: 3, floorT: 3 } as const;
 
-/** The room: floor, two walls and the window. `style` picks wall paint and floor (AW.C.3). */
-export type RoomStage = 'room' | 'studio' | 'hq' | 'campus';
-
-/**
- * Prerelease 1 (D-132): each building has its own windows — a single window in the
- * first room, a pair in the studio, tall windows along the headquarters and big
- * glazing (also on the side wall) in the studio's own building. Positions are in
- * floor voxels along the wall: [start, width, bottom, top].
- */
-export function stageWindows(stage: RoomStage | undefined, w: number, d: number): { back: [number, number, number, number][]; left: [number, number, number, number][] } {
-  const spread = (width: number, gap: number, y0: number, y1: number) => {
-    const n = Math.max(1, Math.floor((w - 16) / (width + gap)));
-    const start = Math.round((w - (n * width + (n - 1) * gap)) / 2);
-    return Array.from({ length: n }, (_, i) => [start + i * (width + gap), width, y0, y1] as [number, number, number, number]);
-  };
-  switch (stage) {
-    case 'room': return { back: [[Math.min(40, w - 22), 16, 14, 30]], left: [] };
-    case 'studio': return { back: [[Math.round(w * 0.3), 16, 14, 30], [Math.round(w * 0.65), 16, 14, 30]], left: [] };
-    case 'hq': return { back: spread(12, 14, 8, 32), left: [[Math.round(d * 0.45), 12, 8, 32]] };
-    case 'campus': return { back: spread(22, 6, 6, 33), left: [[Math.round(d * 0.2), 20, 6, 33], [Math.round(d * 0.6), 20, 6, 33]] };
-    // Before Prerelease 1 (and the render tests): by width.
-    default: return { back: (w >= 80 ? [40, 66] : [40]).map((x) => [x, 16, 14, 30] as [number, number, number, number]), left: [] };
-  }
-}
+/** The room: floor, two walls and the window. `style` picks wall paint and floor (AW.C.3). Windows: content/officeShell.ts (AJ4). */
+export { stageWindows, type RoomStage } from '../../content/officeShell';
+import { stageWindows, type RoomStage } from '../../content/officeShell';
 
 export function buildRoomShell(style: { wall: string; floor: string } = { wall: 'cream', floor: 'oak' }, size: { w: number; d: number } = { w: ROOM.w, d: ROOM.d }, stage?: RoomStage): VoxelGrid {
   const { wallH, wallT, floorT } = ROOM;
@@ -291,6 +270,36 @@ export function buildCorkBoard(): VoxelGrid {
   g.box(0, 1, 1, 1, 8, 12, P.woodPale);
   const notes: [number, number, number][] = [[5, 2, P.mustard], [3, 6, P.mint], [6, 8, P.coral], [2, 9, P.skyLight]];
   for (const [y, z, c] of notes) g.box(0, y, z, 1, y + 2, z + 2, c);
+  return g;
+}
+
+/** AJ4 (D-216): the cork board as a wall piece (12 wide, facing the room at rot 0; the old fixture, turned). */
+export function buildWallCork(): VoxelGrid {
+  const g = new VoxelGrid(12, 9, 1);
+  g.box(0, 0, 0, 12, 9, 1, P.woodDark);
+  g.box(1, 1, 0, 11, 8, 1, P.woodPale);
+  const notes: [number, number, number][] = [[5, 2, P.mustard], [3, 5, P.mint], [6, 7, P.coral], [2, 8, P.skyLight]];
+  for (const [y, x, c] of notes) g.box(x, Math.min(y, 6), 0, x + 2, Math.min(y, 6) + 2, 1, c);
+  return g;
+}
+
+/** AJ4 (D-216): a framed landscape for the wall (original pixel art: hills, a lake and the sun). */
+export function buildWallFrame(): VoxelGrid {
+  const art = [
+    'ssssssssss',
+    'sssssssYYs',
+    'sssssssYYs',
+    'ssggssssss',
+    'sgmmgsssgs',
+    'gmmmmggggm',
+    'mmbbbbmmmm',
+    'mbbwbbbmmm',
+  ];
+  const map: Record<string, number> = { s: P.skyLight, Y: P.amberGlow, g: P.mint, m: P.mintDark, b: P.sky, w: P.white };
+  const W = art[0]!.length + 2, H = art.length + 2;
+  const g = new VoxelGrid(W, H, 1);
+  g.box(0, 0, 0, W, H, 1, P.woodDark); // frame
+  art.forEach((row, r) => { [...row].forEach((ch, c) => g.set(c + 1, H - 2 - r, 0, map[ch] ?? P.ink)); });
   return g;
 }
 

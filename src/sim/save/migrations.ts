@@ -8,7 +8,7 @@
  */
 import { reachedUnlocks } from '../systems/progress';
 import type { GameState } from '../model/state';
-import { createStartingOffice } from '../systems/office';
+import { canPlace, createStartingOffice, freeWallSpot } from '../systems/office';
 import { createWorld } from '../systems/world';
 import { createRngState } from '../core/rng';
 import { migrateLegacyLoan } from '../systems/funds';
@@ -151,5 +151,21 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
       return n.kind === 'studio_stage' && p && map[p.stage as number] ? { ...n, params: { ...p, stage: map[p.stage as number] } } : n;
     });
     return { ...s, schemaVersion: 17, company, ...(story ? { story: { ...story, memories } } : {}), ...(world ? { world: { ...world, news } } : {}) };
+  },
+  // AJ4 (D-216): the rocket poster and the cork board stop being part of the walls and become furniture (layer 'wall'):
+  // an older save gets both as its own items, where they always hung (or the nearest free place on the walls if a
+  // building's window is there), so they can be moved, swapped, stored or sold. Nothing else changes.
+  17: (s) => {
+    const office = s.office as AnyState | undefined;
+    if (!office || !Array.isArray(office.items)) return { ...s, schemaVersion: 18 };
+    const o = { ...office, items: [...(office.items as AnyState[])] } as unknown as GameState['office'];
+    let nextId = typeof s.nextId === 'number' ? s.nextId : 1;
+    for (const [defId, x, z, rot] of [['wall_poster', 0, 0, 0], ['wall_cork', 0, 1, 1]] as const) {
+      if (o.items.some((it) => it.defId === defId)) continue;
+      const spot = canPlace(o, defId, x, z, rot) === null ? { x, z, rot } : freeWallSpot(o, defId);
+      if (spot) o.items.push({ uid: `I-${nextId++}`, defId, x: spot.x, z: spot.z, rot: spot.rot });
+      else o.storage = [...(o.storage ?? []), { defId }];
+    }
+    return { ...s, schemaVersion: 18, nextId, office: o };
   },
 };

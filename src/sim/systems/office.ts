@@ -1,6 +1,7 @@
 import { getItemDef, ITEMS, OFFICE_GRID, STARTING_ITEMS, type ItemDef, type ItemEffects } from '../../content/officeItems';
 import type { GameState, Office, PlacedItem, Rot } from '../model/state';
 import { petDef } from '../../content/pets';
+import { stageWindows } from '../../content/officeShell';
 
 /**
  * Office layout, placement rules and effects (LS.2–LS.4). Pure simulation:
@@ -67,7 +68,7 @@ function rectCells(def: ItemDef, x: number, z: number, rot: Rot, lx0: number, lz
 }
 
 export function footprintCells(def: ItemDef, x: number, z: number, rot: Rot): [number, number][] {
-  if (def.layer === 'mount' || def.layer === 'top') return [];
+  if (def.layer === 'mount' || def.layer === 'top' || def.layer === 'wall') return [];
   return rectCells(def, x, z, rot, 0, 0, def.size.w, def.size.d);
 }
 
@@ -89,7 +90,38 @@ export function useSpot(item: PlacedItem): { vx: number; vz: number; heading: nu
 
 // ---------------------------------------------------------------- validation
 
-export type PlaceError = 'out_of_bounds' | 'overlap' | 'blocks_access' | 'unreachable' | 'locked' | 'not_placeable' | 'no_surface' | 'off_surface' | 'needs_table';
+export type PlaceError = 'out_of_bounds' | 'overlap' | 'blocks_access' | 'unreachable' | 'locked' | 'not_placeable' | 'no_surface' | 'off_surface' | 'needs_table' | 'needs_wall' | 'on_window';
+
+// ---------------------------------------------------------------- wall art (AJ4, D-216)
+
+/** Which wall and which cells along it a wall piece covers (rot 0: back wall, along x; rot 1: left wall, along z). */
+export function wallSpan(def: ItemDef, x: number, z: number, rot: Rot): { wall: 'back' | 'left'; from: number; to: number } | null {
+  if (def.layer !== 'wall') return null;
+  if (rot === 0 && z === 0) return { wall: 'back', from: x, to: x + def.size.w - 1 };
+  if (rot === 1 && x === 0) return { wall: 'left', from: z, to: z + def.size.w - 1 };
+  return null;
+}
+
+function canHang(office: Office, def: ItemDef, x: number, z: number, rot: Rot, ignoreUid?: string): PlaceError | null {
+  const span = wallSpan(def, x, z, rot);
+  if (!span) return 'needs_wall';
+  const len = span.wall === 'back' ? office.w : office.d;
+  if (span.from < 0 || span.to >= len) return 'out_of_bounds';
+  // Never on a window (the windows of this building, in voxels along the wall).
+  const V = OFFICE_GRID.cellVoxels;
+  const wins = stageWindows(office.size ?? 'room', office.w * V, office.d * V)[span.wall];
+  const a0 = span.from * V, a1 = (span.to + 1) * V;
+  if (wins.some(([start, width]) => a0 < start + width && start < a1)) return 'on_window';
+  // Never over another picture; the corner (back wall cell 0, left wall cell 0) is shared by both walls.
+  for (const it of office.items) {
+    if (it.uid === ignoreUid || it.on) continue;
+    const other = wallSpan(getItemDef(it.defId), it.x, it.z, it.rot);
+    if (!other) continue;
+    if (other.wall === span.wall && other.from <= span.to && span.from <= other.to) return 'overlap';
+    if (other.wall !== span.wall && span.from === 0 && other.from === 0) return 'overlap';
+  }
+  return null;
+}
 
 interface Grid {
   solid: Uint8Array; // 1 = solid furniture
@@ -147,6 +179,7 @@ export function canPlace(office: Office, defId: string, x: number, z: number, ro
   if (def.locked) return 'locked';
   if (def.layer === 'mount') return 'not_placeable';
   if (def.layer === 'top') return 'needs_table';
+  if (def.layer === 'wall') return canHang(office, def, x, z, rot, ignoreUid);
   const g = buildGrid(office, ignoreUid);
   const inside = ([cx, cz]: [number, number]) => cx >= 0 && cz >= 0 && cx < office.w && cz < office.d;
   const cells = footprintCells(def, x, z, rot);
@@ -289,6 +322,29 @@ export function syncTops(office: Office): number {
 }
 
 /** Is a placed item where it may be (a table's object on its table, the rest on the floor)? */
+/** AJ4 (D-216): the first free place on the walls for a wall piece (back wall first, from the corner), or null. */
+export function freeWallSpot(office: Office, defId: string, ignoreUid?: string): { x: number; z: number; rot: Rot } | null {
+  for (let i = 0; i < office.w; i++) if (canPlace(office, defId, i, 0, 0, ignoreUid) === null) return { x: i, z: 0, rot: 0 };
+  for (let i = 0; i < office.d; i++) if (canPlace(office, defId, 0, i, 1, ignoreUid) === null) return { x: 0, z: i, rot: 1 };
+  return null;
+}
+
+/**
+ * AJ4 (D-216): after the walls change (a move to a building with other windows), a picture that no longer fits where it
+ * hung goes to the nearest free place on the walls, or to the storeroom — never stuck on a window, never lost.
+ */
+export function rehangWallArt(office: Office): void {
+  for (const it of [...office.items]) {
+    if (getItemDef(it.defId).layer !== 'wall' || canPlace(office, it.defId, it.x, it.z, it.rot, it.uid) === null) continue;
+    const spot = freeWallSpot(office, it.defId, it.uid);
+    if (spot) Object.assign(it, spot);
+    else {
+      office.items = office.items.filter((x) => x !== it);
+      office.storage = [...(office.storage ?? []), { defId: it.defId }];
+    }
+  }
+}
+
 export function itemFits(office: Office, it: PlacedItem): boolean {
   if (it.on) return canPlaceTop(office, it.defId, it.on, it.rot, it.uid) === null;
   return canPlace(office, it.defId, it.x, it.z, it.rot, it.uid) === null;
