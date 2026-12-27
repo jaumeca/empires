@@ -482,3 +482,8 @@ Todos los sistemas nuevos viven en `src/sim/systems/`, son deterministas (flujos
 - `src/sim/systems/acquisitions.ts`: precio (`rivalValue`), condiciones (`acquireBlock`/`sellBlock`), comandos `acquire_rival` y `sell_rival`, pago por lanzamiento (`subsidiaryRelease`, llamado por `worldWeek` y por el evento de rival tras `rivalRelease`) y coste semanal (`subsidiariesWeek`, en `marketWeek`). Constantes en `SIM_CONFIG.acquire`. Estado: `RivalState.owned` y `formerlyOwned` (opcionales, sin migración). No consume tiradas del generador: el mundo es idéntico con o sin compras.
 - UI: `GameUI.acquireBox` en la ventana de rivales. Avisos: `holdFloat`/`releaseFloat` y la clase `.toast.held` mientras hay una ventana centrada (`dialogUp`).
 - `vite.config.ts`: `manualChunks` separa `three` en su propio archivo.
+
+## D-219 (2026-12-27) — coste del guardado
+- `src/platform/storage.ts` · `CompressedStorage` guarda en memoria los cuatro últimos pares (texto, compacto). Solo entra un par cuya descompresión se ha comprobado; el códec es determinista.
+- `src/platform/saveCodec.ts` · `compress` usa un diccionario numérico (`código × 65536 + carácter`), con la misma salida bit a bit que la primera versión.
+- Pruebas: `tests/platform/saveCost.test.ts` cuenta compresiones por guardado. Comprueba también la rotación tras recargar, una escritura truncada, una ranura cambiada por otra pestaña y la equivalencia con el compresor anterior.

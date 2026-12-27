@@ -8,6 +8,8 @@
 > - ✅ **C1 Avisos que no tapan ventanas centradas:** esperan ocultos a que se cierre la ventana; «Créditos» separado de la nota.
 > - ✅ **C2 Comprar estudios rivales (R-021):** sistema, interfaz, periódico, historia, cuentas, pruebas (`tests/sim/acquisitions.test.ts`, e2e `acquire.cjs`) y calibración a 20 años (`acquire.report.ts`).
 > - ✅ **C3 Three.js en un archivo aparte** (las actualizaciones no lo vuelven a descargar).
+> - ✅ **C4 Guardar sin tirones (D-219):** en una partida del año 9, cada guardado automático congelaba la pantalla 166–210 ms; ahora tarda 29–37 ms, con el mismo formato y las mismas comprobaciones.
+> - ✅ **Respuesta al toque** en chips, pestañas, opciones y botones pequeños.
 > - **Siguiente tarea recomendada:** probar la compra de estudios en una partida larga real y revisar las cifras de D-218.
 
 > **Estado (2026-12-27, en `desarrollo`, sin integrar — ajustes de interfaz y creación de juegos, D-216):** pedido del titular. Solo en `desarrollo`: sin integración en `despliegue` ni publicación.
@@ -434,6 +436,7 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | R-020 | 🟦 **Recompensa de las consolas a 30 años** (medido en HW7, `docs/HARDWARE.md` §12): el fabricante sensato acaba con 90–95 M frente a 19–27 M sin consolas; a 20 años es alto riesgo (25 / 26 / 6 / 25 M frente a 12 M). | Decisión del propietario tras jugar: dejarlo (el «imperio tecnológico» es la meta de la etapa 6 desde D-198) o subir `HW.console.lineWeekly` / `HW.market.ageW` y volver a medir con `hardware.report.ts`. |
 | R-021 | 🟩 **Saturación tardía, mitigada por D-200 y D-218.** D-200: la fama exige y la fórmula cansa (a 20 años, A 5,2 M y B 20,5 M). D-218: comprar estudios rivales da al dinero un destino caro, opcional y con riesgo (en caja queda la mitad; patrimonio entre −3 % y +25 % según cómo se compre; `ECONOMIA.md` §5.8). | Falta un gasto grande opcional a largo plazo. Decidirlo tras jugar. Medir con `ecscen.report.ts` (EC_YEARS=20). |
 | R-022 | 🟩 **Temas que se abren pronto**, resuelto por D-201. Hacia el año 3 hay entre 15 y 19 temas abiertos (antes 22) y todos hacia el año 5. Los avanzados se abren antes con experiencia en su familia. | Confirmar el ritmo jugando. |
+| R-023 | 🟨 **Volver a una versión anterior tras un cambio de formato** (visto el 2026-12-27 con `downgrade-web.cjs`; ya ocurría antes de D-219). Una versión anterior al formato 18 (p. ej. 0.46) no puede leer una partida guardada por la nueva: la aparta en cuarentena (no se borra) y abre una partida nueva. Al volver a la versión nueva se abre esa partida nueva; la buena sigue en la cuarentena. `downgrade-web.cjs` solo sirve para dos versiones con el mismo formato. | Solo afecta si se retira una publicación. Propuesta: que la versión nueva ofrezca recuperar una partida apartada en cuarentena si es legible y va más avanzada que la actual. Decidir antes de la próxima publicación con cambio de formato. |
 
 ## Preguntas abiertas
 

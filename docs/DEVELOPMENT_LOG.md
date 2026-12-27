@@ -4,6 +4,23 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-27 — Ciclo autónomo 2: rendimiento en partidas largas (D-219)
+
+### Medido
+Con la partida del año 9 importada (247 kB): abrir cada panel cuesta 3–43 ms (Historia y Productos son los más caros), un paso de simulación 0,29 ms y el marcador 0,5 ms. El tirón venía del **guardado automático**: 166–210 ms por guardado.
+
+### Hecho
+- Una sola compresión por guardado, en lugar de cuatro compresiones y cuatro descompresiones (`CompressedStorage` recuerda los pares ya comprobados).
+- El compresor usa números en su diccionario; la salida es la misma bit a bit.
+- Guardado: **29–37 ms** (antes 166–210).
+
+### Pruebas (ejecutadas)
+- `tsc` limpio; unitarias **1149/1149** (nuevas en `tests/platform/saveCost.test.ts`, 5). Las de coste fallan con el código anterior («expected 4 to be 1») y pasan con el nuevo.
+- e2e: `saves` 10/10, `compact` 14/14, `persistence` 11/11, `transfer` 30/30, `hardware` 46/46 (importa la partida 0.45 del año 9), `upgrade-web` 6/6 (de 0.46 publicada a la nueva).
+- `downgrade-web` 3/6, **igual con la compilación anterior a este cambio**. Volver de la nueva a 0.46 no puede leer el formato 18: es anterior a D-219 y queda registrado como R-023.
+
+---
+
 ## 2026-12-27 — Ciclo autónomo 1: comprar estudios rivales, avisos y respuesta al toque (D-217, D-218)
 
 El titular confirma D-216 y pide trabajar con autonomía (D-217). Auditoría de las capturas de iPhone, iPad y ordenador y de la economía a 20 años.

@@ -1763,6 +1763,19 @@ Decidida por Claude Code bajo D-217 (2026-12-27); revisable por el titular cuand
 - **Todo lo que se toca responde.** Chips, pestañas, opciones de decisión, tarjetas, controles segmentados y botones pequeños no reaccionaban al dedo en el móvil (el destello del navegador está apagado). Ahora se hunden un poco al pulsarlos, igual que los botones grandes; con «reducir movimiento», solo se oscurecen.
 - **Three.js en un archivo aparte** (`three-*.js`, 123 kB comprimido): una actualización del juego no obliga a descargarlo otra vez. El total no cambia.
 
+## D-219 — Guardar sin tirones en partidas largas [AUTÓNOMA]
+**Fecha:** 2026-12-27 · **Estado:** [AUTÓNOMA] (D-217: mejora técnica sin cambio visible de reglas)
+
+**Problema medido:** en una partida del año 9 (guardado de 247 kB), cada guardado automático (cada minuto de juego, al pasar a segundo plano y en los momentos clave) congelaba la pantalla **166–210 ms**. La misma partida se comprimía cuatro veces y se descomprimía otras cuatro: copia temporal, lectura de comprobación, copias de seguridad que rotan, ranura y lectura final.
+
+**Decisión:**
+- `CompressedStorage` recuerda los últimos cuatro pares (texto ⇄ texto compacto). Un texto ya compactado no se vuelve a compactar, y una lectura de algo recién escrito no se vuelve a descomprimir. Las copias de seguridad se mueven tal cual.
+- Al compactar se comprueba una vez que el texto compacto devuelve exactamente el original; si no, se guarda sin compactar. Antes esta comprobación solo ocurría a través de la lectura final.
+- El compresor usa números en lugar de cadenas para su diccionario. El **formato no cambia**: una prueba compara la salida con la del primer compresor en 157 casos, uno de ellos una partida real. No hay migración, y una versión anterior del juego lee los guardados nuevos.
+- No se ha quitado ninguna comprobación: copia temporal verificada, lectura final comparada, rotación solo de copias válidas, cuarentena y recuperación siguen igual.
+
+**Resultado:** 29–37 ms por guardado en el navegador (antes 166–210). Una sola compactación por guardado (antes cuatro).
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
