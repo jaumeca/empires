@@ -126,3 +126,8 @@ mismos, más un comando nuevo para cambiar un mueble por otro.
 ## Avisos y respuesta al toque (D-218)
 - Un aviso flotante no se dibuja encima de una ventana centrada (resultados, decisiones, confirmaciones, pasos del juego nuevo): espera oculto, con su reloj parado, y aparece al cerrarla. La respuesta a lo que el jugador acaba de hacer (un error al importar, una compra) sale al momento. Junto a los paneles laterales no cambia nada.
 - Todo elemento que se toca se hunde un poco al pulsarlo (escala 0,96 y algo más oscuro); con «reducir movimiento», solo se oscurece.
+
+## Barra de secciones compacta (D-220)
+- Si la barra lateral no tiene altura para todos sus botones (iPhone horizontal con la franja de Safari arriba), «Menú» sube a la barra superior junto a los avisos, «Decorar» se une a las secciones y los botones reparten la altura (mínimo 40 px). Se decide midiendo, no por tamaño de pantalla, y se vuelve a medir al girar.
+- La página tiene color de fondo sólido para que el navegador tiña su franja superior con el color del juego.
+- Prueba: `tools/e2e/railfit.cjs`.

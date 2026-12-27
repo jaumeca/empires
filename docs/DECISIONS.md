@@ -1776,6 +1776,18 @@ Decidida por Claude Code bajo D-217 (2026-12-27); revisable por el titular cuand
 
 **Resultado:** 29–37 ms por guardado en el navegador (antes 166–210). Una sola compactación por guardado (antes cuatro).
 
+## D-220 — Barra de secciones que cabe siempre en el iPhone horizontal [AUTÓNOMA]
+**Fecha:** 2026-12-27 · **Estado:** [AUTÓNOMA] (D-217: corrección de interfaz)
+
+**Problema (captura del titular, iPhone horizontal, nada más entrar):** franja gris arriba y el botón «Menú» saliéndose por abajo. En horizontal, Safari y el juego añadido a la pantalla de inicio reservan una franja arriba de unos 55 px y la declaran zona no segura. El marcador ya la respetaba, pero la barra de secciones se quedaba sin altura: necesitaba 360 px y tenía 295. La franja es gris porque el navegador la tiñe con el color de fondo de la página, y la página solo tenía un degradado.
+
+**Decisión:**
+- Después de dibujar la barra se mide (solo en horizontal). Si sus botones no caben, se rehace compacta: «Menú» pasa a la barra de arriba junto a los avisos (46×44 px), «Decorar» se une a las secciones y la barra usa la esquina inferior (el indicador de inicio está en el centro). Los botones reparten la altura y nunca bajan de 40 px.
+- Se vuelve a medir al girar o redimensionar. Si hay sitio, todo queda como estaba (ordenador, iPad, móvil vertical, móviles horizontales sin franja).
+- La página tiene un color de fondo sólido (`#f6d9c4`, el mismo del `theme-color`) bajo el degradado, para que el navegador tiña su franja con el color del juego y no de gris.
+
+**Límite:** la franja la dibuja el sistema y no se puede quitar desde la página. Sin dispositivo real no he podido comprobar que el tinte se aplique en todas las versiones de iOS. La franja y su altura están simuladas.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

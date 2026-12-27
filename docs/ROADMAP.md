@@ -10,6 +10,7 @@
 > - ✅ **C3 Three.js en un archivo aparte** (las actualizaciones no lo vuelven a descargar).
 > - ✅ **C4 Guardar sin tirones (D-219):** en una partida del año 9, cada guardado automático congelaba la pantalla 166–210 ms; ahora tarda 29–37 ms, con el mismo formato y las mismas comprobaciones.
 > - ✅ **Respuesta al toque** en chips, pestañas, opciones y botones pequeños.
+> - ✅ **C5 iPhone horizontal (D-220):** «Menú» ya no se sale por abajo cuando Safari deja su franja arriba (barra compacta, medida al dibujarla); la franja se tiñe del color del juego en vez de gris. Sin probar en un iPhone real.
 > - **Siguiente tarea recomendada:** probar la compra de estudios en una partida larga real y revisar las cifras de D-218.
 
 > **Estado (2026-12-27, en `desarrollo`, sin integrar — ajustes de interfaz y creación de juegos, D-216):** pedido del titular. Solo en `desarrollo`: sin integración en `despliegue` ni publicación.

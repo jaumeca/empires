@@ -4,6 +4,21 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-27 — iPhone horizontal: franja gris y «Menú» fuera de pantalla (D-220)
+
+Captura del titular nada más entrar en la partida. Reproducido simulando la franja (55 px arriba, 59 a los lados, 21 abajo) en 852×393: la barra de secciones necesitaba 360 px y tenía 295, y «Menú» quedaba en 378–426 px sobre una pantalla de 393. Sin franja pero con el indicador de inicio también se pasaba unos pocos píxeles.
+
+### Hecho
+- Barra compacta cuando no cabe (se mide al dibujarla y al girar): «Menú» en la barra superior, «Decorar» con las secciones, botones de 40 px como mínimo.
+- Color de fondo sólido en la página, para que el navegador tiña su franja con el color del juego.
+
+### Pruebas (ejecutadas)
+- `tsc` limpio. Nueva `railfit.cjs`, 15/15: con franja, todo cabe y «Menú» abre el menú; girar y volver; ordenador, iPad y móvil sin franja sin cambios.
+- `navigation` 51/51, `uxgoals` 158/158, `menu` 54/54, `b7` 40/40, `ui045` 27/27, `rotatetip` 12/12, `tutorial` 20/20, primeros minutos sin errores, auditoría limpia.
+- **Sin probar en un iPhone real:** la franja está simulada, y no sé si el tinte se aplica en todas las versiones de iOS.
+
+---
+
 ## 2026-12-27 — Ciclo autónomo 2: rendimiento en partidas largas (D-219)
 
 ### Medido
