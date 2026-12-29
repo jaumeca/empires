@@ -6,6 +6,8 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-29, versión 0.50.0, compilación 5000 — D-221 y D-222):** integrada en `despliegue`; publicación web autorizada por el titular el 2026-12-29.
+
 > **Estado (2026-12-29, en `desarrollo`, sin integrar — pedidos del titular):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **S1 Coste de los empleados (D-221):** sueldos −9 % (base), −11 % (por nivel) y prima de la fama +80 % → +55 %. Medido en cinco tipos de estudio a 5 años (`staffcost.report.ts`, `docs/ECONOMIA.md` §5.9). El estudio mediocre con 5 personas ya no acaba en rojo, aunque sigue sin ser rentable automáticamente. Pruebas en `tests/sim/staffcost.test.ts`.
 > - ✅ **O1–O2 Oficinas grandes y salas (D-222), primera versión:**
