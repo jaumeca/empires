@@ -6,6 +6,10 @@
 >
 > Estados: ⬜ Pendiente · 🟦 En curso · ✅ Hecho · ⏸ Bloqueado (esperando aprobación)
 
+> **Estado (2026-12-29, en `desarrollo`, sin integrar — pedidos del titular):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
+> - ✅ **S1 Coste de los empleados (D-221):** sueldos −9 % (base), −11 % (por nivel) y prima de la fama +80 % → +55 %. Medido en cinco tipos de estudio a 5 años (`staffcost.report.ts`, `docs/ECONOMIA.md` §5.9). El estudio mediocre con 5 personas ya no acaba en rojo, aunque sigue sin ser rentable automáticamente. Pruebas en `tests/sim/staffcost.test.ts`.
+> - 🟦 **O1–O2 Oficinas grandes, plantas y salas:** análisis y primera versión (ver `docs/OFICINAS.md`).
+
 > **Estado (2026-12-27, en `desarrollo`, sin integrar — ciclos autónomos, D-217/D-218):** el titular confirma D-216 y pide trabajar con autonomía (D-217). Solo en `desarrollo`.
 > - ✅ **C1 Avisos que no tapan ventanas centradas:** esperan ocultos a que se cierre la ventana; «Créditos» separado de la nota.
 > - ✅ **C2 Comprar estudios rivales (R-021):** sistema, interfaz, periódico, historia, cuentas, pruebas (`tests/sim/acquisitions.test.ts`, e2e `acquire.cjs`) y calibración a 20 años (`acquire.report.ts`).

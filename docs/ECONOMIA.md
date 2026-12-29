@@ -365,6 +365,81 @@ Antes, de los años 3 a 5 solo llegaban temas y ordenadores. Ahora todas las sem
 - Calibraciones descartadas: pagar sobre el valor actual (el 3,5 % daba ×2,4 de patrimonio comprando todo pronto; con el 2 %, +139 %) y el 1,2 % sobre lo pagado (comprar con sensatez perdía un 5–8 %).
 - El fabricante de consolas es el caso que más pierde: la compra vacía el colchón que necesitan sus consolas. Es un coste de oportunidad real, no un fallo.
 
+### 5.9 Coste de los empleados (D-221)
+**Problema (partida del titular):** en el año 5, endeudado y casi sin salida. Medido con `tools/sim-runner/staffcost.report.ts` (8 semillas, 5 años): el sueldo medio de un empleado pasaba de unos 600 € semanales en el año 1 a 1 300–1 400 € en el año 5, multiplicado por 2,3. La subida venía de tres causas:
+- la fama del estudio (+80 % con reputación 100);
+- el coste de la vida (+3 % al año);
+- lo que aprende cada persona (+140 € por nivel).
+
+Un estudio con resultados normales no duplica sus ingresos en ese tiempo. Con 5 contratados, en el año 5 los sueldos se comían el 91 % de los ingresos, y 3 de 8 partidas acababan en números rojos (la peor en −107 k).
+
+**Valores anteriores → nuevos:**
+
+| Parámetro | Antes | Ahora | Efecto |
+|---|---|---|---|
+| `team.salaryBase` (sueldo semanal de nivel 3) | 320 € | 290 € | −9 % |
+| `team.salaryPerLevel` (por cada nivel de técnica/diseño) | 140 € | 125 € | −11 % |
+| `economy.salaryFame` (cuánto más paga un estudio famoso) | +80 % | +55 % | −14 % con reputación 100 |
+
+Se mantienen los demás valores:
+- coste de la vida (3 %);
+- indemnización (2 semanas);
+- banda de sueldos (0,6–2×);
+- ascensos (+12 % / +15 %);
+- revisión anual;
+- requisitos para contratar (puesto libre, sueldo y 14 días de reserva).
+
+Contratar no tiene otros costes que pesen: mesa (150 €) y ordenador. Las diferencias se conservan:
+- una persona de nivel 7 cuesta 2,7 veces una de nivel 3 (antes 2,75);
+- un estudio famoso sigue pagando más;
+- los ascensos siguen subiendo el sueldo.
+
+En resumen, un contratado nuevo cuesta un 9–11 % menos en el año 1 y un 20–25 % menos en el año 5 de un estudio famoso.
+
+**Resultados** (dinero a 5 años, peor momento y parte de los ingresos que se llevan los sueldos en el año 5; medias de 8 semillas, antes → ahora):
+
+| Escenario | Dinero año 5 | Peor momento (media / peor semilla) | Sueldos / ingresos año 5 | Partidas en rojo al final | Días en rojo |
+|---|---|---|---|---|---|
+| Pequeña (1 contratado, prudente) | 1,66 M → 1,60 M | 4 k / 2 k → igual | 9 % → 8 % | 0 → 0 | 0 → 0 |
+| Crece según su dinero (hasta 8) | 1,83 M → 2,14 M | −1 k / −13 k → 0 k / −14 k | 18 % → 16 % | 0 → 0 | 10 → 6 (4/8 → 1/8 semillas) |
+| Mediana (5 contratados, prudente) | 2,61 M → 2,88 M | 4 k → 4 k | 22 % → 18 % | 0 → 0 | 0 → 0 |
+| Mediocre, 3 contratados (minijuegos y juegos con prisas) | 280 k → 382 k | 6 k → 6 k | 58 % → 48 % | 0 → 0 | 0 → 0 |
+| **Mediocre, 5 contratados** | **14 k → 139 k** | **−26 k / −107 k → 6 k / 6 k** | **91 % → 74 %** | **3 → 0** | **472 → 0** |
+| Contrata 3 nada más poder, sin recortar | 1,28 M → 1,38 M | −7 k / −12 k → −2 k / −6 k | 34 % → 29 % (año 1: 47 % → 38 %) | 0 → 0 | 30 → 11 |
+| Deuda: mala gestión 2 años y luego rectifica | 2,22 M → 2,29 M | −3 k / −8 k → −2 k / −5 k | 18 % → 16 % | 0 → 0 | 25 → 25 |
+
+Lectura:
+- **Contratar pronto ya no hunde:** quien contrata 3 personas nada más poder sigue pasando por rojo (6 de 8 semillas), pero menos tiempo y menos hondo.
+- **El estudio mediocre con 5 personas se salva, pero no se hace rico:** 139 k en cinco años, frente a 2,9 M del mismo equipo bien llevado. Los sueldos siguen llevándose tres cuartas partes de lo que gana. Contratar sigue siendo la gran decisión económica.
+- **Equivocarse sigue costando:** la partida con dos años de errores sigue entrando en rojo (8 de 8 semillas) y sale al rectificar, igual que antes.
+- **Los estudios pequeños apenas cambian** (−4 %, ruido de semillas: contratan a otras personas).
+- **No se regala dinero:** ingresos, préstamos y gastos no cambian. Solo baja lo que cuesta mantener a cada persona.
+
+**Escenarios A–F a 5 y 10 años** (`ecscen.report.ts`, 4 semillas; antes → ahora):
+
+| Escenario | 5 años | 10 años | Peor momento |
+|---|---|---|---|
+| A Principiante | 1,84 M → 1,90 M | 3,27 M → 3,34 M | 5 k → 5 k |
+| B Buena gestión | 1,81 M → 1,94 M | 7,99 M → 8,49 M | 2 k → 2 k |
+| C Mala gestión (nunca recorta) | 182 k → 505 k | 0,50 M → 1,30 M | −168 k → −3 k (una semilla acababa en −1,71 M a los 10 años) |
+| C′ C que rectifica | 2,17 M → 2,37 M | 5,70 M → 5,97 M | −7 k → −3 k |
+| D Especialista en tecnología | 2,25 M → 2,41 M | 9,18 M → 9,58 M | 5 k → 5 k |
+| E Fabricante de consolas | 652 k → 303 k | 3,63 M → 3,83 M | −6 k → −3 k |
+| F A con mascotas | 1,88 M → 1,91 M | 3,19 M → 3,29 M | 5 k → 5 k |
+
+- Los estudios bien llevados ganan un 2–6 % más a 10 años.
+- La mala gestión sigue siendo, con diferencia, la peor: a 10 años B gana 6,5 veces más (antes, 16 veces). Lo que desaparece es la espiral sin salida: una de sus cuatro partidas caía a −1,7 M sin poder recuperarse.
+- En E, el año 5 depende de cuándo sale su primera consola (ruido entre semillas); a 10 años gana algo más.
+
+**Partidas existentes:** los sueldos ya pactados no bajan solos (una rebaja automática sería un recorte de sueldo para el equipo), así que en una partida guardada el alivio llega con las contrataciones nuevas y con revisiones anuales más bajas. Para un recorte inmediato, el jugador puede bajar sueldos a mano en la ficha de cada persona, con su efecto en la moral, como hasta ahora.
+
+**Pruebas:** `tests/sim/staffcost.test.ts`, cinco pruebas que fallan con los valores anteriores (comprobado: 3 de 5 fallan):
+- escala de sueldos;
+- prima de la fama;
+- contratar 3 pronto;
+- estudio mediocre de 5 que no se arruina y no es rentable automáticamente;
+- recuperación de la deuda.
+
 ## 6. Riesgos y pendientes
 
 - **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.

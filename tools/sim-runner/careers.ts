@@ -95,7 +95,7 @@ export interface Strategy {
 }
 interface Ctx { games: number; lastScore: number; justContracted?: boolean }
 
-const game = (topicId: string, size: 'mini' | 'small' | 'medium' | 'large' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size: size as 'small', budget, days });
+export const game = (topicId: string, size: 'mini' | 'small' | 'medium' | 'large' = 'small', budget = 1500, days = 42): Next => ({ kind: 'game', topicId, size: size as 'small', budget, days });
 const kart = () => game('kart');
 /** EC: a game whose deadline a sensible player sets from the team's pace (production plus about as much again of polish). */
 const planned = (s: GameState, topicId: string, size: 'small' | 'medium' | 'large', budget: number): Next =>
@@ -312,7 +312,7 @@ export const STORY_POLICY: Record<string, string> = {
 };
 
 /** `watch`: called with every simulation event as it happens (consistency checks). */
-export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: GameState, e: SimEvent) => void) {
+export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: GameState, e: SimEvent) => void, onDay?: (s: GameState) => void) {
   const g = new Game(createNewGame(seed));
   g.dispatch({ type: 'setup_founder', name: 'T', companyName: 'T', appearance: DEFAULT_APPEARANCE });
   if (st.presetTech) g.state.company.tech = { ...st.presetTech };
@@ -494,7 +494,9 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
       const want = e < 35 ? 'relaxed' : e > 60 ? 'normal' : p.pace;
       if (want !== p.pace) g.dispatch({ type: 'adjust_project', pace: want });
     }
+    const day0 = g.state.day;
     g.tick();
+    if (onDay && g.state.day !== day0) onDay(g.state);
     minMoney = Math.min(minMoney, g.state.company.money);
   }
   const f = g.state.empirians[0]!;

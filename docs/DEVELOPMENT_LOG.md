@@ -4,6 +4,29 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-29 — Coste de los empleados (D-221)
+
+Pedido del titular: en el año 5 estaba endeudado y casi sin salida. Hay que abaratar algo los empleados sin quitar el reto.
+
+### Medido antes de cambiar nada
+- Nuevo `tools/sim-runner/staffcost.report.ts`, con escenarios compartidos en `staffcost.ts`. Usa un nuevo gancho diario `onDay` en `career()`.
+- Cubre siete tipos de estudio a 5 años con 8 semillas: pequeña, crece, mediana, dos mediocres, contrata 3 pronto, y deuda que rectifica.
+- El sueldo por persona se multiplica por 2,3 en cinco años, sobre todo por la fama (+80 %).
+- Un estudio mediocre con 5 personas paga en sueldos el 91 % de lo que ingresa, y 3 de 8 partidas acaban en rojo.
+- Se compararon tres combinaciones de valores (`SC_BASE`, `SC_LEVEL`, `SC_FAME`).
+
+### Hecho
+- `team.salaryBase` 320 → 290, `team.salaryPerLevel` 140 → 125, `economy.salaryFame` 0,8 → 0,55. Nada más cambia.
+- Resultados antes y después en `docs/ECONOMIA.md` §5.9 y en D-221.
+
+### Pruebas (ejecutadas)
+- `tests/sim/staffcost.test.ts`, 5 pruebas. Con los valores anteriores fallan 3 de 5 (comprobado volviendo a ponerlos).
+- Unitarias completas: 1149/1149 con los valores nuevos, antes de añadir las 5 nuevas.
+- Informes: `staffcost` (8 semillas), `ecscen` a 5 y 10 años (antes y después), `hr`. Ver ECONOMIA §5.9.
+- Sin cambio de formato de guardado: solo cambian valores de configuración. Los sueldos ya pagados no bajan; los nuevos contratos y las revisiones usan la escala nueva.
+
+---
+
 ## 2026-12-27 — iPhone horizontal: franja gris y «Menú» fuera de pantalla (D-220)
 
 Captura del titular nada más entrar en la partida. Reproducido simulando la franja (55 px arriba, 59 a los lados, 21 abajo) en 852×393: la barra de secciones necesitaba 360 px y tenía 295, y «Menú» quedaba en 378–426 px sobre una pantalla de 393. Sin franja pero con el indicador de inicio también se pasaba unos pocos píxeles.

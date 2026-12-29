@@ -115,8 +115,8 @@ export const SIM_CONFIG = {
     taxFree: 50000,
     /** 0.31.0 (D-092): yearly salary review — what this person is worth now (skills) at a studio this famous. */
     salaryReview: true,
-    /** Market salary grows with the studio's reputation (a famous studio pays its people more). */
-    salaryFame: 0.8,
+    /** Market salary grows with the studio's reputation (a famous studio pays its people more). D-221: was 0.8. */
+    salaryFame: 0.55,
     /** B2 (D-205): salaries go up a little every year with the cost of living (worth and new applicants). */
     inflation: 0.03,
   },
@@ -339,9 +339,9 @@ export const SIM_CONFIG = {
     candidatesPerRefresh: 3,
     refreshDays: 14,
     candidateDays: [14, 24] as [number, number],
-    /** Weekly salary = base + perLevel · (average of tech and design − 3), ±10 %. */
-    salaryBase: 320,
-    salaryPerLevel: 140,
+    /** Weekly salary = base + perLevel · (average of tech and design − 3), ±10 %. D-221: were 320 and 140. */
+    salaryBase: 290,
+    salaryPerLevel: 125,
     /** Coordination: each person works at 1 / (1 + coordination · (team − 1)). */
     coordination: 0.15,
     /**

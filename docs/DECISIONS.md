@@ -1788,6 +1788,37 @@ Decidida por Claude Code bajo D-217 (2026-12-27); revisable por el titular cuand
 
 **Límite:** la franja la dibuja el sistema y no se puede quitar desde la página. Sin dispositivo real no he podido comprobar que el tinte se aplique en todas las versiones de iOS. La franja y su altura están simuladas.
 
+## D-221 — Empleados algo más baratos, sin quitar el reto [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (petición del titular «Ajuste del coste de los empleados»; valores revisables cuando juegue)
+
+**Problema:** en el año 5 de su partida, el titular estaba endeudado y apenas podía salir.
+
+Medido con `tools/sim-runner/staffcost.report.ts` (5 tipos de estudio, 8 semillas, 5 años), el sueldo medio por persona pasaba de unos 600 € semanales a 1 300–1 400 € en cinco años. La causa era la fama (+80 %), sumada al coste de la vida y a lo que aprende cada persona. Un estudio mediocre con 5 contratados dedicaba el 91 % de sus ingresos a sueldos en el año 5, y 3 de 8 partidas acababan en rojo.
+
+**Decisión** (solo el coste de mantener a cada persona):
+- `team.salaryBase` 320 → **290**.
+- `team.salaryPerLevel` 140 → **125**.
+- `economy.salaryFame` 0,8 → **0,55**.
+
+Lo que no cambia:
+- ingresos, préstamos, gastos de la oficina, coste de la vida, indemnización, banda de sueldos, ascensos y requisitos para contratar;
+- la diferencia por nivel: un nivel 7 cuesta 2,7 veces un nivel 3.
+
+**Descartadas:**
+- 280/120/0,5: un poco más generosa, sin mejorar ningún caso difícil.
+- 280/125/0,6: casi igual que la elegida.
+- Rebajar solo el sueldo base: no tocaba la subida con la fama, que es la causa principal.
+
+**Resultado** (antes → ahora):
+- **Estudio mediocre con 5 contratados:**
+  - acaba en rojo en 0 de 8 partidas (antes 3), con 139 k a los 5 años (antes 14 k);
+  - los sueldos se llevan el 74 % de sus ingresos;
+  - el mismo equipo bien llevado gana 2,9 M, así que no es rentable automáticamente.
+- **Contratar 3 personas nada más poder:** 11 días en rojo (antes 30) y peor momento −2 k (antes −7 k).
+- **Una partida con dos años de errores** sigue entrando en rojo y sale al rectificar.
+- **Detalle completo:** `docs/ECONOMIA.md` §5.9.
+- **Pruebas:** `tests/sim/staffcost.test.ts` (5; 3 fallan con los valores anteriores).
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
