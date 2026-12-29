@@ -17,8 +17,6 @@ import type { SimEvent } from '../sim/core/events';
 import type { Activity, Appearance, Empirian, GameState, Office, PlacedItem, Project, Rot } from '../sim/model/state';
 import { blockedCells, founderDesk, fromOffice, getItemDef, rotatedSize, topPlacement, topSize, useSpot } from '../sim/systems/office';
 import { OFFICE_GRID } from '../content/officeItems';
-import { PARTITION_PIECES, roomDef } from '../content/rooms';
-import { buildPartitions, type PartCell } from './models/partitions';
 import { findPath, IDLE_COST, MAX_ROUTE_FAILS, nearestStandingCell, reachableCells, retryDelay, SEAT_COST } from './navigation';
 import { chairModel, computerModel, itemModel, MUSEUM_SLOTS, SHOWCASE_SLOTS } from './models/catalogModels';
 import { EmpirianView, VOXEL_MATERIAL, type Pose } from './empirianView';
@@ -84,8 +82,6 @@ const LED_ON = new MeshBasicMaterial({ color: 0x7dffb0 });
 const LED_OFF = new MeshBasicMaterial({ color: 0x3c5a48 });
 const STEAM_MAX = 36;
 const GHOST_MATERIAL = new MeshLambertMaterial({ color: 0x9ff0c8, transparent: true, opacity: 0.55, depthWrite: false });
-/** D-222: the glass of the rooms' walls. */
-const PARTITION_GLASS = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38, depthWrite: false });
 
 /** What a tap on a piece of furniture means outside decoration mode. */
 function tapKindFor(category: string): string {
@@ -133,10 +129,6 @@ export class OfficeScene {
   onGhostDrop: () => void = () => {};
   /** B3: the piece selected in the editor (dragged without the hold). */
   decorSelected: string | null = null;
-  /** D-222: the rooms' walls (one mesh, plus one for the glass) and the tint of each room's floor. */
-  private partitionMeshes: Mesh[] = [];
-  private partitionKey = '';
-  private roomFloors: Mesh[] = [];
   /** Type of the pointer that produced the last tap ('mouse', 'touch', 'pen'). */
   lastPointerType = 'mouse';
   private actors = new Map<string, EmpirianActor>();
@@ -492,7 +484,7 @@ export class OfficeScene {
   /** Rebuilds the furniture that changed (cheap when nothing did). */
   syncOffice(office: Office): void {
     // 0.31.0: the second team's members too (their desks carry its pennant).
-    const key = `${office.w}x${office.d}|${office.size ?? 'room'}|${JSON.stringify(office.items)}|${JSON.stringify(office.rooms ?? [])}|${(this.lastState?.empirians ?? []).filter((e) => e.team === 'side').map((e) => e.id).join(',')}`;
+    const key = `${office.w}x${office.d}|${office.size ?? 'room'}|${JSON.stringify(office.items)}|${(this.lastState?.empirians ?? []).filter((e) => e.team === 'side').map((e) => e.id).join(',')}`;
     if (key === this.officeKey) return;
     this.officeKey = key;
     if (office.w !== this.officeW || office.d !== this.officeD || (office.size ?? 'room') !== this.officeStage) {
@@ -507,10 +499,7 @@ export class OfficeScene {
     }
     const desk = founderDesk(office);
     const seen = new Set<string>();
-    this.syncPartitions(office);
-    this.syncRoomFloors(office);
     for (const item of office.items) {
-      if (PARTITION_PIECES.includes(item.defId)) continue; // D-222: drawn all together (syncPartitions)
       seen.add(item.uid);
       const ownerId = desk?.uid === item.uid ? this.lastState?.founderId : item.assignedTo;
       const owner = ownerId ? this.lastState?.empirians.find((x) => x.id === ownerId) : undefined;
@@ -552,7 +541,7 @@ export class OfficeScene {
     this.blocked = blockedCells(office);
     this.petsDirty = true; // pets re-check their spot and route against the new furniture
     this.rugRects = office.items
-      .filter((i) => getItemDef(i.defId).layer === 'floor' && !getItemDef(i.defId).door)
+      .filter((i) => getItemDef(i.defId).layer === 'floor')
       .map((i) => { const rs = rotatedSize(getItemDef(i.defId), i.rot); return [i.x * CELL, i.z * CELL, (i.x + rs.w) * CELL, (i.z + rs.d) * CELL]; });
     this.computePois(office);
     for (const [id, a] of this.actors) this.sendTo(a, id, a.targetName.replace(/^(stay|near):/, '').replace(/@.*$/, ''), true);
@@ -652,75 +641,6 @@ export class OfficeScene {
       if (k >= 0 && k < c.length) c[k] = Math.max(c[k]!, IDLE_COST);
     }
     return c;
-  }
-
-  /**
-   * D-222: every room wall and doorway of the office as one mesh (plus one for the glass), joined
-   * up with their neighbours. Rebuilt only when a wall changes; `hide` leaves out the piece being moved.
-   */
-  private syncPartitions(office: Office, hide?: string): void {
-    const cells: PartCell[] = office.items.filter((it) => PARTITION_PIECES.includes(it.defId) && it.uid !== hide)
-      .map((it) => ({ x: it.x, z: it.z, kind: it.defId === 'door_frame' ? 'door' : it.defId === 'wall_glass' ? 'glass' : 'plain' }));
-    const key = `${office.w}x${office.d}|${cells.map((c) => `${c.x},${c.z},${c.kind}`).join(';')}`;
-    if (key === this.partitionKey) return;
-    this.partitionKey = key;
-    for (const m of this.partitionMeshes) { m.removeFromParent(); m.geometry.dispose(); }
-    this.pickables = this.pickables.filter((p) => !p.userData.partition);
-    this.partitionMeshes = [];
-    const built = buildPartitions(office.w, office.d, cells);
-    if (!built) return;
-    const origin = this.cellToWorld(0, 0);
-    const solid = new Mesh(meshVoxels(built.solid, { jitter: 0.03 }), VOXEL_MATERIAL);
-    solid.position.copy(origin);
-    solid.castShadow = true;
-    solid.receiveShadow = true;
-    solid.userData.partition = true;
-    this.partitionMeshes.push(solid);
-    if (built.glass) {
-      const glass = new Mesh(meshVoxels(built.glass, { jitter: 0 }), PARTITION_GLASS);
-      glass.position.copy(origin);
-      glass.renderOrder = 2;
-      glass.userData.partition = true;
-      this.partitionMeshes.push(glass);
-    }
-    for (const m of this.partitionMeshes) { this.scene.add(m); this.pickables.push(m); }
-  }
-
-  /** D-222: each room's floor softly tinted in its kind's colour, so the zones read at a glance. */
-  private syncRoomFloors(office: Office): void {
-    for (const m of this.roomFloors) { m.removeFromParent(); m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }
-    this.roomFloors = [];
-    for (const r of office.rooms ?? []) {
-      const def = roomDef(r.kind);
-      if (!def) continue;
-      // The floor inside the walls (up to the building's own wall where the room leans on it).
-      const x0 = r.x === 0 ? 0 : r.x + 0.5, z0 = r.z === 0 ? 0 : r.z + 0.5;
-      const x1 = r.x + r.w - 0.5, z1 = r.z + r.d - 0.5;
-      const m = new Mesh(new PlaneGeometry((x1 - x0) * CELL * VOXEL, (z1 - z0) * CELL * VOXEL), new MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.32, depthWrite: false }));
-      m.rotation.x = -Math.PI / 2;
-      m.position.copy(this.cellToWorld((x0 + x1) / 2, (z0 + z1) / 2, 0.06));
-      m.renderOrder = 1;
-      this.scene.add(m);
-      this.roomFloors.push(m);
-    }
-  }
-
-  /** D-222: the wall or doorway under a hit on the walls' mesh. */
-  private partitionUidAt(point: Vector3): string | undefined {
-    const o = this.cellToWorld(0, 0);
-    const cx = Math.floor((point.x - o.x) / (CELL * VOXEL)), cz = Math.floor((point.z - o.z) / (CELL * VOXEL));
-    const items = this.lastState?.office.items ?? [];
-    // A hit on a face lands on the cell's edge: try the cell and its neighbours, nearest first.
-    for (const [dx, dz] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-      const it = items.find((i) => i.x === cx + dx && i.z === cz + dz && PARTITION_PIECES.includes(i.defId));
-      if (it) return it.uid;
-    }
-    return undefined;
-  }
-
-  /** The placed piece a raycast hit belongs to (a wall of a room included). */
-  private hitUid(h: { object: Object3D; point: Vector3 }): string | undefined {
-    return (h.object.userData.itemUid as string | undefined) ?? (h.object.userData.partition ? this.partitionUidAt(h.point) : undefined);
   }
 
   private removeItemGroup(uid: string): void {
@@ -905,7 +825,6 @@ export class OfficeScene {
     // A table being moved takes what stands on it along (hidden with it until it lands).
     const onHidden = new Set((this.lastState?.office.items ?? []).filter((i) => g?.hideUid && i.on?.host === g.hideUid).map((i) => i.uid));
     for (const [uid, v] of this.itemGroups) v.group.visible = !(g?.hideUid && (uid === g.hideUid || onHidden.has(uid)));
-    if (this.lastState) this.syncPartitions(this.lastState.office, g?.hideUid); // D-222: a wall being moved leaves its place
     this.ghostRect = null;
     if (!g) return;
     const def = getItemDef(g.defId);
@@ -951,8 +870,8 @@ export class OfficeScene {
   itemUidAt(clientX: number, clientY: number): string | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.raycaster.setFromCamera(new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), this.camera);
-    for (const h of this.visibleHits()) { const uid = this.hitUid(h); if (uid) return uid; }
-    return null;
+    const hit = this.visibleHits().find((h) => h.object.userData.itemUid);
+    return hit ? (hit.object.userData.itemUid as string) : null;
   }
 
   /** B3 (D-206): a ready-made zone's preview — all its pieces at once, tinted by whether they fit. */
@@ -2411,7 +2330,7 @@ export class OfficeScene {
       // Decoration: furniture is selectable; everything else means "this floor cell".
       // AJ4 (D-216): every piece under the finger, nearest first. Tapping the selected one again picks the one behind
       // it, so nothing small hidden behind a tall piece (a bin behind a shelf) is ever out of reach.
-      const stack = [...new Set(hits.map((h) => this.hitUid(h)).filter((u): u is string => !!u))];
+      const stack = [...new Set(hits.map((h) => h.object.userData.itemUid as string | undefined).filter((u): u is string => !!u))];
       const at = this.decorSelected ? stack.indexOf(this.decorSelected) : -1;
       const uid = !this.ghost && at >= 0 && stack.length > 1 ? stack[(at + 1) % stack.length] : stack[0];
       const cell = this.floorCellAt(clientX, clientY) ?? undefined;

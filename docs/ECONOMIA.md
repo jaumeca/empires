@@ -440,6 +440,33 @@ Lectura:
 - estudio mediocre de 5 que no se arruina y no es rentable automáticamente;
 - recuperación de la deuda.
 
+### 5.10 Ventas más largas (D-225)
+**Pedido del titular:** «que los juegos se vendan y den beneficios durante más tiempo».
+
+**Antes:** el lanzamiento (10 semanas, ×0,72 cada semana) dejaba el 83 % del dinero; la cola empezaba en el 5 % de la primera semana y se apagaba al ×0,93 (vida media 10 semanas).
+
+**Cambio:** `market.tailDecay` 0,93 → **0,965** (vida media 19 semanas). El lanzamiento, el público y los precios no cambian.
+
+Medido con `tools/sim-runner/salesLife.report.ts` (semillas 5100–5107, 5 años; `SALES_CURVE=0.72,0.05,0.93,1100` repite la curva anterior). Dinero medio:
+
+| Estrategia | Año 1 antes → ahora | Año 5 antes → ahora | € por juego | Semanas a la venta | Cola (unidades) |
+|---|---|---|---|---|---|
+| A juegos pequeños | 124,8 k → 129,0 k | 1,91 M → 2,15 M (+12 %) | 62,2 k → 69,6 k | 55 → 84 | 17 → 28 % |
+| G1 minijuegos | 87,4 k → 91,3 k | 0,91 M → 1,05 M (+15 %) | 21,2 k → 24,2 k | 52 → 81 | 18 → 28 % |
+| B crecimiento | 118,6 k → 123,4 k | 1,87 M → 2,22 M (+19 %) | 126 k → 149 k | 57 → 87 | 18 → 29 % |
+| C solo encargos | 83,5 k → 85,3 k | 496 k → 499 k (=) | — | — | — |
+| H realista | 101,6 k → 105,6 k | 1,97 M → 2,27 M (+15 %) | 133 k → 153 k | 57 → 87 | 18 → 28 % |
+| K realista + 2 | 87,9 k → 92,0 k | 1,63 M → 2,01 M (+23 %) | 152 k → 177 k | 59 → 90 | 18 → 29 % |
+| P grandes producciones | 82,1 k → 87,0 k | 1,22 M → 1,45 M (+19 %) | 197 k → 215 k | 57 → 89 | 17 → 27 % |
+| Q imperio | 23,8 k → 29,7 k | 0,83 M → 1,12 M (+35 %) | 182 k → 210 k | 58 → 92 | 18 → 28 % |
+
+- En números rojos alguna vez: Q 6 → 4 de 8; el resto, 0.
+- No-dominancia (pruebas sin cambios): «gran idea» 1,288 (igual: el lanzamiento no cambia); grandes producciones frente a K, media −0,09 (antes −0,22; siguen perdiendo en 7 de 8, y una gana +51 %); adaptarlo todo frente a solo PC, 0,99 (antes 0,96; límite 1,08).
+
+**Descartadas** (medidas con el mismo informe y las pruebas de no-dominancia): alargar también el lanzamiento (×0,78–0,80) bajando el público (780–950) para no subir el total. El primer año quedaba igual, pero el dinero de los juegos grandes llegaba tarde: las grandes producciones perdían en 8 de 8 semillas y la «gran idea» pasaba de su límite (1,30–1,32).
+
+**Riesgo:** a partir del año 5 hay algo más de dinero (Q-015). Si al jugar sobra, ajustar `tailShare` o los costes fijos de los edificios grandes.
+
 ## 6. Riesgos y pendientes
 
 - **R-021 — Saturación tardía:** la nota media se queda en 8,5 y el dinero crece de forma lineal desde el año 10. Faltan objetivos caros a largo plazo. Habría que medir una reputación que se desgasta o expectativas que crezcan con la fama.

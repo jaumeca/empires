@@ -29,16 +29,39 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     for (let i = 0; i < 3; i++) { fit('desk_basic'); s.hiring.candidates.push({ id: `H${i}`, name: ['Lia', 'Teo', 'Mar'][i], appearance: { skin: i, hairStyle: i + 2, hairColor: i, top: i, topColor: i + 1, pantsColor: 2, accessory: 0 }, baseSkills: { tech: 4, design: 4, creativity: 5, management: i === 0 ? 6 : 2 }, trait: 'sociable', salary: 400, expiresDay: 999 }); g.dispatch({ type: 'hire', candidateId: `H${i}` }); }
   });
   for (let k = 0; k < 3; k++) { await page.waitForTimeout(300); await closeAll(); }
-  await page.evaluate(() => window.__empires.ui.showTeam());
+  // D-227: before anyone moves, the project panel says what a second team is for and takes you there.
+  await page.evaluate(() => window.__empires.game.dispatch({ type: 'start_project', name: 'Antes', topicId: 'kart', size: 'small', focus: 0.6, budget: 500, days: 56, price: 9.99 }));
   await page.waitForTimeout(300);
-  await page.openMore('#team-teams'); // UX (D-173): «More: … two teams»
-  check('the team window offers two teams', await page.isVisible('#team-teams'));
+  await closeAll();
+  await page.evaluate(() => window.__empires.ui.showProjectPanel());
+  await page.waitForTimeout(400);
+  check('with nobody on the second team, the project panel offers to form one', await page.isVisible('#pp-second-setup'));
+  await page.click('#pp-second-setup');
+  await page.waitForTimeout(500);
+  // D-227: the two teams are in sight in the team window — no «More» to open.
+  const shown = await page.evaluate(() => { const el = document.getElementById('team-teams'); if (!el) return null; const r = el.getBoundingClientRect(); return { inView: r.top < innerHeight && r.bottom > 0, folded: !!el.closest('details:not([open])') }; });
+  check('…which opens the team window at the two teams, not folded', !!shown && shown.inView && !shown.folded, JSON.stringify(shown));
+  const cols = await page.evaluate(() => ({ main: document.querySelector('#team-col-main')?.textContent ?? '', side: document.querySelector('#team-col-side')?.textContent ?? '', next: document.querySelector('#teams-next')?.textContent ?? '', how: document.querySelector('#team-teams p.hint')?.textContent ?? '' }));
+  check('…two columns: the main team making its game, the second one empty', /Antes/.test(cols.main) && /\(0\)/.test(cols.side), JSON.stringify(cols));
+  check('…one sentence on how it works and the first step', cols.how.length > 40 && /1/.test(cols.next), cols.next);
   const pills = await page.locator('[data-team-toggle]').count();
   check('…every employee (not the founder) can be moved', pills === 3, String(pills));
-  await page.click('[data-team-toggle]:nth-child(1)');
+  const moved = await page.locator('[data-team-toggle]').first().getAttribute('data-team-toggle');
+  await page.locator('[data-team-toggle]').first().click();
   await page.waitForTimeout(300);
+  const after = await page.evaluate((id) => ({ inSide: !!document.querySelector(`#team-col-side [data-team-toggle="${id}"]`), state: window.__empires.game.state.empirians.find((e) => e.id === id).team, give: !!document.querySelector('#teams-give-game') }), moved);
+  check('a tap moves the person to the second team (column and game state)', after.inSide && after.state === 'side', JSON.stringify(after));
+  check('…and the next step is a button: give it a game', after.give);
   const lead = await page.textContent('#team-lead');
   check('…and the window says who leads the second team', /coordina|leads/.test(lead ?? ''), lead);
+  await page.click('#teams-give-game');
+  await page.waitForTimeout(500);
+  const np = await page.evaluate(() => document.querySelector('.card h2')?.textContent ?? '');
+  check('«Give it a game» opens the new game for the second team', /segundo equipo|second team/i.test(np), np);
+  await closeAll();
+  await page.evaluate(() => { const E = window.__empires, s = E.game.state; s.projects = s.projects.filter((p) => p.id !== s.activeProjectId); s.activeProjectId = undefined; E.scene.sync(s); E.ui.renderHud(true); });
+  await page.evaluate(() => window.__empires.ui.showTeamsSection());
+  await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, 'teams.png') });
   await closeAll();
   const r = await page.evaluate(() => {

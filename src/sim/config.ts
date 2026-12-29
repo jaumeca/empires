@@ -693,9 +693,15 @@ export const SIM_CONFIG = {
     hypeSaturation: 4,
     /** Weeks a released product keeps selling in the MVP. */
     salesWeeks: 10,
-    /** Long tail after the launch weeks (LS.6): share of week-1 sales, weekly decay, stop below. */
+    /**
+     * Long tail after the launch weeks (LS.6): share of week-1 sales, weekly decay, stop below.
+     * D-225: games sell for longer — the tail fades at 0.965 a week (was 0.93: half-life 19 weeks, was 10).
+     * The launch is untouched (same first ten weeks, same early game); the average game now sells ~84 weeks
+     * (was ~56) and the tail is ~28 % of its units (was 17 %): a studio has 12–23 % more money in year 5.
+     * Measured with tools/sim-runner/salesLife.report.ts (docs/ECONOMIA.md, D-225).
+     */
     tailShare: 0.05,
-    tailDecay: 0.93,
+    tailDecay: 0.965,
     tailStopUnits: 3,
     weeklySalesDecay: 0.72,
     baseAudience: 2000,

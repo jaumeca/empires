@@ -90,7 +90,7 @@ export function useSpot(item: PlacedItem): { vx: number; vz: number; heading: nu
 
 // ---------------------------------------------------------------- validation
 
-export type PlaceError = 'out_of_bounds' | 'overlap' | 'blocks_access' | 'unreachable' | 'locked' | 'not_placeable' | 'no_surface' | 'off_surface' | 'needs_table' | 'needs_wall' | 'on_window' | 'room_overlap' | 'door_on_wall';
+export type PlaceError = 'out_of_bounds' | 'overlap' | 'blocks_access' | 'unreachable' | 'locked' | 'not_placeable' | 'no_surface' | 'off_surface' | 'needs_table' | 'needs_wall' | 'on_window';
 
 // ---------------------------------------------------------------- wall art (AJ4, D-216)
 
@@ -138,7 +138,7 @@ function buildGrid(office: Office, skipUid?: string): Grid {
     const def = getItemDef(it.defId);
     for (const [cx, cz] of footprintCells(def, it.x, it.z, it.rot)) {
       if (cx < 0 || cz < 0 || cx >= office.w || cz >= office.d) continue;
-      if (def.layer === 'floor') { g.floor[cx + cz * office.w] = 1; if (def.door) g.reserved[cx + cz * office.w] = 1; } // D-222: a doorway stays free
+      if (def.layer === 'floor') g.floor[cx + cz * office.w] = 1;
       else if (def.layer === 'pet') g.pet[cx + cz * office.w] = 1;
       else g.solid[cx + cz * office.w] = 1;
     }
@@ -189,7 +189,6 @@ export function canPlace(office: Office, defId: string, x: number, z: number, ro
     const k = cx + cz * office.w;
     if (def.layer === 'floor') {
       if (g.floor[k]) return 'overlap';
-      if (def.door && (g.solid[k] || g.pet[k])) return 'overlap'; // D-222: a doorway on free floor only
     } else if (def.layer === 'pet') {
       // 0.44.0 (D-155): on free floor only — never on furniture, on a cell kept free to use something, or on another pet thing.
       if (g.solid[k] || g.pet[k]) return 'overlap';

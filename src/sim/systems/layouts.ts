@@ -1,7 +1,6 @@
 import { getItemDef, type ItemDef } from '../../content/officeItems';
 import type { Office, PlacedItem, Rot } from '../model/state';
 import { canPlace, footprintCells, reserveCells, rotatedSize } from './office';
-import { PARTITION_PIECES } from '../../content/rooms';
 
 /**
  * Office layouts (D-142): ready-made arrangements of the furniture the studio already
@@ -77,10 +76,8 @@ function attempt(office: Office, layout: LayoutId, v: Variant, founderDeskUid?: 
   const work: Office = { ...office, items: [] };
   const solid = new Uint8Array(W * D), reserved = new Uint8Array(W * D), floor = new Uint8Array(W * D);
   const groupOf = (it: PlacedItem) => layoutGroup(getItemDef(it.defId));
-  // D-222: room walls and doorways stay where they are; the rest is arranged around them.
-  const fixed = office.items.filter((it) => PARTITION_PIECES.includes(it.defId));
-  const rugs = office.items.filter((it) => getItemDef(it.defId).layer === 'floor' && !PARTITION_PIECES.includes(it.defId));
-  const solids = office.items.filter((it) => getItemDef(it.defId).layer === 'solid' && !PARTITION_PIECES.includes(it.defId));
+  const rugs = office.items.filter((it) => getItemDef(it.defId).layer === 'floor');
+  const solids = office.items.filter((it) => getItemDef(it.defId).layer === 'solid');
   // Big things first (by zone, or all together), the founder's desk first of all so it keeps the best place.
   solids.sort((a, b) => (v.order === 'zone' ? ORDER.indexOf(groupOf(a)) - ORDER.indexOf(groupOf(b)) : 0)
     || Number(b.uid === founderDeskUid) - Number(a.uid === founderDeskUid)
@@ -151,14 +148,6 @@ function attempt(office: Office, layout: LayoutId, v: Variant, founderDeskUid?: 
     return false;
   };
 
-  for (const it of fixed) {
-    const def = getItemDef(it.defId);
-    work.items.push(it);
-    for (const [cx, cz] of footprintCells(def, it.x, it.z, it.rot)) {
-      const k = cx + cz * W;
-      if (def.layer === 'floor') { floor[k] = 1; if (def.door) reserved[k] = 1; } else solid[k] = 1;
-    }
-  }
   for (const it of solids) if (!place(it, groupOf(it))) return null;
   // Rugs last, under the rest and games corners.
   rugs.forEach((it, i) => { if (!place(it, i % 2 ? 'fun' : 'rest')) place(it, 'fill'); });

@@ -4,6 +4,27 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-29 — Notas del titular: salas fuera, ventas a la vista y más largas, sin editoriales, segundo equipo claro (D-223 a D-227)
+
+### Las notas, mejoradas
+El titular envió cinco notas rápidas («mejora estos mensajes, úsalos y mejora EMPIRES»). Escritas como pedidos, con lo aclarado con él:
+
+1. **Quitar las salas con paredes.** Sacar del juego las salas, las paredes interiores y las puertas de D-222. Mantener las zonas listas, las distribuciones y las etiquetas de zona. Las partidas que ya tengan paredes recuperan lo que costaron. *(Aclarado: «solo salas y paredes».)*
+2. **Ver en la pantalla de juego los juegos que se están vendiendo.** Sin abrir ninguna ventana: qué juegos están a la venta, cuánto dejó cada uno la última semana, si sube o baja y cuánto lleva en total. Que no estorbe en el móvil.
+3. **Que los juegos vendan y den beneficios durante más tiempo.** Hoy casi todo el dinero llega en las diez semanas de lanzamiento. Alargar la vida comercial sin romper la economía ni crear una estrategia dominante, y medirlo antes de decidir.
+4. **Quitar las editoriales al crear un juego.** El trato con editorial (adelanto a cambio de parte de las ventas) no aporta. Respetar los tratos de partidas antiguas; los encargos de clientes y la recompra de derechos se quedan. *(Aclarado: «quitar la opción».)*
+5. **Aclarar el segundo equipo.** Que se entienda qué es, quién está en cada equipo, qué hace cada uno ahora y cuál es el siguiente paso para darle trabajo.
+
+### Hecho
+- **D-223 Salas fuera:** catálogo, pestaña, comandos, comprobaciones, dibujo y textos retirados; los archivos de D-222 que no eran de salas vuelven a su versión anterior. Esquema 19 → **20**: retira paredes y puertas, devuelve su precio (diario y cuentas del año), borra `office.rooms` y el historial de deshacer.
+- **D-224 Ventas a la vista:** tarjeta «A la venta (N)» en la esquina de la oficina con el total de la semana y los tres juegos que más dejan (semana, tendencia y total); toca para ver resultados; plegable; se aparta con las ventanas y en Decorar; en pantallas pequeñas, plegada bajo la barra superior. `salesBoard.ts` apunta el dinero semanal de cada juego (ventas, cola, actualizaciones, adaptaciones y otros países).
+- **D-225 Ventas más largas:** cola 0,93 → 0,965 por semana; los resultados dicen «sigue vendiendo poco a poco» y, al final, cuántas semanas estuvo en las tiendas. Nuevo informe `salesLife.report.ts`; medidas en `docs/ECONOMIA.md` §5.10.
+- **D-226 Sin editoriales:** fuera del plan del juego; la simulación conserva los tratos antiguos.
+- **D-227 Segundo equipo:** sección «Dos equipos» a la vista en la ventana del equipo, en dos columnas con el siguiente paso; el panel del proyecto invita a formarlo.
+
+### Pruebas
+RESULTADOS_PENDIENTES
+
 ## 2026-12-29 — Oficinas grandes, capacidad y salas (D-222)
 
 Pedido del titular: oficinas mucho más grandes, un límite de personas por oficina que se explique bien, y salas con paredes, puertas y muebles. Sin bonificaciones artificiales y sin un sistema de habitaciones complicado.

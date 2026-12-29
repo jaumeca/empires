@@ -13,6 +13,8 @@ import { createWorld } from '../systems/world';
 import { createRngState } from '../core/rng';
 import { migrateLegacyLoan } from '../systems/funds';
 import { OFFICE_SIZES } from '../../content/officeSizes';
+import { bookYear } from '../systems/finance';
+import { yearOf } from '../core/calendar';
 
 type AnyState = Record<string, unknown>;
 
@@ -171,7 +173,7 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
   },
   // D-222: much bigger buildings. An older save's studio, headquarters or own building grows to the new size, only
   // towards the front and the right (as a move does): every item keeps its cell and nothing is closed in. The first
-  // room keeps its size. Rooms (`Office.rooms`) and the partition pieces are new and optional.
+  // room keeps its size.
   18: (s) => {
     const office = s.office as AnyState | undefined;
     const size = office?.size as keyof typeof OFFICE_SIZES | undefined;
@@ -179,4 +181,34 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
     const spec = OFFICE_SIZES[size];
     return { ...s, schemaVersion: 19, office: { ...office, w: Math.max(Number(office.w) || 0, spec.w), d: Math.max(Number(office.d) || 0, spec.d) } };
   },
+  // D-223: the rooms with walls (0.50.0) are gone, at the owner's request. A save that built some loses their walls and
+  // doorways — placed or in the storeroom — and gets back what they cost, with a line in the ledger; the rest of the
+  // office (furniture, sizes, ready-made zones) stays exactly as it was.
+  19: (s) => {
+    const office = s.office as AnyState | undefined;
+    if (!office) return { ...s, schemaVersion: 20 };
+    const items = (office.items as AnyState[] | undefined) ?? [];
+    const storage = (office.storage as AnyState[] | undefined) ?? [];
+    const gone = (it: AnyState) => (it.defId as string) in REMOVED_WALL_PRICE;
+    const refund = [...items, ...storage].filter(gone).reduce((a, it) => a + REMOVED_WALL_PRICE[it.defId as string]!, 0);
+    const hadRooms = Array.isArray(office.rooms);
+    if (!refund && !hadRooms) return { ...s, schemaVersion: 20 };
+    const o: AnyState = { ...office, items: items.filter((it) => !gone(it)) };
+    const left = storage.filter((it) => !gone(it));
+    if (left.length) o.storage = left; else delete o.storage;
+    delete o.rooms;
+    delete o.history; // its steps could bring the walls back
+    if (!refund) return { ...s, schemaVersion: 20, office: o };
+    let nextId = typeof s.nextId === 'number' ? s.nextId : 1;
+    const company = { ...(s.company as AnyState), money: Math.round(((Number((s.company as AnyState).money) || 0) + refund) * 100) / 100 };
+    const ledger = [...((s.ledger as AnyState[] | undefined) ?? []), { id: `L-${nextId++}`, tick: s.tick ?? 0, day: s.day ?? 0, kind: 'office', text: { key: 'ledger.office.walls_refund', params: { price: refund } }, causes: [], tone: 0 }];
+    const out = { ...s, schemaVersion: 20, nextId, company, ledger, office: o } as unknown as GameState;
+    out.company.books = (out.company.books ?? []).map((b) => ({ ...b, in: { ...b.in }, out: { ...b.out } }));
+    const row = bookYear(out, yearOf(out.day ?? 0), true)!;
+    row.in.office = (row.in.office ?? 0) + refund; // in the year's books, like selling furniture
+    return out as unknown as AnyState;
+  },
 };
+
+/** D-223: what the room walls and doorways of 0.50.0 cost (refunded when an old save loads). */
+const REMOVED_WALL_PRICE: Record<string, number> = { wall_partition: 40, wall_glass: 75, door_frame: 60 };

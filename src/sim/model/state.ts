@@ -319,6 +319,10 @@ export interface ProjectResult {
   salesBoost?: { factor: number; untilDay: number };
   /** 0.33.0 (D-097): what the publisher kept of the sales (revenue is the studio's part). */
   publisherTake?: number;
+  /** D-224: what it brought in its last week of sales (all sources), the week before, and the day that week was counted. */
+  weekRevenue?: number;
+  prevWeekRevenue?: number;
+  weekDay?: number;
   /** 0.38.0 (D-113): sales abroad, per territory; one distribution offer per game. */
   territories?: Record<string, import('../systems/distribution').TerritoryRun>;
   /** 0.38.0 (D-118): recognised late — a modest launch that people came to love years later (day it happened). */
@@ -737,8 +741,6 @@ export interface DecorStep {
   items: { uid: string; before?: PlacedItem; after?: PlacedItem; index?: number }[];
   storage?: { before?: { defId: string }[]; after?: { defId: string }[] };
   founderDesk?: { before?: string; after?: string };
-  /** D-222: the rooms before and after (placing or removing a room). */
-  rooms?: { before?: OfficeRoom[]; after?: OfficeRoom[] };
 }
 
 export interface Office {
@@ -774,12 +776,7 @@ export interface Office {
   layout?: 'zones' | 'open' | 'walls';
   /** 0.43.0 (D-153): the office pets (each at most once). They live in the office and move with it. */
   pets?: Pet[];
-  /** D-222: the rooms (a kind and a box, walls included). Their walls and doors are ordinary items. Missing = none. */
-  rooms?: OfficeRoom[];
 }
-
-/** D-222: a room of the office — a rectangle (walls included) with a kind (content/rooms.ts). */
-export interface OfficeRoom { id: string; kind: 'dev' | 'meeting' | 'boss' | 'research' | 'rest' | 'servers' | 'design' | 'reception'; x: number; z: number; w: number; d: number }
 
 /**
  * 0.43.0 (D-153): a pet in the office. Where it is (cell) and what it was doing

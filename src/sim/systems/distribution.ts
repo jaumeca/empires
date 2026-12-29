@@ -1,4 +1,5 @@
 import { leavesReserve } from './funds';
+import { noteWeekRevenue } from './salesBoard';
 import { SIM_CONFIG } from '../config';
 import type { GameState, Project } from '../model/state';
 import type { EventSink } from '../core/events';
@@ -215,7 +216,7 @@ export function territoriesWeek(s: GameState, p: Project, emit: EventSink): numb
       mine -= back;
     }
     mine = Math.round(mine * 100) / 100;
-    if (mine > 0) { book(s, 'distribution', mine); run.earned = Math.round((run.earned + mine) * 100) / 100; total += mine; }
+    if (mine > 0) { book(s, 'distribution', mine); if (p.result) noteWeekRevenue(s, p.result, mine); run.earned = Math.round((run.earned + mine) * 100) / 100; total += mine; }
     // The distributor's expectation: checked once, after its first weeks there.
     const offerExpect = run.mode === 'partner' ? territoryExpectation(run) : 0;
     if (run.mode === 'partner' && !run.dropped && s.day - run.startDay >= K().checkWeeks * 7 && s.day - run.startDay < K().checkWeeks * 7 + 7 && run.gross < offerExpect) {

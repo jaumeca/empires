@@ -33,7 +33,9 @@ Objetivo: que mudarse se note y que el espacio sirva para organizar la empresa, 
 - **Capacidad:** 3 / 6 / 12 / 20. Son unos 50–55 celdas por persona en los edificios grandes, contando mesa, paso, salas y decoración. Sigue haciendo falta una mesa libre por persona. Con 20 personas, la nómina pasa de 1 M al año: el límite de dinero llega antes que el de espacio.
 - **Cámara:** el zoom máximo crece con el edificio, para que en el edificio propio se pueda acercar tanto como en el cuarto y recorrerlo.
 
-### 2.2 Salas
+### 2.2 Salas — retiradas en D-223 `[FUTURO]`
+
+> **D-223 (2026-12-29):** el titular pidió quitar las salas con paredes. Salieron del juego las salas, las paredes, las puertas, su pestaña y su dibujo; el esquema 20 devuelve a las partidas guardadas lo que costaron sus paredes y puertas. Lo que sigue describe la primera versión, por si vuelven con una función de verdad.
 
 Una **sala** es una zona rectangular con un tipo y, si se quiere, paredes:
 
@@ -76,6 +78,8 @@ Varias plantas por edificio (un ascensor, una vista por planta) quedan como **[F
 - **Partidas antiguas en versiones antiguas:** el esquema 19 no se abre en una versión anterior (como siempre).
 
 ## 3. Implementación (primera versión, schema 19)
+
+> **D-223:** las filas de piezas, tipos de sala, colocar salas, sala, distribuciones (paredes fijas) y dibujo de paredes ya no están en el juego. Siguen los tamaños, la capacidad, la migración 18 → 19 y la cámara. Migración 19 → 20: retira las paredes y puertas, devuelve su precio (diario y cuentas) y borra `office.rooms` y el historial de deshacer.
 
 | Parte | Qué se hizo | Dónde |
 |---|---|---|

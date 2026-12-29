@@ -209,7 +209,7 @@ async function run(browser, label, ctxOpts, touch) {
   const oldFile = path.join(out, `${label}-old-0.43.empires`);
   fs.writeFileSync(oldFile, JSON.stringify(old));
   const got2 = await imp(oldFile);
-  check(`${label}: a 0.43 save (schema 14) with pets opens and is upgraded (current schema, 19 since the bigger offices of D-222), pets intact`, !!got2 && got2.schema === 19 && got2.state.office.pets.length === 4 && got2.state.office.pets.every((p) => !p.bonds), got2 ? `schema ${got2.schema}, ${got2.state.office.pets.length} pets` : 'no import');
+  check(`${label}: a 0.43 save (schema 14) with pets opens and is upgraded (current schema, 20 since D-223), pets intact`, !!got2 && got2.schema === 20 && got2.state.office.pets.length === 4 && got2.state.office.pets.every((p) => !p.bonds), got2 ? `schema ${got2.schema}, ${got2.state.office.pets.length} pets` : 'no import');
 
   check(`${label}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();

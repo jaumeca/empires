@@ -2,10 +2,10 @@ import { lessonsForPlan, studioLessons, type Lesson } from '../sim/systems/lesso
 import { sequelName, suggestNames } from './gameNames';
 import { creditName, creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
-import { dealsOpen, expectedRevenue, offersFor } from '../sim/systems/deals';
+import { expectedRevenue } from '../sim/systems/deals';
+import { salesWeekTotal, sellingNow } from '../sim/systems/salesBoard';
 import { gameEconomics, investments } from '../sim/systems/finance';
 import { careOption, careOptions, type CareTab } from './care';
-import { getPublisher } from '../content/publishers';
 import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
 /** Read-only view of the studio's commissions (the UI never creates sim state). */
 const NO_BUSINESS: BusinessState = { offers: [], nextOffer: 0, rights: [], clients: {}, done: 0 };
@@ -59,7 +59,7 @@ import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { getTech, HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
-import { canStartSide, LEAD_MANAGEMENT, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
+import { canStartSide, LEAD_MANAGEMENT, mainTeam, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
 import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, openRequests, payRatio, salaryRange, teamGaps, unhappyWhy, type MeetingKind } from '../sim/systems/hr';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
@@ -159,6 +159,8 @@ interface FloatItem extends Floating { go?: NoticeGo; build: () => HTMLElement; 
 
 /** UX (D-171): which «More details» the player keeps open (this browser only; not in the saved game). */
 const MORE_KEY = 'empires.ui.more';
+/** D-224: whether the «on sale» card is folded (a preference of this device). */
+const SALES_FOLD_KEY = 'empires.ui.salesFolded';
 function moreOpen(id: string): boolean {
   try { return (JSON.parse(localStorage.getItem(MORE_KEY) ?? '[]') as string[]).includes(id); } catch { return false; }
 }
@@ -302,13 +304,7 @@ export class GameUI {
       goMoment: (m) => {
         if (m === 'move') return this.showExpand();
         if (m === 'tech' || m === 'consoles') return this.showResearch();
-        this.showTeam(); // the second team: its section, unfolded and in sight
-        const more = document.getElementById('team-more') as HTMLDetailsElement | null;
-        if (more) more.open = true;
-        // D-212: the panel scrolls to it.
-        const show = () => document.getElementById('team-teams')?.scrollIntoView({ block: 'center' });
-        show();
-        requestAnimationFrame(show);
+        this.showTeamsSection(); // the second team: its section, in sight (D-212, D-227)
       },
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
@@ -490,6 +486,60 @@ export class GameUI {
       if (r.bugs) r.bugs.textContent = String(p.bugs.known);
       if (r.days) r.days.textContent = p.openEndedSince !== undefined ? t('hud.no_date') : t('common.days_short', { n: p.deadlineDay - s.day });
     }
+    this.updateSales();
+  }
+
+  // ------------------------------------------------------------ games on sale (D-224)
+  private salesCard: HTMLElement | null = null;
+  private salesKey = '';
+  /** The player folded the card (a preference of this device, not of the game). */
+  private salesFolded(): boolean {
+    try {
+      const v = localStorage.getItem(SALES_FOLD_KEY);
+      if (v !== null) return v === '1';
+    } catch { /* storage refused: use the default */ }
+    return matchMedia('(max-height: 560px), (orientation: portrait) and (max-width: 760px)').matches; // folded by default on small screens
+  }
+
+  /**
+   * D-224: the games on sale and the money each one brings in, always on the game screen (the owner's
+   * request). Best week first, the first three with a trend arrow; a tap on one opens its results, the
+   * head folds the card to a single line. Out of the way of every window except the side panels.
+   */
+  private updateSales(): void {
+    const s = this.state;
+    const card = this.salesCard;
+    if (!card) return;
+    const list = s.setupComplete && !this.titleMode ? sellingNow(s) : [];
+    const blocked = (!!this.modal && !this.modal.classList.contains('panel-host')) || this.hud.classList.contains('decorating');
+    card.hidden = !list.length || blocked;
+    if (card.hidden) return;
+    const folded = this.salesFolded();
+    const key = JSON.stringify([folded, getLocale(), list.map((g) => [g.projectId, g.week, g.prev, Math.round(g.total)])]);
+    if (key === this.salesKey) return;
+    this.salesKey = key;
+    clear(card);
+    card.classList.toggle('folded', folded);
+    const total = salesWeekTotal(list);
+    card.append(h('button.sales-head', { id: 'hud-sales-head', 'aria-expanded': String(!folded), title: t(folded ? 'sales.unfold' : 'sales.fold'), onclick: () => {
+      try { localStorage.setItem(SALES_FOLD_KEY, folded ? '0' : '1'); } catch { /* no storage: it just won't be remembered */ }
+      this.salesKey = '';
+      this.updateSales();
+    } },
+      icon('coin', 16), h('span.t', null, t('sales.title', { n: list.length })),
+      h('b.sum', null, t('sales.per_week', { amount: total })),
+      h('span.caret', { 'aria-hidden': 'true' }, folded ? '▴' : '▾')));
+    if (folded) return;
+    const shown = list.slice(0, 3);
+    card.append(h('div.sales-list', null, ...shown.map((g) => {
+      const p = getProject(s, g.projectId)!;
+      const trend = g.week === 0 ? 'new' : g.prev === 0 ? 'flat' : g.week > g.prev * 1.02 ? 'up' : g.week < g.prev * 0.98 ? 'down' : 'flat';
+      return h('button.sales-row', { dataset: { sale: g.projectId, trend }, 'aria-label': t('sales.row_aria', { name: projectName(p), amount: g.week, total: g.total }), onclick: () => this.showResults(g.projectId) },
+        h('span.name', null, projectName(p)),
+        h('span.wk', null, g.week === 0 ? t('sales.first_week') : t('sales.per_week', { amount: g.week }), trend === 'up' ? h('i.tr.up', { 'aria-hidden': 'true' }, '▲') : trend === 'down' ? h('i.tr.down', { 'aria-hidden': 'true' }, '▼') : null),
+        h('span.tot', null, t('sales.total', { amount: g.total })));
+    })));
+    if (list.length > shown.length) card.append(h('button.sales-more', { id: 'hud-sales-more', onclick: () => this.showProducts() }, t('sales.more', { n: list.length - shown.length })));
   }
 
   /**
@@ -671,6 +721,10 @@ export class GameUI {
     // Ready to publish is always one clear button away, whichever team made it.
     if (p2Live && p2Live.phase === 'polish') bottom.append(h('button.big-btn.coral.small', { id: 'hud-release-second', onclick: () => this.confirmRelease(p2Live.id) }, t('hud.release')));
     this.hud.append(bottom);
+    // D-224: the games on sale (filled by updateSales, which renderHud calls after every rebuild).
+    this.salesCard = h('div.sales-card', { id: 'hud-sales', hidden: true, role: 'region', 'aria-label': t('sales.region') });
+    this.salesKey = '';
+    this.hud.append(this.salesCard);
     // The guide's highlight follows the rebuilt buttons now, not one frame later (no flicker).
     this.tutorial?.reglow();
   }
@@ -2071,7 +2125,6 @@ export class GameUI {
       soundtrack: false,
       audience: 'all' as 'all' | 'family' | 'core',
       direction: undefined as 'accessible' | 'deep' | 'experimental' | undefined,
-      publisher: undefined as string | undefined,
       platforms: ['pc'] as string[],
       engine: defaultEngine(s) as EngineChoice,
     };
@@ -2102,7 +2155,7 @@ export class GameUI {
       const mid = estimateNow().productionDays[1] / 1.25;
       plan.days = Math.max(PROJECT_LIMITS.minDays, Math.min(plan.size === 'mini' ? SIM_CONFIG.mini.maxDays : PROJECT_LIMITS.maxDays, Math.ceil((mid * 1.5) / 7) * 7));
     };
-    const startCmd = () => ({ type: 'start_project' as const, ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, publisher: dealsOpen(s) ? plan.publisher : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined, engine: engineOpen ? plan.engine : undefined });
+    const startCmd = () => ({ type: 'start_project' as const, ...plan, secondTeam: second || undefined, big: plan.size === 'large' ? plan.big : undefined, visuals: plan.size === 'medium' && plan.visuals !== 'standard' ? plan.visuals : undefined, soundtrack: plan.soundtrack || undefined, audience: studio ? plan.audience : undefined, direction: unlocked(s, 'direction') ? plan.direction : undefined, platforms: platformsOpen(s) ? plan.platforms : undefined, engine: engineOpen ? plan.engine : undefined });
     const refresh = () => {
       const e = estimateNow();
       clear(est);
@@ -2453,25 +2506,7 @@ export class GameUI {
           h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`))))));
       }
     };
-    // 0.33.0 (D-097): a publisher can fund the game (advance + marketing) for a share of its sales.
-    const dealBox = h('div.section.deals', { id: 'np-deals' });
-    const drawDeals = () => {
-      clear(dealBox);
-      if (!dealsOpen(s)) { dealBox.style.display = 'none'; return; }
-      dealBox.style.display = '';
-      const offers = offersFor(s, plan.size);
-      if (plan.publisher && !offers.some((o) => o.id === plan.publisher && !o.declined)) plan.publisher = undefined;
-      dealBox.append(h('label', null, t('np.deal')),
-        h('div.tiles.small', null,
-          h(`button.tile${!plan.publisher ? '.on' : ''}`, { dataset: { publisher: 'none' }, onclick: () => { plan.publisher = undefined; drawDeals(); refresh(); } }, h('div.t', null, t('np.deal.none')), h('div.d', null, t('np.deal.none.desc'))),
-          ...offers.map((o) => h(`button.tile${plan.publisher === o.id ? '.on' : ''}`, { dataset: { publisher: o.id, declined: o.declined ? '1' : '0' }, disabled: o.declined, onclick: () => { if (o.declined) return; plan.publisher = o.id; drawDeals(); refresh(); } },
-            h('div.t', null, t(`publisher.${o.id}`)),
-            h('div.d', null, o.declined ? t('np.deal.declined') : t('np.deal.offer', { advance: o.advance, share: Math.round(o.share * 100) })),
-            // 0.38.0 (D-114): its conditions, said before choosing.
-            ((pub) => !o.declined && (pub?.dueGrace !== undefined || pub?.exclusiveDays) ? h('div.d.deal-terms', { dataset: { terms: o.id } }, [pub?.dueGrace !== undefined ? t('np.deal.due', { days: plan.days + pub.dueGrace, late: Math.round(SIM_CONFIG.deals.latePerWeek * 100) }) : '', pub?.exclusiveDays ? t('np.deal.exclusive', { days: pub.exclusiveDays }) : ''].filter(Boolean).join(' ')) : null)(getPublisher(o.id)),
-            h('div.d', null, t(`publisher.${o.id}.desc`))))),
-        h('div.hint.np-long', null, t('np.deal.hint')));
-    };
+    // D-226: publishers no longer fund games (the owner found them senseless; every strategy with one lost money).
     // 0.34.0 (D-099): the platforms it is made for (PC by default); costs and players in words.
     const platBox = h('div.section.platforms', { id: 'np-platforms' });
     const drawPlatforms = () => {
@@ -2582,7 +2617,7 @@ export class GameUI {
       fitDays();
       if (plan.size === 'large') { plan.budget = Math.max(plan.budget, Math.min(bigMaxBudget, SIM_CONFIG.big.minBudget)); plan.days = Math.max(plan.days, 154); }
       if (sup) { plan.budget = Math.max(plan.budget, SIM_CONFIG.superprod.minBudget); plan.days = Math.max(plan.days, 280); }
-      drawPrice(); drawFeatures(); drawBig(); drawTechBox(); drawDeals(); drawPlatforms(); syncRanges();
+      drawPrice(); drawFeatures(); drawBig(); drawTechBox(); drawPlatforms(); syncRanges();
     };
     if (planning) drawPrice();
     const sizeHint = h('div.hint', { id: 'np-size-hint' }, t(`np.size.hint.${sizeKey()}`));
@@ -2627,7 +2662,7 @@ export class GameUI {
     // one or more screens that fit without scrolling; long lists of choices turn pages (‹ 1/3 ›) instead of scrolling.
     // Back and Next go screen by screen; every choice is kept when going back; the summary of the plan stays in sight.
     type NpTab = 'game' | 'production' | 'content' | 'market' | 'summary';
-    const market = studio || platformsOpen(s) || dealsOpen(s);
+    const market = studio || platformsOpen(s);
     const tabsOn: NpTab[] = planning ? ['game', 'production', 'content', ...(market ? ['market' as const] : []), 'summary'] : ['game', 'production', 'summary'];
     type NpPage = { el: HTMLElement; on: () => boolean };
     const pages: Record<NpTab, NpPage[]> = { game: [], production: [], content: [], market: [], summary: [] };
@@ -2693,7 +2728,7 @@ export class GameUI {
         row('topic', 'game', `${plan.sequelOf ? `${t('np.sum.sequel')} · ` : ''}${t(`topic.${plan.topicId}.name`)}${planning ? ` · ${sizeTxt}` : ''}${planning ? ` · ${fmtPrice(plan.price)}` : ''}`),
         row('production', 'production', [t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'), planning ? t('np.sum.budget', { budget: plan.budget }) : '', t('np.sum.days', { days: plan.days })].filter(Boolean).join(' · ')),
         planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
-        market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => platformName(id)).join(', ') : '', dealsOpen(s) ? (plan.publisher ? t(`publisher.${plan.publisher}`) : t('np.deal.none')) : ''].filter(Boolean).join(' · ')) : null,
+        market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => platformName(id)).join(', ') : ''].filter(Boolean).join(' · ')) : null,
       ].filter((x): x is HTMLDivElement => !!x));
     };
     // Always in sight: the plan in one line and the estimate.
@@ -2723,13 +2758,12 @@ export class GameUI {
             page('production', [[techBox]], () => techBox.style.display !== 'none'),
             page('content', [[h('div.section', null, featureBox)]]),
             ...(ideasSec ? [page('content', [[ideasSec]])] : []),
-            ...(market ? [page('market', [[identityBox]], hasIdentity), page('market', [[directionBox]], () => studio && unlocked(s, 'direction')), page('market', [[platBox]], () => platformsOpen(s)), page('market', [[dealBox]], () => dealsOpen(s))] : [])]
+            ...(market ? [page('market', [[identityBox]], hasIdentity), page('market', [[directionBox]], () => studio && unlocked(s, 'direction')), page('market', [[platBox]], () => platformsOpen(s))] : [])]
         : [page('game', [[sizePrice, sizeNext]], () => !!sizePrice || !!sizeNext),
             page('game', [[planning ? priceBox : null], [lessonBox]], () => planning || lessonBox.childElementCount > 0),
             page('game', [[identityBox]], hasIdentity),
             page('game', [[directionBox]], () => studio && unlocked(s, 'direction')),
             page('game', [[platBox]], () => platformsOpen(s)),
-            page('game', [[dealBox]], () => dealsOpen(s)),
             page('production', [[focusSec], [daysSec, h('p.hint.next-unlock', { id: 'np-next' }, icon('star', 16), ` ${t('np.next_planning')}`)]]),
             page('production', [[bigBox]], () => plan.size === 'large'),
             page('production', [[bigPushBox]], () => plan.size === 'large'),
@@ -2757,16 +2791,14 @@ export class GameUI {
     drawBig();
     drawTechBox();
     drawIdentity();
-    drawDeals();
     drawPlatforms();
     refresh();
-    // Grids that turn pages: topics, sequels, features, ideas, platforms, publishers.
+    // Grids that turn pages: topics, sequels, features, ideas, platforms.
     pager(() => topicTiles);
     pager(() => sequelBox.querySelector('.np-seq-list'));
     pager(() => featureBox.querySelector('.feature-grid'));
     pager(() => ideaBox.querySelector('.np-idea-list'));
     pager(() => platBox.querySelector('.tiles'));
-    pager(() => dealBox.querySelector('.tiles'));
     pager(() => directionBox.querySelector('.tiles'));
     new ResizeObserver(() => relayout()).observe(body);
     showTab(curTab, curPage);
@@ -2835,6 +2867,8 @@ export class GameUI {
       return h('button.goal-line.pp-second', { id: 'pp-side', onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`), h('span.go', { 'aria-hidden': 'true' }, '›'));
     }
     if (!side && canStartSide(s)) return h('button.goal-line.pp-second.free', { id: 'pp-second-new', onclick: () => this.showNewProject({ second: true }) }, icon('team', 16), h('span', null, t('pp.second_new')), h('span.go', { 'aria-hidden': 'true' }, '›'));
+    // D-227: teams open but nobody on the second one: say what it is for and take the player there.
+    if (!side && unlocked(s, 'teams') && !sideTeam(s).length && s.empirians.length >= 2) return h('button.goal-line.pp-second.setup', { id: 'pp-second-setup', onclick: () => this.showTeamsSection() }, icon('team', 16), h('span', null, t('pp.second_setup')), h('span.go', { 'aria-hidden': 'true' }, '›'));
     return null;
   }
 
@@ -3051,7 +3085,7 @@ export class GameUI {
             ...(r.platforms.cert ?? []).map((id) => h('span.chip.bad', null, t('res.platforms.cert', { platform: id })))) : null,
           p.deal?.lateWeeks && !p.commission ? h('div.hint.warn', { id: 'res-deal-late' }, t('res.deal_late', { publisher: p.deal.publisherId, weeks: p.deal.lateWeeks, share: Math.round(p.deal.share * 100) })) : null,
           p.commission ? h('div.hint', { id: 'res-commission' }, t(p.commission.lateDays ? 'res.commission.late' : r.averageScore >= p.commission.minScore ? 'res.commission.bonus' : 'res.commission.paid', { client: p.commission.clientId, pay: (p.commission.paid ?? 0) + p.commission.upfront, days: p.commission.lateDays ?? 0, score: p.commission.minScore })) : p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
-          h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : t('res.sales_done')),
+          h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : r.salesEnded ? t('res.sales_over', { weeks: Math.max(1, Math.round(((r.endedDay ?? this.state.day) - r.releasedDay) / 7)) }) : r.weekRevenue && r.weekDay !== undefined && this.state.day - r.weekDay <= 7 ? t('res.sales_tail', { amount: r.weekRevenue }) : t('res.sales_done')),
         ),
       ),
       // 0.37.0 (D-108): the people who made it.
@@ -3530,12 +3564,11 @@ export class GameUI {
       h('div.row.gaps-line', null, h('div.label', null, t('hr.gaps')),
       gaps.length ? h('div.row', { id: 'team-gaps' }, ...gaps.map((g) => h(`span.chip.small${g === 'unhappy' || g === 'requests' ? '.bad' : ''}`, { dataset: { gap: g }, title: t(`hr.gap.${g}.desc`) }, t(`hr.gap.${g}`)))) : h('p.hint', { id: 'team-gaps' }, t('hr.no_gaps'))),
       asks.length ? h('div.hr-requests', { id: 'team-requests' }, h('div.label.sub', null, t('hr.requests')), ...asks.map((e) => this.requestRow(e, () => this.showTeam()))) : null,
-      this.more('team-more', t('team.more', { what: [t('team.more.hr'), s.empirians.length >= 2 ? t('team.more.roles') : '', unlocked(s, 'teams') ? t('team.more.teams') : ''].filter(Boolean).join(', ') }),
+      this.more('team-more', t('team.more', { what: [t('team.more.hr'), s.empirians.length >= 2 ? t('team.more.roles') : ''].filter(Boolean).join(', ') }),
         h('div.label.sub', null, t('hr.meetings')),
         h('div.row', { id: 'team-meetings' }, meeting('lunch'), meeting('one_on_one'), meeting('retro')),
         h('p.hint', null, last !== undefined && s.day - last < SIM_CONFIG.hr.meetingEveryDays ? t('hr.meeting_next', { day: last + SIM_CONFIG.hr.meetingEveryDays }) : t('hr.meeting_hint')),
-        s.empirians.length >= 2 ? this.rolesSection() : null,
-        this.teamsSection()),
+        s.empirians.length >= 2 ? this.rolesSection() : null),
     );
   }
 
@@ -3568,6 +3601,14 @@ export class GameUI {
   }
 
   // ---------------------------------------------------------------- team (GT.1)
+  /** D-227: the team window, scrolled to the two teams. */
+  showTeamsSection(): void {
+    this.showTeam();
+    const show = () => document.getElementById('team-teams')?.scrollIntoView({ block: 'center' });
+    show();
+    requestAnimationFrame(show);
+  }
+
   showTeam(): void {
     const s = this.state;
     this.tutorial.mark('hiring');
@@ -3617,6 +3658,7 @@ export class GameUI {
               h('div.hint', null, t('team.expires', { day: c.expiresDay }))),
           );
         }))),
+      this.teamsSection(), // D-227: the two teams in sight, not folded under «More»
       this.teamHrSection(),
       // UX: why hiring is blocked and the ways out, in one row (buy a desk, and/or move to a bigger studio).
       ((needDesk, canMove) => needDesk || canMove ? h('div.row.between.desk-hint', null,
@@ -4472,24 +4514,56 @@ export class GameUI {
       snd.ready || !('AudioContext' in window) ? null : h('p.hint', null, t('sound.tap_to_start')));
   }
 
-  /** 0.29.0 (D-089): two teams — who works on the game and who on the other activity. Only once unlocked. */
+  /**
+   * 0.29.0 (D-089): two teams — who works on the game and who on the other activity. Only once unlocked.
+   * D-227 (the owner: «no lo veo claro»): in sight in the team window, as two columns — each team, who is in
+   * it and what it is doing now — with one sentence on how it works and the next step as a button
+   * (give the second team a game or a contract). A tap on a person moves them to the other team.
+   */
   private teamsSection(): HTMLElement | null {
     const s = this.state;
     if (!unlocked(s, 'teams')) return null;
     const side = sideActivity(s);
-    const sideName = side === 'contract' ? t(`client.${s.contracts.active!.clientId}`) : side === 'support' ? projectName(getProject(s, s.support!.projectId)!) : null;
+    const main = getActiveProject(s);
+    const p2 = getSecondProject(s);
+    const crew = sideTeam(s);
+    const mates = mainTeam(s).filter((e) => e.id !== s.founderId);
+    const sideWhat = side === 'game' && p2 ? t('teams.doing.game', { name: projectName(p2) })
+      : side === 'contract' ? t('teams.doing.contract', { client: s.contracts.active!.clientId })
+      : side === 'support' ? t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) })
+      : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : null;
+    const mainWhat = main ? t('teams.doing.game', { name: projectName(main) }) : null;
+    const person = (e: Empirian, onSide: boolean) => h(`button.team-pill${onSide ? '.side' : ''}`, {
+      dataset: { teamToggle: e.id }, title: t(onSide ? 'teams.move_main' : 'teams.move_side', { name: e.name }), onclick: () => {
+        const r = this.game.dispatch({ type: 'set_team', empirianId: e.id, team: onSide ? 'main' : 'side' });
+        if (!r.ok) return this.toast(t(`error.${r.error}`));
+        this.sfx('click');
+        this.showTeam();
+        requestAnimationFrame(() => document.getElementById('team-teams')?.scrollIntoView({ block: 'nearest' }));
+      } }, this.portraitOf(e.appearance, e.morale >= 60 ? 'happy' : 'neutral'), h('span.t', null, e.name), h('span.mv', { 'aria-hidden': 'true' }, onSide ? '←' : '→'));
+    const col = (id: string, title: string, what: string | null, idle: string, people: HTMLElement[], empty: string | null) =>
+      h('div.team-col', { id },
+        h('div.team-col-head', null, h('b', null, title), h(`span.doing${what ? '' : '.idle'}`, null, what ?? idle)),
+        h('div.team-col-people', null, ...people, people.length ? null : h('p.hint', null, empty)));
+    // The next step, as a button when there is one.
+    const next = crew.length === 0 ? h('p.hint', { id: 'teams-next' }, t('teams.next.empty'))
+      : mates.length === 0 && !main ? h('p.hint', { id: 'teams-next' }, t('teams.next.alone'))
+      : canStartSide(s) ? h('div.row.teams-next', { id: 'teams-next' },
+        h('button.big-btn.mint.small', { id: 'teams-give-game', onclick: () => this.showNewProject({ second: true }) }, t('teams.give_game')),
+        unlocked(s, 'contracts') && s.contracts.offers.length ? h('button.big-btn.ghost.small', { id: 'teams-give-contract', onclick: () => this.showContracts() }, t('teams.give_contract', { n: s.contracts.offers.length })) : null)
+      : !main && !side ? h('p.hint', { id: 'teams-next' }, t('teams.next.no_game'))
+      : null;
+    const lead = crew.length ? sideLead(s) : null;
     return h('div.section.teams', { id: 'team-teams' },
       h('div.label', null, t('teams.title')),
-      h('p.hint', null, side && sideName ? t('teams.now', { what: sideName }) : t('teams.hint')),
-      sideTeam(s).length ? ((lead) => h(`p.hint${lead ? '' : '.warn'}`, { id: 'team-lead' }, lead ? t('teams.lead', { name: lead.name }) : t('teams.no_lead', { level: LEAD_MANAGEMENT })))(sideLead(s)) : null,
-      h('div.team-split', null, ...s.empirians.filter((e) => e.id !== s.founderId).map((e) => {
-        const onSide = e.team === 'side';
-        return h(`button.team-pill${onSide ? '.side' : ''}`, { dataset: { teamToggle: e.id }, onclick: () => {
-          const r = this.game.dispatch({ type: 'set_team', empirianId: e.id, team: onSide ? 'main' : 'side' });
-          if (!r.ok) return this.toast(t(`error.${r.error}`));
-          this.showTeam();
-        } }, h('span.t', null, e.name), h('span.d', null, t(onSide ? 'teams.side' : 'teams.main')));
-      })),
+      h('p.hint', null, t('teams.how')),
+      h('div.team-cols', null,
+        col('team-col-main', t('teams.main_n', { n: mates.length + 1 }), mainWhat, t('teams.idle.main'),
+          [h('span.team-pill.founder', null, this.portraitOf(getFounder(s).appearance, 'happy'), h('span.t', null, getFounder(s).name), h('span.mv', { title: t('error.founder_leads') }, '★')), ...mates.map((e) => person(e, false))], null),
+        col('team-col-side', t('teams.side_n', { n: crew.length }), sideWhat, crew.length ? t('teams.idle.side') : t('teams.idle.empty'),
+          crew.map((e) => person(e, true)), t('teams.side_empty'))),
+      crew.length ? h(`p.hint${lead ? '' : '.warn'}`, { id: 'team-lead' }, lead ? t('teams.lead', { name: lead.name }) : t('teams.no_lead', { level: LEAD_MANAGEMENT })) : null,
+      next,
     );
   }
 
@@ -4879,9 +4953,8 @@ export class GameUI {
       h('ul.expand-list', null,
         h('li', null, t('expand.space', { w: spec.w, d: spec.d, cw: s.office.w || cur.w, cd: s.office.d || cur.d })),
         h('li', null, t('expand.people', { n: spec.maxEmployees + 1 })),
-        // D-222: how much more floor, and what it opens (rooms from the studio on).
+        // D-222: how much more floor.
         h('li', null, t('expand.area', { x: fmtNum1((spec.w * spec.d) / Math.max(1, (s.office.w || cur.w) * (s.office.d || cur.d))) })),
-        h('li', null, t(`expand.rooms.${next}`)),
         h('li', null, t('move.always_kept')),
         h('li', null, t('expand.rent', { rent: spec.rent })),
       ),
@@ -4942,7 +5015,7 @@ export class GameUI {
         topic('games', 'rocket'), topic('time', 'clock'), topic('energy', 'sweat'), topic('decisions', 'idea'),
         topic('sales', 'coin'), topic('finance', 'coin'), topic('office', 'decor'), topic('team', 'team'), topic('relations', 'heart'), topic('debt', 'code'), topic('fame', 'star'), topic('profiles', 'rocket'), topic('story', 'star'),
         // 0.31.0 (block 25): what the studio has discovered so far, explained as it appears (no spoilers, D-062).
-        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['studio', 'deals', 'coin'], ['platforms', 'platforms', 'box'], ['label', 'label', 'box']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
+        ...([['contracts', 'contracts', 'coin'], ['products', 'products', 'box'], ['newspaper', 'marketing', 'rocket'], ['studio', 'identity', 'idea'], ['teams', 'teams', 'team'], ['research', 'research', 'idea'], ['bigproduction', 'bigproduction', 'star'], ['platforms', 'platforms', 'box'], ['label', 'label', 'box']] as const).filter(([u]) => unlocked(s, u)).map(([, k, ic]) => topic(k, ic)),
         // 0.33.0 (D-096): the community, once there is one.
         (s.company.community?.members ?? 0) >= 1 ? topic('community', 'heart') : null,
       ),

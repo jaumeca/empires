@@ -150,6 +150,7 @@ Por qué se acumulan millones: ingresos de 0,7–1,6 M al año frente a costes d
 
 
 ## 11. Comunidad y editoriales (0.33.0, D-096, D-097)
+> **D-226:** el plan del juego ya no ofrece editoriales. Las estrategias DP/DL/DO/DE del simulador siguen midiendo los tratos (las partidas antiguas los conservan), pero un jugador nuevo ya no puede elegirlos.
 `tools/sim-runner/community.report.ts`, semillas 1500–1507, dinero medio frente a Z (equipo de 4, un juego cada vez):
 
 | Estrategia | 3 años | 6 años | 10 años | Nota |

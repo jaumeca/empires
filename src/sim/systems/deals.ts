@@ -18,6 +18,12 @@ import { record } from '../core/ledger';
 const K = () => SIM_CONFIG.deals;
 const SIZE_ORDER: Record<ProjectSize, number> = { mini: -1, small: 0, medium: 1, large: 2 };
 
+/**
+ * D-226: the game no longer offers a publisher when a game starts (the owner: «editoriales no tiene sentido»;
+ * in the career simulator every strategy with one lost money, and loans already cover a short purse). The
+ * mechanism stays for the deals already signed in older saves — their share, delivery date and exclusivity run
+ * to the end — and for the simulator; the plan's screen simply has no publisher step.
+ */
 export function dealsOpen(s: GameState): boolean {
   return unlocked(s, 'studio');
 }

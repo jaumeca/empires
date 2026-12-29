@@ -705,6 +705,7 @@ Anunciar un juego (una vez) con campaña y una promesa que la gente recuerda; o 
 ### 28.3 Ediciones especiales `[IMPLEMENTADO]` (0.28.0, D-087)
 ### 28.4 Juegos favoritos `[IMPLEMENTADO]` (0.28.0, D-088)
 ### 28.5 Dos equipos: un juego y otra actividad a la vez `[IMPLEMENTADO]` (0.29.0, D-089)
+> **D-227 `[IMPLEMENTADO]`:** «Dos equipos» se ve en la ventana del equipo (no plegado), en dos columnas con quién está en cada equipo y qué hace; dice siempre el siguiente paso («Darle un juego», «Darle un encargo»). El panel del proyecto invita a formar el segundo equipo cuando aún no hay nadie.
 Prioridades por equipo siguen `[PROPUESTA]`.
 
 ## 29. "Beyond Limits" (18.ª sesión)
@@ -729,7 +730,8 @@ Música original compuesta en tiempo real que acompaña el ánimo del estudio: t
 ### 29.7 Comunidad de jugadores `[IMPLEMENTADO]` (0.33.0, D-096)
 Los buenos juegos dejan jugadores fieles que compran los lanzamientos, se alegran o se enfadan con lo que publica el estudio, piden cosas y, una vez al año, pueden reunirse con el equipo.
 
-### 29.8 Editoriales `[IMPLEMENTADO]` (0.33.0, D-097)
+### 29.8 Editoriales `[IMPLEMENTADO]` (0.33.0, D-097) — retiradas del plan del juego en D-226
+> **D-226:** el titular ve que «no tiene sentido»; el plan ya no ofrece editoriales. Los tratos de partidas antiguas se respetan hasta el final. Los encargos de clientes y la recompra de derechos siguen.
 Un adelanto y promoción a cambio de una parte de las ventas: liquidez y seguro frente a un fracaso, caro en un éxito.
 
 ### 29.9 Pendiente de esta petición `[PROPUESTA]`
@@ -885,6 +887,7 @@ Botón «Mudanza» en Decorar, con aviso cuando la siguiente oficina está al al
 Pestaña «Distribución» con tres disposiciones (por zonas, planta abierta, escritorios a la pared) y cinco zonas (trabajo, reuniones, descanso, entretenimiento, exposición); gratis, reversible y sin quitar a nadie su escritorio. Estudio 17×13, sede 23×17, edificio propio 29×19 (ampliados por D-222, §34.6.1). `[FUTURO]` distribuciones guardadas por el jugador y zonas pintadas a mano.
 
 ### 34.6.1 Oficinas mucho más grandes y salas con paredes `[IMPLEMENTADO]` (1.ª versión, D-222, `docs/OFICINAS.md`)
+> **D-223:** las salas con paredes y puertas salieron del juego a petición del titular (las partidas guardadas recuperan lo que costaron). Siguen los edificios grandes, la capacidad, las zonas listas y las distribuciones. Lo que sigue sobre salas queda como historia y como `[FUTURO]` si vuelven con una función.
 - **Edificios:** estudio 20×15 (6 personas), sede 30×22 (12) y edificio propio 40×28 (20); el cuarto sigue igual. Mismos precios y alquileres. Las partidas guardadas crecen al cargar sin mover nada.
 - **Oficina llena:** se dice cuántas personas caben y qué edificio viene después.
 - **Salas** (Decorar → Zonas → Salas, desde el estudio):
@@ -1164,3 +1167,18 @@ Un objetivo caro y con historia para los años tardíos (R-021). Desde el quinto
 | T7 | Visión de imperio global vs. proyecto de desarrollo incremental con recursos limitados | Roadmap por fases pequeñas; cada fase entrega algo jugable; la visión completa se conserva en `[FUTURO]`. |
 | T8 | Mecánicas tipo Game Dev Tycoon vs. originalidad | Evitar replicar sistemas distintivos (p. ej. combinaciones tema/género con puntuación de encaje fija, deslizadores por fase idénticos). Diseñar desde nuestros pilares: consecuencias, módulos, personas. |
 | T9 | Tecnologías/empresas reales (valor educativo) vs. riesgo de marcas | Ficción inspirada en lo real (Q-002). |
+
+## 37. Notas del titular del 29-12 (D-223 a D-227)
+
+### 37.1 Ventas a la vista `[IMPLEMENTADO]` (D-224)
+Una tarjeta en la esquina de la oficina con los juegos a la venta: lo que dejó cada uno la última semana (con flecha si sube o baja), lo que lleva en total y el total de la semana. Tocar un juego abre sus resultados; se pliega a una línea; se aparta cuando hay una ventana abierta o en Decorar.
+
+### 37.2 Ventas más largas `[IMPLEMENTADO]` (D-225)
+Tras el lanzamiento, un juego sigue vendiendo poco a poco mucho más tiempo (cola 0,965 por semana, antes 0,93): de media ~84 semanas. Los resultados lo dicen («sigue vendiendo poco a poco: X € la última semana» y, al final, «Ya no se vende: N semanas en las tiendas»). Medidas en `docs/ECONOMIA.md` §5.10.
+
+### 37.3 Fuera salas, paredes y editoriales `[IMPLEMENTADO]` (D-223, D-226)
+Ver §34.6.1 y §29.8.
+
+### 37.4 Segundo equipo claro `[IMPLEMENTADO]` (D-227)
+Ver §28.5.
+

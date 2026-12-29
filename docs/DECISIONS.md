@@ -1852,6 +1852,71 @@ Lo que no cambia:
 - `tests/sim/rooms.test.ts` (17);
 - `tools/e2e/rooms.cjs` (14 comprobaciones, en `run-all.sh`).
 
+> **Actualización (D-223):** el titular pidió quitar las salas con paredes. Siguen los edificios grandes y la capacidad; las salas, las paredes y las puertas salen del juego (`rooms.test.ts` y `rooms.cjs` retiradas con ellas).
+
+## D-223 — Fuera las salas con paredes; las zonas se quedan [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular «quitar las paredes y el tema de las zonas»; aclarado con él: **solo salas y paredes**)
+
+**Decisión:**
+- Se quitan las salas (D-222), las paredes interiores (`wall_partition`, `wall_glass`) y las puertas (`door_frame`): el catálogo, la pestaña «Salas» de Decorar, el comando `remove_room`, las comprobaciones `room_overlap` y `door_on_wall`, su dibujo y sus textos.
+- **Se quedan:** las zonas listas (kits), las distribuciones y las etiquetas de zona; los edificios grandes y la capacidad de D-222.
+- **Partidas guardadas** (esquema 19 → **20**): las paredes y puertas que hubiera (colocadas o guardadas) se retiran y **se devuelve lo que costaron** (40, 75 y 60 € cada una), con una línea en el diario y en las cuentas del año. Se borran `office.rooms` y el historial de deshacer de Decorar (podía contener paredes). Una partida sin paredes no cambia.
+- Los nombres de las piezas siguen en los textos para que las líneas antiguas del diario se lean bien.
+
+**Pruebas:** `tests/sim/officeCapacity.test.ts` (8: las de capacidad que había en `rooms.test.ts` y las de la migración 19 → 20, con una partida v19 completa que carga y juega).
+
+## D-224 — Los juegos a la venta, siempre a la vista [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular: ver en la pantalla de juego los juegos que se están vendiendo y el dinero que dejan)
+
+**Decisión:**
+- Una tarjeta pequeña en la esquina inferior derecha de la oficina: «A la venta (N)» y el total de la semana; debajo, los tres juegos que más dejan con su dinero de la última semana, una flecha si sube o baja, y el total que llevan. «Y N más» abre la lista de productos; tocar un juego abre sus resultados.
+- Cuenta todo el dinero del juego en la semana: ventas en casa, cola, actualizaciones, adaptaciones y ventas en otros países.
+- Se pliega a una línea (se recuerda en el dispositivo). En pantallas pequeñas empieza plegada y sube bajo la barra superior. Se aparta mientras hay una ventana abierta (salvo los paneles laterales) y en Decorar.
+- Simulación: `salesBoard.ts` apunta el dinero de la semana en cada resultado (`weekRevenue`, `prevWeekRevenue`, `weekDay`; campos opcionales, sin migración) y `sellingNow()` lo lee. No cambia la economía (probado: misma semilla, mismo dinero).
+
+**Pruebas:** `tests/sim/salesBoard.test.ts` (5); `tools/e2e/sales.cjs` (14, en `run-all.sh`).
+
+## D-225 — Los juegos venden y dan dinero durante más tiempo [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular; valor revisable cuando juegue)
+
+**Decisión:** la cola de ventas tras las diez semanas de lanzamiento se apaga más despacio: **0,93 → 0,965 por semana** (vida media de 10 a 19 semanas). El lanzamiento no cambia.
+
+**Medido** (`tools/sim-runner/salesLife.report.ts`, 8 semillas × 5 años, 9 estrategias; tabla en `docs/ECONOMIA.md` §5.10):
+- un juego vende de media **~84 semanas** (antes ~56); los que terminan, ~100 (antes ~60);
+- la cola pasa del 17 % al ~28 % de las unidades;
+- dinero por juego +9 % a +18 %; dinero al año 5 **+12 % a +23 %** (el estudio de encargos no cambia);
+- primer año casi igual (+3 %); menos carreras en números rojos (estrategia «imperio»: 6 → 4 de 8);
+- no-dominancia: grandes producciones, adaptaciones y la «gran idea» quedan igual o mejor que antes.
+
+**Descartadas** (medidas): alargar también el lanzamiento y bajar el público para no subir el total (0,80 / 0,08 × 0,96 / 780 y variantes). Retrasaba el dinero de los juegos grandes: las grandes producciones perdían casi siempre (media −31 % frente a −22 %) y la «gran idea» rozaba su límite de no-dominancia.
+
+**Riesgo:** la economía a largo plazo es algo más generosa (Q-015). Si al jugar sobra dinero, el ajuste natural es la cola (`tailShare`) o los costes fijos de los edificios grandes.
+
+**Pruebas:** `tests/sim/world.test.ts` («venden un poco tras el lanzamiento y luego paran») ahora exige que el juego **siga vendiendo** a las 60 semanas (antes exigía que hubiera parado) y que pare antes de 130; el resto de comprobaciones, igual.
+
+## D-226 — Sin editorial al crear un juego [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular «editoriales no tiene sentido»; aclarado con él: **quitar la opción**)
+
+**Decisión:**
+- El plan del juego ya no ofrece editoriales (adelanto a cambio de parte de las ventas): se quitan el bloque, sus páginas, la línea del resumen y su ayuda.
+- **Se quedan:** los encargos de clientes y la recompra de derechos, que no son la misma idea.
+- Los tratos que ya tenía una partida se respetan hasta el final (la simulación conserva `deals.ts`; el simulador de carreras también lo usa).
+
+**Pruebas:** `tools/e2e/deals.cjs` reescrita (7): el plan no ofrece editoriales, ni al principio ni con todo desbloqueado; un trato antiguo sigue pagando el adelanto y los resultados dicen lo que se quedó la editorial.
+
+## D-227 — El segundo equipo, claro [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular: «pulir lo del segundo equipo, no lo veo claro»)
+
+**Problema:** los dos equipos estaban plegados bajo «Más: reuniones, quién hace qué, dos equipos»; la explicación solo hablaba de encargos y cuidados (también puede hacer otro juego o investigar); y hasta tener a alguien en el segundo equipo nada decía que existía.
+
+**Decisión:**
+- **Ventana del equipo:** «Dos equipos» a la vista (fuera de «Más»), con una frase de cómo funciona y dos columnas: cada equipo, quién está y qué hace ahora («Hace "Kart Uno"», «Encargo de Nubo», «Libre», «Sin gente»). Tocar a una persona la pasa al otro equipo (flecha → / ←).
+- **El siguiente paso, siempre dicho:** «Paso 1: pasa al menos a una persona…», «Paso 2: empieza un juego…», o los botones **«Darle un juego»** y **«Darle un encargo (N)»** cuando el segundo equipo está libre.
+- **Panel del proyecto:** con los equipos desbloqueados y nadie en el segundo, «¿Hacer dos cosas a la vez? Forma un 2.º equipo» lleva a esa sección.
+- Sin cambios en la simulación.
+
+**Pruebas:** `tools/e2e/teams2.cjs` ampliada (15: sección visible sin abrir nada, columnas, primer paso, mover, «Darle un juego»); `twogames.cjs` y `b6.cjs` siguen en verde.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -1867,7 +1932,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

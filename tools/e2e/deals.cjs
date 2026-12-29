@@ -1,7 +1,8 @@
 /**
- * Publisher deals e2e (0.33.0, block 11, D-097): the plan offers publishers
- * (revealed with the studio), the advance arrives, the results say what the
- * publisher kept, and the finance window has its own line.
+ * Publisher deals e2e (0.33.0, block 11, D-097; D-226): the plan no longer offers
+ * publishers (not even with the studio unlocked); a deal already signed in an older
+ * save keeps running — the results say what the publisher kept, and the finance
+ * window has its own line.
  * Usage: node tools/e2e/deals.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
@@ -25,23 +26,25 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(200); }
   await page.click('#hud-new-project');
   await page.waitForTimeout(400);
-  check('a new studio sees no publishers (revealed later, D-062)', !(await page.isVisible('#np-deals [data-publisher]')));
+  check('a new studio sees no publishers', !(await page.evaluate(() => !!document.querySelector('#np-deals, [data-publisher]'))));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.evaluate(() => window.__empires.unlockAll());
   await page.click('#hud-new-project');
   await page.waitForTimeout(400);
-  const pubs = await page.$$eval('#np-deals [data-publisher]', (xs) => xs.map((x) => x.dataset.publisher));
-  check('with the studio unlocked, the plan offers publishers (Orbit only for medium games)', pubs.join() === 'none,pebble,lumen', pubs.join());
-  await page.click('#np-deals [data-publisher="lumen"]');
-  await page.waitForTimeout(200);
-  await page.$eval('#np-deals', (el) => el.scrollIntoView());
-  await page.screenshot({ path: path.join(out, 'plan-deals.png') });
+  // D-226: every step of the plan is in the page (hidden pages included): no publisher anywhere.
+  const seen = await page.evaluate(() => !!document.querySelector('#np-deals, [data-publisher]'));
+  const planOpen = await page.evaluate(() => !!document.querySelector('#start-project'));
+  check('with the studio unlocked, the plan has no publisher step (D-226)', planOpen && !seen);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(200); }
+  // A deal already signed in an older save (the simulation still runs it).
   const money0 = await page.evaluate(() => window.__empires.game.state.company.money);
-  await page.click('#start-project');
-  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__empires.game.dispatch({ type: 'start_project', name: 'Viejo trato', topicId: 'kart', size: 'small', focus: 0.6, budget: 1000, days: 42, price: 9.99, publisher: 'lumen' }));
+  await page.waitForTimeout(300);
   const st = await page.evaluate(() => { const s = window.__empires.game.state; return { money: s.company.money, deal: s.projects[0]?.deal, spent: s.projects[0]?.budget }; });
-  check('the advance arrives when the game starts', !!st.deal && st.deal.publisherId === 'lumen' && Math.abs(st.money - (money0 + st.deal.advance)) < 1, JSON.stringify(st));
+  check('an old deal still brings its advance', !!st.deal && st.deal.publisherId === 'lumen' && Math.abs(st.money - (money0 + st.deal.advance)) < 1, JSON.stringify(st));
   await page.evaluate(() => {
     const g = window.__empires.game, s = g.state;
     for (let i = 0; i < 400000 && s.day < 300; i++) {

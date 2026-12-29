@@ -1,4 +1,5 @@
 import { crewRelease } from './crew';
+import { noteWeekRevenue } from './salesBoard';
 import { familyBonus, knowWeek, specialtyReach } from './knowhow';
 import { licensingWeek } from './engine';
 import { formulaFatigue, famePar, sizeAudience, techBar } from './economy';
@@ -257,6 +258,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     r.totalUnits += units;
     r.revenue += revenue;
     book(state, 'sales', revenue);
+    noteWeekRevenue(state, r, revenue); // D-224
     emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
   }
 }
@@ -286,6 +288,7 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   r.totalUnits += units;
   r.revenue += revenue;
   book(state, 'sales', revenue);
+  noteWeekRevenue(state, r, revenue); // D-224
   emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
 }
 

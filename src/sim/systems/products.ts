@@ -1,4 +1,5 @@
 import { book } from './finance';
+import { noteWeekRevenue } from './salesBoard';
 import { distributorHolds, localized } from './distribution';
 import { clientOwned } from './commissions';
 import { canStartSide } from './teams';
@@ -292,6 +293,7 @@ function updateWaves(state: GameState, emit: EventSink): void {
     r.totalUnits += units;
     r.revenue += revenue;
     book(state, 'sales', revenue);
+    noteWeekRevenue(state, r, revenue); // D-224
     emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
   }
 }
@@ -317,6 +319,7 @@ function portWaves(state: GameState, emit: EventSink): void {
     r.portUnits = (r.portUnits ?? 0) + units;
     r.revenue += revenue;
     book(state, 'sales', revenue);
+    noteWeekRevenue(state, r, revenue); // D-224
     emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
   }
 }

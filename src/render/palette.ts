@@ -51,10 +51,6 @@ export const P = {
   amberGlow: add('amberGlow', 0xffd27a),
   ink: add('ink', 0x2e2420),
   white: add('white', 0xfffdf8),
-  // D-222: room walls (a warm plaster with a darker skirting) and their glass.
-  partition: add('partition', 0xf1e9dc),
-  partitionShade: add('partitionShade', 0xc4ad92),
-  partitionGlass: add('partitionGlass', 0xb7dcf2),
   // Fabrics
   rugA: add('rugA', 0xe9a6a0),
   rugB: add('rugB', 0xf8e2c8),

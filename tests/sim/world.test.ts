@@ -121,11 +121,13 @@ describe('Empires Daily world (LS.5)', () => {
 
 describe('products with a life of their own (LS.6)', () => {
   it('keep selling a little after the launch weeks, then stop', () => {
+    // D-225: games sell for longer (the tail fades at 0.965 a week, was 0.93): more than a year after its launch
+    // this game still brings money in (it had stopped by week 60 before), and it stops within two and a half years.
     const r60 = autoplay({ seed: 3, weeksAfter: 60 });
     const p60 = r60.state.projects[0]!;
-    // 0.38.0: a revival of its genre (LS.6, an event of the world) can keep it selling longer — only then.
-    expect(p60.result!.salesEnded || p60.id in r60.state.world.revivals).toBe(true);
-    const r = autoplay({ seed: 3, weeksAfter: 90 });
+    expect(p60.result!.salesEnded).toBeFalsy();
+    expect(p60.result!.tailWeeks ?? 0).toBeGreaterThan(30);
+    const r = autoplay({ seed: 3, weeksAfter: 130 });
     const res = r.state.projects[0]!.result!;
     expect(res.tailWeeks ?? 0).toBeGreaterThan(3);
     expect(res.salesEnded).toBe(true);
