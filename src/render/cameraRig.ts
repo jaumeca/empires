@@ -26,17 +26,21 @@ export class CameraRig {
   /** Following an Empirian: their position is fed each frame by the scene. */
   followId: string | null = null;
 
-  setRoom(halfW: number, halfD: number): void {
+  /** D-222: how far in the camera may zoom (more in a big building, so it can be walked round up close). */
+  zoomMax: number = CAM_LIMITS.zoomMax;
+
+  setRoom(halfW: number, halfD: number, zoomMax: number = CAM_LIMITS.zoomMax): void {
     this.halfW = halfW;
     this.halfD = halfD;
+    this.zoomMax = Math.max(CAM_LIMITS.zoomMax, zoomMax);
     this.clamp(this.want);
   }
 
   private clamp(p: CamPose): void {
-    p.zoom = Math.max(CAM_LIMITS.zoomMin, Math.min(CAM_LIMITS.zoomMax, p.zoom));
+    p.zoom = Math.max(CAM_LIMITS.zoomMin, Math.min(this.zoomMax, p.zoom));
     p.yaw = Math.max(-CAM_LIMITS.yawMax, Math.min(CAM_LIMITS.yawMax, p.yaw));
     // The more you zoom in, the further you may look around; zoomed out, the room stays centred.
-    const k = Math.max(0, (p.zoom - 1) / (CAM_LIMITS.zoomMax - 1)) * 0.9 + 0.1;
+    const k = Math.max(0, (p.zoom - 1) / (this.zoomMax - 1)) * 0.9 + 0.1;
     p.panX = Math.max(-this.halfW * k, Math.min(this.halfW * k, p.panX));
     p.panZ = Math.max(-this.halfD * k, Math.min(this.halfD * k, p.panZ));
   }

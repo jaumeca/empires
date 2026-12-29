@@ -33,7 +33,9 @@ import { busy, cancelSupport, startSupport } from './systems/products';
 import { unlocked } from './systems/progress';
 import { ideaFits, useIdea } from './systems/inspiration';
 import { recordStep, redoDecor, snapshot, undoDecor } from './systems/decorHistory';
-import { canPlaceKit, kitCost, kitLock, kitPlacements } from './systems/zoneKits';
+import { canPlaceKit, kitCost, kitLock, kitPlacements, kitRect } from './systems/zoneKits';
+import { parseRoomKit } from '../content/rooms';
+import { removeRoom } from './systems/rooms';
 import { adoptPet, callPet, ensurePets, petMoved, petPet, playPet, sendPetHome, treatPet } from './systems/pets';
 import { assignDesk, ensureDesks, personalizeDesk, spareDesks } from './systems/desks';
 import { sequelBlock, startSequel } from './systems/sequels';
@@ -121,6 +123,8 @@ export type Command =
   | { type: 'apply_layout'; layout: LayoutId }
   /** B3 (D-206): a ready-made zone of a few pieces, from the storeroom first, the rest bought. */
   | { type: 'place_kit'; kit: string; x: number; z: number; rot: Rot }
+  /** D-222: removes a room (its walls to the storeroom, or kept as loose walls). */
+  | { type: 'remove_room'; id: string; walls?: 'store' | 'keep' }
   | { type: 'sell_item'; uid: string }
   | { type: 'mark_news_read' }
   | { type: 'accept_contract'; offerId: string }
@@ -205,7 +209,7 @@ export const PROJECT_LIMITS = {
 } as const;
 
 /** Office edits recorded in the editor's history (D-133); after each one, every desk keeps a valid owner. */
-const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'replace_item', 'assign_desk', 'personalize_desk', 'store_item', 'place_kit']);
+const OFFICE_EDITS = new Set<Command['type']>(['buy_item', 'mount_item', 'move_item', 'apply_layout', 'sell_item', 'place_stored', 'duplicate_item', 'replace_desk', 'replace_item', 'assign_desk', 'personalize_desk', 'store_item', 'place_kit', 'remove_room']);
 
 /**
  * 0.43.0 (D-152): where a piece may go — an object for tables on a table (`on`),
@@ -520,7 +524,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       if (![0, 1, 2, 3].includes(cmd.rot)) return fail('place_not_rotatable');
       const err = canPlaceKit(state.office, cmd.kit, cmd.x, cmd.z, cmd.rot);
       if (err) return fail(`place_${err}`);
-      const cost = kitCost(state.office, cmd.kit);
+      const cost = kitCost(state.office, cmd.kit, cmd.x, cmd.z, cmd.rot);
       if (state.company.money < cost) return fail('not_enough_money');
       const placed = kitPlacements(state.office, cmd.kit, cmd.x, cmd.z, cmd.rot);
       for (const p of placed) {
@@ -531,7 +535,21 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
         state.office.items.push({ uid: newId(state, 'I'), defId: p.defId, x: p.x, z: p.z, rot: p.rot, ...(getItemDef(p.defId).category === 'desk' ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
       }
       if (cost > 0) book(state, 'office', -cost);
-      record(state, { kind: 'office', text: { key: 'ledger.office.kit', params: { kit: cmd.kit, price: cost, item: placed[0]!.defId } }, causes: [], tone: 0 });
+      const room = parseRoomKit(cmd.kit);
+      if (room) {
+        // D-222: the room itself (its kind and box); its walls are the pieces just placed.
+        const r = kitRect(cmd.kit, cmd.x, cmd.z, cmd.rot)!;
+        state.office.rooms = [...(state.office.rooms ?? []), { id: newId(state, 'R'), kind: room.kind, ...r }];
+        record(state, { kind: 'office', text: { key: 'ledger.office.room', params: { kind: room.kind, price: cost } }, causes: [], tone: 1 });
+      } else record(state, { kind: 'office', text: { key: 'ledger.office.kit', params: { kit: cmd.kit, price: cost, item: placed[0]!.defId } }, causes: [], tone: 0 });
+      emit({ type: 'office_changed', severity: 'info' });
+      return { ok: true };
+    }
+
+    case 'remove_room': {
+      // D-222: the room goes; its walls go to the storeroom or stay as loose walls.
+      const err = removeRoom(state, cmd.id, cmd.walls === 'keep' ? 'keep' : 'store');
+      if (err) return fail(err);
       emit({ type: 'office_changed', severity: 'info' });
       return { ok: true };
     }

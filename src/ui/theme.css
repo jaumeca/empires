@@ -578,3 +578,20 @@ html.rail-tight .rail-main #hud-decor { margin-top: 4px; }
 .menu-pill.on { background: color-mix(in srgb, var(--sec, var(--mint)) 32%, var(--paper)); }
 /* The page's own colour under everything: the browser tints its bars with it (otherwise a grey strip). */
 html { background-color: #f6d9c4; }
+
+/* D-222: rooms (Decorate → Zones → Rooms). The kind's colour tints its card and its row. */
+.room-kinds .room-kind { text-align: left; cursor: pointer; border-left: 8px solid var(--room, var(--line)); font: inherit; color: inherit; }
+.room-kinds .room-kind .t { display: flex; align-items: center; gap: 4px; font-weight: 800; }
+.room-kinds .room-kind .d { font-size: 14px; opacity: .85; }
+.room-kinds .room-kind.on { border-color: var(--mint-dark); border-left-color: var(--room, var(--mint-dark)); background: color-mix(in srgb, var(--room, #fff) 18%, #fff); }
+.room-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.room-opts .lbl { font-weight: 800; min-width: 74px; }
+.chip-btn { min-height: 40px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.chip-btn.on { border-color: var(--mint-dark); background: color-mix(in srgb, var(--mint-dark) 16%, #fff); }
+.room-place { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 6px; }
+.room-place .hint { flex: 1 1 auto; }
+.room-list { display: flex; flex-direction: column; gap: 6px; }
+.room-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--line); border-left: 8px solid var(--room, var(--line)); border-radius: 12px; background: #fff; }
+.room-row b { flex: 0 1 auto; }
+.room-row .chip { flex: 1 1 auto; white-space: normal; }
+.room-lock { display: flex; align-items: center; gap: 6px; }

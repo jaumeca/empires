@@ -26,13 +26,13 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(300);
   await page.click('#decor-expand');
   await page.waitForTimeout(300);
-  check('expansion offer explains space, people, rent', /17×13/.test(await page.textContent('.card.expand')) && /alquiler|Rent/i.test(await page.textContent('.card.expand')));
+  check('expansion offer explains space, people, rent', /20×15/.test(await page.textContent('.card.expand')) && /alquiler|Rent/i.test(await page.textContent('.card.expand')));
   await page.click('#expand-confirm');
   await page.waitForTimeout(800);
   let s = await st();
-  check('paid and bigger', s.office.size === 'studio' && s.office.w === 17 && s.office.d === 13 && s.company.money === 80000 - 25000);
+  check('paid and bigger', s.office.size === 'studio' && s.office.w === 20 && s.office.d === 15 && s.company.money === 80000 - 25000);
   check('every item kept in place', JSON.stringify(s.office.items) === JSON.stringify(before.office.items));
-  check('the room is rebuilt bigger', await page.evaluate(() => window.__empires.scene.shellDims === '17x13|studio'));
+  check('the room is rebuilt bigger', await page.evaluate(() => window.__empires.scene.shellDims === '20x15|studio'));
   await page.screenshot({ path: path.join(out, 'studio.png') });
 
   // Build a bigger team: desks + hires.
@@ -81,7 +81,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(1800);
   s = await st();
-  check('the studio and the team survive save/load', s.office.size === 'studio' && s.empirians.length === 5 && (await page.evaluate(() => window.__empires.scene.shellDims)) === '17x13|studio');
+  check('the studio and the team survive save/load', s.office.size === 'studio' && s.empirians.length === 5 && (await page.evaluate(() => window.__empires.scene.shellDims)) === '20x15|studio');
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);
   await browser.close();

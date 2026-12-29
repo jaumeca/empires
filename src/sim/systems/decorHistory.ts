@@ -1,4 +1,4 @@
-import type { DecorStep, GameState, Office, PlacedItem } from '../model/state';
+import type { DecorStep, GameState, Office, OfficeRoom, PlacedItem } from '../model/state';
 import { book } from './finance';
 import { record } from '../core/ledger';
 
@@ -22,10 +22,10 @@ function stable(v: unknown): string {
 }
 const clone = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
-export interface OfficeSnapshot { items: PlacedItem[]; storage?: { defId: string }[]; founderDesk?: string; money: number }
+export interface OfficeSnapshot { items: PlacedItem[]; storage?: { defId: string }[]; founderDesk?: string; money: number; rooms?: OfficeRoom[] }
 
 export function snapshot(s: GameState): OfficeSnapshot {
-  return { items: clone(s.office.items), storage: clone(s.office.storage), founderDesk: s.office.founderDesk, money: s.company.money };
+  return { items: clone(s.office.items), storage: clone(s.office.storage), founderDesk: s.office.founderDesk, money: s.company.money, rooms: clone(s.office.rooms) };
 }
 
 /** Records the change from `before` to now as one undoable step (clears what could be redone). */
@@ -41,7 +41,8 @@ export function recordStep(s: GameState, before: OfficeSnapshot): void {
   for (const [uid, a] of now) if (!was.has(uid)) step.items.push({ uid, after: clone(a.it) });
   if (stable(before.storage ?? []) !== stable(s.office.storage ?? [])) step.storage = { before: before.storage, after: clone(s.office.storage) };
   if (before.founderDesk !== s.office.founderDesk) step.founderDesk = { before: before.founderDesk, after: s.office.founderDesk };
-  if (!step.items.length && !step.storage && !step.founderDesk && !step.money) return;
+  if (stable(before.rooms ?? []) !== stable(s.office.rooms ?? [])) step.rooms = { before: before.rooms, after: clone(s.office.rooms) }; // D-222
+  if (!step.items.length && !step.storage && !step.founderDesk && !step.money && !step.rooms) return;
   const h = history(s);
   h.undo.push(step);
   if (h.undo.length > HISTORY_MAX) h.undo.shift();
@@ -69,6 +70,7 @@ function apply(s: GameState, step: DecorStep, dir: 'undo' | 'redo'): string | nu
     if (want ? !cur || stable(cur) !== stable(want) : !!cur) return 'cannot_undo';
   }
   if (step.storage && stable(s.office.storage ?? []) !== stable((dir === 'undo' ? step.storage.after : step.storage.before) ?? [])) return 'cannot_undo';
+  if (step.rooms && stable(s.office.rooms ?? []) !== stable((dir === 'undo' ? step.rooms.after : step.rooms.before) ?? [])) return 'cannot_undo';
   const money = dir === 'undo' ? -step.money : step.money;
   if (money < 0 && s.company.money < -money) return 'not_enough_money';
   // Removals first, then changes, then additions (at their old index when undoing a removal).
@@ -87,6 +89,10 @@ function apply(s: GameState, step: DecorStep, dir: 'undo' | 'redo'): string | nu
   if (step.storage) {
     const st = clone(dir === 'undo' ? step.storage.before : step.storage.after);
     if (st && st.length) s.office.storage = st; else delete s.office.storage;
+  }
+  if (step.rooms) {
+    const rs = clone(dir === 'undo' ? step.rooms.before : step.rooms.after);
+    if (rs && rs.length) s.office.rooms = rs; else delete s.office.rooms;
   }
   if (step.founderDesk) {
     const fd = dir === 'undo' ? step.founderDesk.before : step.founderDesk.after;

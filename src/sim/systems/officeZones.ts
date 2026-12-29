@@ -94,7 +94,7 @@ export function officeVibes(office: Office): OfficeVibe[] {
     for (const [v, n] of Object.entries(VIBE_FLOOR[style.floor] ?? {})) score[v as OfficeVibe] += n;
   }
   // Minimal: lots of free floor, few decorative things.
-  const deco = office.items.filter((it) => !['desk', 'computer', 'chair'].includes(getItemDef(it.defId).category)).length;
+  const deco = office.items.filter((it) => !['desk', 'computer', 'chair', 'partition'].includes(getItemDef(it.defId).category)).length; // D-222: room walls are not decoration
   const area = office.w * office.d;
   if (deco * 12 < area) score.minimal += 2.5;
   else if (deco * 8 < area) score.minimal += 1;

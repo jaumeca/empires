@@ -11,7 +11,7 @@
  *  - ambiance: decoration adds up with strong diminishing returns.
  */
 import type { TechUnlock } from './tech';
-export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'wall' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige' | 'pet';
+export type ItemCategory = 'desk' | 'computer' | 'chair' | 'plant' | 'light' | 'comfort' | 'creative' | 'storage' | 'decor' | 'wall' | 'table' | 'tech' | 'awards' | 'facility' | 'prestige' | 'pet' | 'partition';
 
 export interface ItemEffects {
   /** Multiplier on technical work at this workstation (computer). */
@@ -90,6 +90,11 @@ export interface ItemDef {
   /** 0.22.0: how Empirians use it in their free time (interaction point at `spot`). */
   use?: 'play' | 'read' | 'browse' | 'board' | 'meet' | 'watch';
   rotatable: boolean;
+  /**
+   * D-222: a doorway in a room's walls ('floor' layer): people walk through it, and nothing
+   * else may stand on it (its cell stays free like the space in front of a desk).
+   */
+  door?: boolean;
   /** Prerelease 1 (D-134): only in a building at least this big. */
   minStage?: 'studio' | 'hq' | 'campus';
   /** Visual model id (src/render/models). */
@@ -250,6 +255,10 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'pet_bowl_food', category: 'pet', price: 90, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_food', petUse: { kind: 'food', for: 'any' } },
   { id: 'pet_bowl_water', category: 'pet', price: 70, size: { w: 1, d: 1 }, layer: 'pet', rotatable: false, model: 'pet_bowl_water', petUse: { kind: 'water', for: 'any' } },
   // --- Later
+  // D-222: room walls (half height, they join up with their neighbours when drawn) and a doorway. Rooms are made of these.
+  { id: 'wall_partition', category: 'partition', price: 40, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'wall_partition', minStage: 'studio', effects: {} },
+  { id: 'wall_glass', category: 'partition', price: 75, size: { w: 1, d: 1 }, layer: 'solid', rotatable: false, model: 'wall_glass', minStage: 'studio', effects: {} },
+  { id: 'door_frame', category: 'partition', price: 60, size: { w: 1, d: 1 }, layer: 'floor', door: true, rotatable: false, model: 'door_frame', minStage: 'studio', effects: {} },
   { id: 'server_rack', category: 'tech', price: 6000, upkeep: 20, size: { w: 2, d: 1 }, layer: 'solid', rotatable: true, model: 'server_rack', minStage: 'hq', effects: { testing: 1.2 } }, // M6: no longer a «later» teaser — a compact test bench for the HQ (weaker than the lab, a third of its floor)
 ];
 

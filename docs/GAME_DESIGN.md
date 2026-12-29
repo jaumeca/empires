@@ -882,7 +882,18 @@ De 8 a 30 temas, que se abren con la experiencia. Cada uno tiene su encaje con f
 Botón «Mudanza» en Decorar, con aviso cuando la siguiente oficina está al alcance; requisitos de hito, juegos, dinero y una pausa de 60 días entre mudanzas, siempre alcanzables jugando.
 
 ### 34.6 Distribuciones por zonas y edificios más amplios `[IMPLEMENTADO]` (D-142)
-Pestaña «Distribución» con tres disposiciones (por zonas, planta abierta, escritorios a la pared) y cinco zonas (trabajo, reuniones, descanso, entretenimiento, exposición); gratis, reversible y sin quitar a nadie su escritorio. Estudio 17×13, sede 23×17, edificio propio 29×19. `[FUTURO]` distribuciones guardadas por el jugador y zonas pintadas a mano.
+Pestaña «Distribución» con tres disposiciones (por zonas, planta abierta, escritorios a la pared) y cinco zonas (trabajo, reuniones, descanso, entretenimiento, exposición); gratis, reversible y sin quitar a nadie su escritorio. Estudio 17×13, sede 23×17, edificio propio 29×19 (ampliados por D-222, §34.6.1). `[FUTURO]` distribuciones guardadas por el jugador y zonas pintadas a mano.
+
+### 34.6.1 Oficinas mucho más grandes y salas con paredes `[IMPLEMENTADO]` (1.ª versión, D-222, `docs/OFICINAS.md`)
+- **Edificios:** estudio 20×15 (6 personas), sede 30×22 (12) y edificio propio 40×28 (20); el cuarto sigue igual. Mismos precios y alquileres. Las partidas guardadas crecen al cargar sin mover nada.
+- **Oficina llena:** se dice cuántas personas caben y qué edificio viene después.
+- **Salas** (Decorar → Zonas → Salas, desde el estudio):
+  - 8 tipos: desarrollo, reuniones, dirección, investigación, descanso, servidores, diseño y pruebas, recepción;
+  - tres tamaños, y paredes de tabique, de cristal o sin paredes;
+  - paredes a media altura con puerta, compartidas entre salas y unidas a las del edificio;
+  - suelo del color de su tipo y una lista de lo que tiene y lo que le falta.
+- Sin bonificaciones por ahora.
+- `[FUTURO]` funciones de cada sala cuando haya sistemas detrás (reuniones, investigación, servidores, prensa), varias plantas y el resumen de la oficina con sus salas.
 
 ### 34.7 Crear el juego por pantallas `[IMPLEMENTADO]` (D-143)
 El plan se recorre por pasos (juego, producción, contenido, lanzamiento, resumen) con Atrás y Siguiente, la línea del plan y la estimación siempre a la vista y un resumen final con «Cambiar» en cada parte.

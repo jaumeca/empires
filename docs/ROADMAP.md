@@ -8,7 +8,21 @@
 
 > **Estado (2026-12-29, en `desarrollo`, sin integrar — pedidos del titular):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **S1 Coste de los empleados (D-221):** sueldos −9 % (base), −11 % (por nivel) y prima de la fama +80 % → +55 %. Medido en cinco tipos de estudio a 5 años (`staffcost.report.ts`, `docs/ECONOMIA.md` §5.9). El estudio mediocre con 5 personas ya no acaba en rojo, aunque sigue sin ser rentable automáticamente. Pruebas en `tests/sim/staffcost.test.ts`.
-> - 🟦 **O1–O2 Oficinas grandes, plantas y salas:** análisis y primera versión (ver `docs/OFICINAS.md`).
+> - ✅ **O1–O2 Oficinas grandes y salas (D-222), primera versión:**
+>   - edificios mucho más grandes: estudio 20×15, sede 30×22 para 12 personas y edificio propio 40×28 para 20; las partidas guardadas crecen al cargar (esquema 19) sin mover nada;
+>   - la oficina llena dice qué edificio viene después;
+>   - salas con paredes y puerta (8 tipos, 3 tamaños, tabique, cristal o sin paredes), compartiendo paredes; dicen lo que tienen y lo que les falta, sin bonificaciones;
+>   - detalle en `docs/OFICINAS.md`.
+>   - **Pruebas ejecutadas:**
+>     - unitarias 1174/1174, con 17 nuevas en `rooms.test.ts`;
+>     - batería e2e de 82 suites, con `rooms.cjs` nueva (14/14);
+>     - en la primera pasada, el servidor de vista previa se paró a mitad por límite de tiempo y 33 suites no pudieron conectar. Repetidas con el servidor reiniciado, todas en verde;
+>     - `expansion`, `petcare` y `hardware` esperaban las medidas o el esquema anteriores: corregidas y en verde;
+>     - `routines` falló una vez (encuentro cara a cara de la pausa para charlar, inestable ya antes) y pasó al repetirla;
+>     - auditoría de interfaz limpia, webprod 13/13, primeros minutos sin errores;
+>     - partidas antiguas (0.43, esquema 14, y 0.45) importadas y actualizadas en `petcare` y `hardware`.
+>   - **No probado** en iPhone ni iPad reales.
+> - **Siguiente tarea recomendada:** que el titular juegue el edificio propio con salas y decida D-221 y D-222. Después, medir el rendimiento con una oficina llena en un iPhone real (R-024).
 
 > **Estado (2026-12-27, en `desarrollo`, sin integrar — ciclos autónomos, D-217/D-218):** el titular confirma D-216 y pide trabajar con autonomía (D-217). Solo en `desarrollo`.
 > - ✅ **C1 Avisos que no tapan ventanas centradas:** esperan ocultos a que se cierre la ventana; «Créditos» separado de la nota.
@@ -443,6 +457,7 @@ Objetivo: el fundador deja de estar solo. Contratar, convivir y trabajar en equi
 | R-020 | 🟦 **Recompensa de las consolas a 30 años** (medido en HW7, `docs/HARDWARE.md` §12): el fabricante sensato acaba con 90–95 M frente a 19–27 M sin consolas; a 20 años es alto riesgo (25 / 26 / 6 / 25 M frente a 12 M). | Decisión del propietario tras jugar: dejarlo (el «imperio tecnológico» es la meta de la etapa 6 desde D-198) o subir `HW.console.lineWeekly` / `HW.market.ageW` y volver a medir con `hardware.report.ts`. |
 | R-021 | 🟩 **Saturación tardía, mitigada por D-200 y D-218.** D-200: la fama exige y la fórmula cansa (a 20 años, A 5,2 M y B 20,5 M). D-218: comprar estudios rivales da al dinero un destino caro, opcional y con riesgo (en caja queda la mitad; patrimonio entre −3 % y +25 % según cómo se compre; `ECONOMIA.md` §5.8). | Falta un gasto grande opcional a largo plazo. Decidirlo tras jugar. Medir con `ecscen.report.ts` (EC_YEARS=20). |
 | R-022 | 🟩 **Temas que se abren pronto**, resuelto por D-201. Hacia el año 3 hay entre 15 y 19 temas abiertos (antes 22) y todos hacia el año 5. Los avanzados se abren antes con experiencia en su familia. | Confirmar el ritmo jugando. |
+| R-024 | 🟨 **Rendimiento en los edificios grandes** (D-222). El edificio propio tiene el doble de superficie y admite salas. Las paredes interiores se dibujan en una sola malla (más otra para el cristal) y el tinte del suelo es una llamada por sala. Medido en `rooms.cjs`: 17 llamadas de dibujo vacío y 23 con tres salas (navegador sin GPU). | Medirlo en iPhone y iPad reales con una oficina llena. Si hiciera falta, fusionar los tintes del suelo en una malla. |
 | R-023 | 🟨 **Volver a una versión anterior tras un cambio de formato** (visto el 2026-12-27 con `downgrade-web.cjs`; ya ocurría antes de D-219). Una versión anterior al formato 18 (p. ej. 0.46) no puede leer una partida guardada por la nueva: la aparta en cuarentena (no se borra) y abre una partida nueva. Al volver a la versión nueva se abre esa partida nueva; la buena sigue en la cuarentena. `downgrade-web.cjs` solo sirve para dos versiones con el mismo formato. | Solo afecta si se retira una publicación. Propuesta: que la versión nueva ofrezca recuperar una partida apartada en cuarentena si es legible y va más avanzada que la actual. Decidir antes de la próxima publicación con cambio de formato. |
 
 ## Preguntas abiertas

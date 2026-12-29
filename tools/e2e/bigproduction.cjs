@@ -70,7 +70,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('the big production starts with its plan, paid up front', !!started && started.size === 'large' && started.profile === 'blockbuster' && started.big.visuals === 'high' && started.big.qa && started.big.campaign === 2 && before - started.money >= 41000, JSON.stringify(started));
   // HQ
   const hq = await page.evaluate(() => { const g = window.__empires.game; window.__empires.readyToMove(); const r = g.dispatch({ type: 'expand_office' }); return { ok: r.ok, size: g.state.office.size, w: g.state.office.w }; });
-  check('the headquarters: the third office', hq.ok && hq.size === 'hq' && hq.w === 23, JSON.stringify(hq));
+  check('the headquarters: the third office', hq.ok && hq.size === 'hq' && hq.w === 30, JSON.stringify(hq));
   await closeAll();
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(out, 'hq.png') });

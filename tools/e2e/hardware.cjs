@@ -161,7 +161,7 @@ async function oldSave(browser) {
   await page.waitForSelector('#hud-menu', { timeout: 15000 });
   await page.waitForTimeout(1500);
   const st = await page.evaluate(() => { const s = window.__empires.game.state; return { schema: s.schemaVersion, day: s.day, money: Math.round(s.company.money), games: s.projects.filter((p) => p.result).length }; });
-  check('0.45 save: imported through the menu, migrated, the same studio', st.schema === 18 && /* current schema (AJ4, D-216: wall art) */ st.day === 3285 && st.games > 8, JSON.stringify(st));
+  check('0.45 save: imported through the menu, migrated, the same studio', st.schema === 19 && /* current schema (D-222: bigger offices) */ st.day === 3285 && st.games > 8, JSON.stringify(st));
   await closeAll(page);
   await page.evaluate(() => window.__empires.ui.showIndustry());
   await page.waitForTimeout(400);

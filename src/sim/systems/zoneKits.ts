@@ -2,6 +2,8 @@ import { getItemDef } from '../../content/officeItems';
 import { atLeast, type OfficeSize } from '../../content/officeSizes';
 import { PETS } from '../../content/pets';
 import { getKit, type KitPart, type ZoneKit } from '../../content/zoneKits';
+import { DOOR_PIECE, PARTITION_PIECES, parseRoomKit } from '../../content/rooms';
+import { roomOverlaps } from './rooms';
 import type { GameState, Office, PlacedItem, Rot } from '../model/state';
 import { canPlace, rotatedSize, type PlaceError } from './office';
 import { isUnlocked } from './story';
@@ -51,14 +53,30 @@ function partAt(office: Office, kit: ZoneKit, part: KitPart, x: number, z: numbe
   return { defId, x: x + Math.min(ax, bx), z: z + Math.min(az, bz), rot: own };
 }
 
+/**
+ * D-222: a room's walls skip the cells along the building's own walls (x = 0 or z = 0: those walls
+ * close the room there), except the room's corners, so its side walls still reach the building's
+ * wall; and the cells that already have a wall or doorway (two rooms can share a wall). Its
+ * doorway is always kept.
+ */
+function roomSkips(office: Office, r: { x: number; z: number; w: number; d: number }, at: Omit<KitPlacement, 'stored'>): boolean {
+  if (at.defId === DOOR_PIECE) return false;
+  const corner = (at.x === r.x || at.x === r.x + r.w - 1) && (at.z === r.z || at.z === r.z + r.d - 1);
+  if (at.x === 0 && at.z === 0) return true;
+  if ((at.x === 0 || at.z === 0) && !corner) return true;
+  return office.items.some((it) => it.x === at.x && it.z === at.z && PARTITION_PIECES.includes(it.defId));
+}
+
 /** The pieces of a zone placed with its corner at (x, z), and which come from the storeroom. */
 export function kitPlacements(office: Office, kitId: string, x: number, z: number, rot: Rot): KitPlacement[] {
   const kit = getKit(kitId);
   if (!kit) return [];
+  const room = !!parseRoomKit(kitId);
   const left = new Map<string, number>();
   for (const s of office.storage ?? []) left.set(s.defId, (left.get(s.defId) ?? 0) + 1);
-  return kit.parts.map((p) => {
-    const at = partAt(office, kit, p, x, z, rot);
+  const box = { x, z, ...kitSize(kit, rot) };
+  const ats = kit.parts.map((p) => partAt(office, kit, p, x, z, rot)).filter((at) => !room || !roomSkips(office, box, at));
+  return ats.map((at) => {
     const n = left.get(at.defId) ?? 0;
     if (n > 0) left.set(at.defId, n - 1);
     return { ...at, stored: n > 0 };
@@ -72,11 +90,19 @@ export function pieceCost(defId: string): number {
 }
 
 /** The zone's total price: only the pieces not taken from the storeroom. */
-export function kitCost(office: Office, kitId: string): number {
-  return kitPlacements(office, kitId, 0, 0, 0).reduce((sum, p) => sum + (p.stored ? 0 : pieceCost(p.defId)), 0);
+export function kitCost(office: Office, kitId: string, x = 0, z = 0, rot: Rot = 0): number {
+  // D-222: a room's price depends on where it goes (walls it shares or leans on are not bought).
+  return kitPlacements(office, kitId, x, z, rot).reduce((sum, p) => sum + (p.stored ? 0 : pieceCost(p.defId)), 0);
 }
 
 export type KitLock = 'needs_team' | 'needs_pet' | 'item_not_unlocked' | 'needs_bigger_office' | 'item_needs_tech';
+
+/** D-222: the box a zone covers in the office once placed (a room's box, walls included). */
+export function kitRect(kitId: string, x: number, z: number, rot: Rot): { x: number; z: number; w: number; d: number } | null {
+  const kit = getKit(kitId);
+  if (!kit) return null;
+  return { x, z, ...kitSize(kit, rot) };
+}
 
 /** Why a zone can't be chosen yet (null: it can). Pieces in the storeroom need nothing. */
 export function kitLock(state: GameState, kitId: string): KitLock | null {
@@ -84,6 +110,7 @@ export function kitLock(state: GameState, kitId: string): KitLock | null {
   if (!kit) return 'item_not_unlocked';
   if (kit.id === 'double_desk' && !unlocked(state, 'team')) return 'needs_team';
   if (kit.id === 'pets' && !(state.office.pets ?? []).length) return 'needs_pet';
+  if (parseRoomKit(kitId) && !atLeast(state.office.size as OfficeSize | undefined, 'studio')) return 'needs_bigger_office'; // D-222
   for (const p of kitPlacements(state.office, kitId, 0, 0, 0)) {
     if (p.stored) continue;
     const def = getItemDef(p.defId);
@@ -100,6 +127,17 @@ export function kitLock(state: GameState, kitId: string): KitLock | null {
  */
 export function canPlaceKit(office: Office, kitId: string, x: number, z: number, rot: Rot): PlaceError | null {
   const parts = kitPlacements(office, kitId, x, z, rot);
+  const room = parseRoomKit(kitId);
+  if (room) {
+    // D-222: the whole room inside the building, its doorway not on the building's walls, no room inside another.
+    const r = kitRect(kitId, x, z, rot)!;
+    if (r.x < 0 || r.z < 0 || r.x + r.w > office.w || r.z + r.d > office.d) return 'out_of_bounds';
+    const door = parts.find((p) => p.defId === DOOR_PIECE);
+    if (door && (door.x === 0 || door.z === 0)) return 'door_on_wall';
+    if (door && office.items.some((it) => it.x === door.x && it.z === door.z && PARTITION_PIECES.includes(it.defId))) return 'door_on_wall';
+    if (roomOverlaps(office, r)) return 'room_overlap';
+    if (!parts.length) return null; // a room without walls: just the area
+  }
   if (!parts.length) return 'not_placeable';
   const trial: Office = { ...office, items: [...office.items] };
   let i = 0;

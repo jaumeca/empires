@@ -12,6 +12,7 @@ import { canPlace, createStartingOffice, freeWallSpot } from '../systems/office'
 import { createWorld } from '../systems/world';
 import { createRngState } from '../core/rng';
 import { migrateLegacyLoan } from '../systems/funds';
+import { OFFICE_SIZES } from '../../content/officeSizes';
 
 type AnyState = Record<string, unknown>;
 
@@ -167,5 +168,15 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
       else o.storage = [...(o.storage ?? []), { defId }];
     }
     return { ...s, schemaVersion: 18, nextId, office: o };
+  },
+  // D-222: much bigger buildings. An older save's studio, headquarters or own building grows to the new size, only
+  // towards the front and the right (as a move does): every item keeps its cell and nothing is closed in. The first
+  // room keeps its size. Rooms (`Office.rooms`) and the partition pieces are new and optional.
+  18: (s) => {
+    const office = s.office as AnyState | undefined;
+    const size = office?.size as keyof typeof OFFICE_SIZES | undefined;
+    if (!office || !size || size === 'room' || !OFFICE_SIZES[size]) return { ...s, schemaVersion: 19 };
+    const spec = OFFICE_SIZES[size];
+    return { ...s, schemaVersion: 19, office: { ...office, w: Math.max(Number(office.w) || 0, spec.w), d: Math.max(Number(office.d) || 0, spec.d) } };
   },
 };

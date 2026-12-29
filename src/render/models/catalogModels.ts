@@ -1,3 +1,4 @@
+import { partitionPiece } from './partitions';
 import { arcLamp, awardStatue, fountain, soundBooth, studioMuseum, testLab, hwLab, trainingRoom, trophyCabinet, bookStack, fanBoard, figureShelf, framedCover, gameCabinet, goldCartridge, landmarkPlinth, specialtyPlaque, meetingTable, monstera, retroConsole, tallCabinet, tvCorner } from './collection';
 import { chairGaming, consoleKiosk, corkboard, deskOak, deskWhite, espressoBar, filingCabinet, foosball, fridge, giantController, glassDisplay, hifi, ideaWall, kitchenTable, lampGlobe, laptop, lockers, loveseat, napPod, painting, pinball, plantSlim, posterPixel, printer, rugRunner, rugSquare, cactusPot, standingClock, wasteBin } from './catalogP1';
 import { P } from '../palette';
@@ -372,6 +373,10 @@ export function itemModel(model: string): ItemModel {
     case 'waste_bin': return { parts: [{ grid: wasteBin(), at: [0, 0, 0] }] };
     case 'standing_clock': return { parts: [{ grid: standingClock(), at: [0, 0, 0.5] }] };
     // AJ4 (D-216): wall pieces — built facing the room, flat against the wall at local z = 0.
+    // D-222: room walls and doorway (on the floor they are drawn joined up, all together: models/partitions.ts).
+    case 'wall_partition': return { parts: [{ grid: partitionPiece('plain'), at: [0, 0, 0] }] };
+    case 'wall_glass': return { parts: [{ grid: partitionPiece('glass'), at: [0, 0, 0] }] };
+    case 'door_frame': return { parts: [{ grid: partitionPiece('door'), at: [0, 0, 0] }] };
     case 'wall_poster': return { parts: [{ grid: buildPoster(), at: [0, 18, 0] }] };
     case 'wall_cork': return { parts: [{ grid: buildWallCork(), at: [0, 17, 0] }] };
     case 'wall_frame': return { parts: [{ grid: buildWallFrame(), at: [0, 17, 0] }] };

@@ -5,7 +5,7 @@
  * - roomClear(page): the room's four floor corners on screen are inside the screen and clear of the panel
  *   and of the placing bar (the editor never covers the place being decorated).
  */
-const GROUP = { kits: 'zones', layout: 'zones', style: 'style', pets: 'pets', pet: 'pets', stored: 'stored' };
+const GROUP = { kits: 'zones', rooms: 'zones', layout: 'zones', style: 'style', pets: 'pets', pet: 'pets', stored: 'stored' };
 
 async function decorCat(page, cat, opts = {}) {
   if (await page.evaluate(() => !!document.querySelector('.decor-panel.collapsed'))) { await page.click('#decor-collapse', opts); await page.waitForTimeout(150); }

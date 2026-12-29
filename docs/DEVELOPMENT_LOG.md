@@ -4,6 +4,53 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-29 — Oficinas grandes, capacidad y salas (D-222)
+
+Pedido del titular: oficinas mucho más grandes, un límite de personas por oficina que se explique bien, y salas con paredes, puertas y muebles. Sin bonificaciones artificiales y sin un sistema de habitaciones complicado.
+
+### Análisis
+- En `docs/OFICINAS.md` §1: tamaños, mudanzas, colocación, colisiones, capacidad, rendimiento y guardado.
+- Conclusión: todo se puede apoyar en lo que ya existe. Las salas son paredes (piezas normales) colocadas como una zona lista, más un registro con su tipo y su caja.
+
+### Hecho
+- **Edificios:**
+  - estudio 20×15, sede 30×22 (12 personas) y edificio propio 40×28 (20 personas); mismos precios;
+  - migración 18 → 19: el edificio de las partidas guardadas crece sin mover nada.
+- **Piezas nuevas:** `wall_partition`, `wall_glass` y `door_frame` (categoría «Paredes»). La puerta se puede cruzar y no admite nada encima.
+- **Salas:**
+  - 8 tipos, 3 tamaños y 3 tipos de pared; se colocan como zona generada (`room:…`);
+  - las paredes se comparten entre salas y las del edificio cierran la sala;
+  - comprobaciones nuevas `room_overlap` y `door_on_wall`;
+  - `remove_room`, y deshacer o rehacer con las salas;
+  - `roomStatus` dice lo que tiene cada sala y lo que le falta.
+- **Distribuciones automáticas:** las paredes se quedan fijas.
+- **Dibujo:**
+  - todas las paredes en una malla (más una para el cristal), unidas con sus vecinas;
+  - suelo teñido por tipo de sala;
+  - tocar una pared la selecciona;
+  - el zoom máximo crece con el edificio.
+- **Interfaz:**
+  - Decorar → Zonas → Salas;
+  - la oficina llena dice cuántas personas caben y qué edificio viene después, también al intentar contratar;
+  - la ventana de mudanza indica cuánto crece la superficie y qué salas permite.
+
+### Pruebas (ejecutadas)
+- `tests/sim/rooms.test.ts`: 17 pruebas.
+- `tools/e2e/rooms.cjs`: 14/14, con capturas. Añadido a `run-all.sh`.
+- Expectativas actualizadas por el cambio intencionado de tamaños:
+  - esquema 19 en `pets`, `petCare` y `techgen`;
+  - medidas de los edificios en `expansion.cjs`, `bigproduction.cjs` y `layouts.cjs`;
+  - tope del catálogo en `office.test.ts`, que cuenta aparte las tres piezas de pared (el tope de 120 muebles sigue igual).
+- **Unitarias completas:** 1174/1174.
+- **Batería e2e (82 suites):** todas en verde. Detalle en el estado de ROADMAP:
+  - 33 suites se repitieron porque el servidor de vista previa se paró por límite de tiempo;
+  - `routines` es inestable y pasó al repetirla.
+- **Auditoría:** limpia. **webprod:** 13/13. **Primeros minutos:** sin errores.
+- **Economía:** sin cambios. Ninguna estrategia del simulador pasa de 9 personas, así que las capacidades nuevas (12 y 20) no alteran sus resultados. Los precios y alquileres son los mismos.
+- **No probado** en dispositivos reales.
+
+---
+
 ## 2026-12-29 — Coste de los empleados (D-221)
 
 Pedido del titular: en el año 5 estaba endeudado y casi sin salida. Hay que abaratar algo los empleados sin quitar el reto.

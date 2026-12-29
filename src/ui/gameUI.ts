@@ -802,7 +802,7 @@ export class GameUI {
       h('div.who', null, h('div.t', null, c.name), h('div.d', null, `${t(`trait.${c.trait}`)} · ${t('team.salary_week', { salary: c.salary })}`)),
       h('button.big-btn.mint.small', { id: 'hub-hire', dataset: { hire: c.id }, disabled: poor, title: poor ? t('error.not_enough_money') : '', 'aria-label': `${t('team.hire')}: ${c.name}`, onclick: () => {
         const r = this.game.dispatch({ type: 'hire', candidateId: c.id });
-        if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+        if (!r.ok) return this.toast(r.error === 'team_full' ? this.teamFullText(this.game.state) : t(`error.${r.error}`), 'alert');
         this.showOverview();
       } }, t('team.hire')));
   }
@@ -3588,7 +3588,7 @@ export class GameUI {
       ))),
       // B7 (D-210): the candidates first, so hiring stays two taps away when the window turns pages.
       h('div.section', null, h('div.label', null, t('team.candidates')),
-        full ? h('p.hint', null, t('team.full')) :
+        full ? h('p.hint.warn', { id: 'team-full' }, this.teamFullText(s)) :
         !s.hiring.candidates.length ? h('p.hint', null, t('team.no_candidates', { day: s.hiring.nextRefreshDay })) :
         ((cards) => h('div.offers', null, ...cards.slice(0, 2), cards.length > 2 ? this.more('team-cands', t('team.more_candidates', { n: cards.length - 2 }), ...cards.slice(2)) : null))(s.hiring.candidates.map((c) => {
           const reason = free === 0 ? 'no_free_desk' : s.company.money < c.salary ? 'not_enough_money' : null;
@@ -3600,7 +3600,7 @@ export class GameUI {
                 c.customId && `custom.${c.customId}.intro` in CATALOGS.es ? h('div.d.custom-intro', null, t(`custom.${c.customId}.intro`)) : null),
               h('button.big-btn.mint.small', { dataset: { hire: c.id }, disabled: !!reason, title: reason ? t(`error.${reason}`) : '', onclick: () => {
                 const r = this.game.dispatch({ type: 'hire', candidateId: c.id });
-                if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
+                if (!r.ok) return this.toast(r.error === 'team_full' ? this.teamFullText(this.game.state) : t(`error.${r.error}`), 'alert');
                 this.closeModal(true);
               } }, t('team.hire'))),
             h('div.row', null,
@@ -3627,6 +3627,14 @@ export class GameUI {
         !full && free === 0, !!NEXT_SIZE[s.office.size ?? 'room'] && unlocked(s, 'expansion') && (full || free === 0)),
     );
     this.openModal('team', card, { cls: 'desk-side' });
+  }
+
+  /** D-222: a full office says how many fit, and which building (and how many people) comes next. */
+  private teamFullText(s: GameState): string {
+    const size = (s.office.size ?? 'room') as keyof typeof OFFICE_SIZES;
+    const next = NEXT_SIZE[size];
+    const n = maxEmployees(s) + 1; // the founder counts
+    return next ? t('team.full_next', { n, office: t(`office.${next}`), m: OFFICE_SIZES[next].maxEmployees + 1 }) : t('team.full_max', { n });
   }
 
   // ---------------------------------------------------------------- work
@@ -4871,6 +4879,9 @@ export class GameUI {
       h('ul.expand-list', null,
         h('li', null, t('expand.space', { w: spec.w, d: spec.d, cw: s.office.w || cur.w, cd: s.office.d || cur.d })),
         h('li', null, t('expand.people', { n: spec.maxEmployees + 1 })),
+        // D-222: how much more floor, and what it opens (rooms from the studio on).
+        h('li', null, t('expand.area', { x: fmtNum1((spec.w * spec.d) / Math.max(1, (s.office.w || cur.w) * (s.office.d || cur.d))) })),
+        h('li', null, t(`expand.rooms.${next}`)),
         h('li', null, t('move.always_kept')),
         h('li', null, t('expand.rent', { rent: spec.rent })),
       ),

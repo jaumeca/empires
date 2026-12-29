@@ -83,7 +83,7 @@ async function run(browser, label, ctxOpts) {
   await page.click('[data-layout="zones"]');
   await page.waitForTimeout(600);
   const big = await page.evaluate(() => { const E = window.__empires, s = E.game.state; return { size: s.office.size, w: s.office.w, d: s.office.d, layout: s.office.layout, valid: E.officeValid() }; });
-  check(`${label}: in the own building (bigger now), the zones layout fits a full team`, big.size === 'campus' && big.w === 29 && big.layout === 'zones' && big.valid, JSON.stringify(big));
+  check(`${label}: in the own building (bigger now), the zones layout fits a full team`, big.size === 'campus' && big.w === 40 && big.layout === 'zones' && big.valid, JSON.stringify(big));
   r = await roomClear(page);
   check(`${label}: …and the whole room is in view between the bars`, r.ok, JSON.stringify(r));
   await page.screenshot({ path: path.join(out, `${label}-campus.png`) });

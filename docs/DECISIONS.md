@@ -1819,6 +1819,39 @@ Lo que no cambia:
 - **Detalle completo:** `docs/ECONOMIA.md` §5.9.
 - **Pruebas:** `tests/sim/staffcost.test.ts` (5; 3 fallan con los valores anteriores).
 
+## D-222 — Oficinas mucho más grandes, capacidad por edificio y salas con paredes [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (petición del titular «Oficinas grandes, plantas y salas»; valores y alcance revisables cuando juegue)
+
+**Problema:** mudarse no se notaba (el edificio propio era 29×19), no había paredes interiores y la oficina no podía parecer una empresa real.
+
+**Decisión:**
+- **Edificios:**
+  - estudio 17×13 → **20×15**;
+  - sede 23×17 → **30×22**, de 10 a **12** personas;
+  - edificio propio 29×19 → **40×28**, de 14 a **20** personas;
+  - el cuarto no cambia (12×9, 3 personas);
+  - mismos precios y alquileres.
+- **Partidas guardadas:** su edificio crece al cargar (esquema 19, crece hacia delante como en una mudanza; ningún mueble se mueve).
+- **Capacidad:** la ventana del equipo y la contratación dicen cuántas personas caben y qué edificio viene después, con su capacidad. Sigue haciendo falta una mesa libre por persona.
+- **Salas** (desde el estudio):
+  - un tipo (8: desarrollo, reuniones, dirección, investigación, descanso, servidores, diseño y pruebas, recepción) y una caja guardada en `office.rooms`;
+  - paredes y puerta como piezas normales (`wall_partition`, `wall_glass`, `door_frame`), colocadas como una zona lista;
+  - dos salas pueden compartir pared, y la del edificio cierra la sala;
+  - las comprobaciones del editor garantizan que toda sala tiene entrada.
+- **Sin bonificaciones:** cada sala dice lo que tiene y lo que le falta, pero no da ninguna ventaja (el titular no quiere bonificaciones artificiales sin un sistema detrás).
+- **Rendimiento:** todas las paredes se dibujan en una malla (más una para el cristal).
+
+**Descartadas:**
+- Habitaciones como entidad aparte con su propia geometría: un segundo sistema de colisiones y de edición.
+- Paredes a altura completa: tapan el interior desde la cámara isométrica.
+- Varias plantas: queda como [FUTURO] (segunda cuadrícula, rutas entre plantas y cámara por planta).
+
+**Detalle:** `docs/OFICINAS.md`.
+
+**Pruebas:**
+- `tests/sim/rooms.test.ts` (17);
+- `tools/e2e/rooms.cjs` (14 comprobaciones, en `run-all.sh`).
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

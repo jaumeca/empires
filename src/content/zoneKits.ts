@@ -1,4 +1,5 @@
 import type { Rot } from '../sim/model/state';
+import { parseRoomKit, roomBox, roomDef, roomKitId, roomParts } from './rooms';
 
 /**
  * Ready-made zones (B3, D-206): about four pieces that go well together, laid out
@@ -13,8 +14,8 @@ import type { Rot } from '../sim/model/state';
  */
 export interface KitPart { defId: string; dx: number; dz: number; rot: Rot }
 export type KitId = 'rest' | 'meeting' | 'creative' | 'games' | 'double_desk' | 'pets';
-/** `icon`: the name of one of the game's icons (render/icons.ts). */
-export interface ZoneKit { id: KitId; w: number; d: number; parts: KitPart[]; icon: string }
+/** `icon`: the name of one of the game's icons (render/icons.ts). D-222: a room's walls are a generated kit (`room:…`). */
+export interface ZoneKit { id: KitId | `room:${string}`; w: number; d: number; parts: KitPart[]; icon: string }
 
 export const ZONE_KITS: readonly ZoneKit[] = [
   {
@@ -75,5 +76,7 @@ export const ZONE_KITS: readonly ZoneKit[] = [
 ];
 
 export function getKit(id: string): ZoneKit | undefined {
+  const room = parseRoomKit(id);
+  if (room) return { id: roomKitId(room) as `room:${string}`, ...roomBox(room), parts: roomParts(room), icon: roomDef(room.kind)!.icon };
   return ZONE_KITS.find((k) => k.id === id);
 }
