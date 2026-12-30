@@ -44,9 +44,8 @@ async function run(browser, label, viewport) {
   check(`${label}: know-how per area with its level (a genre family and graphics)`, know.some((k) => k.startsWith('sports:')) && know.some((k) => k.startsWith('graphics:')), know.join(','));
   const gives = await page.textContent('#research-know');
   check(`${label}: each level says what it gives`, /de nota en sus juegos|score on its games/.test(gives) && /más rápidas|faster/.test(gives), gives.slice(0, 160));
-  await page.click('#research-tree summary').catch(() => {});
-  await page.waitForTimeout(250);
-  const need = await page.$$eval('[data-need="tech_needs_know"]', (xs) => xs.map((x) => x.textContent));
+  // D-230: on the map, each locked box says what it needs when tapped.
+  const need = await page.evaluate(() => { const out = []; for (const b of document.querySelectorAll('#research-map .tech-node.locked')) { b.click(); const n = document.querySelector('#tech-detail [data-need="tech_needs_know"]'); if (n) out.push(n.textContent); } return out; });
   check(`${label}: a research that needs experience says which and how much the studio has`, need.some((t) => /(Necesita experiencia|Needs experience).*(Hardware).*(2)/.test(t) && /(tenéis nivel|you have level) 1/.test(t)), need.join(' | ').slice(0, 200));
   await page.screenshot({ path: path.join(out, `${label}-research.png`) });
   await closeAll();

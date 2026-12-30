@@ -55,7 +55,7 @@ import { RIVAL_STYLE, rivalTechPath, rivalTitle } from '../sim/systems/industry'
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
 import { identityText } from '../sim/systems/identity';
 import { knowHow, knowLevel, KNOW, KNOW_SKILLS, type KnowArea } from '../sim/systems/knowhow';
-import { ENGINE_VERSION, hwBranchesOpen, newTools, idleTools, idleToolsCost, openTopics, topicOpened, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
+import { ENGINE_VERSION, hwBranchesOpen, labDays, newTools, idleTools, idleToolsCost, openTopics, topicOpened, researchBlock, researchCost, researchWork, studioSpecialty, techLevel, techUnlock } from '../sim/systems/research';
 import { labelOpen, pitchRead, fundBlock } from '../sim/systems/label';
 import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TAX_FREE, TAX_RATE, total, yearOf } from '../sim/systems/finance';
 import { getTech, HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
@@ -666,7 +666,7 @@ export class GameUI {
       // UX (D-175): the second team is a line inside the project's pill (one control, not two); its game,
       // its job or «free» — the project panel then switches to it, or gives it a game.
       const side = sideActivity(s);
-      const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : side === 'support' ? t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) }) : '';
+      const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'support' ? t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) }) : '';
       const second = p2Live
         ? h('span.pill-second', { id: 'hud-second' }, icon('team', 14), h('span.t', null, `${t('hud.second_game')} · ${projectName(p2Live)}`), h('span.bar.mini', null, h('i', { style: { width: `${Math.round(Math.min(1, productionProgress(p2Live)) * 100)}%` } })))
         : what ? h('span.pill-second', { id: 'hud-side' }, icon('team', 14), h('span.t', null, `${t('teams.side')}: ${what}`))
@@ -704,12 +704,7 @@ export class GameUI {
           h('div.bar.contract', null, r.bar),
         ),
       );
-    } else if (s.research) {
-      // 0.30.0 (D-091): the whole team researching.
-      bottom.append(h('button.pill.project-pill.contract.support', { id: 'hud-research-pill', onclick: () => this.showResearch() },
-        h('div', null, h('div.name', null, t('research.pill', { tech: s.research.techId })), h('div.phase', null, t('research.button'))),
-        h('div.bar.contract', null, h('i', { style: { width: `${Math.round(Math.min(1, s.research.done / s.research.work) * 100)}%` } }))));
-    } else if (!this.modal) {
+    } else if (!this.modal) { // D-230: research is the lab's — it never takes the bottom bar
       bottom.append(...[
         h('button.big-btn.mint', { id: 'hud-new-project', onclick: () => this.showNewProject() }, s.projects.length ? t('hud.new_project') : t('hud.first_project')),
         unlocked(s, 'contracts') ? h(`button.big-btn.ghost.badge-host${isFresh(s, 'contracts') ? '.fresh' : ''}`, { id: 'hud-contracts', onclick: () => this.showContracts() }, t('work.contracts'), s.contracts.offers.length ? h('span.count', null, ` (${s.contracts.offers.length})`) : null) : null,
@@ -2875,9 +2870,9 @@ export class GameUI {
       return h('div.seg.pp-switch', { id: 'pp-switch', role: 'group', 'aria-label': t('teams.title') }, tab('pp-tab-main', main, projectName(main)), tab('pp-tab-second', p2, `${t('hud.second_game')} · ${projectName(p2)}`));
     }
     const side = sideActivity(s);
-    if (side === 'contract' || side === 'support' || side === 'research') {
-      const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
-      return h('button.goal-line.pp-second', { id: 'pp-side', onclick: () => (side === 'contract' ? this.showContract() : side === 'research' ? this.showResearch() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`), h('span.go', { 'aria-hidden': 'true' }, '›'));
+    if (side === 'contract' || side === 'support') {
+      const what = side === 'contract' ? t('contract.pill', { client: s.contracts.active!.clientId }) : t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) });
+      return h('button.goal-line.pp-second', { id: 'pp-side', onclick: () => (side === 'contract' ? this.showContract() : this.showProducts()) }, icon('team', 16), h('span', null, `${t('teams.side')}: ${what}`), h('span.go', { 'aria-hidden': 'true' }, '›'));
     }
     if (!side && canStartSide(s)) return h('button.goal-line.pp-second.free', { id: 'pp-second-new', onclick: () => this.showNewProject({ second: true }) }, icon('team', 16), h('span', null, t('pp.second_new')), h('span.go', { 'aria-hidden': 'true' }, '›'));
     // D-227: teams open but nobody on the second one: say what it is for and take the player there.
@@ -4545,8 +4540,7 @@ export class GameUI {
     const mates = mainTeam(s).filter((e) => e.id !== s.founderId);
     const sideWhat = side === 'game' && p2 ? t('teams.doing.game', { name: projectName(p2) })
       : side === 'contract' ? t('teams.doing.contract', { client: s.contracts.active!.clientId })
-      : side === 'support' ? t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) })
-      : side === 'research' ? t('research.pill', { tech: s.research!.techId }) : null;
+      : side === 'support' ? t(`support.pill.${s.support!.kind}`, { project: projectName(getProject(s, s.support!.projectId)!) }) : null;
     const mainWhat = main ? t('teams.doing.game', { name: projectName(main) }) : null;
     const person = (e: Empirian, onSide: boolean) => h(`button.team-pill${onSide ? '.side' : ''}`, {
       dataset: { teamToggle: e.id }, title: t(onSide ? 'teams.move_main' : 'teams.move_side', { name: e.name }), onclick: () => {
@@ -4869,69 +4863,95 @@ export class GameUI {
         r.level ? h('div.d', null, gives(r.area, r.level)) : h('div.d', null, how(r.area))))) : h('p.hint', null, t('know.empty')));
   }
 
-  showResearch(): void {
+  showResearch(selected?: string): void {
     const s = this.state;
     const r = s.research;
     const idle = idleTools(s);
-    const days = (work: number) => Math.max(1, Math.round(work / (SIM_CONFIG.work.basePointsPerTick * SIM_CONFIG.ticksPerDay * Math.max(1, (s.activeProjectId ? sideTeam(s).length : s.empirians.length)))));
-    // UX (D-173): what is being researched, and what can be researched now (one line each, with its button);
-    // what every tool does and the whole tree, folded.
-    const startBtn = (techId: string, lvl: number, block: string | null) => h('button.big-btn.mint.small', { dataset: { research: techId }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
-      const res = this.game.dispatch({ type: 'start_research', techId });
-      if (!res.ok) return this.toast(t(`error.${res.error}`));
-      this.closeModal(true);
-    } }, t(lvl ? 'research.refine_short' : 'research.start_short', { cost: researchCost(s, techId), days: days(researchWork(s, techId)) }));
-    const open = TECHS.filter((tech) => { const b = researchBlock(s, tech.id); return techLevel(s, tech.id) < 2 && b !== 'tech_requires' && b !== 'tech_office' && b !== 'tech_later'; });
-    const fresh = newTools(s).filter((id) => s.progress?.techs?.includes(id)); // B5 (D-208): presented, not built yet
-    // HW (D-183): the hardware branches show once the studio can reach them; until then, one line says they will come.
+    const days = (work: number) => labDays(work); // D-230: the lab's days, whoever is in the team
     const hwOpen = hwBranchesOpen(s);
     const branches = TECH_BRANCHES.filter((b) => hwOpen || !HW_BRANCHES.includes(b));
     const sp = studioSpecialty(s);
+    const fresh = newTools(s).filter((id) => s.progress?.techs?.includes(id)); // B5 (D-208): presented, not built yet
+    // D-230: a map of the research — each branch a column, its tools by tier (basic, advanced, cutting-edge),
+    // joined by a line to what they open. A box's state reads at a glance: owned, can start, needs something
+    // first, in the lab now. Tapping one shows what it does and its button below.
+    const state = (id: string) => {
+      const lvl = techLevel(s, id);
+      if (r?.techId === id) return 'now';
+      const b = researchBlock(s, id);
+      if (lvl >= 2 || b === 'tech_maxed') return 'done';
+      if (lvl) return 'owned';
+      return b === null || b === 'not_enough_money' || b === 'no_reserve' || b === 'research_in_progress' ? 'ready' : 'locked';
+    };
+    const firstPick = selected ?? r?.techId ?? fresh[fresh.length - 1] ?? TECHS.find((x) => branches.includes(x.branch) && state(x.id) === 'ready')?.id ?? TECHS[0]!.id;
+    let pick = firstPick;
+    const detail = h('div.tech-detail', { id: 'tech-detail' });
+    const drawDetail = () => {
+      clear(detail);
+      const tech = getTech(pick);
+      const lvl = techLevel(s, tech.id);
+      const block = researchBlock(s, tech.id);
+      const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).filter((id) => techLevel(s, id) < 1).map((id) => t(`tech.${id}.name`)).join(', ') })
+        : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : block === 'tech_needs_know' ? this.knowNeedText(tech.needsKnow!) : block === 'tech_later' ? t('research.later_branches') : null;
+      detail.dataset.techInfo = tech.id;
+      detail.append(...[
+        h('div.t', null, icon(lvl ? 'star' : 'flask', 18), ` ${t(`tech.${tech.id}.name`)}`, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), fresh.includes(tech.id) && !lvl ? h('span.chip.good', null, t('tech.new')) : null),
+        h('div.d', null, t(`tech.${tech.id}.desc`)),
+        tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
+        need ? h('div.hint', { dataset: { need: block! } }, need) : null,
+        lvl ? h('div.row', null, h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })),
+          idle.includes(tech.id) ? h('span.chip.warn', { dataset: { idle: tech.id } }, t('research.idle', { cost: SIM_CONFIG.tree.idleSeat * s.empirians.length })) : null) : null,
+        idle.includes(tech.id) ? h('div.hint', null, t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length })) : null,
+        r?.techId === tech.id ? null : block === 'tech_maxed' || block === 'tech_requires' || block === 'tech_office' || block === 'tech_needs_know' || block === 'tech_later' ? null
+          : h('button.big-btn.mint', { dataset: { research: tech.id }, disabled: !!block, title: block ? t(`error.${block}`) : '', onclick: () => {
+            const res = this.game.dispatch({ type: 'start_research', techId: tech.id });
+            if (!res.ok) return this.toast(t(`error.${res.error}`));
+            this.toast(t('research.started', { tech: tech.id, days: days(researchWork(s, tech.id)) }), 'flask');
+            this.showResearch(tech.id);
+          } }, t(lvl ? 'research.refine' : 'research.start', { cost: researchCost(s, tech.id), days: days(researchWork(s, tech.id)) })),
+        block && block !== 'tech_maxed' && block !== 'tech_requires' && block !== 'tech_office' && block !== 'tech_needs_know' && block !== 'tech_later' ? h('div.hint', null, t(`error.${block}`)) : null,
+      ].filter((x): x is HTMLDivElement | HTMLButtonElement => !!x));
+      for (const b of map.querySelectorAll<HTMLElement>('.tech-node')) { b.classList.toggle('picked', b.dataset.tech === pick); b.setAttribute('aria-pressed', String(b.dataset.tech === pick)); }
+    };
+    const node = (tech: (typeof TECHS)[number]) => {
+      const st = state(tech.id);
+      const lvl = techLevel(s, tech.id);
+      const sub = st === 'now' ? t('research.node.now', { days: Math.max(1, Math.ceil((r!.work - r!.done) / SIM_CONFIG.tree.labPointsPerDay)) })
+        : st === 'owned' || st === 'done' ? t(`research.level.${lvl}`)
+        : st === 'ready' ? t('research.start_short', { cost: researchCost(s, tech.id), days: days(researchWork(s, tech.id)) })
+        : t('research.node.locked');
+      return h(`button.tech-node.${st}${lvl ? '.owned' : ''}${fresh.includes(tech.id) && !lvl ? '.fresh' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) }, 'aria-pressed': 'false', onclick: () => { pick = tech.id; drawDetail(); } },
+        h('span.n', null, icon(st === 'now' ? 'flask' : lvl ? 'star' : st === 'locked' ? 'key' : 'idea', 14), ' ', t(`tech.${tech.id}.name`)),
+        h('span.s', null, sub),
+        st === 'now' ? h('span.bar.mini', null, h('i', { style: { width: `${Math.round(Math.min(1, r!.done / r!.work) * 100)}%` } })) : null);
+    };
+    const map = h('div.tech-map', { id: 'research-map', role: 'group', 'aria-label': t('research.map') },
+      ...branches.map((branch) => h('div.tech-col.tech-branch', { dataset: { branch } },
+        h('h3', null, t(`tech.branch.${branch}`)),
+        ...([1, 2, 3] as const).map((tier) => {
+          const list = TECHS.filter((x) => x.branch === branch && x.tier === tier);
+          return list.length ? h(`div.tech-tier.t${tier}`, { dataset: { tier: String(tier) } }, ...list.map(node)) : null;
+        }))));
     const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(), this.hubHead('studio', 'research'),
       h('h2', null, t('research.title')),
-      s.activeProjectId ? h('p.hint', null, t('research.side')) : null,
+      h('p.sub', { id: 'research-lab' }, icon('flask', 16), ` ${t('research.lab')}`),
+      r ? h('div.section.research-now', { id: 'research-now' }, h('p', null, icon('flask', 16), ` ${t('research.working_days', { tech: r.techId, days: Math.max(1, Math.ceil((r.work - r.done) / SIM_CONFIG.tree.labPointsPerDay)) })}`),
+        h('div.bar.contract', null, h('i', { style: { width: `${Math.round(Math.min(1, r.done / r.work) * 100)}%` } })),
+        h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
       // D-151: tools none of the latest games used cost licences for nothing.
       idle.length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idle.length, cost: idleToolsCost(s) })) : null,
-      r ? h('div.section.research-now', null, h('p', null, icon('flask', 16), ` ${t('research.working', { tech: r.techId, pct: Math.min(1, r.done / r.work) })}`), h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
-      sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : null,
+      sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')),
+      h('div.section', { id: 'research-tree' }, h('div.label', null, t('research.map')),
+        h('div.tech-legend', null, ...(['ready', 'owned', 'locked', 'now'] as const).map((k) => h(`span.lg.${k}`, null, t(`research.legend.${k}`)))),
+        map, detail,
+        hwOpen ? null : h('p.hint', { id: 'research-later' }, t('research.later_branches'))),
       this.engineBox(days),
       this.knowBox(),
-      open.length ? ((rows) => h('div.section', null, h('div.label', null, t('research.open_now')),
-        h('div.tech-open', null, ...rows.slice(0, 4)),
-        rows.length > 4 ? this.more('research-more-open', t('research.more_open', { n: rows.length - 4 }), h('div.tech-open', null, ...rows.slice(4))) : null))(
-        // B5 (D-208): the tools just presented first («New»), then the cheapest: what the studio can start soonest.
-        [...open].sort((x, y) => Number(fresh.includes(y.id)) - Number(fresh.includes(x.id)) || researchCost(s, x.id) - researchCost(s, y.id)).map((tech) => {
-          const lvl = techLevel(s, tech.id);
-          return h(`div.tech-row${lvl ? '.owned' : ''}${fresh.includes(tech.id) ? '.fresh' : ''}`, { dataset: { tech: tech.id, tier: String(tech.tier) } },
-            h('div.tech-what', null, h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`, fresh.includes(tech.id) ? h('span.chip.good', null, t('tech.new')) : null),
-              tech.unlocks ? h('div.d', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
-              // EC (D-197): a visible requirement — the experience it still needs.
-              researchBlock(s, tech.id) === 'tech_needs_know' ? h('div.hint', { dataset: { need: 'tech_needs_know' } }, this.knowNeedText(tech.needsKnow!)) : null),
-            startBtn(tech.id, lvl, researchBlock(s, tech.id)));
-        })) : h('p.hint', null, t('research.all_done')),
-      this.more('research-tree', t('research.tree'),
-        h('p.sub', null, t('research.sub')),
-        sp ? null : h('p.hint', null, t('research.specialty_none')),
-        // 0.36.0 (D-102): the tree, by branch — what each tool needs and what it opens; what the studio is known for.
-        hwOpen ? null : h('p.hint', { id: 'research-later' }, t('research.later_branches')),
-        h('div.tech-tree', null, ...branches.map((branch) => h('div.tech-branch', { dataset: { branch } },
-          h('h3', null, t(`tech.branch.${branch}`)),
-          ...TECHS.filter((tech) => tech.branch === branch).map((tech) => {
-            const lvl = techLevel(s, tech.id);
-            const block = researchBlock(s, tech.id);
-            const need = block === 'tech_requires' ? t('research.needs', { tools: (tech.requires ?? []).map((id) => t(`tech.${id}.name`)).join(', ') })
-              : block === 'tech_office' ? t(`research.needs_office.${tech.office}`) : block === 'tech_needs_know' ? this.knowNeedText(tech.needsKnow!) : null;
-            return h(`div.tech${lvl ? '.owned' : ''}${tech.tier >= 2 ? `.tier${tech.tier}` : ''}`, { dataset: { techInfo: tech.id, tier: String(tech.tier) } },
-              h('div.t', null, icon(lvl ? 'star' : 'idea', 16), ` ${t(`tech.${tech.id}.name`)}`),
-              h('div.d', null, t(`tech.${tech.id}.desc`)),
-              tech.unlocks ? h('div.d.opens', null, t('research.opens', { what: t(`tech.unlock.${tech.unlocks}`) })) : null,
-              h('div.row', null, h(`span.chip${lvl ? '.good' : ''}`, null, t(`research.level.${lvl}`)), lvl ? h('span.chip', null, t('research.upkeep', { upkeep: tech.upkeep })) : null,
-                idle.includes(tech.id) ? h('span.chip.warn', { dataset: { idle: tech.id }, title: t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length }) }, t('research.idle', { cost: SIM_CONFIG.tree.idleSeat * s.empirians.length })) : null),
-              idle.includes(tech.id) ? h('div.hint', null, t('research.idle_why', { games: SIM_CONFIG.tree.idleGames, people: s.empirians.length })) : null,
-              need ? h('div.hint', { dataset: { need: block! } }, need) : null);
-          }))))),
     );
     this.openModal('research', card, { cls: 'desk-side' });
+    drawDetail();
+    // The picked box in view (the map scrolls sideways on narrow screens).
+    map.querySelector<HTMLElement>('.tech-node.picked')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   /**

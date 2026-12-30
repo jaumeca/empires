@@ -263,7 +263,6 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
       // 0.29.0 (D-089): with a second team, the game can start while it keeps the contract / support job.
       if (state.contracts.active && !canStartGameBeside(state)) return fail('contract_in_progress');
       if (state.support && !canStartGameBeside(state)) return fail('support_in_progress');
-      if (state.research && !canStartGameBeside(state)) return fail('research_in_progress');
       try {
         getTopic(cmd.topicId);
       } catch {

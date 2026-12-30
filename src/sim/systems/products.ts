@@ -123,7 +123,7 @@ function sagaEntries(state: GameState, root: Project): Project[] {
 export function busy(state: GameState): string | null {
   // 0.29.0 (D-089): next to a game in progress only with a second team.
   if (state.activeProjectId && !canStartSide(state)) return 'busy';
-  return state.contracts.active || state.support || state.research ? 'busy' : null;
+  return state.contracts.active || state.support ? 'busy' : null; // D-230: research does not take the team
 }
 
 /** Work points: patches grow with the bugs left; each update costs more than the last. */

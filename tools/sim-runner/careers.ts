@@ -52,7 +52,7 @@ export interface Strategy {
   sideTeam?: number;
   /** 0.27.0: announce every game with this promise and campaign (once the newspaper is unlocked). */
   announce?: { promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 };
-  /** 0.30.0 (D-091): research these techs in order between jobs (whole team, or the second team next to a game). */
+  /** 0.30.0 (D-091): research these techs in order (D-230: by the lab, whenever it is free). */
   research?: string[];
   /** Measurement only: start with these tools already owned (to isolate their effect). */
   presetTech?: Record<string, number>;
@@ -418,15 +418,21 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
     }
     // 0.33.0 (D-096): a fan meetup when possible.
     if (st.meetup && canMeetup(s) === 'ok' && s.company.money > meetupCost(s) + 20000 && g.dispatch({ type: 'community_meetup' }).ok) { meetups++; continue; }
+    // D-230: the lab researches on its own (money, not the team's time) — a player starts the next tool
+    // whenever the lab is free and the money allows, with or without a game in progress.
+    if (st.completeResearch) fixQueue(s, st);
+    if (st.research?.length && unlocked(s, 'research') && !s.research) {
+      const t = st.research[0]!;
+      const b = researchBlock(s, t);
+      if (b === 'tech_maxed') st.research.shift();
+      else if (b === null && s.company.money > getTech(t).cost + 20000 && g.dispatch({ type: 'start_research', techId: t }).ok) { st.research.shift(); researched++; continue; }
+    }
+    // HW (D-189): a new engine version when it falls behind.
+    if (st.engineUpkeep && s.company.engine && engineBehind(s) > 0 && researchBlock(s, ENGINE_VERSION) === null && s.company.money > 150000 && g.dispatch({ type: 'start_research', techId: ENGINE_VERSION }).ok) { engineVersions++; continue; }
     // 0.29.0: a second team on contracts next to the game.
     if (st.sideTeam && unlocked(s, 'teams')) {
       const staff = s.empirians.filter((e) => e.id !== s.founderId);
       staff.forEach((e, i) => { const want = i < st.sideTeam! ? 'side' : 'main'; if ((e.team === 'side') !== (want === 'side')) g.dispatch({ type: 'set_team', empirianId: e.id, team: want }); });
-      if (st.completeResearch) fixQueue(s, st);
-      if (st.research?.length && unlocked(s, 'research') && canStartSide(s)) {
-        const t = st.research[0]!;
-        if (researchBlock(s, t) === null && s.company.money > getTech(t).cost + 20000 && g.dispatch({ type: 'start_research', techId: t }).ok) { st.research.shift(); researched++; continue; }
-      }
       if (st.secondGame && canStartSide(s) && s.company.money > 20000) {
         const r = g.dispatch({ type: 'start_project', name: `S${ctx.games}`, topicId: 'kart', size: 'small', focus: getTopic('kart').idealFocus, budget: 1500, days: 42, price: 9.99, secondTeam: true });
         if (r.ok) { seconds++; continue; }
@@ -436,17 +442,7 @@ export function career(seed: number, st: Strategy, horizon = 365, watch?: (s: Ga
         if (g.dispatch({ type: 'accept_contract', offerId: best.id }).ok) { contracts += 0; continue; }
       }
     }
-    if (!s.activeProjectId && !s.contracts.active && !s.support && !s.research && s.day >= idleUntil) {
-      // 0.30.0: research between jobs (everyone) when there is no second team for it.
-      if (st.completeResearch) fixQueue(s, st);
-      if (st.research?.length && !st.sideTeam && unlocked(s, 'research')) {
-        const t = st.research[0]!;
-        const b = researchBlock(s, t);
-        if (b === 'tech_maxed') st.research.shift();
-        else if (b === null && s.company.money > getTech(t).cost + 20000 && g.dispatch({ type: 'start_research', techId: t }).ok) { st.research.shift(); researched++; continue; }
-      }
-      // HW (D-189): a new engine version when it falls behind.
-      if (st.engineUpkeep && s.company.engine && engineBehind(s) > 0 && researchBlock(s, ENGINE_VERSION) === null && s.company.money > 150000 && g.dispatch({ type: 'start_research', techId: ENGINE_VERSION }).ok) { engineVersions++; continue; }
+    if (!s.activeProjectId && !s.contracts.active && !s.support && s.day >= idleUntil) { // D-230: research no longer keeps the team idle
       // HW (D-186): a sensible player retires a console that no longer pays its production line (a quarter in a row).
       if (st.console?.retire) for (const c of liveConsoles(s)) {
         const last = c.weekly.slice(-13);

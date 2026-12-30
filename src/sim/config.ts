@@ -770,6 +770,12 @@ export const SIM_CONFIG = {
   /** Big productions (0.26.0, D-080). Measured with tools/sim-runner/economy20.report.ts (strategy L). */
   /** 0.36.0 (D-102): what the research tree's possibilities cost and do. */
   tree: {
+    /**
+     * D-230: research is done by the studio's lab, not by the team — it costs money, never anyone's time,
+     * and runs while the team makes games. Work points the lab does a day (a tier-1 tool ~1–2 weeks,
+     * tier 2 ~3–5 weeks, tier 3 ~2 months).
+     */
+    labPointsPerDay: 28,
     /** D-151: an owned tool none of the last idleGames games used costs idleSeat a day per person (licences for nothing). */
     idleGames: 3,
     idleSeat: 30,

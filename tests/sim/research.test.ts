@@ -3,7 +3,8 @@ import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { unlockAll, unlocked } from '../../src/sim/systems/progress';
 import { effectiveRisk } from '../../src/sim/systems/features';
-import { idleTools, idleToolsCost, researchBlock, techEffect, techLevel, techUpkeep, PARTIAL_CHANCE } from '../../src/sim/systems/research';
+import { idleTools, idleToolsCost, labDays, researchBlock, researchCost, researchWork, techEffect, techLevel, techUpkeep, PARTIAL_CHANCE } from '../../src/sim/systems/research';
+import { gameWorkers, sideActivity } from '../../src/sim/systems/teams';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { getFeature } from '../../src/content/features';
 import { getTech, TECHS } from '../../src/content/tech';
@@ -64,17 +65,33 @@ describe('research (D-091)', () => {
     expect(TECHS.every((t) => Object.keys(t.effect).length > 0 || !!t.unlocks)).toBe(true);
   });
 
-  it('next to a game only with a second team; the second team researches while the main one makes the game', () => {
+  // D-230 (design change, was «next to a game only with a second team»): the lab researches on its own —
+  // it costs money, never the team's time, and goes on while the whole team makes a game.
+  it('D-230: research starts next to a game with nobody on a second team, and the whole team keeps on the game', () => {
     const g = studio(4);
     g.dispatch({ type: 'start_project', name: 'Juego', topicId: 'kart', size: 'small', focus: 0.6, budget: 500, days: 56, price: 9.99 });
-    expect(researchBlock(g.state, 'netcode')).toBe('busy');
-    g.dispatch({ type: 'set_team', empirianId: 'E-r1', team: 'side' });
+    expect(researchBlock(g.state, 'netcode')).toBeNull();
+    const m0 = g.state.company.money;
     expect(g.dispatch({ type: 'start_research', techId: 'netcode' }).ok).toBe(true);
+    expect(g.state.company.money).toBe(m0 - researchCost(g.state, 'netcode')); // paid up front
+    expect(sideActivity(g.state)).toBeNull(); // nobody is taken off the game
+    expect(gameWorkers(g.state).length).toBe(g.state.empirians.length);
     const p = g.state.projects[0]!;
     const w0 = p.workDone.design + p.workDone.tech, r0 = g.state.research!.done;
-    for (let i = 0; i < 24; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1]!.id }); else g.tick(); }
+    for (let i = 0; i < SIM_CONFIG.ticksPerDay * 3; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1]!.id }); else g.tick(); }
     expect(p.workDone.design + p.workDone.tech).toBeGreaterThan(w0);
     expect(g.state.research!.done).toBeGreaterThan(r0);
+  });
+
+  it('D-230: the lab takes the same days whoever is in the team, and contracts and a second game are free to start', () => {
+    const days = (people: number) => { const g = studio(people); const d0 = g.state.day; g.dispatch({ type: 'start_research', techId: 'netcode' }); finish(g); return g.state.day - d0; };
+    const one = days(1), four = days(4);
+    expect(Math.abs(one - four)).toBeLessThanOrEqual(1);
+    expect(one).toBeGreaterThanOrEqual(labDays(researchWork(studio(1).state, 'netcode')) - 1);
+    const g = studio(4);
+    g.dispatch({ type: 'start_research', techId: 'netcode' });
+    expect(g.dispatch({ type: 'start_project', name: 'Juego', topicId: 'kart', size: 'small', focus: 0.6, budget: 500, days: 56, price: 9.99 }).ok).toBe(true);
+    expect(researchBlock(g.state, 'test_suite')).toBe('research_in_progress'); // one at a time
   });
 
   it('a maxed tool cannot be researched again', () => {
@@ -127,4 +144,27 @@ describe('non-dominance (D-090/D-091, measured with the career simulator)', () =
     const rel = Array.from({ length: 8 }, (_, i) => { const y = career(1500 + i, Y2!, 365 * 3); expect(y.seconds).toBeGreaterThan(3); return y.money / career(1500 + i, Z!, 365 * 3).money - 1; });
     expect(rel.reduce((a, b) => a + b, 0) / rel.length).toBeLessThan(0.2);
   }, 900000);
+});
+
+describe('D-230: old saves with research under way', () => {
+  it('a 0.45 save with a research half done (old team-time rules) finishes it in the lab, keeping what was done', async () => {
+    const { readFileSync } = await import('fs');
+    const { deserialize, serialize } = await import('../../src/sim/save/save');
+    const s0 = deserialize(readFileSync('tests/fixtures/save-v15-0.45-year3.empires', 'utf8'));
+    s0.research = null as never;
+    const free = TECHS.find((t) => researchBlock(s0, t.id) === null && !t.requires?.length)!;
+    expect(free).toBeTruthy();
+    s0.company.money = Math.max(s0.company.money, 500000);
+    // As an old save stores it: a research half done, with the second team on it (the old rules).
+    const g0 = new Game(s0);
+    expect(g0.dispatch({ type: 'start_research', techId: free.id }).ok).toBe(true);
+    g0.state.research!.done = Math.floor(g0.state.research!.work / 2);
+    const g = new Game(deserialize(serialize(g0.state, { gameVersion: '0.45.0', savedAt: '2026-01-01T00:00:00.000Z' })));
+    expect(g.state.research!.done).toBe(Math.floor(g.state.research!.work / 2));
+    const d0 = g.state.day;
+    for (let i = 0; i < 40000 && g.state.research; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[0]!.id }); else g.tick(); }
+    expect(g.state.research).toBeFalsy();
+    expect(techLevel(g.state, free.id)).toBeGreaterThan(0);
+    expect(g.state.day - d0).toBeLessThanOrEqual(labDays(free.work) / 2 + 2); // only the half left
+  });
 });

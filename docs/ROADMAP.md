@@ -15,8 +15,11 @@
 > - ✅ **N4 Sin editoriales al crear un juego (D-226).** Los tratos antiguos se respetan.
 > - ✅ **N5 Segundo equipo claro (D-227):** a la vista en la ventana del equipo, con dos columnas y el siguiente paso.
 > - **Pruebas:** unitarias 1167/1167; batería e2e y auditoría en verde tras el rediseño (detalle en `DEVELOPMENT_LOG.md`). **No probado** en dispositivos reales.
-> - 🟦 **Notas nuevas del titular (30-12), en curso:** oficina nueva amueblada al mudarse; repensar las ideas al crear un juego; investigación como mapa que cuesta dinero y no tiempo; más peso a las elecciones al crear juegos.
-> - **Siguiente tarea recomendada:** la mudanza amueblada (la más acotada); después, el mapa de investigación.
+> - ✅ **N7 Oficina nueva amueblada (D-228):** 2, 4 o 6 mesas montadas según el edificio, gratis; los muebles vienen contigo.
+> - ✅ **N8 Ideas del equipo en el paso del tema (D-229):** cada idea dice qué fija, quién la tuvo y lo que cuesta.
+> - ✅ **N9 Mapa de investigación (D-230):** el laboratorio investiga solo (dinero, no tiempo) mientras hacéis juegos.
+> - 🟦 **N10 Más peso a las elecciones al crear juegos:** en curso.
+> - **Siguiente tarea recomendada:** N10.
 
 > **Estado (2026-12-29, en `desarrollo`, sin integrar — pedidos del titular):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **S1 Coste de los empleados (D-221):** sueldos −9 % (base), −11 % (por nivel) y prima de la fama +80 % → +55 %. Medido en cinco tipos de estudio a 5 años (`staffcost.report.ts`, `docs/ECONOMIA.md` §5.9). El estudio mediocre con 5 personas ya no acaba en rojo, aunque sigue sin ser rentable automáticamente. Pruebas en `tests/sim/staffcost.test.ts`.

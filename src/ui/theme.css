@@ -640,3 +640,30 @@ html { background-color: #f6d9c4; }
 #np-ideas:not(:empty) { margin-bottom: 12px; }
 .tile .idea-mark { display: inline-flex; align-items: center; gap: 2px; margin-top: 3px; font-size: calc(11px * var(--ts, 1)); font-weight: 800; color: #9a6a00; background: #fff3c9; border-radius: 8px; padding: 1px 6px; }
 .chip.idea { background: #fff3c9; color: #7a5300; }
+
+/* D-230: the research map — a column per branch, its tools by tier, joined by a line; tap a box for its detail. */
+.tech-map { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x proximity; }
+.tech-col { display: flex; flex-direction: column; gap: 0; scroll-snap-align: start; min-width: 0; }
+.tech-col h3 { margin: 0 0 6px; font-size: calc(12px * var(--ts, 1)); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); }
+.tech-tier { display: flex; flex-direction: column; gap: 6px; position: relative; }
+.tech-tier + .tech-tier { margin-top: 18px; }
+.tech-tier + .tech-tier::before { content: ''; position: absolute; left: 50%; top: -18px; height: 18px; border-left: 3px dotted color-mix(in srgb, var(--ink) 30%, transparent); }
+.tech-node { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; width: 100%; text-align: left; font: inherit; border-radius: 12px; border: 2px solid transparent; padding: 6px 8px; cursor: pointer; background: #f3eee3; color: var(--ink); }
+.tech-node .n { font-weight: 800; font-size: calc(12.5px * var(--ts, 1)); line-height: 1.2; overflow-wrap: anywhere; }
+.tech-node .s { font-weight: 700; font-size: calc(11px * var(--ts, 1)); color: var(--ink-soft); }
+.tech-node.ready { background: #fffaf0; border-color: var(--mustard); }
+.tech-node.owned, .tech-node.done { background: #e8f7f1; border-color: var(--mint-dark); }
+.tech-node.locked { background: #eeeae2; color: color-mix(in srgb, var(--ink) 60%, transparent); }
+.tech-node.now { background: #eef0ff; border-color: #7c83db; }
+.tech-node.fresh .n::after { content: ' •'; color: var(--coral, #e5735c); }
+.tech-node.picked { box-shadow: 0 0 0 3px var(--ink); }
+.tech-node .bar.mini { width: 100%; }
+.tech-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 8px; font-size: calc(11.5px * var(--ts, 1)); font-weight: 700; color: var(--ink-soft); }
+.tech-legend .lg::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 2px solid transparent; }
+.tech-legend .lg.ready::before { background: #fffaf0; border-color: var(--mustard); }
+.tech-legend .lg.owned::before { background: #e8f7f1; border-color: var(--mint-dark); }
+.tech-legend .lg.locked::before { background: #eeeae2; }
+.tech-legend .lg.now::before { background: #eef0ff; border-color: #7c83db; }
+.tech-detail { margin-top: 8px; background: #fffaf0; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tech-detail .t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 900; }
+.tech-detail .big-btn { align-self: flex-start; }

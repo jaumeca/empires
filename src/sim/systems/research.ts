@@ -5,7 +5,7 @@ import { buildEngine, versionCost, versionGain, versionWork } from './engine';
 import { book } from './finance';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
-import type { Empirian, GameState, Project } from '../model/state';
+import type { GameState, Project } from '../model/state';
 import { getTech, HW_BRANCHES, TECH_BRANCHES, TECHS, type TechBranch, type TechUnlock } from '../../content/tech';
 import { HW } from '../hwConfig';
 import { TOPICS, type TopicDef } from '../../content/topics';
@@ -13,7 +13,6 @@ import { hashUnit } from './features';
 import { unlocked } from './progress';
 import { remember } from './story';
 import { addNews } from './world';
-import { canStartSide } from './teams';
 import { SIM_CONFIG } from '../config';
 
 /**
@@ -118,15 +117,17 @@ export function researchBlock(s: GameState, id: string): string | null {
   return activityBlock(s, researchCost(s, t.id));
 }
 
-/** A research-type activity (a tool, an engine version) can start now with this money? */
+/** A research-type activity (a tool, an engine version) can start now with this money? D-230: the lab does it, one at a time; the team is never busy with it. */
 function activityBlock(s: GameState, cost: number): string | null {
   if (s.research) return 'research_in_progress';
   if (s.company.money < cost) return 'not_enough_money';
   if (!leavesReserve(s, cost)) return 'no_reserve'; // D-137
-  // Next to a game only with the second team (like a contract); otherwise when the studio is free.
-  if (s.activeProjectId && !canStartSide(s)) return 'busy';
-  if (!s.activeProjectId && (s.contracts.active || s.support)) return 'busy';
   return null;
+}
+
+/** D-230: days the lab takes for this much work. */
+export function labDays(work: number): number {
+  return Math.max(1, Math.ceil(work / SIM_CONFIG.tree.labPointsPerDay));
 }
 
 /**
@@ -137,7 +138,7 @@ export const ENGINE_VERSION = 'engine_version';
 /** B5 (D-208): the tool could be researched now or soon — only money, the reserve or a busy team stand in the way. */
 export function techReachable(s: GameState, id: string): boolean {
   const why = researchBlock(s, id);
-  return why === null || why === 'not_enough_money' || why === 'no_reserve' || why === 'busy' || why === 'research_in_progress';
+  return why === null || why === 'not_enough_money' || why === 'no_reserve' || why === 'research_in_progress';
 }
 
 /** B5 (D-208): the tools that open a possibility (tier 2 and up), reachable and not researched yet, in tree order. */
@@ -247,13 +248,15 @@ export function cancelResearch(s: GameState): string | null {
   return null;
 }
 
-/** One working hour on the research project. Researchers learn (tech and creativity). */
-export function researchTick(s: GameState, e: Empirian, emit: EventSink, coord = 1): void {
-  const r = s.research!;
-  const pts = SIM_CONFIG.work.basePointsPerTick * (0.6 + (e.skills.tech + e.skills.creativity) / 20) * coord;
-  r.done += pts;
-  e.activity = 'thinking';
-  emit({ type: 'work', empirianId: e.id, kind: 'tech', amount: pts, severity: 'info' });
+/**
+ * D-230: a day of the lab on the research project — it costs money (paid at the start), never the team's
+ * time, and goes on while the team makes games, takes contracts or rests. Older saves with research
+ * under way simply carry on here.
+ */
+export function researchDay(s: GameState, emit: EventSink): void {
+  const r = s.research;
+  if (!r || !s.setupComplete) return;
+  r.done += SIM_CONFIG.tree.labPointsPerDay;
   if (r.done >= r.work) finishResearch(s, emit);
 }
 

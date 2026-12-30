@@ -33,53 +33,50 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('the HUD has a research button once revealed', await page.isVisible('#hud-research'));
   await page.click('#hud-research');
   await page.waitForTimeout(400);
-  const n = await page.$$eval('#research-card [data-tech]', (xs) => xs.length);
-  check('the window lists the studio\'s possible tools', n >= 6, `${n}`);
+  // D-230: a map — a column per branch, its tools by tier; tapping a box shows its detail and button.
+  const map = await page.evaluate(() => ({ cols: document.querySelectorAll('#research-map .tech-col').length, nodes: document.querySelectorAll('#research-map [data-tech]').length, ready: document.querySelectorAll('#research-map .tech-node.ready').length, locked: document.querySelectorAll('#research-map .tech-node.locked').length, lab: document.getElementById('research-lab')?.textContent ?? '' }));
+  check('the window is a map of branches and tools, some ready and some locked', map.cols >= 8 && map.nodes >= 16 && map.ready >= 3 && map.locked >= 3, JSON.stringify(map));
+  check('it says the lab researches on its own: money, not the team\'s time', /laboratorio|lab/i.test(map.lab) && /dinero|money/i.test(map.lab), map.lab);
+  await page.click('#research-map [data-tech="netcode"]');
+  await page.waitForTimeout(200);
+  check('tapping a box shows what it does and its button', (await page.isVisible('#tech-detail[data-tech-info="netcode"]')) && (await page.isVisible('[data-research="netcode"]')));
+  await page.click('#research-map [data-tech="lighting_engine"]');
+  await page.waitForTimeout(200);
+  check('a locked tool says what it needs first, with no button', /Necesita|Needs/.test(await page.textContent('#tech-detail')) && !(await page.isVisible('[data-research="lighting_engine"]')));
   await page.screenshot({ path: path.join(out, 'research-window.png') });
+  // A game first: research starts next to it with nobody on a second team, and the whole team stays on the game.
+  await closeAll();
+  await page.evaluate(() => window.__empires.game.dispatch({ type: 'start_project', name: 'Rally', topicId: 'kart', size: 'small', focus: 0.6, budget: 1500, days: 63, price: 9.99 }));
+  await closeAll();
+  await page.click('#hud-research');
+  await page.waitForTimeout(400);
+  await page.click('#research-map [data-tech="netcode"]');
   const m0 = await page.evaluate(() => window.__empires.game.state.company.money);
   await page.click('[data-research="netcode"]');
   await page.waitForTimeout(400);
-  const r = await page.evaluate(() => { const s = window.__empires.game.state; return { r: s.research?.techId, money: s.company.money }; });
-  check('starting it pays up front and the whole studio researches', r.r === 'netcode' && r.money < m0, JSON.stringify(r));
+  const r = await page.evaluate(() => { const s = window.__empires.game.state; return { r: s.research?.techId, money: s.company.money, game: !!s.activeProjectId, side: s.empirians.filter((e) => e.team === 'side').length }; });
+  check('it starts next to the game, paid up front, with nobody taken off the game', r.r === 'netcode' && r.money < m0 && r.game && r.side === 0, JSON.stringify(r));
+  check('the map shows it in the lab, with the days left', await page.isVisible('#research-map .tech-node.now[data-tech="netcode"]') && /\d+ d/.test(await page.textContent('#research-map .tech-node.now')));
+  check('…and the window says how long is left', /faltan \d+ días|\d+ days to go/.test(await page.textContent('#research-now')));
   await closeAll();
-  check('a pill shows the research in progress', await page.isVisible('#hud-research-pill'));
-  await page.click('#hud-research-pill');
-  await page.waitForTimeout(400);
-  check('…and opens the window with its progress', /%/.test(await page.textContent('#research-card')));
-  await closeAll();
+  check('the bottom bar is not taken by research', !(await page.isVisible('#hud-research-pill')));
   const done = await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
+    const d0 = s.day, w0 = s.projects[0].workDone.design + s.projects[0].workDone.tech;
     for (let i = 0; i < 40000 && s.research; i++) { const d = s.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1].id }); else E.advance(1); }
-    return { lvl: s.company.tech?.netcode ?? 0, mem: s.story.memories.some((m) => m.kind === 'record' && /research/.test(m.fact)) };
+    return { lvl: s.company.tech?.netcode ?? 0, days: s.day - d0, gameWork: s.projects[0].workDone.design + s.projects[0].workDone.tech - w0 };
   });
-  check('it ends as a tool of the studio (full or half)', done.lvl === 1 || done.lvl === 0.5, JSON.stringify(done));
+  check('the lab finishes it in days while the game moves on (full or half tool)', (done.lvl === 1 || done.lvl === 0.5) && done.days > 3 && done.days < 40 && done.gameWork > 0, JSON.stringify(done));
   await page.waitForTimeout(1500);
   await closeAll();
   await page.click('#hud-research');
   await page.waitForTimeout(400);
-  check('the owned tool shows its level and upkeep', await page.isVisible('[data-tech="netcode"].owned'));
-  await closeAll();
-  // Next to a game: only the second team researches.
-  await page.evaluate(() => {
-    const g = window.__empires.game, s = g.state;
-    const staff = s.empirians.filter((e) => e.id !== s.founderId);
-    g.dispatch({ type: 'start_project', name: 'Rally', topicId: 'kart', size: 'small', focus: 0.6, budget: 1500, days: 63, price: 9.99 });
-    g.dispatch({ type: 'set_team', empirianId: staff[0].id, team: 'side' });
-  });
-  await closeAll();
-  await page.click('#hud-research');
-  await page.waitForTimeout(400);
-  check('next to a game, the window explains the second team does it', /segundo equipo|second team/i.test(await page.textContent('#research-card')));
-  // D-151: the game in production has no online play — the network code goes unused and says what it costs.
-  await page.openMore('[data-idle="netcode"]'); // UX (D-173): the whole tree is folded
+  check('the owned tool shows on the map', await page.isVisible('#research-map [data-tech="netcode"].owned'));
+  // D-151: no game uses online play — the network code goes unused and says what it costs.
+  await page.evaluate(() => { const s = window.__empires.game.state; s.company.tech = { ...s.company.tech, netcode: 1 }; for (let i = 0; i < 3; i++) s.projects.push({ ...s.projects[0], id: `P-x${i}`, features: [], phase: 'released', result: { ...(s.projects[0].result ?? {}), releasedDay: s.day, averageScore: 6 } }); window.__empires.ui.showResearch('netcode'); });
+  await page.waitForTimeout(300);
   check('an unused tool is flagged with its extra cost', await page.isVisible('[data-idle="netcode"]') && /Sin uso|Unused/.test(await page.textContent('[data-idle="netcode"]')));
   check('…and the window sums up the unused tools', await page.isVisible('#research-idle'));
-  await page.click('[data-research="test_suite"]');
-  await page.waitForTimeout(400);
-  await closeAll();
-  const both = await page.evaluate(() => { const s = window.__empires.game.state; return { r: s.research?.techId, game: !!s.activeProjectId }; });
-  check('research by the second team next to the game', both.r === 'test_suite' && both.game, JSON.stringify(both));
-  check('the HUD shows the second team on research', await page.isVisible('#hud-side'));
   await page.screenshot({ path: path.join(out, 'research-side.png') });
   check('no page errors', errors.length === 0, errors.join(' | '));
   console.log(`\n${checks.filter(Boolean).length}/${checks.length} checks passed`);

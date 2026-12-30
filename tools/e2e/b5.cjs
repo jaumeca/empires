@@ -141,8 +141,9 @@ const sizes = (page) => page.evaluate(() => [...document.querySelectorAll('#np-s
   await page.screenshot({ path: path.join(out, 'b5-work-tech.png') });
   await page.click('[data-work="research"]');
   await page.waitForTimeout(400);
-  const research = await page.evaluate(() => ({ fresh: document.querySelectorAll('.tech-row.fresh').length, first: document.querySelector('.tech-open .tech-row')?.classList.contains('fresh') }));
-  check('25: in the research window the new tools come first, marked «Nuevo»', research.fresh > 0 && research.first, JSON.stringify(research));
+  // D-230: on the research map the new tools are marked, and the newest one opens picked, with «Nuevo».
+  const research = await page.evaluate(() => ({ fresh: document.querySelectorAll('.tech-node.fresh').length, picked: document.querySelector('.tech-node.picked')?.classList.contains('fresh'), detail: document.getElementById('tech-detail')?.textContent ?? '' }));
+  check('25: in the research window the new tools are marked and the newest opens first, «Nuevo»', research.fresh > 0 && research.picked && /Nuevo/.test(research.detail), JSON.stringify(research).slice(0, 200));
   await page.screenshot({ path: path.join(out, 'b5-research.png') });
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();

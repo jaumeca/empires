@@ -1964,6 +1964,52 @@ Lo que no cambia:
 
 **Pruebas:** `tools/e2e/collection.cjs` +2 comprobaciones (en el paso del tema, con bombilla, y diciendo qué fija y qué cuesta).
 
+## D-230 — Investigación: un mapa, y el laboratorio investiga solo [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-30 · **Estado:** [AUTÓNOMA] (nota del titular: «haz como un mapa de las investigaciones, rollo esquema que vas desbloqueando; que cueste dinero pero no tiempo, que se pueda hacer mientras desarrollas juegos»)
+
+**Antes (D-091):**
+- Investigar era trabajo del equipo, como un encargo.
+- Con un juego en marcha, solo podía hacerlo el segundo equipo; sin él, había que esperar a terminar.
+- La ventana era una lista larga plegada en secciones.
+
+**Decisión:**
+- **El laboratorio investiga solo.**
+  - El precio se paga al empezar.
+  - Avanza 28 puntos de trabajo al día, sea quien sea el equipo: de 9 días las herramientas básicas a 86 la arquitectura propia.
+  - No ocupa a nadie: el equipo puede hacer un juego, un encargo o un segundo juego a la vez.
+  - Una investigación cada vez.
+- Se mantienen el mantenimiento de las herramientas, los requisitos de experiencia, los resultados a medias y las herramientas sin uso (D-151).
+- **La ventana es un mapa:**
+  - una columna por rama (gráficos, IA, diseño, sonido, herramientas, producción, calidad y pruebas, y las de hardware cuando se abren);
+  - cada herramienta es una casilla, en filas por nivel unidas por una línea;
+  - colores: se puede investigar, ya es vuestra, bloqueada o en el laboratorio (con los días que faltan);
+  - al tocar una casilla se ve qué hace, qué abre, qué necesita, lo que cuesta mantenerla y el botón.
+- La barra de abajo ya no se ocupa con «Investigando…».
+
+**Partidas antiguas:** una investigación a medias sigue en el laboratorio con lo hecho. No cambia el formato.
+
+**Medido** (`salesLife.report.ts`, 6 semillas, 5 años; dinero al año 5, antes → después):
+
+| Estrategia | Antes | Después |
+|---|---|---|
+| RS (investiga lo básico) | 2,41 M | 2,31 M |
+| RN (los mismos juegos sin investigar) | 2,71 M | 2,71 M |
+| FR | 2,45 M | 2,43 M |
+| TG | 1,49 M | 1,58 M |
+| TT | 1,01 M | 1,07 M |
+| HE | 0,80 M | 0,83 M |
+| ECB («buena gestión», investiga mucho) | 2,64 M | **3,81 M** (+44 %, 24,7 → 28,3 juegos) |
+
+- Investigar lo básico sigue sin ser obligatorio: RS no supera a RN.
+- Quien investiga mucho gana tiempo: ya no para al equipo.
+- No se han tocado los precios: es lo que pide la nota.
+- Si el titular lo ve demasiado generoso, la palanca es el precio de las herramientas grandes o los 28 puntos al día.
+
+**Pruebas:**
+- `tests/sim/research.test.ts`: la prueba «solo con segundo equipo» se sustituye por la regla nueva (empieza junto a un juego sin segundo equipo, todo el equipo sigue en el juego, mismos días con 1 o 4 personas, una a la vez) y una partida 0.45 con una investigación a medias.
+- `tools/sim-runner/careers.ts`: las estrategias investigan cuando el laboratorio está libre.
+- e2e: `research.cjs` reescrita (mapa, detalle, empieza junto a un juego, días, la barra queda libre, herramienta sin uso); `tree.cjs`, `b5.cjs` y `economy.cjs` adaptadas al mapa.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

@@ -33,19 +33,14 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await closeAll();
   await page.click('#hud-research');
   await page.waitForTimeout(400);
-  // UX (D-173): the whole tree (what each tool needs and does) is in its «More» section.
-  await page.openMore('#research-tree .tech-branch');
-  // B7 (D-210): a window that does not fit turns pages — the branches seen on every page, as a player turning them.
-  const seen = new Set();
-  const pages = await page.evaluate(() => window.__empires.ui.pager?.pages ?? 1);
-  await page.evaluate(() => window.__empires.ui.pager?.go(0));
-  for (let p = 0; p < pages; p++) {
-    if (p) { await page.click('.pg-bar .pg-next'); await page.waitForTimeout(100); }
-    for (const b of await page.$$eval('#research-card .tech-branch', (xs) => xs.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.dataset.branch))) seen.add(b);
-  }
-  const branches = [...seen];
-  check('the research window shows the eight branches', branches.length === 8, branches.join(','));
-  check('a tier-2 tool says what it needs first', /Necesita|Needs/.test(await page.textContent('#research-card [data-tech-info="lighting_engine"]')));
+  // D-230: the research map — the eight branches as columns, side by side (the map scrolls sideways if needed).
+  const branches = await page.$$eval('#research-map .tech-col', (xs) => xs.map((x) => x.dataset.branch));
+  check('the research map shows the eight branches', branches.length === 8, branches.join(','));
+  const tiers = await page.$$eval('#research-map .tech-col[data-branch="graphics"] .tech-tier', (xs) => xs.map((x) => x.dataset.tier));
+  check('a branch shows its tools by tier, basic first (joined by a line)', tiers[0] === '1' && tiers.length >= 2, tiers.join(','));
+  await page.click('#research-map [data-tech="lighting_engine"]');
+  await page.waitForTimeout(200);
+  check('a tier-2 tool says what it needs first', /Necesita|Needs/.test(await page.textContent('#tech-detail[data-tech-info="lighting_engine"]')));
   check('no specialty yet', !(await page.isVisible('#research-specialty')));
   await page.screenshot({ path: path.join(out, 'tree.png') });
   await closeAll();

@@ -356,6 +356,8 @@ Descubrir tecnologías, herramientas y capacidades. La investigación **no es so
 
 Las tecnologías tienen: nivel de madurez, calidad, costes de mantenimiento, compatibilidad, potencial de reutilización y riesgo de obsolescencia. Cada empresa desarrolla una trayectoria tecnológica diferente.
 
+`[IMPLEMENTADO]` (D-091, D-230) La investigación es un **mapa** de ramas y niveles. El **laboratorio** investiga solo: cuesta dinero, no tiempo del equipo, y sigue mientras se hacen juegos (una investigación cada vez).
+
 ---
 
 ## 15. El imperio como colección de recuerdos

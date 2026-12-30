@@ -3,7 +3,7 @@ import { engineDay } from './systems/engine';
 import { computersDay } from './systems/computers';
 import { book, closeYear } from './systems/finance';
 import { record } from './core/ledger';
-import { researchTick, techMomentsDay, techUpkeep, topicsDay } from './systems/research';
+import { researchDay, techMomentsDay, techUpkeep, topicsDay } from './systems/research';
 import { guideDay } from './systems/tutorial';
 import { careerDay, favouriteDay } from './systems/careerPath';
 import { hrWeek, payMoodShift } from './systems/hr';
@@ -75,17 +75,8 @@ export function step(state: GameState, emit: EventSink): void {
         if (onBreak(state, e)) continue;
         if (side === 'contract' && state.contracts.active) contractTick(state, e, emit, coord);
         else if (side === 'support' && state.support) supportTick(state, e, emit, coord);
-        else if (side === 'research' && state.research) researchTick(state, e, emit, coord);
         e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
       }
-    }
-  } else if (state.research && !state.pendingDecision && !contract && !state.support) {
-    // 0.30.0 (D-091): with no game in progress, the team researches together.
-    const coord = coordinationFactor(others.length) * harmony(state);
-    for (const e of others) {
-      if (onBreak(state, e) || !state.research) continue;
-      researchTick(state, e, emit, coord);
-      e.energy = Math.max(0, e.energy - (C.energy.drainPerTick.normal ?? 0.85) * workstationEffects(state, e).fatigue * traitDrain(e));
     }
   } else if (contract && !state.pendingDecision) {
     // The whole team works on the contract (GT.1) — the main team, if the second one has its own game.
@@ -186,6 +177,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   lessonsDay(state, emit); // Prerelease 1 (D-135)
   topicsDay(state, emit); // D-140
   techMomentsDay(state, emit); // B5 (D-208)
+  researchDay(state, emit); // D-230: the lab works on its own
   guideDay(state); // B6 (D-209)
   computersDay(state, emit); // M3
   engineDay(state, emit); // HW (D-189)
