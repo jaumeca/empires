@@ -8,7 +8,7 @@
 
 > **Estado (2026-12-29, versión 0.50.0, compilación 5000 — D-221 y D-222):** integrada en `despliegue` (`9a73c4a`) y **publicada en empires.top** con autorización del titular (`production-web` `fac785d`, comprobada 14/14).
 
-> **Estado (2026-12-30, versión 0.51.0, compilación 5100 — D-223 a D-231):** integrada en `despliegue`; publicación web autorizada por el titular el 2026-12-30.
+> **Estado (2026-12-30, versión 0.51.0, compilación 5100 — D-223 a D-231):** integrada en `despliegue` y **publicada en https://empires.top** con autorización del titular (`production-web` `433aef9`, comprobada 14/14). Siguiente: que el titular la pruebe y confirme D-223 a D-231.
 
 > **Estado (2026-12-30, en `desarrollo`, sin integrar — notas del titular del 29-12 y 30-12, D-223 a D-231):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **N1 Sin salas ni paredes (D-223):** fuera las salas y los tabiques, cristales y marcos de puerta de D-222; las zonas se quedan. Las partidas que los tenían recuperan su dinero (esquema 20). Los edificios grandes y la capacidad de D-222 se mantienen.
