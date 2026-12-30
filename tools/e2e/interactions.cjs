@@ -25,7 +25,11 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const setup = await page.evaluate(() => {
     const E = window.__empires, g = E.game, s = g.state;
     g.dispatch({ type: 'tutorial', action: 'skip' }); E.unlockAll(); s.company.money = 199000; s.eventLog.lastDay = 1e9;
-    window.__empires.readyToMove(); const res = { expand: g.dispatch({ type: 'expand_office' }).ok, style: g.dispatch({ type: 'set_office_style', wall: 'brick', floor: 'parquet' }).ok };
+    window.__empires.readyToMove();
+    const before = new Set(s.office.items.map((i) => i.uid));
+    const res = { expand: g.dispatch({ type: 'expand_office' }).ok, style: g.dispatch({ type: 'set_office_style', wall: 'brick', floor: 'parquet' }).ok };
+    // D-228: the new building brings its own desks (desks cannot be stored); they are sold so this layout (and its checks) stays as designed.
+    res.welcomeStored = s.office.items.filter((i) => !before.has(i.uid)).map((i) => g.dispatch({ type: 'sell_item', uid: i.uid }).ok).every(Boolean);
     const place = (id, x, z, rot = 0) => { res[id] = g.dispatch({ type: 'buy_item', defId: id, x, z, rot }).ok; };
     place('meeting_table', 4, 7); place('tv_corner', 7, 0) /* Prerelease 1: the starting plant is at x 10 in the 12 × 9 room */; place('lamp_arc', 13, 0); place('tall_cabinet', 0, 6, 1); place('arcade', 11, 3);
     let desks = 0;
@@ -39,7 +43,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
     res.team = s.empirians.length;
     return res;
   });
-  check('setup: bigger office, brick and parquet, new furniture, a team of three', setup.expand && setup.style && setup.meeting_table && setup.tv_corner && setup.lamp_arc && setup.tall_cabinet && setup.arcade && setup.desks === 2 && setup.team === 3, JSON.stringify(setup));
+  check('setup: bigger office, brick and parquet, new furniture, a team of three', setup.expand && setup.style && setup.meeting_table && setup.tv_corner && setup.lamp_arc && setup.tall_cabinet && setup.arcade && setup.desks === 2 && setup.team === 3 && setup.welcomeStored, JSON.stringify(setup));
   await page.waitForTimeout(800);
   const pois = await page.evaluate(() => Object.keys(window.__empires.scene.pois));
   check('the new furniture creates interaction points (play, read, watch, meeting table)', ['arcade', 'shelf', 'tv', 'meet:a', 'meet:b'].every((k) => pois.includes(k)), pois.join(','));

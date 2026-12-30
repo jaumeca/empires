@@ -32,7 +32,7 @@ import { rememberSequel, sequelReach, sequelVerdict } from './sequels';
 import { subsidiariesWeek } from './acquisitions';
 import { promiseRelease } from './marketing';
 import { aspectProfile, balanceTilts, criticTilts, writeReviews } from './reviews';
-import { cultTail, identityReach, identityVerdict } from './identity';
+import { cultTail, identityPrice, identityReach, identityTail, identityVerdict } from './identity';
 import { CRITIC_BAR, eraReach, eraWeek, industryMaturity } from './industry';
 import { fitModifier, investmentRatio, productionProgress, qualityCeiling, trueQuality } from './project';
 
@@ -240,7 +240,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     const appeal = Math.pow(r.averageScore / 10, EC.appealExp) * 1.6; // EC (D-196): sales follow the reception more closely
     const visibility = 0.8 + 0.6 * (1 - Math.exp(-p.hype / 1.6)) + (state.company.reputation / 100) * 0.5;
     // Players accept higher prices for better games: optimum price ~ expected / 1.1.
-    const expectedPrice = 4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0) + superPriceBonus(p);
+    const expectedPrice = (4 + r.averageScore * 1.2 + (C.market.sizePriceBonus[p.size] ?? 0) + superPriceBonus(p)) * identityPrice(p); // D-231: the audience's idea of a fair price
     const priceFactor = Math.min(2.2, Math.exp(-1.1 * (r.price / expectedPrice - 1)));
     const noise = nextRange(state.rng.market, 0.9, 1.1) * ownCrowding(state, p) * salesBoost(state, p) * featureReach(p) * sequelReach(p) * identityReach(p) * launchReach(p) * superReach(p) * eraReach(state, p) * specialtyReach(state, p); // EC (D-197): the studio's specialty
     let units = Math.round(
@@ -272,7 +272,7 @@ function tailWeek(state: GameState, p: Project, emit: EventSink): void {
   const week1 = r.weeklySales[0] ?? 0;
   const k = r.tailWeeks ?? 0;
   const revival = (state.world.revivals[p.id] ?? 0) > state.day ? 1 + C.world.revivalStrength * 4 : 1;
-  const units = Math.round(salesBoost(state, p) * cultTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * tailReach(p) * livingWorlds(state, p) * nextRange(state.rng.market, 0.85, 1.15));
+  const units = Math.round(salesBoost(state, p) * cultTail(p) * identityTail(p) * week1 * C.market.tailShare * Math.pow(C.market.tailDecay, k) * demandFactor(state, p.topicId) * revival * tailReach(p) * livingWorlds(state, p) * nextRange(state.rng.market, 0.85, 1.15));
   if (units < C.market.tailStopUnits && revival === 1) {
     r.salesEnded = true;
     r.endedDay = state.day;

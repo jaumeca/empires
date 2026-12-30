@@ -8,7 +8,7 @@
 
 > **Estado (2026-12-29, versión 0.50.0, compilación 5000 — D-221 y D-222):** integrada en `despliegue` (`9a73c4a`) y **publicada en empires.top** con autorización del titular (`production-web` `fac785d`, comprobada 14/14).
 
-> **Estado (2026-12-30, en `desarrollo`, sin integrar — notas del titular del 29-12, D-223 a D-227):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
+> **Estado (2026-12-30, en `desarrollo`, sin integrar — notas del titular del 29-12 y 30-12, D-223 a D-231):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **N1 Sin salas ni paredes (D-223):** fuera las salas y los tabiques, cristales y marcos de puerta de D-222; las zonas se quedan. Las partidas que los tenían recuperan su dinero (esquema 20). Los edificios grandes y la capacidad de D-222 se mantienen.
 > - ✅ **N2 Juegos a la venta a la vista (D-224):** tarjeta en la esquina (un solo control, abre tus juegos); en el móvil, una línea de texto encima de los botones de abajo.
 > - ✅ **N3 Ventas más largas (D-225):** la cola se apaga a 0,965 por semana (antes 0,93). Un juego vende ~84 semanas (antes ~56) y el dinero al año 5 sube un 12–23 %. Medido en `docs/ECONOMIA.md` §5.10.
@@ -18,8 +18,9 @@
 > - ✅ **N7 Oficina nueva amueblada (D-228):** 2, 4 o 6 mesas montadas según el edificio, gratis; los muebles vienen contigo.
 > - ✅ **N8 Ideas del equipo en el paso del tema (D-229):** cada idea dice qué fija, quién la tuvo y lo que cuesta.
 > - ✅ **N9 Mapa de investigación (D-230):** el laboratorio investiga solo (dinero, no tiempo) mientras hacéis juegos.
-> - 🟦 **N10 Más peso a las elecciones al crear juegos:** en curso.
-> - **Siguiente tarea recomendada:** N10.
+> - ✅ **N10 Elecciones con peso (D-231):** el público y la dirección cambian el mercado, el trabajo, los fallos y la vida del juego; cada uno gana en algún caso y ninguno siempre. Se ven sus efectos al elegir.
+> - **Pruebas:** unitarias 1183/1183. Batería e2e: ver `DEVELOPMENT_LOG.md`. **No probado** en dispositivos reales.
+> - **Siguiente tarea recomendada:** que el titular pruebe las cuatro notas en el navegador. Si le gustan, integrar en `despliegue` y publicar (necesita su autorización).
 
 > **Estado (2026-12-29, en `desarrollo`, sin integrar — pedidos del titular):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **S1 Coste de los empleados (D-221):** sueldos −9 % (base), −11 % (por nivel) y prima de la fama +80 % → +55 %. Medido en cinco tipos de estudio a 5 años (`staffcost.report.ts`, `docs/ECONOMIA.md` §5.9). El estudio mediocre con 5 personas ya no acaba en rojo, aunque sigue sin ser rentable automáticamente. Pruebas en `tests/sim/staffcost.test.ts`.

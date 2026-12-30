@@ -4,6 +4,45 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-30 — Notas del titular: oficina amueblada, ideas, mapa de investigación y elecciones con peso (D-228 a D-231)
+
+### Las notas, mejoradas
+Cuatro notas nuevas del titular («úsalas y mejora EMPIRES»), escritas como pedidos:
+
+1. **Al mudarse, la oficina nueva ya trae puestos.** Los muebles del estudio vienen con nosotros, y el edificio nuevo trae mesas montadas según su tamaño (el titular proponía 2 y 4; números a criterio).
+2. **Repensar las ideas en la pantalla de crear juego.** No se entendía qué hacían ni por qué estaban al final.
+3. **La investigación, como un mapa que se va desbloqueando.** Que cueste dinero pero no tiempo, y que se pueda hacer mientras se desarrollan juegos.
+4. **Más peso a las elecciones al crear un juego.**
+
+### Hecho
+- **D-228 Oficina amueblada:** el estudio trae 2 mesas más, la sede 4 y el edificio propio 6, con ordenador y silla y sin coste, en el suelo nuevo. La ventana de mudanza lo dice. Solo mesas: con zonas de descanso y reuniones, el estudio medio ganaba un 5–7 %; con plantas y lámparas, el edificio imponía un estilo.
+- **D-229 Ideas:** pasan al paso del tema. Cada una dice qué fija, quién la tuvo y lo que cuesta (12 % más de trabajo), y su tema y su funcionalidad llevan una bombilla.
+- **D-230 Mapa de investigación:** el laboratorio investiga solo (dinero, 28 puntos al día, sin ocupar al equipo), y la ventana es un mapa de ramas por niveles con detalle al tocar.
+- **D-231 Elecciones con peso:** público y dirección rehechos como mercados y apuestas, con sus efectos a la vista (▲ ▼ ◆) y «Lo que os jugáis» en el resumen. Nuevo `choices.report.ts` para medir cualquier elección de la pantalla de crear juego.
+
+### Pruebas
+- **Unitarias:** 1183/1183 (142 archivos). Nuevas: `welcomeOffice.test.ts` (8), `choices.test.ts` (6), y en `research.test.ts`, la regla nueva y una partida 0.45 con una investigación a medias.
+- **Adaptadas, por cambio de diseño y sin perder comprobaciones:**
+  - cuatro pruebas de mudanza exigían que mudarse no añadiera nada; ahora exigen lo antiguo idéntico y exactamente las piezas nuevas;
+  - la prueba «investigar junto a un juego solo con segundo equipo» se sustituye por la regla nueva (D-230).
+- **Medido con el simulador:**
+  - D-228: solo mesas, dentro del ruido;
+  - D-230: RS < RN se mantiene, ECB +44 %;
+  - D-231: dónde gana cada público y cada dirección, y que ninguna domina; las estrategias que no los usan quedan idénticas.
+  - Detalle en `DECISIONS.md`.
+- **e2e por suites, en verde:**
+  - expansion 10/10, collection 12/12, petcare 52/52, hardware 46/46, decor 10/10, b4 26/26;
+  - research 14/14, tree 13/13, b5 31/31, economy 18/18;
+  - teams2 15/15, twogames 7/7, transfer 30/30, b7 40/40, compact 14/14, tutorial 20/20, contracts 10/10, products 10/10;
+  - creative 11/11.
+- **Batería completa (82 suites)**, con la versión final de las cuatro notas:
+  - 80/82 en verde; auditoría limpia (todas las pantallas, sin avisos); webprod 13/13; primeros minutos sin errores.
+  - `interactions` (3 comprobaciones): colocaba muebles en casillas fijas del suelo nuevo, donde ahora están las mesas del edificio (D-228). La preparación vende esas mesas antes de colocar, porque las mesas no se pueden guardar, y comprueba que se vendieron. El resto de la prueba queda igual: 10/10.
+  - `routines` (1): la conocida inestabilidad con cuatro tandas en paralelo; repetida sola, 9/9.
+- **No probado** en iPhone ni iPad reales.
+
+---
+
 ## 2026-12-29 — Notas del titular: salas fuera, ventas a la vista y más largas, sin editoriales, segundo equipo claro (D-223 a D-227)
 
 ### Las notas, mejoradas

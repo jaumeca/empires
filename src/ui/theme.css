@@ -667,3 +667,16 @@ html { background-color: #f6d9c4; }
 .tech-detail { margin-top: 8px; background: #fffaf0; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
 .tech-detail .t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 900; }
 .tech-detail .big-btn { align-self: flex-start; }
+
+/* D-231: what each creative choice changes (from the simulation's numbers): ▲ good for you, ▼ a cost, ◆ a bet. */
+.tile .fxs { display: flex; flex-wrap: wrap; gap: 3px 4px; margin-top: 5px; }
+.tile .fx { font-size: calc(10.5px * var(--ts, 1)); font-weight: 800; line-height: 1.25; padding: 2px 6px; border-radius: 999px; background: #eef0e6; color: var(--ink-soft); }
+.tile .fx.up { background: #e3f5ec; color: #23735a; }
+.tile .fx.down { background: #fbe9e4; color: #a54a35; }
+.tile .fx.bet { background: #eee8fb; color: #5b4a9a; }
+.np-stakes.tile { display: flex; flex-direction: column; gap: 2px; cursor: default; margin-top: 6px; padding: 8px 10px; }
+.np-stakes .k { font-weight: 800; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); }
+/* D-231: audience and direction tiles share the row (auto-fit), wide enough for their chips. */
+.section.identity .tiles.small { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.section.identity .tile { justify-content: flex-start; }
+.section.identity .tile .t { overflow-wrap: anywhere; }

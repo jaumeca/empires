@@ -31,8 +31,16 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('with experience: audience and direction to choose', (await page.locator('[data-audience]').count()) === 3 && (await page.locator('[data-direction]').count()) === 4);
   await page.click('[data-audience="core"]');
   await page.click('[data-direction="deep"]');
+  // D-231: each choice says what it changes, with the simulation's own numbers.
+  const fx = await page.evaluate(() => { const g = (sel) => document.querySelector(sel)?.textContent ?? ''; return { price: g('[data-audience="core"] [data-fx="price"]'), reach: g('[data-audience="family"] [data-fx="reach"]'), ceiling: g('[data-direction="deep"] [data-fx="ceiling"]'), work: g('[data-direction="accessible"] [data-fx="work"]'), deepWork: g('[data-direction="deep"] [data-fx="work"]'), bet: g('[data-direction="experimental"] [data-fx="bet"]'), none: document.querySelectorAll('[data-direction="none"] .fx, [data-audience="all"] .fx').length }; });
+  check('D-231: each audience and direction shows what it changes (demanding players pay more, families buy more…)', /\+30\s%/.test(fx.price) && /\+15\s%/.test(fx.reach) && /\+0,4|\+0\.4/.test(fx.ceiling) && /−20\s%/.test(fx.work) && /−1,2|−1\.2/.test(fx.bet) && fx.none === 0, JSON.stringify(fx));
+  check('…the good with ▲ (less work) and the costs with ▼ (more work)', /▲/.test(fx.price) && /▲/.test(fx.work) && /▼/.test(fx.deepWork) && /\+25\s%/.test(fx.deepWork), JSON.stringify([fx.work, fx.deepWork]));
   await page.evaluate(() => document.getElementById('np-identity')?.scrollIntoView());
   await page.screenshot({ path: path.join(out, 'identity.png') });
+  await page.click('#np-tab-summary');
+  await page.waitForTimeout(300);
+  const stakes = await page.textContent('#np-stakes').catch(() => '');
+  check('D-231: the summary sums up what is at stake before starting', /jugáis|stake/.test(stakes) && /Precio que aceptan|Price they accept/.test(stakes) && /Techo de nota|Score ceiling/.test(stakes), stakes.slice(0, 160));
   await page.click('#start-project');
   await page.waitForTimeout(300);
   const p = await page.evaluate(() => { const s = window.__empires.game.state; const q = s.projects.find((x) => x.id === s.activeProjectId); return q && { a: q.audience, d: q.direction }; });

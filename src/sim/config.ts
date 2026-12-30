@@ -714,14 +714,21 @@ export const SIM_CONFIG = {
   /** GT.6 (D-064): products after launch. See docs/PRODUCTS.md. */
   /** Creative identity (0.28.0, D-086): audience and direction. Measured with tools/sim-runner/identity.report.ts. */
   identity: {
-    audience: { all: { reach: 1 }, family: { reach: 1.06 }, core: { reach: 0.8 } } as Record<string, { reach: number }>,
+    /**
+     * D-231 (owner's note «más importancia a las elecciones»): each audience is a different market —
+     * `price`: what they find a fair price (× the expected price); `tail`: how long they keep buying.
+     * Families: many more buyers, who want it a bit cheaper and move on sooner. Demanding players: fewer, who pay more and stay.
+     */
+    audience: { all: { reach: 1, price: 1, tail: 1 }, family: { reach: 1.15, price: 0.88, tail: 0.8 }, core: { reach: 0.75, price: 1.3, tail: 1.3 } } as Record<string, { reach: number; price: number; tail: number }>,
+    /** D-231: stronger trade-offs (were accessible −8 % work / −0.35 / ×1.04, deep +20 % / +0.25 / ×0.88, experimental ×0.8). */
+    /** `bugs`: × the bug rate (a simpler game breaks less; deep systems break more) — a cost a big team's spare hours do not hide. */
     direction: {
-      accessible: { work: -0.08, ceiling: -0.35, reach: 1.04 },
-      deep: { work: 0.2, ceiling: 0.25, reach: 0.88 },
-      experimental: { work: 0.08, ceiling: 0, reach: 0.8 },
-    } as Record<string, { work: number; ceiling: number; reach: number }>,
+      accessible: { work: -0.2, ceiling: -0.3, reach: 1.08, tail: 1, bugs: 0.85 },
+      deep: { work: 0.25, ceiling: 0.4, reach: 0.88, tail: 1.2, bugs: 1.3 },
+      experimental: { work: 0.08, ceiling: 0, reach: 0.92, tail: 1, bugs: 1.1 },
+    } as Record<string, { work: number; ceiling: number; reach: number; tail: number; bugs: number }>,
     /** Experimental: the ceiling is a bet, drawn once per project (seeded); slightly negative on average (sales grow faster than the score, so variance alone already pays). */
-    experimentalSpread: [-1.0, 0.7] as [number, number],
+    experimentalSpread: [-1.2, 1.4] as [number, number], // D-231: a real bet (was −1.0…+0.7; a slightly positive mean now, as it also costs bugs and players)
     familyComplexity: 0.15,
     familyComplexPenalty: 0.15,
     familyBugs: 4,
@@ -729,13 +736,13 @@ export const SIM_CONFIG = {
     /** D-140: score per point of how the chosen audience takes the topic (−1…+1). */
     topicAudience: 0.3,
     coreExcellent: 8,
-    coreBonus: 0.25,
+    coreBonus: 0.5, // D-231 (was 0.25)
     coreMediocre: 7,
     corePenalty: 0.4,
     /** Pairs that clash or fit naturally (audience+direction); the rest are neutral. */
     pairs: { 'family+deep': -0.3, 'family+experimental': -0.2, 'core+accessible': -0.25, 'core+deep': 0.1, 'family+accessible': 0.05 } as Record<string, number>,
-    cultAt: 8,
-    cultTail: 1.4,
+    cultAt: 7.5, // D-231 (was 8)
+    cultTail: 1.8, // D-231 (was 1.4)
     /** The vision test moment: listening simplifies (lower ceiling, fewer bugs, a bit more reach); keeping the vision, the opposite. */
     listenCeiling: 0.15,
     listenBugs: 0.85,

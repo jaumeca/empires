@@ -2010,6 +2010,48 @@ Lo que no cambia:
 - `tools/sim-runner/careers.ts`: las estrategias investigan cuando el laboratorio está libre.
 - e2e: `research.cjs` reescrita (mapa, detalle, empieza junto a un juego, días, la barra queda libre, herramienta sin uso); `tree.cjs`, `b5.cjs` y `economy.cjs` adaptadas al mapa.
 
+## D-231 — Elecciones con peso al crear un juego [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-30 · **Estado:** [AUTÓNOMA] (nota del titular: «más importancia a la hora de hacer elecciones en crear juegos»)
+
+**Medido antes de tocar nada** (`tools/sim-runner/choices.report.ts`, nuevo: la misma partida y el mismo mercado para cada plan, 10 semillas):
+- **Con peso real:**
+  - el enfoque (desviarse 0,25 del ideal: −0,6 de nota y −16 000 €);
+  - una funcionalidad que encaja (+0,6 y +18 000 €);
+  - el precio;
+  - los días (para un estudio de una persona).
+- **El público y la dirección creativa** casi no cambiaban nada, o solo restaban:
+  - en una carrera de 2 años frente a no elegir nada: familias + accesible −4 %, exigentes + profunda −31 %, experimental −29 %;
+  - «Sin dirección especial» ganaba siempre. Era una decisión hueca.
+
+**Decisión: cada público es un mercado distinto y cada dirección, una apuesta con coste y premio.**
+
+| Elección | Antes | Ahora |
+|---|---|---|
+| Familias | compradores ×1,06 | **compradores ×1,15**, precio justo ×0,88, ventas largas ×0,8; siguen sin perdonar fallos ni complicaciones |
+| Jugadores exigentes | compradores ×0,8 | compradores ×0,75, **precio justo ×1,3**, **ventas largas ×1,3**; premio por el 8: +0,25 → **+0,5** |
+| Accesible | trabajo −8 %, techo −0,35, ×1,04 | **trabajo −20 %**, techo −0,3, ×1,08, **fallos ×0,85** |
+| Profunda | trabajo +20 %, techo +0,25, ×0,88 | trabajo +25 %, **techo +0,4**, ×0,88, **ventas largas ×1,2**, **fallos ×1,3** |
+| Experimental | techo −1,0…+0,7, ×0,8, culto con 8 (×1,4) | **techo −1,2…+1,4**, ×0,92, fallos ×1,1, **culto con 7,5 (×1,8)** |
+
+**Pantalla de crear juego:**
+- Cada casilla de público y dirección lleva sus efectos, calculados con los mismos números de la simulación: ▲ lo que ganas, ▼ lo que cuesta, ◆ la apuesta. Por ejemplo, «▲ Precio que aceptan +30 %» o «▼ Trabajo +25 %».
+- El resumen final añade «Lo que os jugáis».
+- Las descripciones se han reescrito.
+
+**Resultado** (dónde gana cada una, medido):
+- **Plazo justo** (una persona, juego pequeño, 35 días): accesible es la mejor (+0,17 de nota y +1900 €); profunda, la peor (−0,6 y −5300 €).
+- **Tiempo de sobra** (equipo de 3, juego mediano, 105–120 días): profunda gana a accesible.
+- **Exigentes + profunda a 19,99 €** con un equipo capaz: +14 000 € (antes −19 000 €). Para un estudio de una persona con prisas sigue perdiendo.
+- **Familias:** a precio completo pierden; con su precio (14,99 o 9,99 €) empatan o ganan. Ganan sobre todo en los temas que gustan a las familias (+0,3 de nota por punto de afinidad).
+- **Experimental:** en una carrera, de −21 % a +13 % según la partida (media −3 %). Es una apuesta de verdad.
+- **Carreras de 2 años frente a no elegir nada** (prueba existente D-086, sin cambiar sus límites): familias + accesible +1 % (entre −9 % y +8 %), exigentes + profunda en karts a 9,99 € −12 %, experimental −3 %. Ninguna domina y todas pueden salir peor.
+- **Las estrategias que no eligen público ni dirección no cambian** (`salesLife`: idénticas al céntimo).
+
+**Pruebas:**
+- `tests/sim/choices.test.ts` (6): efectos de cada público; fallos de cada dirección; profunda gana a accesible con tiempo y pierde con prisa; exigentes + profunda gana con equipo y pierde en solitario con prisa; las familias prefieren un precio menor; experimental tiene mucha más dispersión.
+- `identity.test.ts` sigue en verde sin cambiar sus límites.
+- e2e `creative.cjs` +3 comprobaciones.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el

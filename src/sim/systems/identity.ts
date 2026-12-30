@@ -29,11 +29,22 @@ export function startIdentity(s: GameState, p: Project, causeId: string): void {
   let ceiling = k.ceiling + (d === 'deep' ? techEffect(s, 'deepCeiling') : 0); // 0.30.0: a narrative system
   if (d === 'experimental') ceiling += K().experimentalSpread[0] + hashUnit(s.seed, p.id, 'experimental') * (K().experimentalSpread[1] - K().experimentalSpread[0]);
   if (ceiling) p.ceilingMods.push({ amount: Math.round(ceiling * 100) / 100, causeId });
+  if (k.bugs !== 1) p.bugRateMods.push({ factor: k.bugs, causeId }); // D-231
 }
 
 /** Players reached (launch weeks): audience × direction. */
 export function identityReach(p: Project): number {
   return (K().audience[p.audience ?? 'all']?.reach ?? 1) * (p.direction ? K().direction[p.direction]!.reach : 1) * (p.listened === true ? K().listenReach : p.listened === false ? K().visionReach : 1);
+}
+
+/** D-231: what this audience finds a fair price (× the expected price): families want it cheaper, demanding players pay more. */
+export function identityPrice(p: Project): number {
+  return K().audience[p.audience ?? 'all']?.price ?? 1;
+}
+
+/** D-231: how long its players keep buying after the launch weeks (demanding players and deep games stay longer). */
+export function identityTail(p: Project): number {
+  return (K().audience[p.audience ?? 'all']?.tail ?? 1) * (p.direction ? K().direction[p.direction]!.tail : 1);
 }
 
 /** At release: what this audience makes of the game, and how the choices fit together. Signed, with an explanation. */

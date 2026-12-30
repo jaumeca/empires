@@ -91,7 +91,7 @@ import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { busy as busyFor } from '../sim/systems/products';
-import { CATALOGS, fmtMoney, fmtNum1, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
+import { CATALOGS, fmtMoney, fmtNum1, fmtNum2, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
 import { PROJECT_ID } from '../sim/systems/hardware';
 import { defaultEngine, engineBehind, engineCapacity, engineChoices, engineQuality, licenceFee, type EngineChoice } from '../sim/systems/engine';
 
@@ -2505,15 +2505,44 @@ export class GameUI {
     // 0.28.0 (D-086): the game's creative identity — audience (consolidated studio), direction (four games out).
     const identityBox = h('div.section.identity', { id: 'np-identity' });
     const directionBox = h('div.section.identity', { id: 'np-direction' }); // B4: audience and direction on two screens
+    // D-231: each choice shows what it changes, from the simulation's own numbers (▲ good for you, ▼ a cost).
+    const IDC = SIM_CONFIG.identity;
+    const fmtScore = (x: number) => (Number.isInteger(x) ? fmtNum1(x).replace(/[.,]0$/, '') : Number.isInteger(Math.round(x * 100) / 10) ? fmtNum1(x) : fmtNum2(x));
+    const pct = (x: number) => `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}\u00a0%`; // never «%» alone on a line
+    const fx = (key: string, delta: number, goodIfUp = true, params: Record<string, string | number> = {}) =>
+      h(`span.fx.${(delta > 0) === goodIfUp ? 'up' : 'down'}`, { dataset: { fx: key } }, `${(delta > 0) === goodIfUp ? '▲' : '▼'} ${t(`np.fx.${key}`, { v: pct(delta), ...params })}`);
+    const fxRow = (chips: (HTMLElement | null)[]) => { const c = chips.filter((x): x is HTMLElement => !!x); return c.length ? h('div.fxs', null, ...c) : null; };
+    const audienceFx = (a: 'all' | 'family' | 'core') => {
+      const k = IDC.audience[a]!;
+      return fxRow([
+        k.reach !== 1 ? fx('reach', k.reach - 1) : null,
+        k.price !== 1 ? fx('price', k.price - 1) : null,
+        k.tail !== 1 ? fx('tail', k.tail - 1) : null,
+        a === 'family' ? h('span.fx.down', { dataset: { fx: 'family' } }, `▼ ${t('np.fx.family')}`) : null,
+        a === 'core' ? h('span.fx.down', { dataset: { fx: 'core' } }, `▼ ${t('np.fx.core', { hi: fmtScore(IDC.coreExcellent), lo: fmtScore(IDC.coreMediocre) })}`) : null,
+      ]);
+    };
+    const directionFx = (d: 'accessible' | 'deep' | 'experimental' | undefined) => {
+      if (!d) return null;
+      const k = IDC.direction[d]!;
+      return fxRow([
+        k.work ? fx('work', k.work, false) : null,
+        k.ceiling ? h(`span.fx.${k.ceiling > 0 ? 'up' : 'down'}`, { dataset: { fx: 'ceiling' } }, `${k.ceiling > 0 ? '▲' : '▼'} ${t('np.fx.ceiling', { v: `${k.ceiling > 0 ? '+' : '−'}${fmtScore(Math.abs(k.ceiling))}` })}`) : null,
+        d === 'experimental' ? h('span.fx.bet', { dataset: { fx: 'bet' } }, `◆ ${t('np.fx.bet', { lo: `−${fmtScore(Math.abs(IDC.experimentalSpread[0]))}`, hi: `+${fmtScore(IDC.experimentalSpread[1])}` })}`) : null,
+        k.reach !== 1 ? fx('reach', k.reach - 1) : null,
+        k.tail !== 1 ? fx('tail', k.tail - 1) : null,
+        d === 'experimental' ? h('span.fx.up', { dataset: { fx: 'cult' } }, `▲ ${t('np.fx.cult', { at: fmtScore(IDC.cultAt), v: pct(IDC.cultTail - 1) })}`) : null,
+      ]);
+    };
     const drawIdentity = () => {
       clear(identityBox);
       clear(directionBox);
       if (!studio) return;
       identityBox.append(h('label', null, t('np.audience')),
-        h('div.tiles.small', null, ...(['all', 'family', 'core'] as const).map((a) => h(`button.tile${plan.audience === a ? '.on' : ''}`, { dataset: { audience: a }, onclick: () => { plan.audience = a; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.audience.${a}`)), h('div.d', null, t(`np.audience.${a}.desc`))))));
+        h('div.tiles.small', null, ...(['all', 'family', 'core'] as const).map((a) => h(`button.tile${plan.audience === a ? '.on' : ''}`, { dataset: { audience: a }, onclick: () => { plan.audience = a; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.audience.${a}`)), h('div.d', null, t(`np.audience.${a}.desc`)), audienceFx(a)))));
       if (unlocked(s, 'direction')) {
         directionBox.append(h('label', null, t('np.direction')),
-          h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`))))));
+          h('div.tiles.small', null, ...([undefined, 'accessible', 'deep', 'experimental'] as const).map((d) => h(`button.tile${plan.direction === d ? '.on' : ''}`, { dataset: { direction: d ?? 'none' }, onclick: () => { plan.direction = d; drawIdentity(); refresh(); } }, h('div.t', null, t(`np.direction.${d ?? 'none'}`)), h('div.d', null, t(`np.direction.${d ?? 'none'}.desc`)), directionFx(d)))));
       }
     };
     // D-226: publishers no longer fund games (the owner found them senseless; every strategy with one lost money).
@@ -2739,6 +2768,9 @@ export class GameUI {
         planning ? row('content', 'content', [plan.features.length ? plan.features.map((id) => t(`feature.${id}`)).join(', ') : t('np.sum.no_features'), plan.prototype ? t('np.sum.prototype') : '', plan.ideaId ? t('np.sum.idea') : ''].filter(Boolean).join(' · ')) : null,
         market ? row('market', 'market', [studio ? t(`np.audience.${plan.audience}`) : '', plan.direction ? t(`np.direction.${plan.direction}`) : '', platformsOpen(s) ? plan.platforms.map((id) => platformName(id)).join(', ') : ''].filter(Boolean).join(' · ')) : null,
       ].filter((x): x is HTMLDivElement => !!x));
+      // D-231: what the creative choices put at stake, in one place before starting.
+      const stakes = studio ? [audienceFx(plan.audience), directionFx(plan.direction)].filter((x): x is HTMLDivElement => !!x) : [];
+      if (stakes.length) summaryBox.append(h('div.np-stakes.tile', { id: 'np-stakes' }, h('span.k', null, t('np.sum.stakes')), ...stakes));
     };
     // Always in sight: the plan in one line and the estimate.
     const strip = h('div.np-strip', { id: 'np-strip' });

@@ -704,6 +704,10 @@ Anunciar un juego (una vez) con campaña y una promesa que la gente recuerda; o 
 
 ### 28.1 Primera hora más tranquila `[IMPLEMENTADO]` (0.28.0, D-085)
 ### 28.2 Identidad creativa y críticas con personalidad `[IMPLEMENTADO]` (0.28.0, D-086)
+> **D-231 `[IMPLEMENTADO]`:** el público y la dirección pesan de verdad:
+> - cada público es un mercado distinto: familias = muchos compradores que lo quieren más barato; exigentes = pocos, que pagan más y siguen comprando;
+> - cada dirección es una apuesta con coste y premio: accesible gana con prisa, profunda con tiempo, experimental es una apuesta;
+> - la pantalla de crear juego muestra sus efectos (▲ ▼ ◆) y el resumen, «Lo que os jugáis».
 ### 28.3 Ediciones especiales `[IMPLEMENTADO]` (0.28.0, D-087)
 ### 28.4 Juegos favoritos `[IMPLEMENTADO]` (0.28.0, D-088)
 ### 28.5 Dos equipos: un juego y otra actividad a la vez `[IMPLEMENTADO]` (0.29.0, D-089)
