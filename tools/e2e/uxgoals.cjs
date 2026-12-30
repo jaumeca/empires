@@ -24,7 +24,8 @@ const checks = [];
 const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
 
 const calm = (page) => page.evaluate(() => { const E = window.__empires; for (let i = 0; i < 9 && E.game.state.pendingDecision; i++) { const d = E.game.state.pendingDecision; E.game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[0].id }); } E.ui.closeModal(true); });
-const settle = async (page) => { for (let i = 0; i < 4; i++) { await calm(page); await page.waitForTimeout(350); } await page.evaluate(() => { const E = window.__empires; E.ui.renderHud(true); E.ui.setSpeed(1); }); await page.waitForTimeout(300); };
+// Queued windows (a launch's results) open 350 ms after the previous one closes: wait until none comes back.
+const settle = async (page) => { for (let i = 0; i < 10; i++) { await calm(page); await page.waitForTimeout(450); if (i >= 3 && !(await page.evaluate(() => !!window.__empires.ui.modalKind))) break; } await page.evaluate(() => { const E = window.__empires; E.ui.renderHud(true); E.ui.setSpeed(1); }); await page.waitForTimeout(300); };
 // A window that opens grows in (CSS animation): measure it once it has finished, not halfway (finite animations only).
 const settled = (page) => page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming?.().iterations !== Infinity).map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]));
 // Sizes are measured at rest: entry animations (a card popping in scales its buttons for 0.25 s) finish first

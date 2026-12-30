@@ -205,7 +205,7 @@ export class TutorialUI {
     if (this.glowing) { const r = this.glowing.getBoundingClientRect(); if (r.width || r.height) avoid.push(pad(r, 6)); }
     if (this.arrow && this.arrow.style.display !== 'none') { const r = this.arrow.getBoundingClientRect(); avoid.push({ left: r.left - 60, right: r.right + 60, top: r.top - 40, bottom: r.bottom + 90, w: 10 }); }
     // D-212: nor the game's own controls at the bottom (the project's pill, «Publicar»).
-    for (const el of document.querySelectorAll('.hud-bottom > *')) { const r = el.getBoundingClientRect(); if (r.width && r.height) avoid.push(pad(r, 4)); }
+    for (const el of document.querySelectorAll('.hud-bottom > :not(.sales-card)')) { const r = el.getBoundingClientRect(); if (r.width && r.height) avoid.push(pad(r, 4)); } // D-224: the line of sales is text, the guide may cover it
     if (this.host.decorActive()) {
       for (const el of document.querySelectorAll('.decor-top, .decor-dock, .decor-cat-panel, .decor-place')) { const r = el.getBoundingClientRect(); if (r.height) avoid.push(pad(r, 4)); }
       const g = this.scene.ghostScreenRect?.();

@@ -580,41 +580,37 @@ html.rail-tight .rail-main #hud-decor { margin-top: 4px; }
 html { background-color: #f6d9c4; }
 
 
-/* D-224: the games on sale — a small card in the corner of the office (bottom right; on small screens up under the top bar). */
+/* D-224: the games on sale — a small card in the corner of the office (one control: it opens the games list);
+   on a phone, a line of text above the bottom buttons (not a control). Texts wrap, never cut. */
 .sales-card {
   position: absolute; right: calc(var(--gap) + var(--safe-right)); bottom: calc(var(--gap) + var(--safe-bottom)); z-index: 2;
   width: min(270px, 34vw); padding: 4px; border-radius: 18px; border: 2px solid var(--edge); background: var(--paper);
-  box-shadow: 0 4px 0 rgba(46, 36, 32, .12); pointer-events: auto;
+  box-shadow: 0 4px 0 rgba(46, 36, 32, .12); pointer-events: auto; cursor: pointer; color: var(--ink);
 }
+.sales-card:hover { border-color: var(--mint-dark); }
+.sales-card:focus-visible { outline: 3px solid var(--mint-dark); outline-offset: 2px; }
 .sales-card[hidden], .hud.decorating .sales-card { display: none; }
-.sales-head {
-  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 36px; padding: 0 8px; border: 0; border-radius: 14px;
-  background: transparent; font: inherit; font-weight: 800; font-size: calc(12.5px * var(--ts, 1)); color: var(--ink); cursor: pointer; text-align: left;
-}
-.sales-head .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sales-head { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; font-weight: 800; font-size: calc(12.5px * var(--ts, 1)); }
+.sales-head .t { flex: 1 1 auto; min-width: 0; }
 .sales-head .sum { flex: none; color: var(--mint-dark); }
-.sales-head .caret { flex: none; color: var(--ink-soft); }
 .sales-list { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 0; }
-.sales-row {
-  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 8px; width: 100%; padding: 5px 8px;
-  border: 0; border-radius: 12px; background: var(--surface-2); font: inherit; color: var(--ink); cursor: pointer; text-align: left;
-}
-.sales-row:hover { background: color-mix(in srgb, var(--mint) 22%, var(--surface-2)); }
-.sales-row .name { font-weight: 800; font-size: calc(13px * var(--ts, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sales-row { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 5px 8px; border-radius: 12px; background: var(--surface-2); }
+.sales-row .name { font-weight: 800; font-size: calc(13px * var(--ts, 1)); overflow-wrap: anywhere; }
 .sales-row .wk { grid-row: span 2; align-self: center; font-weight: 900; font-size: calc(13px * var(--ts, 1)); white-space: nowrap; }
 .sales-row .tot { font-size: calc(11px * var(--ts, 1)); font-weight: 700; color: var(--ink-soft); }
-.sales-row .tr { font-style: normal; font-size: 10px; margin-left: 3px; vertical-align: 1px; }
-.sales-row .tr.up { color: var(--mint-dark); }
-.sales-row .tr.down { color: var(--coral-dark); }
-.sales-more { width: 100%; min-height: 30px; margin-top: 2px; border: 0; border-radius: 12px; background: transparent; font: inherit; font-weight: 800; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); cursor: pointer; }
-.sales-card.folded { width: auto; max-width: min(270px, 60vw); }
-/* Out of the bottom bar's way on small screens: up under the top bar, folded by default. */
-@media (max-height: 560px), (orientation: portrait) and (max-width: 760px) {
-  .sales-card { bottom: auto; top: calc(60px + var(--gap) + var(--safe-top)); }
+.sales-card .tr { font-style: normal; font-size: 11px; margin-left: 3px; vertical-align: 1px; }
+.sales-card .tr.up { color: var(--mint-dark); }
+.sales-card .tr.down { color: var(--coral-dark); }
+.sales-more { padding: 4px 8px 2px; font-weight: 800; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); }
+/* A phone: a line of text in the bottom bar, above the game's buttons (the top of the screen is for the notices). */
+.sales-card.ticker {
+  position: static; order: -1; flex: 1 1 100%; width: auto; max-width: 100%; min-width: 0;
+  display: flex; align-items: flex-start; justify-content: center; gap: 5px; padding: 4px 10px; border-width: 0; border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 85%, transparent); box-shadow: none; pointer-events: none; cursor: default;
+  font-size: calc(12px * var(--ts, 1)); font-weight: 700; line-height: 1.25; text-align: center;
 }
-@media (orientation: portrait) and (max-width: 760px) {
-  .sales-card { top: calc(108px + var(--gap) + var(--safe-top)); width: min(300px, calc(100vw - 2 * var(--gap))); }
-}
+.sales-card.ticker img { margin-top: 1px; flex: none; }
+.sales-card.ticker .t { overflow-wrap: anywhere; min-width: 0; }
 
 /* D-227: the two teams, side by side — who is in each and what it is doing; a tap moves a person across. */
 .team-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 6px; }
@@ -626,7 +622,7 @@ html { background-color: #f6d9c4; }
 .team-col-head .doing.idle { color: var(--ink-soft); }
 .team-col-people { display: flex; flex-direction: column; gap: 4px; }
 .team-col-people .hint { margin: 0; }
-.team-cols .team-pill { flex-direction: row; align-items: center; gap: 6px; width: 100%; padding: 4px 8px 4px 4px; min-height: 40px; font: inherit; color: var(--ink); text-align: left; }
+.team-cols .team-pill { flex-direction: row; align-items: center; gap: 6px; width: 100%; padding: 4px 8px 4px 4px; min-height: 44px; font: inherit; color: var(--ink); text-align: left; }
 .team-cols .team-pill .portrait { width: 28px; height: 28px; border-radius: 8px; flex: none; image-rendering: pixelated; }
 .team-cols .team-pill .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-cols .team-pill .mv { flex: none; font-weight: 900; color: var(--ink-soft); }

@@ -1,7 +1,7 @@
 /**
  * Games on sale e2e (D-224): a card on the game screen lists the games on sale and the money
- * each one brings in a week; a tap opens the game's results; the head folds it (remembered on
- * this device); it gives way to dialogs; folded by default on a phone.
+ * each one brings in a week; the card is one control that opens the games list; it gives way to
+ * windows and to Decorate; on a phone it is a line of text above the bottom buttons, not a control.
  * Usage: node tools/e2e/sales.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
@@ -46,41 +46,33 @@ async function settle(page) {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.evaluate(() => localStorage.removeItem('empires.ui.salesFolded')).catch(() => {});
     await setup(page);
     const card = await page.evaluate(() => {
       const s = window.__empires.game.state;
       const rows = [...document.querySelectorAll('#hud-sales [data-sale]')].map((r) => ({ id: r.dataset.sale, text: r.textContent }));
-      const onSale = s.projects.filter((p) => p.result && !p.result.salesEnded).map((p) => ({ id: p.id, name: p.name, week: p.result.weekRevenue }));
-      return { visible: !document.querySelector('#hud-sales').hidden, head: document.querySelector('#hud-sales-head')?.textContent ?? '', rows, onSale };
+      const onSale = s.projects.filter((p) => p.result && !p.result.salesEnded).map((p) => ({ id: p.id, name: p.name }));
+      const el = document.querySelector('#hud-sales');
+      return { visible: !el.hidden, head: el.querySelector('.sales-head')?.textContent ?? '', rows, onSale, role: el.getAttribute('role'), buttons: el.querySelectorAll('button, a, [role=button]').length };
     });
     check('the card shows on the game screen with the games on sale', card.visible && card.rows.length === card.onSale.length && card.rows.length >= 1, JSON.stringify(card.rows.map((r) => r.text)));
-    check('each row says the game, its money this week and in total', card.rows.every((r) => card.onSale.some((p) => p.id === r.id && r.text.includes(p.name))) && card.rows.every((r) => /€/.test(r.text) && /(sem\.|wk)/.test(r.text) && /(en total|in total)/.test(r.text)));
+    check('each row says the game, its money this week and in total', card.rows.every((r) => card.onSale.some((p) => p.id === r.id && r.text.includes(p.name))) && card.rows.every((r) => /€/.test(r.text) && /(sem\.|wk|semana|week)/.test(r.text) && /(en total|in total)/.test(r.text)));
     check('the head adds up the week', /\d/.test(card.head) && /(sem\.|wk)/.test(card.head), card.head);
+    check('the whole card is one control (no buttons inside: the bars keep their budget)', card.role === 'button' && card.buttons === 0, JSON.stringify({ role: card.role, inner: card.buttons }));
     const box = await page.$eval('#hud-sales', (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; });
     check('it sits in the bottom-right corner, inside the screen', box.x + box.w <= box.vw && box.y + box.h <= box.vh && box.x > box.vw / 2 && box.y > box.vh / 2, JSON.stringify(box));
     const overlap = await page.evaluate(() => { const a = document.querySelector('#hud-sales').getBoundingClientRect(); return [...document.querySelectorAll('.hud-bottom > *')].some((b) => { const r = b.getBoundingClientRect(); return r.width && !(r.right <= a.left || r.left >= a.right || r.bottom <= a.top || r.top >= a.bottom); }); });
     check('it covers none of the bottom buttons', !overlap);
-    await page.screenshot({ path: path.join(out, 'sales-desktop.png') });
-    // A tap on a game opens its results; the card gives way to the window.
-    const first = card.rows[0].id;
     await settle(page);
-    await page.click(`[data-sale="${first}"]`);
+    await page.screenshot({ path: path.join(out, 'sales-desktop.png') });
+    // A tap opens the games list; the card gives way to the window, and comes back.
+    await settle(page);
+    await page.click('#hud-sales');
     await page.waitForTimeout(500);
     const opened = await page.evaluate(() => ({ kind: window.__empires.ui.modalKind, hidden: document.querySelector('#hud-sales').hidden }));
-    check('a tap on a game opens its results', opened.kind === `results:${first}`, opened.kind);
+    check('a tap opens the games list', /products|games/.test(opened.kind ?? ''), opened.kind);
     check('the card gives way to the window', opened.hidden === true);
     await settle(page);
-    check('…and comes back when it closes', await page.isVisible('#hud-sales-head'));
-    // Fold: one line, remembered on this device.
-    await page.click('#hud-sales-head');
-    await page.waitForTimeout(200);
-    const folded = await page.evaluate(() => ({ rows: document.querySelectorAll('#hud-sales [data-sale]').length, cls: document.querySelector('#hud-sales').className, stored: localStorage.getItem('empires.ui.salesFolded') }));
-    check('the head folds the card to one line (remembered on this device)', folded.rows === 0 && /folded/.test(folded.cls) && folded.stored === '1', JSON.stringify(folded));
-    await page.screenshot({ path: path.join(out, 'sales-folded.png') });
-    await page.click('#hud-sales-head');
-    await page.waitForTimeout(200);
-    check('…and unfolds it again', (await page.$$('#hud-sales [data-sale]')).length >= 1);
+    check('…and comes back when it closes', await page.isVisible('#hud-sales'));
     // Decorating: out of the way.
     await settle(page);
     await page.click('#hud-decor');
@@ -88,17 +80,20 @@ async function settle(page) {
     check('hidden while decorating', !(await page.isVisible('#hud-sales')));
     await page.close();
   }
-  {
-    const page = await browser.newPage({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true });
+  for (const [label, vp] of [['phone upright', { width: 440, height: 956 }], ['phone sideways', { width: 956, height: 440 }]]) {
+    const page = await browser.newPage({ viewport: vp, isMobile: true, hasTouch: true });
     page.on('pageerror', (e) => errors.push(e.message));
     await setup(page);
-    const st = await page.evaluate(() => { const el = document.querySelector('#hud-sales'); const r = el.getBoundingClientRect(); return { folded: el.classList.contains('folded'), rows: el.querySelectorAll('[data-sale]').length, top: r.top, right: r.right, vw: innerWidth }; });
-    check('on a phone it starts folded, up under the top bar', !st.folded === false && st.rows === 0 && st.top < 300 && st.right <= st.vw, JSON.stringify(st));
-    await page.tap('#hud-sales-head');
-    await page.waitForTimeout(200);
-    const open = await page.evaluate(() => { const el = document.querySelector('#hud-sales'); const r = el.getBoundingClientRect(); return { rows: el.querySelectorAll('[data-sale]').length, left: r.left, right: r.right, vw: innerWidth }; });
-    check('…a tap opens it, inside the screen', open.rows >= 1 && open.left >= 0 && open.right <= open.vw, JSON.stringify(open));
-    await page.screenshot({ path: path.join(out, 'sales-phone.png') });
+    const st = await page.evaluate(() => {
+      const el = document.querySelector('#hud-sales'); const r = el.getBoundingClientRect();
+      const best = window.__empires.game.state.projects.filter((p) => p.result && !p.result.salesEnded).sort((a, b) => (b.result.weekRevenue ?? 0) - (a.result.weekRevenue ?? 0))[0];
+      return { ticker: el.classList.contains('ticker'), text: el.textContent, best: best?.name, role: el.getAttribute('role'), events: getComputedStyle(el).pointerEvents, top: r.top, left: r.left, right: r.right, vw: innerWidth, h: r.height,
+        cut: el.scrollWidth > el.clientWidth + 1, inBottom: !!el.closest('.hud-bottom'),
+        overToasts: [...document.querySelectorAll('.toast')].some((t) => { const q = t.getBoundingClientRect(); return q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom); }) };
+    });
+    check(`${label}: a line of text above the bottom buttons with the best seller and its money`, st.ticker && st.text.includes(st.best) && /€/.test(st.text) && st.inBottom && !st.overToasts, JSON.stringify(st));
+    check(`${label}: …not a control (no extra control in the bars), inside the screen, nothing cut`, st.role === null && st.events === 'none' && st.left >= 0 && st.right <= st.vw && !st.cut && st.h <= 48, JSON.stringify(st));
+    await page.screenshot({ path: path.join(out, `sales-${label.replace(' ', '-')}.png`) });
     await page.close();
   }
   check('no untranslated keys or page errors', errors.length === 0, errors.join(' | '));

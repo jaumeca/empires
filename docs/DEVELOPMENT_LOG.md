@@ -23,7 +23,20 @@ El titular envió cinco notas rápidas («mejora estos mensajes, úsalos y mejor
 - **D-227 Segundo equipo:** sección «Dos equipos» a la vista en la ventana del equipo, en dos columnas con el siguiente paso; el panel del proyecto invita a formarlo.
 
 ### Pruebas
-RESULTADOS_PENDIENTES
+- **Unitarias:** 1167/1167 (140 archivos). Seis pruebas de salas se fueron con las salas (`rooms.test.ts`); se añadió `officeCapacity.test.ts` (8) y `salesBoard.test.ts` (5).
+- **Curva de ventas:** el primer intento (lanzamiento más largo con menos público) rompió cinco pruebas de equilibrio: grandes producciones, «gran idea» (1,31 frente a un límite de 1,3), tamaño del guardado, plataformas y `world`. Se midieron las alternativas con el simulador y se eligió alargar solo la cola. Con ella pasan todas menos `world`, que exigía que un juego dejara de vender a las 60 semanas: se cambió como cambio de diseño (D-225).
+- **Batería e2e completa (82 suites)** con la primera versión de la tarjeta: fallaron `uxgoals` (50 comprobaciones), `b7` (4), `sales` y la auditoría (62 avisos). Todo venía de la tarjeta plegable (7 controles en la barra del móvil, botones de 36 px, textos cortados al 130 %) y de la ventana del equipo (2,1 pantallas en vertical, botones de 40 px). Rediseñadas la tarjeta (D-224) y la sección de equipos (D-227).
+- **Tras el rediseño:**
+  - en verde: `sales` 15/15, `uxgoals` 158/158, `b7` 40/40, `teams2` 15/15, `twogames` 7/7, `b6` 56/56, `deals` 7/7, `routines` 9/9, `tutorial` 20/20;
+  - auditoría limpia;
+  - la línea del móvil se pisaba con los avisos de arriba (visto en las capturas): bajada encima de los botones de abajo;
+  - la guía esquivaba esa línea y acababa tapando la barra con el texto al 130 %: ahora puede taparla, porque es solo texto;
+  - en `uxgoals` se afinó la espera de ventanas en cola: unos resultados que llegaban 350 ms después se colaban en la medida.
+- **Segunda batería completa** sobre la versión final: 81/82 suites en verde, auditoría limpia, webprod 13/13 y primeros minutos sin errores. Falló una comprobación de `uxgoals` con las cuatro tandas en paralelo (el panel del proyecto tapaba su propio botón durante la medida); repetida sola, 158/158.
+- **Partidas antiguas:** la migración 19 (paredes fuera, con reembolso) tiene su prueba; las e2e `petcare` y `hardware` importan partidas 0.43 y 0.45.
+- **No probado** en iPhone ni iPad reales.
+
+---
 
 ## 2026-12-29 — Oficinas grandes, capacidad y salas (D-222)
 

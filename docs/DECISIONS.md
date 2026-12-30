@@ -1869,12 +1869,14 @@ Lo que no cambia:
 **Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular: ver en la pantalla de juego los juegos que se están vendiendo y el dinero que dejan)
 
 **Decisión:**
-- Una tarjeta pequeña en la esquina inferior derecha de la oficina: «A la venta (N)» y el total de la semana; debajo, los tres juegos que más dejan con su dinero de la última semana, una flecha si sube o baja, y el total que llevan. «Y N más» abre la lista de productos; tocar un juego abre sus resultados.
+- **Ordenador, tableta y móvil en horizontal amplio:** una tarjeta pequeña en la esquina inferior derecha de la oficina: «A la venta (N)», el total de la semana y los tres juegos que más dejan, con su dinero de la última semana, una flecha si sube o baja y lo que llevan en total. Debajo, «Y N más» si hay otros. Toda la tarjeta es **un solo control** (no suma botones a la barra): tocarla abre la lista de tus juegos.
+- **Móvil (vertical, o pantallas bajas):** una sola línea de texto encima de los botones de abajo, por ejemplo «A la venta: Kart Mania, 2238 €/sem. · y 1 más (2420 €/sem. en total)». No es un control. Va abajo porque arriba salen los avisos (en la primera versión, debajo de la barra superior, se pisaba con ellos).
 - Cuenta todo el dinero del juego en la semana: ventas en casa, cola, actualizaciones, adaptaciones y ventas en otros países.
-- Se pliega a una línea (se recuerda en el dispositivo). En pantallas pequeñas empieza plegada y sube bajo la barra superior. Se aparta mientras hay una ventana abierta (salvo los paneles laterales) y en Decorar.
+- Se aparta mientras hay cualquier ventana abierta y en Decorar. Los textos se parten en líneas, nunca se cortan con «…» (también con el texto al 130 %).
+- **Descartado tras medirlo:** la primera versión (plegable, con cada juego como botón) suponía 7 controles en la barra del móvil (el límite es 6), botones de 36 px (mínimo 44) y textos cortados al 130 %. Lo detectaron `uxgoals`, `b7` y la auditoría.
 - Simulación: `salesBoard.ts` apunta el dinero de la semana en cada resultado (`weekRevenue`, `prevWeekRevenue`, `weekDay`; campos opcionales, sin migración) y `sellingNow()` lo lee. No cambia la economía (probado: misma semilla, mismo dinero).
 
-**Pruebas:** `tests/sim/salesBoard.test.ts` (5); `tools/e2e/sales.cjs` (14, en `run-all.sh`).
+**Pruebas:** `tests/sim/salesBoard.test.ts` (5); `tools/e2e/sales.cjs` (15, en `run-all.sh`): un solo control sin botones dentro, posición, que no pise la barra de abajo, que abra tus juegos y que se aparte con ventanas y en Decorar; en el móvil, vertical y horizontal: que sea texto, encima de los botones, sin pisar avisos, sin cortes y de 48 px como mucho.
 
 ## D-225 — Los juegos venden y dan dinero durante más tiempo [AUTÓNOMA, pedida por el titular]
 **Fecha:** 2026-12-29 · **Estado:** [AUTÓNOMA] (nota del titular; valor revisable cuando juegue)
@@ -1913,6 +1915,8 @@ Lo que no cambia:
 - **Ventana del equipo:** «Dos equipos» a la vista (fuera de «Más»), con una frase de cómo funciona y dos columnas: cada equipo, quién está y qué hace ahora («Hace "Kart Uno"», «Encargo de Nubo», «Libre», «Sin gente»). Tocar a una persona la pasa al otro equipo (flecha → / ←).
 - **El siguiente paso, siempre dicho:** «Paso 1: pasa al menos a una persona…», «Paso 2: empieza un juego…», o los botones **«Darle un juego»** y **«Darle un encargo (N)»** cuando el segundo equipo está libre.
 - **Panel del proyecto:** con los equipos desbloqueados y nadie en el segundo, «¿Hacer dos cosas a la vez? Forma un 2.º equipo» lleva a esa sección.
+- **En el móvil vertical** las columnas se pliegan bajo una línea de estado («Principal: 3 · Segundo: 1 (encargo)») que se recuerda abierta o cerrada; el siguiente paso queda siempre fuera del pliegue. Sin pliegue la ventana medía 2,1 pantallas (límite 1,5). En pantallas más anchas se ve abierta.
+- Las personas son botones de 44 px.
 - Sin cambios en la simulación.
 
 **Pruebas:** `tools/e2e/teams2.cjs` ampliada (15: sección visible sin abrir nada, columnas, primer paso, mover, «Darle un juego»); `twogames.cjs` y `b6.cjs` siguen en verde.

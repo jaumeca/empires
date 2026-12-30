@@ -159,8 +159,8 @@ interface FloatItem extends Floating { go?: NoticeGo; build: () => HTMLElement; 
 
 /** UX (D-171): which «More details» the player keeps open (this browser only; not in the saved game). */
 const MORE_KEY = 'empires.ui.more';
-/** D-224: whether the «on sale» card is folded (a preference of this device). */
-const SALES_FOLD_KEY = 'empires.ui.salesFolded';
+/** D-224: screens where the «on sale» card is a line of text under the top bar (phones). */
+const SALES_COMPACT = '(max-height: 560px), (orientation: portrait) and (max-width: 760px)';
 function moreOpen(id: string): boolean {
   try { return (JSON.parse(localStorage.getItem(MORE_KEY) ?? '[]') as string[]).includes(id); } catch { return false; }
 }
@@ -492,54 +492,56 @@ export class GameUI {
   // ------------------------------------------------------------ games on sale (D-224)
   private salesCard: HTMLElement | null = null;
   private salesKey = '';
-  /** The player folded the card (a preference of this device, not of the game). */
-  private salesFolded(): boolean {
-    try {
-      const v = localStorage.getItem(SALES_FOLD_KEY);
-      if (v !== null) return v === '1';
-    } catch { /* storage refused: use the default */ }
-    return matchMedia('(max-height: 560px), (orientation: portrait) and (max-width: 760px)').matches; // folded by default on small screens
-  }
 
   /**
    * D-224: the games on sale and the money each one brings in, always on the game screen (the owner's
-   * request). Best week first, the first three with a trend arrow; a tap on one opens its results, the
-   * head folds the card to a single line. Out of the way of every window except the side panels.
+   * request). Best week first, the first three with a trend arrow. On a big screen the card is ONE control
+   * (it opens the games list); on a phone it is a line of text above the bottom buttons, not a control (the bars
+   * keep their six controls, UX goals D-212). Out of the way of every window and of Decorate.
    */
   private updateSales(): void {
     const s = this.state;
     const card = this.salesCard;
     if (!card) return;
     const list = s.setupComplete && !this.titleMode ? sellingNow(s) : [];
-    const blocked = (!!this.modal && !this.modal.classList.contains('panel-host')) || this.hud.classList.contains('decorating');
-    card.hidden = !list.length || blocked;
+    card.hidden = !list.length || !!this.modal || this.hud.classList.contains('decorating');
     if (card.hidden) return;
-    const folded = this.salesFolded();
-    const key = JSON.stringify([folded, getLocale(), list.map((g) => [g.projectId, g.week, g.prev, Math.round(g.total)])]);
+    const compact = matchMedia(SALES_COMPACT).matches;
+    const key = JSON.stringify([compact, getLocale(), list.map((g) => [g.projectId, g.week, g.prev, Math.round(g.total)])]);
     if (key === this.salesKey) return;
     this.salesKey = key;
     clear(card);
-    card.classList.toggle('folded', folded);
     const total = salesWeekTotal(list);
-    card.append(h('button.sales-head', { id: 'hud-sales-head', 'aria-expanded': String(!folded), title: t(folded ? 'sales.unfold' : 'sales.fold'), onclick: () => {
-      try { localStorage.setItem(SALES_FOLD_KEY, folded ? '0' : '1'); } catch { /* no storage: it just won't be remembered */ }
-      this.salesKey = '';
-      this.updateSales();
-    } },
-      icon('coin', 16), h('span.t', null, t('sales.title', { n: list.length })),
-      h('b.sum', null, t('sales.per_week', { amount: total })),
-      h('span.caret', { 'aria-hidden': 'true' }, folded ? '▴' : '▾')));
-    if (folded) return;
-    const shown = list.slice(0, 3);
-    card.append(h('div.sales-list', null, ...shown.map((g) => {
-      const p = getProject(s, g.projectId)!;
-      const trend = g.week === 0 ? 'new' : g.prev === 0 ? 'flat' : g.week > g.prev * 1.02 ? 'up' : g.week < g.prev * 0.98 ? 'down' : 'flat';
-      return h('button.sales-row', { dataset: { sale: g.projectId, trend }, 'aria-label': t('sales.row_aria', { name: projectName(p), amount: g.week, total: g.total }), onclick: () => this.showResults(g.projectId) },
-        h('span.name', null, projectName(p)),
-        h('span.wk', null, g.week === 0 ? t('sales.first_week') : t('sales.per_week', { amount: g.week }), trend === 'up' ? h('i.tr.up', { 'aria-hidden': 'true' }, '▲') : trend === 'down' ? h('i.tr.down', { 'aria-hidden': 'true' }, '▼') : null),
-        h('span.tot', null, t('sales.total', { amount: g.total })));
-    })));
-    if (list.length > shown.length) card.append(h('button.sales-more', { id: 'hud-sales-more', onclick: () => this.showProducts() }, t('sales.more', { n: list.length - shown.length })));
+    const name = (id: string) => projectName(getProject(s, id)!);
+    const trendOf = (g: (typeof list)[number]) => (g.week === 0 ? 'new' : g.prev === 0 ? 'flat' : g.week > g.prev * 1.02 ? 'up' : g.week < g.prev * 0.98 ? 'down' : 'flat');
+    const arrow = (tr: string) => (tr === 'up' ? h('i.tr.up', { 'aria-hidden': 'true' }, '▲') : tr === 'down' ? h('i.tr.down', { 'aria-hidden': 'true' }, '▼') : null);
+    card.classList.toggle('ticker', compact);
+    // A phone: the line sits in the bottom bar, above the game's buttons (the top is for the notices).
+    const host = compact ? this.hud.querySelector('.hud-bottom') ?? this.hud : this.hud;
+    if (card.parentElement !== host) { if (compact) host.prepend(card); else host.append(card); }
+    if (compact) {
+      // A phone: one line of text (two at most), the best seller and the week's total.
+      const top = list[0]!;
+      card.removeAttribute('role');
+      card.setAttribute('aria-label', t('sales.region'));
+      card.append(icon('coin', 14), h('span.t', null,
+        h('b', null, t('sales.ticker', { name: name(top.projectId), amount: top.week })), arrow(trendOf(top)),
+        list.length > 1 ? ` ${t('sales.ticker_more', { n: list.length - 1, amount: total })}` : null));
+      return;
+    }
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', t('sales.card_aria', { n: list.length, amount: total }));
+    card.append(
+      h('div.sales-head', null, icon('coin', 16), h('span.t', null, t('sales.title', { n: list.length })), h('b.sum', null, t('sales.per_week', { amount: total }))),
+      h('div.sales-list', null, ...list.slice(0, 3).map((g) => {
+        const tr = trendOf(g);
+        return h('div.sales-row', { dataset: { sale: g.projectId, trend: tr } },
+          h('span.name', null, name(g.projectId)),
+          h('span.wk', null, g.week === 0 ? t('sales.first_week') : t('sales.per_week', { amount: g.week }), arrow(tr)),
+          h('span.tot', null, t('sales.total', { amount: g.total })));
+      })));
+    if (list.length > 3) card.append(h('div.sales-more', null, t('sales.more', { n: list.length - 3 })));
   }
 
   /**
@@ -722,7 +724,8 @@ export class GameUI {
     if (p2Live && p2Live.phase === 'polish') bottom.append(h('button.big-btn.coral.small', { id: 'hud-release-second', onclick: () => this.confirmRelease(p2Live.id) }, t('hud.release')));
     this.hud.append(bottom);
     // D-224: the games on sale (filled by updateSales, which renderHud calls after every rebuild).
-    this.salesCard = h('div.sales-card', { id: 'hud-sales', hidden: true, role: 'region', 'aria-label': t('sales.region') });
+    // A tap anywhere on it opens the games list (each game's results are one tap away there).
+    this.salesCard = h('div.sales-card', { id: 'hud-sales', hidden: true, onclick: () => { if (!this.salesCard?.classList.contains('ticker')) this.showProducts(); }, onkeydown: (ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !this.salesCard?.classList.contains('ticker')) { ev.preventDefault(); this.showProducts(); } } });
     this.salesKey = '';
     this.hud.append(this.salesCard);
     // The guide's highlight follows the rebuilt buttons now, not one frame later (no flicker).
@@ -3604,6 +3607,8 @@ export class GameUI {
   /** D-227: the team window, scrolled to the two teams. */
   showTeamsSection(): void {
     this.showTeam();
+    const fold = document.getElementById('team-teams-more') as HTMLDetailsElement | null;
+    if (fold) fold.open = true;
     const show = () => document.getElementById('team-teams')?.scrollIntoView({ block: 'center' });
     show();
     requestAnimationFrame(show);
@@ -4554,17 +4559,19 @@ export class GameUI {
       : !main && !side ? h('p.hint', { id: 'teams-next' }, t('teams.next.no_game'))
       : null;
     const lead = crew.length ? sideLead(s) : null;
-    return h('div.section.teams', { id: 'team-teams' },
-      h('div.label', null, t('teams.title')),
+    // The heading says how things stand; the detail is open, except upright on a phone (the window stays short, UX goals).
+    const status = t('teams.status', { main: mates.length + 1, side: crew.length, what: sideWhat ?? (crew.length ? t('teams.idle.side') : t('teams.idle.empty')) });
+    const fold = h('details.more.teams-fold', { id: 'team-teams-more', open: moreOpen('team-teams-more') || !matchMedia('(orientation: portrait) and (max-width: 760px)').matches },
+      h('summary', null, h('span', null, status)),
       h('p.hint', null, t('teams.how')),
       h('div.team-cols', null,
         col('team-col-main', t('teams.main_n', { n: mates.length + 1 }), mainWhat, t('teams.idle.main'),
           [h('span.team-pill.founder', null, this.portraitOf(getFounder(s).appearance, 'happy'), h('span.t', null, getFounder(s).name), h('span.mv', { title: t('error.founder_leads') }, '★')), ...mates.map((e) => person(e, false))], null),
         col('team-col-side', t('teams.side_n', { n: crew.length }), sideWhat, crew.length ? t('teams.idle.side') : t('teams.idle.empty'),
           crew.map((e) => person(e, true)), t('teams.side_empty'))),
-      crew.length ? h(`p.hint${lead ? '' : '.warn'}`, { id: 'team-lead' }, lead ? t('teams.lead', { name: lead.name }) : t('teams.no_lead', { level: LEAD_MANAGEMENT })) : null,
-      next,
-    );
+      crew.length ? h(`p.hint${lead ? '' : '.warn'}`, { id: 'team-lead' }, lead ? t('teams.lead', { name: lead.name }) : t('teams.no_lead', { level: LEAD_MANAGEMENT })) : null);
+    fold.addEventListener('toggle', () => rememberMore('team-teams-more', (fold as HTMLDetailsElement).open));
+    return h('div.section.teams', { id: 'team-teams' }, h('div.label', null, t('teams.title')), fold, next);
   }
 
   /** 0.30.0 (D-091): research and the studio's own technology — what each tool solves, its cost and level. */

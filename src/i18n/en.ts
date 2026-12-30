@@ -1425,6 +1425,7 @@ export const en: Record<string, string> = {
   "memory.unlock.research": "The studio starts building its own technology.",
   "teams.title": "Two teams",
   // D-227: the two teams, clear.
+  "teams.status": "Main: {main} · Second: {side} ({what})",
   "teams.how": "While the main team makes a game, the second team can make another game, take a contract, research or look after a released game. If you move nobody to the second team, everyone works together on the same thing.",
   "teams.main_n": "Main team ({n})",
   "teams.side_n": "Second team ({n})",
@@ -4242,8 +4243,8 @@ export const en: Record<string, string> = {
   "sales.per_week": "{amount:money}/wk",
   "sales.total": "{amount:money} in total",
   "sales.first_week": "First week",
-  "sales.more": "And {n} more: see all",
-  "sales.fold": "Fold",
-  "sales.unfold": "Show the games on sale",
-  "sales.row_aria": "{name}: {amount:money} last week, {total:money} in total. See results",
+  "sales.ticker": "On sale: {name}, {amount:money}/wk",
+  "sales.ticker_more": "· and {n} more ({amount:money}/wk in total)",
+  "sales.card_aria": "{n} games on sale, {amount:money} last week. See the games",
+  "sales.more": "And {n} more",
 };

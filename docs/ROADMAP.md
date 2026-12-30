@@ -8,6 +8,16 @@
 
 > **Estado (2026-12-29, versión 0.50.0, compilación 5000 — D-221 y D-222):** integrada en `despliegue` (`9a73c4a`) y **publicada en empires.top** con autorización del titular (`production-web` `fac785d`, comprobada 14/14).
 
+> **Estado (2026-12-30, en `desarrollo`, sin integrar — notas del titular del 29-12, D-223 a D-227):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
+> - ✅ **N1 Sin salas ni paredes (D-223):** fuera las salas y los tabiques, cristales y marcos de puerta de D-222; las zonas se quedan. Las partidas que los tenían recuperan su dinero (esquema 20). Los edificios grandes y la capacidad de D-222 se mantienen.
+> - ✅ **N2 Juegos a la venta a la vista (D-224):** tarjeta en la esquina (un solo control, abre tus juegos); en el móvil, una línea de texto encima de los botones de abajo.
+> - ✅ **N3 Ventas más largas (D-225):** la cola se apaga a 0,965 por semana (antes 0,93). Un juego vende ~84 semanas (antes ~56) y el dinero al año 5 sube un 12–23 %. Medido en `docs/ECONOMIA.md` §5.10.
+> - ✅ **N4 Sin editoriales al crear un juego (D-226).** Los tratos antiguos se respetan.
+> - ✅ **N5 Segundo equipo claro (D-227):** a la vista en la ventana del equipo, con dos columnas y el siguiente paso.
+> - **Pruebas:** unitarias 1167/1167; batería e2e y auditoría en verde tras el rediseño (detalle en `DEVELOPMENT_LOG.md`). **No probado** en dispositivos reales.
+> - 🟦 **Notas nuevas del titular (30-12), en curso:** oficina nueva amueblada al mudarse; repensar las ideas al crear un juego; investigación como mapa que cuesta dinero y no tiempo; más peso a las elecciones al crear juegos.
+> - **Siguiente tarea recomendada:** la mudanza amueblada (la más acotada); después, el mapa de investigación.
+
 > **Estado (2026-12-29, en `desarrollo`, sin integrar — pedidos del titular):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **S1 Coste de los empleados (D-221):** sueldos −9 % (base), −11 % (por nivel) y prima de la fama +80 % → +55 %. Medido en cinco tipos de estudio a 5 años (`staffcost.report.ts`, `docs/ECONOMIA.md` §5.9). El estudio mediocre con 5 personas ya no acaba en rojo, aunque sigue sin ser rentable automáticamente. Pruebas en `tests/sim/staffcost.test.ts`.
 > - ✅ **O1–O2 Oficinas grandes y salas (D-222), primera versión:**
