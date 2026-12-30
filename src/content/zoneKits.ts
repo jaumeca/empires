@@ -12,7 +12,7 @@ import type { Rot } from '../sim/model/state';
  * resolved to the bed and toy that suit the studio's pets.
  */
 export interface KitPart { defId: string; dx: number; dz: number; rot: Rot }
-export type KitId = 'rest' | 'meeting' | 'creative' | 'games' | 'double_desk' | 'pets';
+export type KitId = 'rest' | 'meeting' | 'creative' | 'games' | 'double_desk' | 'pets' | 'desk_pair';
 /** `icon`: the name of one of the game's icons (render/icons.ts). */
 export interface ZoneKit { id: KitId; w: number; d: number; parts: KitPart[]; icon: string }
 
@@ -74,6 +74,22 @@ export const ZONE_KITS: readonly ZoneKit[] = [
   },
 ];
 
+/**
+ * D-228: sets a new building comes with (not in the catalogue): two desks facing each
+ * other, with their computers and chairs. No plant or lamp: what a building brings must
+ * not give the office a style of its own (D-072, `officeVibes`: two lamps already turned
+ * a brick studio «industrial») — the style is still the player's to make.
+ */
+export const BUILDING_KITS: readonly ZoneKit[] = [
+  {
+    id: 'desk_pair', w: 4, d: 8, icon: 'team',
+    parts: [
+      { defId: 'desk_basic', dx: 0, dz: 2, rot: 2 },
+      { defId: 'desk_basic', dx: 0, dz: 4, rot: 0 },
+    ],
+  },
+];
+
 export function getKit(id: string): ZoneKit | undefined {
-  return ZONE_KITS.find((k) => k.id === id);
+  return ZONE_KITS.find((k) => k.id === id) ?? BUILDING_KITS.find((k) => k.id === id);
 }

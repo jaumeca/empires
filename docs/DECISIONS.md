@@ -1921,6 +1921,49 @@ Lo que no cambia:
 
 **Pruebas:** `tools/e2e/teams2.cjs` ampliada (15: sección visible sin abrir nada, columnas, primer paso, mover, «Darle un juego»); `twogames.cjs` y `b6.cjs` siguen en verde.
 
+## D-228 — La oficina nueva llega amueblada [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-30 · **Estado:** [AUTÓNOMA] (nota del titular: «al mudarnos de oficina déjala decorada guay, que se muden los muebles pero que ya haya por ejemplo en la segunda 2 mesas, la otra 4»)
+
+**Decisión:**
+- Al mudarse, los muebles del estudio vienen como siempre (o se guardan o venden, a elección del jugador). Además, el edificio nuevo trae sus puestos ya montados en el suelo nuevo, gratis:
+  - estudio: **2 mesas** más;
+  - sede: **4**;
+  - edificio propio: **6**.
+- Cada mesa viene con ordenador y silla básicos. Se colocan por parejas, enfrentadas.
+- No pisan nada de lo que ya había ni bloquean el paso. Mismo resultado con la misma partida.
+- La ventana de mudanza lo dice: «Viene amueblada: 2 puestos de trabajo más. Tus muebles vienen contigo». El libro de cuentas lo anota.
+
+**Medido y descartado:**
+- **Mesas más un rincón de descanso y una sala de reuniones** (primera versión):
+  - un estudio medio acababa el año 5 con un 5–7 % más de dinero;
+  - comprar esas zonas justo después de mudarse dejaba de ser una decisión.
+- **Una planta y una lámpara por pareja:** daban al edificio un estilo propio, porque dos lámparas ya convertían el estudio de ladrillo en «industrial». El estilo debe seguir siendo cosa del jugador (D-072).
+- **Solo mesas:** dentro del ruido del simulador (dinero al año 5 entre −6 % y +1 % según la estrategia, en 6 semillas).
+
+**Pruebas:**
+- `tests/sim/welcomeOffice.test.ts` (8): 2/4/6 mesas; lo viejo no se mueve; todo en el suelo nuevo y transitable; gratis; con ordenador y silla; también si se guardan o venden los muebles; determinista; sin estilo propio.
+- Cuatro pruebas de mudanza exigían que la oficina no ganara nada al mudarse. Ahora exigen que lo antiguo quede idéntico y que se añadan exactamente las piezas del edificio.
+- `officeZones` vacía también las mesas nuevas para probar las zonas sobre suelo libre.
+- `tools/e2e/expansion.cjs` +2 comprobaciones.
+
+## D-229 — Las ideas del equipo, donde se elige el juego [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-30 · **Estado:** [AUTÓNOMA] (nota del titular: «en la pantalla de crear juego lo de las ideas no sé si tiene mucho sentido, dale una vuelta y cámbialo»)
+
+**Problema:**
+- Las ideas tenían su propia página al final de «Contenido», después de elegir el tema y las funcionalidades.
+- Al tocar una, el tema cambiaba en silencio varias páginas atrás.
+- No decían qué cambiaban («Alex lleva días dándole vueltas…») ni qué costaba seguirlas.
+
+**Decisión:**
+- Las ideas pasan al paso del tema («El juego»), encima de los temas. Cada idea dice primero qué fija («Cocina caótica con Personalización», o «Más tiempo para pulir y probar»), luego quién la tuvo y cómo.
+- Tocarla elige su tema y su funcionalidad; tocarla otra vez la deja.
+- Una línea dice lo que supone: «Seguir una idea hace el juego más ambicioso: puede salir mejor, pero lleva un 12 % más de trabajo. Si cambias el tema o quitas su funcionalidad, dejáis de seguirla».
+- El tema y la funcionalidad de cada idea llevan una bombilla «Idea de Alex», para que se vea al elegirlos.
+- El resumen dice «sigue una idea del equipo».
+- Sin cambios en la simulación: mismo efecto (+0,3 de techo, +12 % de trabajo) y la misma medición de no-dominancia.
+
+**Pruebas:** `tools/e2e/collection.cjs` +2 comprobaciones (en el paso del tema, con bombilla, y diciendo qué fija y qué cuesta).
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -1936,7 +1979,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

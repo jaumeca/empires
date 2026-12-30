@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readyToMove } from '../helpers/moves';
+import { readyToMove, welcomePieces } from '../helpers/moves';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, SCHEMA_VERSION } from '../../src/sim/state';
 import { unlockAll } from '../../src/sim/systems/progress';
@@ -55,7 +55,9 @@ describe('bigger buildings and their staff caps (D-222)', () => {
     const r = g.dispatch({ type: 'move_office', furniture: 'keep' });
     expect(r.ok, JSON.stringify(r)).toBe(true);
     expect(g.state.office).toMatchObject({ size: 'studio', w: 20, d: 15 });
-    expect(JSON.stringify(g.state.office.items.map((i) => [i.uid, i.x, i.z]))).toBe(before);
+    const n = (JSON.parse(before) as unknown[]).length;
+    expect(JSON.stringify(g.state.office.items.slice(0, n).map((i) => [i.uid, i.x, i.z]))).toBe(before);
+    expect(g.state.office.items.length).toBe(n + welcomePieces('studio')); // D-228: furnished
   });
 });
 

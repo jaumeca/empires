@@ -69,6 +69,10 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => { const s = window.__empires.game.state; s.company.inspirations = [{ id: 'I-e2e', day: s.day, kind: 'combo', source: 'chat', topicId: 'cooking', featureId: 'customization', by: s.founderId }]; window.__empires.ui.showNewProject(); });
   await page.waitForTimeout(400);
   check('the new-game dialog shows the team\'s ideas', await page.isVisible('[data-idea="I-e2e"]'));
+  // D-229: on the step where the topic is chosen, saying what each one sets and what it costs.
+  const shown = await page.evaluate(() => ({ sameStep: !!document.querySelector('#np-ideas')?.parentElement?.querySelector('[data-topic]'), bulb: !!document.querySelector('[data-topic="cooking"] .idea-mark'), sets: document.querySelector('[data-idea="I-e2e"] b')?.textContent ?? '', hint: document.querySelector('#np-ideas .hint')?.textContent ?? '' }));
+  check('…on the topic step, with a bulb on the topic it is about', shown.sameStep && shown.bulb, JSON.stringify(shown));
+  check('…each says what it sets and the hint what it costs', /cocina|cooking/i.test(shown.sets) && /12/.test(shown.hint), JSON.stringify(shown));
   await page.click('[data-idea="I-e2e"]');
   await page.waitForTimeout(300);
   const follow = await page.evaluate(() => ({ topic: document.querySelector('[data-topic].on')?.dataset.topic, feat: !!document.querySelector('[data-feature="customization"].on'), on: !!document.querySelector('[data-idea="I-e2e"].on') }));

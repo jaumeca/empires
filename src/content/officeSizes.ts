@@ -1,3 +1,5 @@
+import type { KitId } from './zoneKits';
+
 /**
  * Office stages (GT.4 / AW.E.1, Prerelease 1 D-132). The grid grows towards the
  * front of the diorama, so the back and left walls (and everything placed) stay
@@ -23,6 +25,23 @@ export const NEXT_SIZE: Partial<Record<OfficeSize, OfficeSize>> = { room: 'studi
 /** Order of the stages (for «at least the headquarters» checks). */
 export const OFFICE_RANK: Record<OfficeSize, number> = { room: 0, studio: 1, hq: 2, campus: 3 };
 export const atLeast = (size: OfficeSize | undefined, min: OfficeSize): boolean => OFFICE_RANK[size ?? 'room'] >= OFFICE_RANK[min];
+
+/**
+ * D-228: each new building comes furnished — its desks are already set up on the new
+ * floor when the studio moves in (BUILDING_KITS' desk pairs: two desks facing each other,
+ * each with a computer and a chair), free with the building. The old
+ * furniture still comes along (or is stored or sold, as the player chooses).
+ * Two more desks in the studio, four in the headquarters, six in the studio's own building.
+ * Only desks (measured, docs/OFICINAS.md §5): with a rest corner and a meeting room as well,
+ * an average studio ended year 5 with 5–7 % more money, and buying those zones right after
+ * a move stopped being a choice; plants and lamps gave the building a style of its own.
+ */
+export const WELCOME_KITS: Record<OfficeSize, readonly KitId[]> = {
+  room: [],
+  studio: ['desk_pair'],
+  hq: ['desk_pair', 'desk_pair'],
+  campus: ['desk_pair', 'desk_pair', 'desk_pair'],
+};
 
 /**
  * The finishes each new building comes with (the player can repaint afterwards).

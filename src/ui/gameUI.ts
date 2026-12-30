@@ -28,7 +28,8 @@ import { hypeWord, hypeTrend, projectSummary } from './projectSummary';
 import { superBar, superBlock, superCeiling } from '../sim/systems/superproduction';
 import { crowdingFactor, deskOf, employees, freeWorkstations, hiringUnlocked, maxEmployees } from '../sim/systems/team';
 import { starsOf } from '../sim/systems/computers';
-import { NEXT_SIZE, OFFICE_SIZES } from '../content/officeSizes';
+import { NEXT_SIZE, OFFICE_SIZES, WELCOME_KITS, type OfficeSize } from '../content/officeSizes';
+import { getKit } from '../content/zoneKits';
 import { movable, moveStatus, type MoveRequirement } from '../sim/systems/moves';
 import { SELL_REFUND } from '../sim/systems/office';
 import { getItemDef } from '../content/officeItems';
@@ -48,7 +49,7 @@ import { scoreBand } from '../sim/systems/scoreBand';
 import { currentPrefs, reducedMotion, savePrefs, TEXT_SIZES } from './a11y';
 import { installLongPress } from './iconHints';
 import { classify, NoticeTray, readMs, ToastQueue, type Floating, type NoticeGo, type NoticeLevel } from './notifications';
-import { ideaFits, ideaText } from '../sim/systems/inspiration';
+import { IDEA_WORK, ideaFits, ideaText } from '../sim/systems/inspiration';
 import { fansOf, sagaFatigue, sagaOf, sequelBlock } from '../sim/systems/sequels';
 import { RIVAL_STYLE, rivalTechPath, rivalTitle } from '../sim/systems/industry';
 import { announceBlock, campaignCost } from '../sim/systems/marketing';
@@ -66,7 +67,7 @@ import { editionBlock, editionCost, patchBlock, productStatus, productVersion, s
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
 import type { Game } from '../sim/game';
-import type { Appearance, Empirian, GameState, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId } from '../sim/model/state';
+import type { Appearance, Empirian, GameState, Inspiration, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId } from '../sim/model/state';
 import { progressToNext, SKILLS, specializations } from '../sim/systems/progression';
 import { getActiveProject, getFounder, getProject, getSecondProject } from '../sim/state';
 import { mixPenalty, productionProgress } from '../sim/systems/project';
@@ -2192,6 +2193,10 @@ export class GameUI {
       nameSync();
       onRefresh();
     };
+    const ideaWho = (i: Inspiration) => s.empirians.find((e) => e.id === i.by)?.name ?? '';
+    const ideaMark = (i: Inspiration) => (ideaWho(i) ? t('np.idea_mark', { name: ideaWho(i) }) : t('np.idea_mark_team'));
+    /** D-229: the idea (if any) that touches a topic or a feature — for the bulb on its tile. */
+    const ideaFor = (topicId: string, featureId?: string) => (s.company.inspirations ?? []).find((i) => i.kind !== 'polish' && i.topicId === topicId && (!featureId || i.featureId === featureId));
     const topicTiles = h('div.tiles');
     // D-140: with many topics, a row of «kind of world» chips keeps the list short.
     const topicCats = h('div.chips.tcats', { id: 'np-tcats', role: 'group', 'aria-label': t('np.tcat.label') });
@@ -2209,6 +2214,7 @@ export class GameUI {
         topicTiles.append(h('button.tile', { class: plan.topicId === topic.id ? 'on' : '', dataset: { topic: topic.id }, onclick: () => { plan.topicId = topic.id; drawTopics(); drawFeatures(); drawIdeas(); drawSequels(); drawPlatforms(); drawLessons(); refresh(); } },
           h('div.t', null, t(`topic.${topic.id}.name`)),
           (() => { const m = topicMood(s, topic.id); return m === 'calm' ? null : h(`span.mood.${m}`, null, t(`mood.${m}`)); })(),
+          (() => { const i = ideaFor(topic.id); return i ? h('span.idea-mark', null, icon('idea', 13), ' ', ideaMark(i)) : null; })(),
           h('div.d', null, t(`topic.${topic.id}.blurb`))));
       }
       // EC (D-197): the next genres to discover, with what opens them (games and reputation, or the family's experience).
@@ -2259,6 +2265,7 @@ export class GameUI {
           f.appeal > 0 && fit >= 0.5 ? t('fchip.fit_good') : f.appeal > 0 && fit <= -0.3 ? t('fchip.fit_bad') : null,
           f.reach >= 0.1 ? t('fchip.reach') : null,
         ].filter(Boolean) as string[];
+        const fIdea = ideaFor(plan.topicId, f.id);
         grid.append(h(`button.feature${on ? '.on' : ''}${lock ? '.locked' : ''}`, { dataset: { feature: f.id }, disabled: !!lock || (!on && plan.features.length >= slots), title: lock ? t(`flock.${lock}`, lockFacts(f, lock)) : t(`feature.${f.id}.desc`), onclick: () => {
           plan.features = on ? plan.features.filter((x) => x !== f.id) : [...plan.features, f.id];
           drawFeatures();
@@ -2267,7 +2274,7 @@ export class GameUI {
           drawLessons();
         } },
           h('div.t', null, t(`feature.${f.id}`)),
-          lock ? h('div.d', null, t(`flock.${lock}`)) : h('div.chips', null, ...chips.map((c) => h(`span.chip${c === t('fchip.fit_bad') || c === t('fchip.risk_high') ? '.bad' : c === t('fchip.fit_good') || c === t('fchip.reach') ? '.good' : ''}`, null, c))),
+          lock ? h('div.d', null, t(`flock.${lock}`)) : h('div.chips', null, ...chips.map((c) => h(`span.chip${c === t('fchip.fit_bad') || c === t('fchip.risk_high') ? '.bad' : c === t('fchip.fit_good') || c === t('fchip.reach') ? '.good' : ''}`, null, c)), fIdea ? h('span.chip.idea', null, icon('idea', 12), ' ', ideaMark(fIdea)) : null),
         ));
       }
       featureBox.append(...[grid, h('div.hint.np-long', null, t('np.features_hint')),
@@ -2278,7 +2285,9 @@ export class GameUI {
         studio ? h('div.hint.np-long', null, t('np.prototype_hint')) : null].filter((x): x is HTMLDivElement | HTMLLabelElement => !!x));
     };
     drawFeatures();
-    // Ideas from the team (0.19.0, D-068): tapping one sets the plan to follow it; optional.
+    // Ideas from the team (0.19.0, D-068). D-229: shown where the game's topic is chosen (they are about
+    // what the game is), each saying what it sets and what following it costs; tapping one picks its topic
+    // (and its feature); the topic tiles and the features carry a bulb for the ideas that touch them.
     const ideaBox = h('div.ideas', { id: 'np-ideas' });
     const drawIdeas = () => {
       clear(ideaBox);
@@ -2286,18 +2295,21 @@ export class GameUI {
       if (!ideas.length) return;
       if (plan.ideaId) { const cur = ideas.find((i) => i.id === plan.ideaId); if (!cur || !ideaFits(cur, plan)) plan.ideaId = undefined; }
       const list = h('div.np-idea-list');
-      ideaBox.append(h('label', null, t('np.ideas')), list);
+      ideaBox.append(h('label', null, icon('idea', 16), ' ', t('np.ideas')), list);
       for (const i of ideas) {
         const on = plan.ideaId === i.id;
-        list.append(h(`button.idea${on ? '.on' : ''}`, { dataset: { idea: i.id }, onclick: () => {
-          if (on) { plan.ideaId = undefined; drawIdeas(); return; }
+        const sets = i.kind === 'polish' ? t('np.idea_sets.polish') : i.featureId ? t('np.idea_sets.feature', { topic: t(`topic.${i.topicId}.name`), feature: t(`feature.${i.featureId}`) }) : t('np.idea_sets.topic', { topic: t(`topic.${i.topicId}.name`) });
+        list.append(h(`button.idea${on ? '.on' : ''}`, { dataset: { idea: i.id }, 'aria-pressed': String(on), onclick: () => {
+          if (on) { plan.ideaId = undefined; drawIdeas(); drawTopics(); refresh(); return; }
           if (i.topicId) plan.topicId = i.topicId;
           if (i.featureId && !plan.features.includes(i.featureId)) plan.features = [...plan.features, i.featureId].slice(-(FEATURE_SLOTS[plan.size] ?? 2));
           plan.ideaId = i.id;
-          drawTopics(); drawFeatures(); refresh(); drawIdeas();
-        } }, icon('idea', 18), h('span', null, tr(ideaText(s, i))), h('span.chip', null, t(on ? 'np.idea_on' : 'np.idea_use'))));
+          drawTopics(); drawFeatures(); drawSequels(); drawPlatforms(); drawLessons(); refresh(); drawIdeas();
+        } }, icon('idea', 18),
+          h('span.idea-body', null, h('b', null, sets), h('span.idea-say', null, tr(ideaText(s, i)))),
+          h('span.chip', null, on ? `✓ ${t('np.idea_on')}` : t('np.idea_use'))));
       }
-      ideaBox.append(h('div.hint.np-long', null, t('np.ideas_hint')));
+      ideaBox.append(h('div.hint', null, t('np.ideas_hint', { work: Math.round(IDEA_WORK * 100) })));
     };
     drawIdeas();
     // Sequels (0.23.0, D-073): continue a game people liked, in its world. Optional.
@@ -2642,7 +2654,7 @@ export class GameUI {
     const daysSec = h('div.section', null, h('label', null, t('np.deadline')), daysStep,
       h('div.row.stp-row', null, h('div.hint', null, daysLbl), h('button.chip.toggle', { id: 'np-days-fit', onclick: () => { fitDays(); syncRanges(); } }, icon('clock', 16), t('np.days_fit'))));
     const nameSec = h('div.section.np-name', null, h('label', null, t('np.name')), nameInput, h('div.hint.np-name-hint', null, t('np.name_hint')), ideasBox);
-    const topicSec = h('div.section', null, h('label', null, t('np.topic')), topicCats, topicTiles);
+    const topicSec = h('div.section', null, ideaBox, h('label', null, t('np.topic')), topicCats, topicTiles);
     // B4 (D-207, point 16): first of all, a new game or a sequel (only when a sequel is possible).
     const freshName = plan.name;
     let kind: 'new' | 'sequel' = 'new';
@@ -2718,7 +2730,6 @@ export class GameUI {
      */
     const pager = (_getGrid: () => Element | null) => { /* D-212: grids scroll with their step */ };
     relayout = () => { const vis = visiblePages(curTab); for (const pg of pages[curTab]) pg.el.hidden = !vis.includes(pg); };
-    const ideasSec = (s.company.inspirations ?? []).length ? h('div.section', null, ideaBox) : null;
     // The last screen: the name and the whole plan, each line with a way back to change it.
     const summaryBox = h('div.np-summary', { id: 'np-summary' });
     const drawSummary = () => {
@@ -2760,7 +2771,6 @@ export class GameUI {
             page('production', [[bigPushBox]], () => plan.size === 'large'),
             page('production', [[techBox]], () => techBox.style.display !== 'none'),
             page('content', [[h('div.section', null, featureBox)]]),
-            ...(ideasSec ? [page('content', [[ideasSec]])] : []),
             ...(market ? [page('market', [[identityBox]], hasIdentity), page('market', [[directionBox]], () => studio && unlocked(s, 'direction')), page('market', [[platBox]], () => platformsOpen(s))] : [])]
         : [page('game', [[sizePrice, sizeNext]], () => !!sizePrice || !!sizeNext),
             page('game', [[planning ? priceBox : null], [lessonBox]], () => planning || lessonBox.childElementCount > 0),
@@ -4962,6 +4972,7 @@ export class GameUI {
         h('li', null, t('expand.people', { n: spec.maxEmployees + 1 })),
         // D-222: how much more floor.
         h('li', null, t('expand.area', { x: fmtNum1((spec.w * spec.d) / Math.max(1, (s.office.w || cur.w) * (s.office.d || cur.d))) })),
+        h('li', { id: 'move-furnished' }, this.welcomeLine(next)),
         h('li', null, t('move.always_kept')),
         h('li', null, t('expand.rent', { rent: spec.rent })),
       ),
@@ -4984,6 +4995,15 @@ export class GameUI {
       ),
     );
     this.openModal('expand', card);
+  }
+
+  /** D-228: what the new building comes furnished with («2 more desks and Rest corner»). */
+  private welcomeLine(next: OfficeSize): string {
+    const kits = WELCOME_KITS[next];
+    const desks = kits.reduce((n, k) => n + (getKit(k)?.parts.filter((p) => getItemDef(p.defId).category === 'desk').length ?? 0), 0);
+    const parts = [...(desks ? [t('expand.furnished.desks', { n: desks })] : []), ...kits.filter((k) => k !== 'desk_pair').map((k) => t(`kit.${k}.name`).toLowerCase())];
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${t('expand.furnished.and')}${parts[parts.length - 1]}` : parts.join('');
+    return t('expand.furnished', { list });
   }
 
   /** D-141: what the next building takes — each requirement ticked or not, and never a dead end. */

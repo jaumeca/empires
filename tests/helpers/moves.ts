@@ -1,6 +1,7 @@
 import type { GameState, Project } from '../../src/sim/model/state';
 import { SIM_CONFIG } from '../../src/sim/config';
-import { NEXT_SIZE, type OfficeSize } from '../../src/content/officeSizes';
+import { NEXT_SIZE, WELCOME_KITS, type OfficeSize } from '../../src/content/officeSizes';
+import { getKit } from '../../src/content/zoneKits';
 
 /**
  * For tests about something else (desks, catalogue, routes…) that only need the next
@@ -8,6 +9,11 @@ import { NEXT_SIZE, type OfficeSize } from '../../src/content/officeSizes';
  * milestone, enough own games out (stand-in released games) and no recent move.
  * Money is left exactly as the test sets it.
  */
+/** D-228: the pieces a building comes furnished with (they are added after the studio's own). */
+export function welcomePieces(size: OfficeSize): number {
+  return WELCOME_KITS[size].reduce((n, k) => n + (getKit(k)?.parts.length ?? 0), 0);
+}
+
 export function readyToMove(s: GameState): void {
   if (!(s.progress?.seen ?? []).includes('expansion')) s.progress = { seen: [...(s.progress?.seen ?? []), 'expansion'], days: { ...(s.progress?.days ?? {}) } };
   const next = NEXT_SIZE[(s.office.size ?? 'room') as OfficeSize];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readyToMove } from '../helpers/moves';
+import { readyToMove, welcomePieces } from '../helpers/moves';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
 import { OFFICE_SIZES } from '../../src/content/officeSizes';
@@ -90,6 +90,7 @@ describe('moving', () => {
     for (const how of ['keep', 'store', 'sell'] as const) {
       const g = game(100000);
       const before = g.state.office.items.map((i) => i.defId);
+      const beforeUids = new Set(g.state.office.items.map((i) => i.uid));
       const movables = g.state.office.items.filter(movable);
       expect(movables.length).toBeGreaterThan(0);
       const refund = movables.reduce((a, i) => a + Math.round(getItemDef(i.defId).price * SELL_REFUND), 0);
@@ -101,8 +102,11 @@ describe('moving', () => {
       // Desks (with their computers and chairs) and the showcase shelf always come along.
       expect(g.state.office.items.some((i) => i.defId === 'desk_basic' && i.mounts)).toBe(true);
       expect(g.state.office.items.some((i) => getItemDef(i.defId).showcase)).toBe(true);
-      if (how === 'keep') expect(g.state.office.items.map((i) => i.defId)).toEqual(before);
-      else expect(g.state.office.items.some(movable)).toBe(false);
+      // D-228: then come the new building's own pieces (free), after the studio's.
+      const own = g.state.office.items.filter((i) => beforeUids.has(i.uid));
+      expect(g.state.office.items.length - own.length).toBe(welcomePieces('studio'));
+      if (how === 'keep') expect(own.map((i) => i.defId)).toEqual(before);
+      else expect(own.some(movable)).toBe(false);
       expect((g.state.office.storage ?? []).length).toBe(how === 'store' ? movables.length : 0);
       expect(g.state.company.money).toBe(100000 - OFFICE_SIZES.studio.price + (how === 'sell' ? refund : 0));
       expect(g.state.office.style).toBeDefined();
@@ -250,7 +254,9 @@ describe('move requirements (D-141)', () => {
     const items = JSON.stringify(g.state.office.items);
     const people = JSON.stringify(g.state.empirians);
     expect(g.dispatch({ type: 'move_office', furniture: 'keep' }).ok).toBe(true);
-    expect(JSON.stringify(g.state.office.items)).toBe(items);
+    const n = (JSON.parse(items) as unknown[]).length;
+    expect(JSON.stringify(g.state.office.items.slice(0, n))).toBe(items); // D-228: the building's own pieces come after
+    expect(g.state.office.items.length).toBe(n + welcomePieces('studio'));
     expect(JSON.stringify(g.state.empirians)).toBe(people);
     const back = deserialize(serialize(g.state, { gameVersion: 't', savedAt: 'x' }));
     expect(back.office.lastMoveDay).toBe(g.state.office.lastMoveDay);

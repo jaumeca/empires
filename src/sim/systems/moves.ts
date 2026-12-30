@@ -1,9 +1,10 @@
 import { dailyCosts, leavesReserve } from './funds';
 import { SIM_CONFIG } from '../config';
 import type { EventSink } from '../core/events';
-import { record } from '../core/ledger';
-import type { GameState, PlacedItem } from '../model/state';
-import { NEXT_SIZE, OFFICE_SIZES, STAGE_STYLE, type OfficeSize } from '../../content/officeSizes';
+import { newId, record } from '../core/ledger';
+import type { GameState, Office, PlacedItem, Rot } from '../model/state';
+import { NEXT_SIZE, OFFICE_SIZES, STAGE_STYLE, WELCOME_KITS, type OfficeSize } from '../../content/officeSizes';
+import { getKit, type ZoneKit } from '../../content/zoneKits';
 import { getItemDef } from '../../content/officeItems';
 import { book } from './finance';
 import { rehangWallArt, SELL_REFUND, syncPetItems } from './office';
@@ -11,6 +12,7 @@ import { unlocked } from './progress';
 import { remember } from './story';
 import { ensureDesks } from './desks';
 import { ensurePets } from './pets';
+import { canPlaceKit, kitPlacements, kitSize } from './zoneKits';
 
 /**
  * Moving to a new building (Prerelease 1, D-132). The studio proposes a move when
@@ -142,6 +144,7 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
     if (refund) book(s, 'office', refund);
   }
   s.office.size = next;
+  const oldW = s.office.w, oldD = s.office.d;
   s.office.w = Math.max(s.office.w, spec.w);
   s.office.d = Math.max(s.office.d, spec.d);
   s.office.style = { ...STAGE_STYLE[next] };
@@ -150,10 +153,12 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
   delete s.office.moveOffer;
   delete s.office.history; // nothing to undo across a move
   rehangWallArt(s.office); // AJ4 (D-216): pictures that would hang on a new window move along the wall (or to the storeroom)
+  const welcome = furnishNewFloor(s, oldW, oldD, WELCOME_KITS[next]); // D-228: the new building comes furnished
   ensureDesks(s); // desks (and who sits at each) come along: D-133
   syncPetItems(s.office); // 0.44.0: their toys, beds and bowls too (on free floor)
   ensurePets(s.office); // the pets come along too, to free floor in the new room (D-153)
   record(s, { kind: 'office', text: { key: `ledger.office.moved.${furniture}`, params: { price: spec.price, rent: spec.rent, to: next, n: handled, refund } }, causes: [], tone: 1 });
+  if (welcome.zones) record(s, { kind: 'office', text: { key: 'ledger.office.furnished', params: { desks: welcome.desks, zones: welcome.zones } }, causes: [], tone: 1 });
   remember(s, `office:${next}`, 'office_moved', { key: 'memory.office_moved', params: { company: s.company.name } }, { tone: 1, empirianIds: s.empirians.map((e) => e.id) }, emit);
   emit({ type: 'office_expanded', size: next, severity: 'important' });
   emit({ type: 'office_changed', severity: 'info' });
@@ -163,4 +168,53 @@ export function moveOffice(s: GameState, furniture: MoveFurniture, emit: EventSi
 /** Puts a stored item back in the office (free: it is the studio's own). */
 export function storedIndex(s: GameState, defId: string): number {
   return (s.office.storage ?? []).findIndex((x) => x.defId === defId);
+}
+
+interface Box { x: number; z: number; w: number; d: number }
+const overlaps = (a: Box, b: Box, gap: number): boolean =>
+  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.z < b.z + b.d + gap && b.z < a.z + a.d + gap;
+
+/**
+ * Where a welcome zone goes: on the new floor (wholly outside the old building's
+ * w × d), a cell apart from the other welcome zones, wherever every piece fits
+ * and leaves the room walkable. Back rows first, then left to right; its own
+ * orientation first. Deterministic. Null if it fits nowhere (then it is skipped).
+ */
+function welcomeSpot(office: Office, kit: ZoneKit, oldW: number, oldD: number, taken: Box[]): (Box & { rot: Rot }) | null {
+  for (const rot of [0, 1, 2, 3] as Rot[]) {
+    const { w, d } = kitSize(kit, rot);
+    for (let z = 0; z + d <= office.d; z++) {
+      for (let x = 0; x + w <= office.w; x++) {
+        if (x < oldW && z < oldD) continue; // the new floor only: the old room keeps its own layout
+        const box = { x, z, w, d };
+        if (taken.some((t) => overlaps(box, t, 1))) continue;
+        if (!canPlaceKit(office, kit.id, x, z, rot)) return { ...box, rot };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * D-228: the welcome zones of the new building, set up on its new floor for free
+ * (a desk comes with the basic computer and chair, as when a zone is bought).
+ * Nothing from the storeroom is used: these are the building's own.
+ */
+export function furnishNewFloor(s: GameState, oldW: number, oldD: number, kits: readonly string[]): { desks: number; zones: number } {
+  const taken: Box[] = [];
+  let desks = 0, zones = 0;
+  for (const id of kits) {
+    const kit = getKit(id);
+    if (!kit) continue;
+    const spot = welcomeSpot(s.office, kit, oldW, oldD, taken);
+    if (!spot) continue;
+    for (const p of kitPlacements({ ...s.office, storage: [] }, id, spot.x, spot.z, spot.rot)) {
+      const desk = getItemDef(p.defId).category === 'desk';
+      s.office.items.push({ uid: newId(s, 'I'), defId: p.defId, x: p.x, z: p.z, rot: p.rot, ...(desk ? { mounts: { computer: 'pc_basic', chair: 'chair_basic' } } : {}) });
+      if (desk) desks++;
+    }
+    taken.push(spot);
+    zones++;
+  }
+  return { desks, zones };
 }

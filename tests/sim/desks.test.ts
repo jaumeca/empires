@@ -427,7 +427,8 @@ describe('offices small and large, many people, walls, saving and moving', () =>
     for (const how of ['store', 'sell', 'keep'] as const) {
       readyToMove(g.state);
       expect(g.dispatch({ type: 'move_office', furniture: how }).ok).toBe(true);
-      expect(JSON.stringify(desks(g.state).map((d) => [d.uid, d.assignedTo ?? null, d.personal ?? null, d.x, d.z, d.rot]))).toBe(map);
+      // D-228: the new building's own desks are added after them; the studio's desks are untouched.
+      expect(JSON.stringify(desks(g.state).slice(0, JSON.parse(map).length).map((d) => [d.uid, d.assignedTo ?? null, d.personal ?? null, d.x, d.z, d.rot]))).toBe(map);
       expect(founderDesk(g.state.office)!.uid).toBe(fd);
       expect(canUndo(g.state)).toBe(false); // nothing to undo across a move
       checkDesks(g.state);

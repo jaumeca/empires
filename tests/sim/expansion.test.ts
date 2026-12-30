@@ -1,5 +1,5 @@
 import { dailyCosts } from '../../src/sim/systems/funds';
-import { readyToMove } from '../helpers/moves';
+import { readyToMove, welcomePieces } from '../helpers/moves';
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
@@ -78,7 +78,9 @@ describe('bigger studio (AW.E.1)', () => {
     const people = JSON.stringify(g.state.empirians);
     expect(maxEmployees(g.state)).toBe(OFFICE_SIZES.room.maxEmployees);
     g.dispatch({ type: 'expand_office' });
-    expect(JSON.stringify(g.state.office.items)).toBe(items);
+    const n = (JSON.parse(items) as unknown[]).length;
+    expect(JSON.stringify(g.state.office.items.slice(0, n))).toBe(items);
+    expect(g.state.office.items.length).toBe(n + welcomePieces('studio')); // D-228: the new building's desks come after
     expect(JSON.stringify(g.state.empirians)).toBe(people);
     expect([g.state.office.w, g.state.office.d]).toEqual([OFFICE_SIZES.studio.w, OFFICE_SIZES.studio.d]);
     expect(maxEmployees(g.state)).toBe(OFFICE_SIZES.studio.maxEmployees);

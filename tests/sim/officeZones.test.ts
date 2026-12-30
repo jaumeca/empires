@@ -22,7 +22,8 @@ const buy = (g: Game, defId: string, x: number, z: number, rot: 0 | 1 | 2 | 3 = 
   const r = g.dispatch({ type: 'buy_item', defId, x, z, rot });
   expect(r.ok, `${defId} at ${x},${z}: ${r.ok ? '' : r.error}`).toBe(true);
 };
-const bare = (o: Office): Office => ({ ...o, items: o.items.filter((i) => i.defId === 'desk_basic') });
+// The starting desk only (D-228: the new building's own desks are cleared too, to test on an empty floor).
+const bare = (o: Office): Office => ({ ...o, items: o.items.filter((i) => i.defId === 'desk_basic' && i.uid.startsWith('I-start')) });
 
 describe('office zones (D-072)', () => {
   it('a games corner appears when an arcade and a TV are close, not when they are far apart', () => {

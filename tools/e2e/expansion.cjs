@@ -27,11 +27,15 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.click('#decor-expand');
   await page.waitForTimeout(300);
   check('expansion offer explains space, people, rent', /20×15/.test(await page.textContent('.card.expand')) && /alquiler|Rent/i.test(await page.textContent('.card.expand')));
+  // D-228: the new building comes furnished, and the window says so.
+  check('the offer says the studio comes with two more desks', /2 puestos|2 more desks/.test(await page.textContent('#move-furnished')), await page.textContent('#move-furnished'));
   await page.click('#expand-confirm');
   await page.waitForTimeout(800);
   let s = await st();
   check('paid and bigger', s.office.size === 'studio' && s.office.w === 20 && s.office.d === 15 && s.company.money === 80000 - 25000);
-  check('every item kept in place', JSON.stringify(s.office.items) === JSON.stringify(before.office.items));
+  check('every item kept in place', JSON.stringify(s.office.items.slice(0, before.office.items.length)) === JSON.stringify(before.office.items));
+  const fresh = s.office.items.slice(before.office.items.length);
+  check('…and two more desks with computer and chair are already set up on the new floor (D-228)', fresh.length === 2 && fresh.every((i) => i.defId === 'desk_basic' && i.mounts?.computer && (i.x >= 12 || i.z >= 9)), JSON.stringify(fresh));
   check('the room is rebuilt bigger', await page.evaluate(() => window.__empires.scene.shellDims === '20x15|studio'));
   await page.screenshot({ path: path.join(out, 'studio.png') });
 
