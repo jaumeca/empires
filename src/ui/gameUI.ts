@@ -309,6 +309,17 @@ export class GameUI {
       },
     });
     window.addEventListener('keydown', (ev) => this.onKey(ev));
+    // G1 (D-232): a disabled button never answers a click — a press on one says why (its reason, else its
+    // title), so a choice that cannot be taken never feels broken. Pointer events still reach disabled
+    // buttons where click does not (checked in Chromium; WebKit to confirm on a real iPhone).
+    let whyAt = 0;
+    this.root.addEventListener('pointerup', (ev) => {
+      const b = (ev.target as Element | null)?.closest?.('button:disabled') as HTMLButtonElement | null;
+      const why = b?.dataset.why || b?.title;
+      if (!b || !why || performance.now() - whyAt < 600) return;
+      whyAt = performance.now();
+      this.toast(why, 'key');
+    }, true);
     // D-212: a turned screen frames the office again beside the open panel.
     window.addEventListener('resize', () => { this.frameForPanel(); this.refitRail(); });
     window.visualViewport?.addEventListener('resize', () => this.refitRail());
@@ -394,7 +405,7 @@ export class GameUI {
     if (this.modal) {
       if (this.modalKind === 'decision' && /^[1-9]$/.test(k)) {
         const btn = this.modal.querySelectorAll<HTMLButtonElement>('.option')[Number(k) - 1];
-        if (btn && !btn.disabled) { btn.click(); used(); }
+        if (btn && !btn.disabled) { btn.click(); used(); } // an unavailable one says why (G1)
         return;
       }
       if (k === 'Escape' && this.modalKind !== 'decision') {
@@ -3058,7 +3069,10 @@ export class GameUI {
         h('div', { style: { flex: '1' } }, h('div.label', { style: { fontWeight: '900', marginBottom: '4px' } }, speaker?.name ?? ''), h('div.quote', null, tr(d.text))),
       ),
       h('div.options', null, ...d.options.map((o, i) =>
-        h('button.option', { dataset: { option: o.id }, disabled: !!o.disabledReason, onclick: () => {
+        // G1 (D-232): an option that cannot be taken now says why, in sight, and answers a click, a tap or its
+        // number with that reason. (Before, it was a silent disabled button that looked like the others.)
+        h(`button.option${o.disabledReason ? '.off' : ''}`, { dataset: { option: o.id, ...(o.disabledReason ? { why: tr(o.disabledReason) } : {}) }, 'aria-disabled': o.disabledReason ? 'true' : null, onclick: () => {
+          if (o.disabledReason) return this.toast(t('decision.unavailable', { why: tr(o.disabledReason) }), 'key');
           const r = this.game.dispatch({ type: 'choose_option', decisionId: d.id, optionId: o.id });
           if (!r.ok) return this.toast(t(`error.${r.error}`));
           if (this.resumeSpeed === 0) this.resumeSpeed = 1;
@@ -3066,7 +3080,7 @@ export class GameUI {
           this.services.save();
         } },
           h('div.t', null, h('kbd.key-hint', null, String(i + 1)), tr(o.label)),
-          h('div.hs', null, ...o.hints.map((x) => h('span.chip', null, tr(x)))),
+          h('div.hs', null, ...(o.disabledReason ? [h('span.chip.why', null, icon('key', 14), t('decision.unavailable', { why: tr(o.disabledReason) }))] : o.hints.map((x) => h('span.chip', null, tr(x))))),
         ),
       )),
     );

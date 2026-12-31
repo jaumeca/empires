@@ -334,6 +334,8 @@ export const es: Record<string, string> = {
   'error.deadline_too_far': 'Esa fecha está demasiado lejos.',
   'error.no_pending_decision': 'Esa decisión ya no está pendiente.',
   'error.invalid_option': 'Opción no válida.',
+  'error.option_unavailable': 'Esa opción no está disponible ahora.',
+  'decision.unavailable': 'Ahora no: {why}',
   'error.resolve_decision_first': 'Primero responde a la decisión pendiente.',
 
   // ---- Save errors (codes from sim/save/save.ts)

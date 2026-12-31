@@ -316,6 +316,8 @@ export const en: Record<string, string> = {
   'error.deadline_too_far': 'That date is too far away.',
   'error.no_pending_decision': 'That decision is no longer pending.',
   'error.invalid_option': 'Invalid option.',
+  'error.option_unavailable': 'That option is not available right now.',
+  'decision.unavailable': 'Not now: {why}',
   'error.resolve_decision_first': 'Answer the pending decision first.',
 
   'save.error.not_json': "The file is not an EMPIRES game or is incomplete (was it copied whole?). Your current game has not changed.",

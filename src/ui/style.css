@@ -1352,3 +1352,8 @@ html:not(.b7-off) .pp-switch button { min-height: 44px; }
 /* B7 (D-210): «‹ Back» to the window this one was opened from. */
 .win-nav { display: flex; margin: -4px 52px 6px 0; order: -1; flex: 0 0 auto; width: auto; }
 .win-back { min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 2px solid var(--edge); background: var(--paper-2); font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; }
+
+/* G1 (D-232): an option that cannot be taken now looks it, and says why (it still answers with that reason). */
+.option.off { opacity: 0.62; border-style: dashed; background: #f6f1ea; cursor: not-allowed; }
+.option.off:hover, .option.off:focus { border-color: var(--edge); }
+.option .chip.why { background: #fbe3d6; color: #8a3b1f; }
