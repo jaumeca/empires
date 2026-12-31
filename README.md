@@ -2,7 +2,7 @@
 
 Videojuego premium de simulación y gestión en el que pequeños personajes voxel, los **Empirians**, construyen software en oficinas en miniatura y levantan un imperio tecnológico.
 
-**Estado:** versión **0.51.0** (compilación 5100): la oficina nueva llega amueblada (D-228), ideas del equipo en el paso del tema (D-229), investigación como mapa que hace el laboratorio con dinero y sin tiempo del equipo (D-230), y público y dirección creativa con peso real (D-231); además, ventas más largas y a la vista, sin salas ni editoriales, segundo equipo claro (D-223 a D-227). Publicada en https://empires.top con autorización del titular.
+**Estado:** versión **0.52.0** (compilación 5200): actividades breves durante el desarrollo (lluvia de ideas, programación y bugs, pruebas con jugadores; D-236), decisiones de reparto según el juego (D-235), investigación a pantalla completa (D-234), ventas visuales (D-233) y opciones no disponibles que dicen por qué (D-232). Publicada en https://empires.top con autorización del titular.
 
 **Ramas:** `desarrollo` (trabajo) y `despliegue` (última versión validada); ver [`docs/RAMAS.md`](docs/RAMAS.md).
 
