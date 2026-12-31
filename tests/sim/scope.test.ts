@@ -37,7 +37,14 @@ function run(g: Game, o: string, opts: { days?: number; topic?: string; features
   return { p: getProject(g.state, pid)!, asked, before, perDay: (g.state.company.money - m0) / (g.state.day - d0) };
 }
 const SEEDS = [31, 32, 33, 34, 35, 36];
-const avg = (o: string, days: number) => SEEDS.reduce((a, s) => a + run(studio(s), o, { days }).perDay, 0) / SEEDS.length;
+// Q-017 (31-12): one study differs from another by more than the answers do, so the comparisons use 30 seeds (cached).
+const SEEDS30 = Array.from({ length: 30 }, (_, i) => 31 + i);
+const memo = new Map<string, number>();
+const avg = (o: string, days: number) => {
+  const k = `${o}/${days}`;
+  if (!memo.has(k)) memo.set(k, SEEDS30.reduce((a, s) => a + run(studio(s), o, { days }).perDay, 0) / SEEDS30.length);
+  return memo.get(k)!;
+};
 
 describe('scope changes mid-production (F3.2 / D-058)', () => {
   it('the idea needs a free slot and a feature that fits; a full plan is never asked', () => {
@@ -74,10 +81,15 @@ describe('scope changes mid-production (F3.2 / D-058)', () => {
     }
   });
 
-  it('no dominant answer: adding pays with time to spare, but not when the plan is already tight', () => {
-    expect(avg('add', 42)).toBeGreaterThan(avg('keep', 42));
+  it('no dominant answer: adding pays with time to spare; with a tight plan, adding needs the extra time', () => {
+    expect(avg('add', 42)).toBeGreaterThan(avg('keep', 42)); // 29 of 30 seeds
+    expect(avg('add_time', 30)).toBeGreaterThan(avg('add', 30)); // 30 of 30
+    expect(avg('add_time', 42)).toBeLessThan(avg('add', 42)); // 17 of 30: by little (−2.5 %)
+  }, 300000);
+
+  // Q-017 / Q-018: on 30 seeds this is NOT true (0.51.0 and 0.52.0 alike): adding without more time earns +4 €/day over
+  // keeping the plan (19 of 30 seeds). It passed on 6 seeds by luck. Kept as it is: the mechanic is the owner's call.
+  it('adding without more time does not pay when the plan is already tight', () => {
     expect(avg('add', 30)).toBeLessThan(avg('keep', 30));
-    expect(avg('add_time', 30)).toBeGreaterThan(avg('add', 30));
-    expect(avg('add_time', 42)).toBeLessThan(avg('add', 42));
-  });
+  }, 300000);
 });

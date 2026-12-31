@@ -4,6 +4,13 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-31 — Q-017 aplicada: pruebas de carrera con más semillas (opción 1 del titular)
+
+- **Medido** cada afirmación con 12–30 semillas en 0.52.0 y en una copia de 0.51.0 (pruebas y simuladores idénticos). Mismos números en las dos: G4 y G6 no rompieron nada; con 2–6 semillas decidía el azar. Tabla en Q-017.
+- **Ajustadas al tamaño de lo medido** (`roles`, `staffcost`, `platforms` ×2): más semillas y umbrales que sí se cumplen; ninguna comprobación quitada (la del probador en juego holgado pasa también a 30 semillas).
+- **Dos afirmaciones falsas** (`scope`: añadir con el plan justo no compensa; `r017`: las funciones mal elegidas pierden dinero): separadas en su propia prueba, sin cambiar lo que exigen, y en rojo. Nueva pregunta **Q-018** con propuestas; el equilibrio no se ha tocado.
+- **Pruebas unitarias:** 1200 de 1202 (antes 1194 de 1200; dos pruebas más al separar las afirmaciones). Fallan solo las dos de Q-018. La suite completa tarda 322 s con 4 núcleos.
+
 ## 2026-12-31 — Ventas a la vista en el iPhone y bocadillo del fundador (tras probar 0.52.0)
 
 **Nota del titular** (captura de un iPhone de última generación en horizontal, 0.52.0): «el panel de a la venta está mal».

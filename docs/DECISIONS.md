@@ -2266,8 +2266,22 @@ En el juego comparado (multiplataforma frente a PC), ahora las dos versiones tie
 
 No se han cambiado sus expectativas (ver Q-017).
 
-### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite?
-**Estado:** [PREGUNTA] · **Fecha:** 2026-12-31
+### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
+**Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
+
+**Aplicada (31-12).** Cada afirmación se midió con 12–30 semillas en 0.52.0 y en 0.51.0 (antes de G4 y G6). Las dos versiones dan lo mismo, así que G4 y G6 no rompieron nada: con 2–6 semillas el azar decidía.
+
+| Prueba | Antes | Medido (0.52.0 / 0.51.0) | Ahora |
+|---|---|---|---|
+| `roles`: el probador compensa en un juego mediano justo | +0,15 con 6 semillas | +0,08 / +0,10 con 30 (positivo en la mitad) | > +0,03 con 30; y en uno pequeño holgado pierde (−0,20, 30 de 30) |
+| `staffcost`: el equipo es el gran gasto del estudio medio | > 0,6 en cada una de 3 | 0,62 / 0,63 de media con 12; por semilla 0,52–0,71 | > 0,5 en cada una de 12 y > 0,58 de media |
+| `platforms`: multiplataforma vende más, menos del doble | > 1,2 cada una y > 1,3 de media, 3 semillas | 1,28 / 1,30 con 18; por semilla 1,19–1,44 | > 1,15 y < 2 cada una, > 1,22 de media, 18 semillas |
+| `platforms`: adaptarlo todo no es una máquina de dinero | < 1,08 con 10 | 1,02 / 0,98 con 30 (bloques de 10: 1,10, 1,00, 0,96) | < 1,08 con 30 (mismo límite) |
+| `scope` y `r017` (resto) | — | se cumplen con 30 | igual, con 30 (`scope`) y 12 (`r017`, «ajustarse vale lo que adelantar») |
+
+**Dos afirmaciones son falsas con 30 semillas** (en 0.51.0 también): se dejan tal cual, aisladas en su propia prueba, y pasan a **Q-018**. Coste: las cinco pruebas tardan unos 2 minutos más.
+
+**Pregunta original:**
 
 Tras G4 y G6 fallan seis pruebas por un margen mínimo: `r017`, `staffcost`, `roles`, `scope` y dos de `platforms` (tabla en D-236). Cualquier sistema nuevo que añade una línea al registro o un número aleatorio cambia el camino de las carreras, y con 2–6 semillas eso basta para cruzar el umbral. Al ir ajustando G6 fueron fallando unas u otras.
 
@@ -2279,6 +2293,19 @@ Medido con 10–36 semillas, sus afirmaciones dan lo mismo con y sin los cambios
 3. Dejarlas como están y aceptar fallos intermitentes.
 
 Claude recomienda la 1. **No se ha hecho:** cambiar las expectativas de una prueba necesita el visto bueno del titular.
+
+### Q-018 — Dos mecánicas que no hacen lo que prometen (halladas al aplicar Q-017)
+**Estado:** [PREGUNTA] · **Fecha:** 2026-12-31
+
+Con 30 semillas, y lo mismo en 0.51.0, dos pruebas fallan siempre. No es azar: la mecánica no funciona como se pensó. **No se ha tocado el equilibrio** (es decisión del titular); las pruebas siguen en rojo para que se vea.
+
+1. **Añadir una función a mitad de desarrollo con el plan justo (`scope`).** Se pretendía: con prisa, mejor no añadir. Medido: añadir sin más tiempo da +4 €/día respecto a no añadir (gana en 19 de 30). Y «añadir con más tiempo» es casi siempre lo mejor: con el plan justo duplica a las otras dos (30 de 30), y con tiempo de sobra solo pierde un 2,5 % frente a añadir sin más. Es casi una respuesta dominante.
+   - **Propuesta A (recomendada):** que añadir sin tiempo con el plan justo traiga más fallos y cansancio, y que el tiempo extra cueste algo que se note (más días o perder parte de la expectación).
+   - **Propuesta B:** solo lo primero.
+   - **Propuesta C:** dejarlo y cambiar el texto de la pregunta para que no prometa lo que no pasa.
+2. **Funciones mal elegidas (`r017`).** Se pretendía: tres funciones que no encajan con el juego cuestan dinero. Medido en carreras de 4 años: 1,01× el dinero (0,99× en 0.51.0), peor solo en 15 de 30. El trabajo de más se compensa con el techo de calidad que dan igualmente.
+   - **Propuesta A (recomendada):** que una función que no encaja con el tema suba menos el techo (o nada) y que la crítica lo note («funciones metidas con calzador»).
+   - **Propuesta B:** dejarlo: son caras en tiempo, pero no castigan.
 
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
@@ -2295,7 +2322,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-232 a D-236 y Q-017 (31-12: actividades durante el desarrollo; decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** Q-018 (31-12: dos mecánicas que no hacen lo que prometen). D-232 a D-236 (31-12: actividades durante el desarrollo; decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

@@ -12,6 +12,8 @@ import { mean } from '../../tools/sim-runner/careers';
 import { STAFF_SCENARIOS, staffRun } from '../../tools/sim-runner/staffcost';
 
 const SEEDS = [2100, 2101, 2102];
+// Q-017 (31-12): the average studio on 12 seeds: its payroll share in year 5 goes from 0.52 to 0.71 per seed.
+const SEEDS12 = Array.from({ length: 12 }, (_, i) => 2100 + i);
 const scenario = (id: string) => STAFF_SCENARIOS.find((x) => x.id === id)!.st;
 
 describe('D-221 staff cost: the salary scale', () => {
@@ -53,17 +55,19 @@ describe('D-221 staff cost: five-year studios', () => {
   }, 120000);
 
   it('an average studio with five people is not ruined, but it is not rich either', () => {
-    const avg = SEEDS.map((sd) => staffRun(sd, scenario('MD5'), 5));
-    const good = SEEDS.map((sd) => staffRun(sd, scenario('MED'), 5));
+    const avg = SEEDS12.map((sd) => staffRun(sd, scenario('MD5'), 5));
+    const good = SEEDS12.map((sd) => staffRun(sd, scenario('MED'), 5));
     for (const r of avg) {
       expect(r.endRed).toBe(false); // with the old salaries one of these seeds ended five years in the red
       expect(r.r.money).toBeGreaterThan(0);
-      // The team is the studio's big cost: well over half of what an average studio earns.
-      expect(r.sal[4]! / r.inc[4]!).toBeGreaterThan(0.6);
+      // The team is the studio's big cost: over half of what an average studio earns, every time…
+      expect(r.sal[4]! / r.inc[4]!).toBeGreaterThan(0.5);
     }
+    // …and well over half on average (0.62 on 0.52.0, 0.63 on 0.51.0; 0.6 per seed was true on 3 seeds only).
+    expect(mean(avg.map((r) => r.sal[4]! / r.inc[4]!))).toBeGreaterThan(0.58);
     // Not automatically profitable: the same team, well used, earns many times more.
     expect(mean(avg.map((r) => r.r.money))).toBeLessThan(0.15 * mean(good.map((r) => r.r.money)));
-  }, 180000);
+  }, 600000);
 
   it('a studio in the red for its mistakes can still climb out by changing course', () => {
     for (const sd of SEEDS) {

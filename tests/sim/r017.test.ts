@@ -49,14 +49,21 @@ describe('non-dominance with the career simulator (R-017)', () => {
   const z = STRATEGIES.find((s) => s.name.startsWith('Z '))!;
   const variant = (f: (n: any) => any) => ({ ...z, next: (g: any, c: any) => { const n = z.next(g, c) as any; return n.kind === 'game' && n.size === 'medium' ? f(n) : n; } });
   const money = (st: any) => mean(seeds.map((sd) => career(sd, st, 365 * 4).money));
-  it('badly chosen features lose money; the same time spent on making games sooner is worth as much as features that fit', () => {
-    const base = money(z);
-    const bad = money(variant((n) => ({ ...n, features: ['story', 'open_world', 'smart_ai'] })));
+  it('the same time spent on making games sooner is worth as much as features that fit', () => {
     const fit = money(variant((n) => ({ ...n, features: ['multiplayer', 'customization'] })));
     const sooner = money(variant((n) => ({ ...n, days: 56 })));
-    expect(bad).toBeLessThan(base);
-    // Features that fit are a real choice, not a free multiplier: within ±35 % of using that time to ship sooner.
+    // Features that fit are a real choice, not a free multiplier: within ±35 % of using that time to ship sooner
+    // (1.11 on these 12 seeds, 1.15 on 30).
     expect(fit / sooner).toBeGreaterThan(0.65);
     expect(fit / sooner).toBeLessThan(1.35);
   }, 600000);
+
+  // Q-017 / Q-018 (31-12): on 30 seeds this is NOT true: bad features end a 4-year career with 1.01× the money (0.99× on
+  // 0.51.0); lower on 15 of 30 seeds, blocks of 10 from 0.92 to 1.09. On 12 seeds it passed or failed with any change
+  // elsewhere. Kept as it is: making bad features cost is a balance change, the owner's call.
+  it('badly chosen features lose money over a career (30 seeds)', () => {
+    const seeds30 = Array.from({ length: 30 }, (_, i) => 1500 + i);
+    const money30 = (st: any) => mean(seeds30.map((sd) => career(sd, st, 365 * 4).money));
+    expect(money30(variant((n) => ({ ...n, features: ['story', 'open_world', 'smart_ai'] })))).toBeLessThan(money30(z));
+  }, 900000);
 });

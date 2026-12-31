@@ -45,8 +45,10 @@ function play(g: Game, focus = 0.5, size: 'small' | 'medium' = 'small', days = 4
   return { p: getProject(g.state, pid)!, productionTicks };
 }
 const SEEDS = [31, 32, 33, 34, 35, 36];
-const avg = (roles: [Role, Role], f: (r: ReturnType<typeof play>) => number, focus = 0.5, size: 'small' | 'medium' = 'small', days = 42) =>
-  SEEDS.reduce((a, seed) => a + f(play(teamGame(seed, roles), focus, size, days)), 0) / SEEDS.length;
+// Q-017 (31-12): the tester's gain is small next to the spread between seeds (per seed −0.3 to +0.6), so it is measured on 30.
+const SEEDS30 = Array.from({ length: 30 }, (_, i) => 31 + i);
+const avg = (roles: [Role, Role], f: (r: ReturnType<typeof play>) => number, focus = 0.5, size: 'small' | 'medium' = 'small', days = 42, seeds = SEEDS) =>
+  seeds.reduce((a, seed) => a + f(play(teamGame(seed, roles), focus, size, days)), 0) / seeds.length;
 const score = (r: ReturnType<typeof play>) => r.p.result!.averageScore;
 
 describe('roles (AW.E.2)', () => {
@@ -69,8 +71,10 @@ describe('roles (AW.E.2)', () => {
   });
 
   it('a tester pays off in a tight, bigger game but not in a roomy small one (no dominant role)', () => {
-    expect(avg(['auto', 'test'], score, 0.5, 'medium', 49)).toBeGreaterThan(avg(['auto', 'auto'], score, 0.5, 'medium', 49) + 0.15);
-    expect(avg(['auto', 'test'], score)).toBeLessThan(avg(['auto', 'auto'], score));
+    // Q-017: +0.15 was the mean of the first 6 seeds. On 30 the tester gains +0.08 (0.52.0) / +0.10 (0.51.0) — real but small.
+    expect(avg(['auto', 'test'], score, 0.5, 'medium', 49, SEEDS30)).toBeGreaterThan(avg(['auto', 'auto'], score, 0.5, 'medium', 49, SEEDS30) + 0.03);
+    // In a roomy small game the tester costs on every one of the 30 seeds (−0.20 on average).
+    expect(avg(['auto', 'test'], score, 0.5, 'small', 42, SEEDS30)).toBeLessThan(avg(['auto', 'auto'], score, 0.5, 'small', 42, SEEDS30) - 0.1);
   });
 
   it('a tester means fewer bugs ship, at the cost of a slower build', () => {
