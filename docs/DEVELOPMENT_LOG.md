@@ -4,6 +4,13 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-31 — Publicación 0.53.0: batería completa antes de integrar
+
+- **Autorización del titular:** «si, dale publica».
+- **Batería de navegador** sobre 0.53.0 (`f1447e8`): 81 de 83 a la primera; auditoría limpia, `webprod` 13/13, primeros minutos sin errores. Los dos fallos eran del procedimiento de la prueba, no del juego. Se corrigieron sin cambiar lo que comprueban:
+  - **`story`:** falló con carga en paralelo; sola pasa siempre (11/11). Responde la decisión pendiente por debajo (`dispatch`), y si su ventana acababa de abrirse se quedaba en pantalla tapando la estantería. Ahora la cierra. En el juego, una decisión solo se responde desde su ventana.
+  - **`transfer`:** con el equilibrio nuevo, la partida avanzada acababa con una decisión pendiente que tapaba el menú. Ahora se responde antes de la foto que se compara con el archivo exportado, y `closeAll` sabe responder una decisión. 30/30.
+
 ## 2026-12-31 — Q-018 propuesta A: añadir con prisa cuesta; una función que no encaja no paga su trabajo (D-237)
 
 - **Pedido del titular:** «aplica la propuesta A en las dos mecánicas».

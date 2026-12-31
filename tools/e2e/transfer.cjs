@@ -40,7 +40,9 @@ const readFile = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 async function closeAll(page) {
   for (let i = 0; i < 12 && (await page.isVisible('.backdrop')) && !(await page.isVisible('#menu-export')); i++) {
-    if (await page.isVisible('.backdrop .card .close')) await page.click('.backdrop .card .close').catch(() => {});
+    // A decision cannot be closed (Escape does nothing): answer it, as the game set-up does (last option).
+    if (await page.isVisible('.backdrop .card.decision [data-option]')) await page.click('.backdrop .card.decision [data-option]:not([disabled]) >> nth=-1').catch(() => {});
+    else if (await page.isVisible('.backdrop .card .close')) await page.click('.backdrop .card .close').catch(() => {});
     else if (await page.isVisible('.backdrop .card .big-btn')) await page.click('.backdrop .card .big-btn >> nth=-1').catch(() => {});
     else await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
@@ -121,6 +123,8 @@ async function importInto(page, file, buttonSel) {
     if (staff[0]) run({ type: 'set_team', empirianId: staff[0].id, team: 'side' });
     run({ type: 'start_project', name: 'Robots 2', topicId: 'robots', size: 'small', focus: 0.5, budget: 1500, days: 63, price: 9.99 });
     for (let i = 0; i < 8 * 10; i++) answer();
+    // The last hour may have raised a question: answer it now, so the snapshot below is what gets exported.
+    for (let i = 0; i < 5 && s.pendingDecision; i++) answer();
     E.ui.setSpeed(0);
     return {
       day: s.day, money: Math.round(s.company.money), people: s.empirians.length, items: s.office.items.length, size: s.office.size,

@@ -61,7 +61,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   // clock (what is tested is the tap, not the timing — a question arriving in between used to make this flaky),
   // then answer what is pending.
   await page.evaluate(() => window.__empires.ui.setSpeed(0));
-  await page.evaluate(() => { const E = window.__empires, g = E.game; for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[0].id }); } E.ui.setSpeed(0); });
+  await page.evaluate(() => { const E = window.__empires, g = E.game; for (let i = 0; i < 5 && g.state.pendingDecision; i++) { const d = g.state.pendingDecision; g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[0].id }); } E.ui.setSpeed(0);
+    // A decision answered here (not from its card) leaves its card on screen if it had just opened: close it.
+    if (!g.state.pendingDecision && document.querySelector('.card.decision')) E.ui.closeModal(); });
   for (let i = 0; i < 6 && (await page.isVisible('.backdrop')); i++) { if (await page.isVisible('.card .close')) await page.click('.card .close'); else await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
   await page.evaluate(() => window.__empires.scene.onTap({ kind: 'shelf' }));
   await page.waitForTimeout(400);
