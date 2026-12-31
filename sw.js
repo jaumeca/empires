@@ -10,8 +10,8 @@
  *   the stored page offline. Assets: stored copy first (their names carry a hash).
  * - Saves are never here: they live in localStorage / IndexedDB, untouched by caches.
  */
-const CACHE = 'empires-0.51.0-602f23dc6b';
-const FILES = ["./","404.html","assets/definitions-BdWVgBTV.js","assets/definitions-DlpntO5o.js","assets/dist-62TeNfsI.js","assets/esm-CYOM-cMW.js","assets/esm-ChMnf4Ca.js","assets/esm-CpDNG-VA.js","assets/esm-DtmpD7uf.js","assets/index-QgL5kM9N.css","assets/index-yHaMIIEG.js","assets/preload-helper-DclECHGd.js","assets/three-CrSL135-.js","assets/web-BfhmW3-l.js","assets/web-C7Yf4tsy.js","assets/web-rXY9f0hC.js","assets/web-zfARtAVT.js","favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-32.png","icons/icon-512.png","icons/maskable-512.png","manifest.webmanifest","og-image.png","privacidad/index.html","privacy/index.html","third-party-licenses.txt","index.html"];
+const CACHE = 'empires-0.52.0-ed38b01ca6';
+const FILES = ["./","404.html","assets/definitions-BdWVgBTV.js","assets/definitions-DlpntO5o.js","assets/dist-62TeNfsI.js","assets/esm-CYOM-cMW.js","assets/esm-ChMnf4Ca.js","assets/esm-CpDNG-VA.js","assets/esm-DtmpD7uf.js","assets/index-B0mLdqmN.css","assets/index-Dt3-UnMR.js","assets/preload-helper-DclECHGd.js","assets/three-CrSL135-.js","assets/web-BfhmW3-l.js","assets/web-C7Yf4tsy.js","assets/web-rXY9f0hC.js","assets/web-zfARtAVT.js","favicon.svg","icons/icon-180.png","icons/icon-192.png","icons/icon-32.png","icons/icon-512.png","icons/maskable-512.png","manifest.webmanifest","og-image.png","privacidad/index.html","privacy/index.html","third-party-licenses.txt","index.html"];
 const scope = self.registration.scope;
 
 self.addEventListener('install', (event) => {
