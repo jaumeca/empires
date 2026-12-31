@@ -4,6 +4,56 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-31 — Decisiones durante el desarrollo (G4, D-235) y actividades/minijuegos (G6, D-236)
+
+**Pedidos:** «Nuevas mejoras de jugabilidad y experiencia» (punto 4: más decisiones durante el desarrollo) y «Minijuegos y actividades durante el desarrollo». Solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
+
+### Hecho
+- **G4 (commit `45ce78f`):**
+  - `src/sim/systems/tradeoffs.ts`: dos momentos nuevos, «dónde ponemos el esfuerzo» y «recta final». La pareja depende del juego y tienen cupo propio.
+  - Pistas ▲▼★◆ con color en las opciones.
+  - Escenarios con un juego publicado en el detector de decisiones.
+  - `tests/sim/tradeoffs.test.ts`.
+- **G6:**
+  - `src/sim/systems/activities.ts` (lluvia de ideas, programación y bugs, pruebas con jugadores), con los comandos `play_activity` y `skip_activity` y el paso diario `activitiesDay`.
+  - Aviso y línea en la píldora del juego (sin controles nuevos), pantalla de cada actividad (toque, clic, teclas 1–9 e Intro) y pantalla del resultado, en `gameUI.ts` y `theme.css`.
+  - 128 textos nuevos en español e inglés (108 de las actividades, 18 del historial y 2 mensajes de error).
+  - Pruebas: `tests/sim/activities.test.ts` (7) y `tools/e2e/activities.cjs` (57 comprobaciones), añadida a `run-all.sh`.
+  - `salesLife.report.ts` admite `NO_ACT=1` para medir sin actividades.
+- **Arreglos encontrados por el camino:**
+  - `record()` ya no deja `projectId: undefined` en el estado.
+  - Los modificadores nunca valen `-0`.
+  - La compactación de la historia borra los campos de actividad.
+
+### Medido
+- **Detector de decisiones (G4):** «recta final» es un compromiso en los cuatro escenarios; «dónde ponemos el esfuerzo» es contextual.
+- **Economía (G6)**, 6 semillas, 5 años, sin y con actividades: dinero al año 5 entre −3 % y +8 % según la estrategia (+2 % de media); solo encargos, igual.
+- **Calibración del equipo solo:** se probaron tres; el ruido entre carreras pesa más que la diferencia entre ellas.
+
+### Verificación
+- `tsc` sin errores.
+- **Unitarias:** 1194/1200. Fallan seis pruebas de carrera o comparación por un margen mínimo: `r017`, `staffcost`, `roles`, `scope` y dos de `platforms`. Tabla y análisis con 10–36 semillas en D-236; pregunta Q-017 al titular. **No se han cambiado sus expectativas.**
+- **Límites de tamaño del guardado** subidos con las medidas anotadas en `history.test.ts`: 5700 → 6000 B por juego y 9 → 10 KB de «industria».
+- **Navegador** (Chromium con SwiftShader): la nueva prueba de actividades pasa 57/57 en escritorio y en iPhone horizontal.
+- **Cambios por la batería e2e:**
+  - La invitación de dos botones en la esquina se quitó: `uxgoals` contaba dos controles de más en las barras. Ahora es una línea en la píldora del juego.
+  - La píldora entera llevaba a la actividad, así que no se podía abrir el panel del juego (lo detectaron `expansion`, `team` y `ui045`). Ahora solo la línea lleva a la actividad, y el panel también la ofrece.
+  - Investigación en vertical: medía 1,52 pantallas en el iPhone vertical desde el ajuste de precios de G3 (límite 1,5). Se ajustaron los márgenes del mapa y ahora mide 1,48.
+  - Investigación en el móvil (`b7`, regla D-212 «solo se desplaza el cuerpo de la ventana»): desde G3, el mapa y la columna lateral se desplazaban cada uno por su lado en el iPhone. Ahora todo el cuerpo de la pantalla es el único que se desplaza en el iPhone, en vertical y en horizontal. En pantallas grandes siguen las dos columnas. `b7` no se había pasado desde G3.
+  - `moves.cjs`: el comentario del equipo tras la mudanza llega el mismo día que otros cinco avisos. Según D-170 puede ir directo a la bandeja, y la prueba ya lo acepta, como `lessons` y `topics`. También fallaba con la versión de G3, así que no viene de G4 ni de G6.
+- **Sondas con capturas** en escritorio 1366×768, iPad 1180×820, iPhone 844×390 y móvil vertical 390×844: las tres actividades se juegan y caben en pantalla, sin errores de consola. En iPhone horizontal la actividad de código se compactó para que no haga falta desplazarse.
+- **Batería e2e completa (82 suites):** todas pasan. 80 pasaron en la ejecución completa; `b7` y `pets` volvieron a pasar con la compilación final, y las suites que toca el último cambio (`uxgoals`, `research`, `activities`) también. Auditoría limpia, `webprod` 13/13 y primeros minutos sin errores. Lo que cambió por la batería está más arriba, en «Cambios por la batería e2e».
+- **Partidas antiguas** (fixtures v1, 0.44 y 0.45): cargan, siguen jugando, reciben actividades y decisiones de reparto, y sobreviven a guardar y cargar.
+
+### Limitaciones
+- **No probado en dispositivos reales** (iPhone, iPad, Android): solo en Chromium emulando sus medidas. El toque en Safari/WebKit real no está verificado.
+- Las seis pruebas de carrera al límite (Q-017).
+- Las carreras simuladas no juegan las actividades (las deja el equipo): el efecto de jugarlas bien o mal se mide en pruebas unitarias, no en carreras.
+
+### Próxima tarea recomendada
+Que el titular juegue un segundo juego (decisiones de reparto y actividades) y responda Q-017. Después, integrar en `despliegue` y publicar, si lo autoriza.
+
+
 ## 2026-12-30 — Notas del titular: oficina amueblada, ideas, mapa de investigación y elecciones con peso (D-228 a D-231)
 
 ### Las notas, mejoradas

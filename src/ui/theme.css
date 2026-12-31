@@ -732,6 +732,8 @@ html[data-screen] .toasts { z-index: 25; }
 .rs-title .sub { margin: 2px 0 0; font-size: calc(12.5px * var(--ts, 1)); }
 .rs-money { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--paper); border: 2px solid var(--edge); font-size: calc(15px * var(--ts, 1)); }
 .rs-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 12px; min-height: 0; }
+/* The body (a .sheet-body, D-212) without the sheet's padding; the map inside still pans sideways with a finger. */
+.research-screen > .rs-body { padding: 0 0 4px; touch-action: auto; }
 .rs-main, .rs-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
 .rs-side { background: var(--paper); border: 2px solid var(--edge); border-radius: 20px; padding: 12px; box-shadow: 0 4px 0 rgba(46, 36, 32, .08); }
 .rs-side .tech-detail { margin-top: 0; }
@@ -753,13 +755,20 @@ html[data-screen] .toasts { z-index: 25; }
   .rs-main, .rs-side { overflow: visible; min-height: auto; }
   .rs-top { flex-wrap: wrap; padding-right: 52px; }
   .rs-title { flex-basis: 100%; order: 3; }
+  /* Upright the map is read top to bottom: slightly shorter boxes keep the screen within 1.5 screens (D-212). */
+  .research-screen .tech-node { min-height: 50px; }
+  .research-screen .tech-map { padding-bottom: 4px; gap: 10px; }
+  .rs-body { gap: 8px; }
+  .research-screen .tech-legend { gap: 4px 10px; font-size: calc(11px * var(--ts, 1)); }
 }
 /* A phone held sideways: little height — a slimmer header, the side a bit narrower. */
 @media (max-height: 500px) {
   .card.research-screen { gap: 6px; padding-top: calc(6px + var(--safe-top)); padding-bottom: calc(6px + var(--safe-bottom)); }
   .rs-title .sub { display: none; }
   .rs-title h2 { font-size: calc(17px * var(--ts, 1)); }
-  .rs-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 8px; }
+  .rs-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 8px; align-content: start; }
+  /* Little height: the whole body scrolls as one (D-212), not each column on its own. */
+  .rs-main, .rs-side { overflow: visible; min-height: auto; }
   .research-screen .tech-node { min-height: 50px; }
 }
 
@@ -768,3 +777,76 @@ html[data-screen] .toasts { z-index: 25; }
 .option .chip.loss { background: #fbe7e3; color: #9a3324; }
 .option .chip.key { background: #fff3cf; color: #7a5600; }
 .option .chip.risk { background: #efeafd; color: #5b3fa8; }
+
+/* G6 (D-236): activities while a game is made. The invitation sits in a corner (no pause, no window);
+   the activity is a short puzzle card (tap, click or number keys), then a result with what it changed. */
+/* In the game's panel: the activity the team started, with join / leave it to them. */
+.act-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin: 6px 0; border-radius: 14px; background: #e8f7f1; border: 2px solid var(--mint-dark); }
+.act-banner canvas { width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--surface-2); }
+.act-banner-txt { flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px; font-size: calc(13px * var(--ts, 1)); }
+.act-banner-btns { display: flex; gap: 8px; margin-left: auto; }
+.act-banner-btns .big-btn { min-height: 44px; }
+/* The open activity: a line in the game's pill, gently pulsing (a tap on it joins). */
+.project-pill.has-activity { border-color: var(--mint-dark); }
+.pill-second.pill-act { color: var(--mint-dark); font-weight: 800; animation: act-glow 1.6s ease-in-out infinite; }
+@keyframes act-glow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .pill-second.pill-act { animation: none; } }
+
+.card.activity { display: flex; flex-direction: column; gap: 10px; }
+.card.activity .act-head { display: flex; gap: 10px; align-items: center; }
+.card.activity .act-head canvas { width: 52px; height: 52px; flex: none; border-radius: 14px; background: var(--surface-2); }
+.card.activity .act-head h2 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.card.activity .act-head .sub { margin: 2px 0 0; color: var(--ink-soft); font-weight: 700; }
+.act-task { margin: 0; font-weight: 700; }
+.act-body { display: flex; flex-direction: column; gap: 8px; }
+.act-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 8px; }
+.act-card, .act-step, .act-line {
+  position: relative; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 48px; padding: 8px 10px;
+  border-radius: 14px; border: 2px solid var(--edge); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 700;
+  cursor: pointer; touch-action: manipulation; transition: transform .1s, border-color .15s, background .15s;
+}
+.act-card:not(div):active, .act-step:active, button.act-line:active { transform: scale(.97); }
+.act-card.on, .act-step.on, .act-line.on { border-color: var(--mint-dark); background: #dff5ea; }
+.act-card .act-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.act-n { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--paper); font-weight: 900; font-size: 12px; }
+.act-step.on .act-n, .act-card.on .act-n { background: var(--mint-dark); color: #fff; }
+.act-hint { position: absolute; right: 6px; top: -9px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px; background: #fff3c4; border: 1px solid #e3b93c; font-size: 11px; font-weight: 800; }
+.act-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.act-seq { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; }
+.act-seq li { display: inline-flex; gap: 6px; align-items: center; padding: 3px 9px; border-radius: 99px; background: var(--paper); border: 1px dashed var(--edge); font-size: calc(12px * var(--ts, 1)); font-weight: 700; }
+.act-seq li b { color: var(--mint-dark); }
+.act-seq.solved { flex-direction: column; }
+.act-lines { display: flex; flex-direction: column; gap: 6px; }
+.act-line code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(13px * var(--ts, 1)); }
+.act-lines.solved .act-line { cursor: default; }
+.act-lines.solved .act-line.bug { border-color: var(--coral-dark); background: #fde4dc; }
+.act-cards.solved .act-card { cursor: default; }
+.act-cards.solved .act-card.best { border-color: #e3b93c; background: #fff3c4; }
+.act-cards.solved .act-card:not(.best).on, .act-lines.solved .act-line:not(.bug).on { border-color: var(--coral-dark); background: var(--surface-2); }
+.act-mine { position: absolute; right: 6px; bottom: -9px; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px; background: var(--paper); border: 1px solid var(--edge); font-size: 11px; font-weight: 800; }
+.act-row { display: flex; align-items: center; gap: 10px; }
+.act-row .act-task { flex: 1 1 auto; }
+#activity-reset { flex: none; min-height: 34px; padding: 3px 12px; }
+.act-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.act-foot .act-count { margin-right: auto; color: var(--ink-soft); font-weight: 800; }
+.card.activity.result.b-good .act-head h2 { color: var(--mint-dark); }
+.card.activity.result.b-poor .act-head h2 { color: var(--coral-dark); }
+.act-fx { display: flex; flex-wrap: wrap; gap: 6px; }
+.act-fx .chip.gain { background: #dff5ea; color: var(--mint-dark); }
+.act-fx .chip.loss { background: #fde4dc; color: var(--coral-dark); }
+@media (max-height: 500px) {
+  .card.activity { gap: 6px; }
+  .card.activity .act-head canvas { width: 40px; height: 40px; }
+  .act-card, .act-step, .act-line { min-height: 40px; padding: 5px 8px; }
+  .act-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .act-lines:not(.solved) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .act-line code { font-size: calc(11.5px * var(--ts, 1)); }
+  .act-seq:not(.solved) { display: none; } /* the numbers on the steps already show the order */
+  .act-task { font-size: calc(12.5px * var(--ts, 1)); }
+  .card.activity .hint { display: none; }
+  .act-seq.solved { flex-direction: row; }
+  .act-lines.solved { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .act-reveal p { margin: 0 0 4px; }
+}
+.act-card:has(.act-mine), .act-line:has(.act-mine) { padding-bottom: 14px; }
+.act-card:has(.act-hint), .act-line:has(.act-hint) { padding-top: 14px; }

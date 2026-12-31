@@ -16,6 +16,9 @@ export type SimEvent =
   | { type: 'phase_changed'; projectId: string; phase: string; severity: 'important' }
   | { type: 'decision_requested'; decisionId: string; severity: 'decisive' }
   | { type: 'decision_resolved'; decisionId: string; optionId: string; severity: 'info' }
+  /** G6 (D-236): an activity started (an invitation) and finished. */
+  | { type: 'activity_started'; activityId: string; severity: 'info' }
+  | { type: 'activity_finished'; activityId: string; severity: 'info' }
   | { type: 'project_started'; projectId: string; severity: 'important' }
   | { type: 'project_released'; projectId: string; severity: 'decisive' }
   | { type: 'sales_week'; projectId: string; units: number; revenue: number; severity: 'info' }

@@ -238,6 +238,9 @@ const NO_BACK = ['decision', 'confirm', 'creator', 'newgame', 'title', 'dayone',
 
 /** G4 (D-235): what a choice gains (▲), gives up (▼), what matters in this game (★) and what is uncertain (◆), at a glance. */
 const HINT_TONE: Record<string, string> = { '▲': '.gain', '▼': '.loss', '★': '.key', '◆': '.risk' };
+/** G6 (D-236): the icon of each activity, and of each idea's side. */
+const ACT_ICON: Record<'brainstorm' | 'code' | 'playtest', IconName> = { brainstorm: 'idea', code: 'code', playtest: 'test' };
+const SIDE_ICON: Record<string, IconName> = { graphics: 'design', gameplay: 'play', story: 'book', content: 'box', sound: 'bell', innovation: 'rocket' };
 
 export class GameUI {
   /** 0.28.0 (audit): the candidates notice is shown once, then only when hiring is possible. */
@@ -412,6 +415,12 @@ export class GameUI {
         if (btn && !btn.disabled) { btn.click(); used(); } // an unavailable one says why (G1)
         return;
       }
+      // G6 (D-236): an activity plays with number keys too (cards or steps first, then the code lines), Enter sends it.
+      if (this.modalKind === 'activity' && (/^[1-9]$/.test(k) || k === 'Enter')) {
+        const btn = k === 'Enter' ? this.modal.querySelector<HTMLButtonElement>('#activity-go') : this.modal.querySelectorAll<HTMLButtonElement>('button[data-card], button[data-line]')[Number(k) - 1];
+        if (btn && !btn.disabled) { btn.click(); used(); }
+        return;
+      }
       if (k === 'Escape' && this.modalKind !== 'decision') {
         const close = this.modal.querySelector<HTMLButtonElement>('button.close');
         if (close) { close.click(); used(); }
@@ -465,7 +474,7 @@ export class GameUI {
     const p = getActiveProject(s);
     // Structure is rebuilt only when it changes; values are patched in place so
     // buttons are never replaced under the player's finger.
-    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, released(s), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), unlocked(s, 'newspaper'), s.contracts.offers.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null, this.titleMode]);
+    const key = JSON.stringify([this.game.clock.speed, p?.id, p?.phase, s.setupComplete, !!this.modal, s.projects.length, released(s), s.contracts.active?.id, s.support?.projectId ?? null, unlocked(s, 'products'), unlocked(s, 'newspaper'), s.contracts.offers.length, s.empirians.length, hiringUnlocked(s), s.secondProjectId ?? null, getSecondProject(s)?.phase ?? null, canStartSide(s), s.research?.techId ?? null, this.titleMode, s.activity ? `${s.activity.id}:${s.activity.expiresDay - s.day}` : null]);
     if (force || key !== this.lastHudKey) {
       this.lastHudKey = key;
       this.buildHud();
@@ -725,13 +734,17 @@ export class GameUI {
         : what ? h('span.pill-second', { id: 'hud-side' }, icon('team', 14), h('span.t', null, `${t('teams.side')}: ${what}`))
         : !side && canStartSide(s) ? h('span.pill-second.free', { id: 'hud-second-new' }, icon('team', 14), h('span.t', null, t('hud.second_free')))
         : null;
+      // G6 (D-236): an activity the team started is a line in the game's own pill (no new control): a tap on the
+      // line joins it; the rest of the pill opens the game's panel as always, which offers it too.
+      const act = s.activity && s.activity.projectId === p.id ? s.activity : null;
+      const actLine = act ? h(`span.pill-second.pill-act.k-${act.kind}`, { id: 'hud-activity' }, icon(ACT_ICON[act.kind], 14), h('span.t', null, t('act.pill', { title: t(`act.${act.kind}.title`) }))) : null;
       bottom.append(
-        h(`button.pill.project-pill${second ? '.with-second' : ''}`, { id: 'hud-project', onclick: () => this.showProjectPanel(), 'aria-label': `${t('hud.open_project')}: ${projectName(p)}${second ? ` · ${second.textContent}` : ''}` },
+        h(`button.pill.project-pill${second || actLine ? '.with-second' : ''}${actLine ? '.has-activity' : ''}`, { id: 'hud-project', onclick: (e: MouseEvent) => (act && (e.target as Element | null)?.closest?.('#hud-activity') ? this.showActivity() : this.showProjectPanel()), 'aria-label': `${t('hud.open_project')}: ${projectName(p)}${act ? ` · ${t('act.pill', { title: t(`act.${act.kind}.title`) })}` : second ? ` · ${second.textContent}` : ''}` },
           h('div', null, h('div.name', null, projectName(p)), h('div.phase', null, phaseLabel(p.phase))),
           h(`div.bar${p.phase === 'polish' ? '.polish' : ''}`, null, r.bar),
           h('span.stat', { title: t('hud.known_bugs') }, icon('bug', 18), r.bugs),
           h('span.stat', { title: t('hud.days_to_launch') }, icon('clock', 18), r.days),
-          second,
+          actLine ?? second,
         ),
       );
       // D-138: ready, or waiting with no date — publishing is always one clear button away.
@@ -1005,6 +1018,23 @@ export class GameUI {
         case 'decision_requested':
           if (this.state.pendingDecision) setTimeout(() => this.state.pendingDecision && this.showDecision(this.state.pendingDecision), 650);
           break;
+        case 'activity_started': {
+          // G6 (D-236): a notice and a line in the game's pill (no window, no pause, no new control).
+          const a = this.state.activity;
+          const host = a && this.state.empirians.find((x) => x.id === a.hostId);
+          const p = a && getProject(this.state, a.projectId);
+          if (a && p) this.toast(`${t(`act.invite.${a.kind}`, { name: host?.name ?? '', project: p.name })} ${t('act.toast_join')}`, ACT_ICON[a.kind]);
+          this.sfx('unlock');
+          this.renderHud(true);
+          break;
+        }
+        case 'activity_finished': {
+          const r = this.state.lastActivity;
+          if (r?.by === 'team') this.toast(t('act.result.team') + ' ' + t(`act.result.${r.score >= 0.7 ? 'good' : r.score >= 0.35 ? 'fair' : 'poor'}`), ACT_ICON[r.kind] ?? 'idea');
+          if (r?.by === 'team' && this.modalKind === 'activity') this.closeModal(); // it ran out while open (never: the window pauses)
+          this.renderHud(true);
+          break;
+        }
         case 'tech_available': {
           // B5 (D-208): a tool presented at its moment — what it lets the studio do, and a way to the research.
           const tech = getTech(e.techId);
@@ -3001,6 +3031,7 @@ export class GameUI {
       h('h2', null, projectName(p)),
       h('p.sub', null, t('pp.sub', { topic: p.topicId, phase: phaseLabel(p.phase), day: s.day, deadline: p.deadlineDay })),
       this.secondTeamRow(p),
+      this.activityBanner(p),
       h('div.pp-summary', { id: 'pp-summary' },
         ind('pp-ind-date', 'clock', p.openEndedSince !== undefined ? t('hud.no_date') : t('pp.ind.days', { n: p.deadlineDay - s.day }), sum.date, t('pp.ind.date')),
         ind('pp-ind-quality', 'star', t('pp.ind.quality', { min: est.quality[0], max: est.quality[1] }), sum.quality, t('pp.ind.quality_label')),
@@ -3132,6 +3163,134 @@ export class GameUI {
       )),
     );
     this.openModal('decision', card, { cls: 'desk-side' });
+  }
+
+
+  // ---------------------------------------------------------------- activities (G6, D-236)
+  /** G6 (D-236): in the game's panel, the activity the team has started for it — join it or leave it to them. */
+  private activityBanner(p: Project): HTMLElement | null {
+    const a = this.state.activity;
+    if (!a || a.projectId !== p.id) return null;
+    const host = this.state.empirians.find((x) => x.id === a.hostId);
+    return h(`div.act-banner.k-${a.kind}`, { id: 'pp-activity' },
+      this.portrait(a.hostId),
+      h('div.act-banner-txt', null, h('b', null, icon(ACT_ICON[a.kind], 16), ' ', t(`act.${a.kind}.title`)), h('span', null, t(`act.invite.${a.kind}`, { name: host?.name ?? '', project: p.name }))),
+      h('div.act-banner-btns', null,
+        h('button.big-btn.ghost', { id: 'pp-activity-skip', onclick: () => { this.skipActivity(); this.showProjectPanel(p.id); } }, t('act.let_team')),
+        h('button.big-btn.mint', { id: 'pp-activity-join', onclick: () => this.showActivity() }, t('act.join'))));
+  }
+
+  private skipActivity(): void {
+    const a = this.state.activity;
+    if (!a) return;
+    const r = this.game.dispatch({ type: 'skip_activity', activityId: a.id });
+    if (!r.ok) return this.toast(t(`error.${r.error}`));
+    this.renderHud(true);
+    this.services.save();
+  }
+
+  /** The activity itself: a short puzzle built from the game (mouse, touch and number keys). Pauses while open. */
+  showActivity(): void {
+    const a = this.state.activity;
+    const p = a && getProject(this.state, a.projectId);
+    if (!a || !p) return;
+    const host = this.state.empirians.find((e) => e.id === a.hostId);
+    const picks: string[] = [];
+    const order: string[] = [];
+    const go = h(`button.big-btn.coral`, { id: 'activity-go' }, t(`act.${a.kind}.go`)) as HTMLButtonElement;
+    const counter = h('span.act-count', { id: 'activity-count' });
+    const hintTag = (id: string, bug = false) => (a.hint === id && host ? h('span.act-hint', null, icon('star', 14), t(bug ? 'act.hint_bug' : 'act.hint', { name: host.name })) : null);
+    const refresh = () => {
+      const needOrder = a.kind === 'code';
+      const ready = picks.length === a.pick && (!needOrder || order.length === a.cards.length);
+      go.disabled = !ready;
+      go.dataset.why = needOrder && order.length < a.cards.length ? t('act.code.order') : t('act.picked', { n: picks.length, max: a.pick });
+      counter.textContent = t('act.picked', { n: picks.length, max: a.pick });
+      body.querySelectorAll<HTMLElement>('[data-card],[data-line]').forEach((b) => {
+        const id = b.dataset.card ?? b.dataset.line ?? '';
+        const on = a.kind === 'code' && b.dataset.card ? order.includes(id) : picks.includes(id);
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        const n = b.querySelector('.act-n');
+        if (n) n.textContent = a.kind === 'code' && b.dataset.card && on ? String(order.indexOf(id) + 1) : n.getAttribute('data-i') ?? '';
+      });
+      if (seq) seq.replaceChildren(...order.map((id, i) => h('li', null, h('b', null, String(i + 1)), tr(a.cards.find((c) => c.id === id)!.text))));
+    };
+    const toggle = (id: string) => {
+      const i = picks.indexOf(id);
+      if (i >= 0) picks.splice(i, 1);
+      else if (picks.length < a.pick) picks.push(id);
+      else { picks.shift(); picks.push(id); } // the oldest choice gives way (no dead taps)
+      refresh();
+    };
+    const step = (id: string) => {
+      const i = order.indexOf(id);
+      if (i >= 0) order.splice(i); // taking a step back removes it and what came after
+      else order.push(id);
+      refresh();
+    };
+    let seq: HTMLElement | null = null;
+    const body = h('div.act-body');
+    if (a.kind === 'code') {
+      seq = h('ol.act-seq', { id: 'activity-seq' });
+      body.append(
+        h('div.act-row', null, h('p.act-task', null, t('act.code.order')), h('button.big-btn.ghost.small', { id: 'activity-reset', onclick: () => { order.length = 0; refresh(); } }, t('act.order_reset'))),
+        h('div.act-steps', null, ...a.cards.map((c, i) => h('button.act-step', { dataset: { card: c.id }, 'aria-pressed': 'false', onclick: () => step(c.id) }, h('span.act-n', { 'data-i': String(i + 1) }, String(i + 1)), h('span', null, tr(c.text))))),
+        seq,
+        h('p.act-task', null, t('act.code.bugs')),
+        h('div.act-lines', null, ...(a.lines ?? []).map((l) => h('button.act-line', { dataset: { line: l.id }, 'aria-pressed': 'false', onclick: () => toggle(l.id) }, h('code', null, tr(l.text)), hintTag(l.id, true)))),
+      );
+    } else {
+      body.append(
+        h('p.act-task', null, t(`act.${a.kind}.task`, { project: p.name, topic: p.topicId })),
+        h(`div.act-cards.k-${a.kind}`, null, ...a.cards.map((c, i) => h('button.act-card', { dataset: { card: c.id, tag: c.tag }, 'aria-pressed': 'false', onclick: () => toggle(c.id) },
+          h('span.act-n', { 'data-i': String(i + 1) }, String(i + 1)),
+          a.kind === 'brainstorm' ? icon(c.tag === 'trap' ? 'idea' : SIDE_ICON[c.tag] ?? 'idea', 22) : icon('chat', 22),
+          h('span.act-t', null, tr(c.text)), hintTag(c.id)))),
+      );
+    }
+    go.onclick = () => {
+      if (go.disabled) return;
+      const r = this.game.dispatch({ type: 'play_activity', activityId: a.id, picks: [...picks], ...(a.kind === 'code' ? { order: [...order] } : {}) });
+      if (!r.ok) return this.toast(t(`error.${r.error}`));
+      this.services.save();
+      this.showActivityResult(a);
+    };
+    const card = h(`div.card.wide.activity.k-${a.kind}`, { id: 'activity-card' }, this.closeBtn(),
+      h('header.act-head', null, this.portrait(a.hostId), h('div', null, h('h2', null, icon(ACT_ICON[a.kind], 22), ' ', t(`act.${a.kind}.title`)), h('p.sub', null, t(`act.invite.${a.kind}`, { name: host?.name ?? '', project: p.name })))),
+      body,
+      h('footer.act-foot', null, counter, h('button.big-btn.ghost', { id: 'activity-skip', title: t('act.days_left', { days: Math.max(1, a.expiresDay - this.state.day) }), onclick: () => { this.closeModal(true); this.skipActivity(); } }, t('act.let_team')), go));
+    this.openModal('activity', card);
+    refresh();
+  }
+
+  /** What came of it: the score, what it changed, and what the best answer was. */
+  private showActivityResult(a: import('../sim/model/state').PendingActivity): void {
+    const r = this.state.lastActivity;
+    if (!r || r.id !== a.id) return this.closeModal();
+    const band = r.score >= 0.7 ? 'good' : r.score >= 0.35 ? 'fair' : 'poor';
+    const fx = r.effects;
+    const chips: HTMLElement[] = [];
+    const chip = (key: string, tone: 'gain' | 'loss', params?: Record<string, string | number>) => chips.push(h(`span.chip.${tone}`, null, t(key, params)));
+    if (fx.quality) chip(fx.quality > 0 ? 'act.effect.quality_up' : 'act.effect.quality_down', fx.quality > 0 ? 'gain' : 'loss');
+    if (fx.bugs) chip(fx.bugs < 0 ? 'act.effect.bugs_down' : 'act.effect.bugs_up', fx.bugs < 0 ? 'gain' : 'loss');
+    if (fx.debt) chip(fx.debt < 0 ? 'act.effect.debt_down' : 'act.effect.debt_up', fx.debt < 0 ? 'gain' : 'loss');
+    for (const s of fx.aspects ?? []) chip('act.effect.aspect', 'gain', { side: s });
+    if (fx.work) chip('act.effect.work', 'loss');
+    const text = (id: string) => { const c = [...a.cards, ...(a.lines ?? [])].find((x) => x.id === id); return c ? tr(c.text) : id; };
+    const reveal = a.kind === 'code'
+      ? h('div.act-reveal', null,
+        h('p', null, h('b', null, t('act.result.order'))), h('ol.act-seq.solved', null, ...['s0', 's1', 's2', 's3'].map((id) => h('li', null, text(id)))),
+        h('div.act-lines.solved', null, ...(a.lines ?? []).map((l) => h(`div.act-line${l.tag === 'bug' ? '.bug' : ''}${r.picks.includes(l.id) ? '.on' : ''}`, null, h('code', null, tr(l.text)), l.tag === 'bug' ? icon('bug', 14) : null, r.picks.includes(l.id) ? h('span.act-mine', null, icon('check', 12), t('act.result.mine')) : null))))
+      : h('div.act-reveal', null, h('p', null, h('b', null, t('act.result.best'))),
+        h('div.act-cards.solved', null, ...a.cards.map((c) => h(`div.act-card${r.best.includes(c.id) ? '.best' : ''}${r.picks.includes(c.id) ? '.on' : ''}`, null, r.best.includes(c.id) ? icon('star', 18) : null, h('span.act-t', null, tr(c.text)), r.picks.includes(c.id) ? h('span.act-mine', null, icon('check', 12), t('act.result.mine')) : null))));
+    const card = h(`div.card.wide.activity.result.b-${band}`, { id: 'activity-result' }, this.closeBtn(),
+      h('header.act-head', null, this.portrait(a.hostId), h('div', null, h('h2', null, t(`act.result.${band}`)), h('p.sub', { id: 'activity-score' }, t('act.score', { pct: r.score })))),
+      h('div.hs.act-fx', { id: 'activity-effects' }, ...chips),
+      h('p.hint', null, t('act.effect.small')),
+      reveal,
+      h('footer.act-foot', null, h('button.big-btn.mint', { id: 'activity-back', onclick: () => this.closeModal(true) }, t('act.back'))));
+    this.openModal('activity-result', card);
   }
 
   // ---------------------------------------------------------------- results
@@ -5039,7 +5198,8 @@ export class GameUI {
         h('button.big-btn.ghost.rs-back', { id: 'research-back', onclick: () => this.closeModal(true) }, '‹ ', t('research.back')),
         h('div.rs-title', null, h('h2', null, icon('flask', 22), ' ', t('research.title')), h('p.sub', { id: 'research-lab' }, t('research.lab'))),
         h('div.rs-money', { id: 'research-money' }, icon('coin', 18), h('b', null, fmtMoney(s.company.money)))),
-      h('div.rs-body', null,
+      // D-212: the screen's body is its one scroller on a phone (sideways or upright); a wide screen keeps two columns.
+      h('div.rs-body.sheet-body', null,
         h('div.rs-main', null,
           labLine,
           // D-151: tools none of the latest games used cost licences for nothing.

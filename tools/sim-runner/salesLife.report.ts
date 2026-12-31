@@ -1,4 +1,5 @@
 import { it } from 'vitest';
+import { ACTIVITY_CFG } from '../../src/sim/systems/activities';
 import { career, mean, pct, STRATEGIES } from './careers';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { EC } from '../../src/sim/ecConfig';
@@ -19,6 +20,8 @@ if (curve) {
 }
 // G3 (D-234): measure the price of research (LAB_COST multiplies every tool's price).
 if (process.env.LAB_COST) (SIM_CONFIG.tree as { labCostFactor: number }).labCostFactor = Number(process.env.LAB_COST);
+// G6 (D-236): measure the activities (NO_ACT=1 turns them off: no activity in any game).
+if (process.env.NO_ACT) for (const k of Object.keys(ACTIVITY_CFG.perGame)) (ACTIVITY_CFG.perGame as Record<string, number>)[k] = 0;
 const SEEDS = Array.from({ length: Number(process.env.SALES_SEEDS ?? 8) }, (_, i) => 5100 + i);
 const YEARS = Number(process.env.SALES_YEARS ?? 5);
 const PICK = (process.env.SALES_ONLY ?? 'A games only,G1 minigames,B growth,C contracts,H realistic,K realistic,P big,Q empire,M games + look').split(',');

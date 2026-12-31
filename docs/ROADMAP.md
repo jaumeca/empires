@@ -10,6 +10,15 @@
 
 > **Estado (2026-12-30, versión 0.51.0, compilación 5100 — D-223 a D-231):** integrada en `despliegue` y **publicada en https://empires.top** con autorización del titular (`production-web` `433aef9`, comprobada 14/14). Siguiente: que el titular la pruebe y confirme D-223 a D-231.
 
+> **Estado (2026-12-31, en `desarrollo`, sin integrar — pedidos «nuevas mejoras de jugabilidad» y «minijuegos», D-232 a D-236):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
+> - ✅ **G1 «No puedo elegir la opción 2» (D-232):** las opciones no disponibles dicen por qué y responden con el motivo.
+> - ✅ **G2 Ventas visuales (D-233):** curvas, flechas y totales.
+> - ✅ **G3 Investigación a pantalla completa (D-234):** sin la oficina 3D, con volver claro; precio ×1,6 medido.
+> - ✅ **G4 Decisiones de reparto según el juego (D-235):** dos momentos nuevos, comprobados con el detector de decisiones.
+> - ✅ **G6 Actividades (D-236):** lluvia de ideas, programación y bugs, y pruebas con jugadores. Las propone el equipo con una línea en la píldora del juego, sin parar ni añadir botones. Efectos moderados (economía a 5 años: entre −3 % y +8 %, +2 % de media).
+> - **Pruebas:** ver `DEVELOPMENT_LOG.md`. Seis pruebas de carrera o comparación fallan por un margen mínimo (`r017`, `staffcost`, `roles`, `scope` y dos de `platforms`). Con 10–36 semillas sus afirmaciones dan lo mismo con y sin los cambios (Q-017). No se han tocado sus expectativas. **No probado** en dispositivos reales; probado en Chromium con las medidas de escritorio, iPad, iPhone horizontal y móvil vertical.
+> - **Siguiente tarea recomendada:** que el titular juegue un segundo juego (decisiones de reparto y actividades) y responda Q-017. Si le gusta, integrar en `despliegue` y publicar (necesita su autorización).
+
 > **Estado (2026-12-30, en `desarrollo`, sin integrar — notas del titular del 29-12 y 30-12, D-223 a D-231):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **N1 Sin salas ni paredes (D-223):** fuera las salas y los tabiques, cristales y marcos de puerta de D-222; las zonas se quedan. Las partidas que los tenían recuperan su dinero (esquema 20). Los edificios grandes y la capacidad de D-222 se mantienen.
 > - ✅ **N2 Juegos a la venta a la vista (D-224):** tarjeta en la esquina (un solo control, abre tus juegos); en el móvil, una línea de texto encima de los botones de abajo.

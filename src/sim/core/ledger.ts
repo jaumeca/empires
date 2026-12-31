@@ -12,7 +12,10 @@ export function record(
   entry: Omit<LedgerEntry, 'id' | 'tick' | 'day'>,
 ): string {
   const id = newId(state, 'L');
-  state.ledger.push({ id, tick: state.tick, day: state.day, ...entry });
+  const row: LedgerEntry = { id, tick: state.tick, day: state.day, ...entry };
+  // The state is plain JSON: a field given as undefined (an event with no project) is left out, as a save would.
+  if (row.projectId === undefined) delete row.projectId;
+  state.ledger.push(row);
   return id;
 }
 

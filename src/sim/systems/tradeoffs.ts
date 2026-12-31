@@ -138,11 +138,11 @@ function applySide(p: Project, side: Side, sign: 1 | -1, mag: number, causeId: s
   const C = TRADEOFF_CFG;
   const [hi, lo] = C.ceiling[side];
   const ceil = sign * (stressed(p, side) ? hi : lo) * mag;
-  if (ceil) p.ceilingMods.push({ amount: Math.round(ceil * 1000) / 1000, causeId });
+  if (ceil) p.ceilingMods.push({ amount: Math.round(ceil * 1000) / 1000 || 0, causeId }); // never -0 (plain JSON)
   const done = p.workDone.design + p.workDone.tech;
   const left = Math.max(0, p.requiredPoints - done);
   if (side !== 'stability' && side !== 'time') {
-    p.aspectMods = { ...(p.aspectMods ?? {}), [side]: Math.round(((p.aspectMods?.[side] ?? 0) + sign * C.aspect * mag) * 100) / 100 };
+    p.aspectMods = { ...(p.aspectMods ?? {}), [side]: Math.round(((p.aspectMods?.[side] ?? 0) + sign * C.aspect * mag) * 100) / 100 || 0 };
   }
   if (sign > 0) {
     if (side === 'graphics') p.hype *= 1 + C.graphicsHype * mag;

@@ -1,4 +1,5 @@
 import { lessonsDay } from './systems/lessons';
+import { activitiesDay } from './systems/activities';
 import { engineDay } from './systems/engine';
 import { computersDay } from './systems/computers';
 import { book, closeYear } from './systems/finance';
@@ -176,6 +177,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
   storyDay(state, emit);
   lessonsDay(state, emit); // Prerelease 1 (D-135)
   topicsDay(state, emit); // D-140
+  activitiesDay(state, emit); // G6 (D-236)
   techMomentsDay(state, emit); // B5 (D-208)
   researchDay(state, emit); // D-230: the lab works on its own
   guideDay(state); // B6 (D-209)

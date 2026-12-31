@@ -1,4 +1,5 @@
 import { answerRequest, giveBonus, holdMeeting, promote, setSalary } from './systems/hr';
+import { finishActivity } from './systems/activities';
 import { productionKnowFactor } from './systems/knowhow';
 import { hrLog } from './systems/hrLog';
 import { computerOpen } from './systems/computers';
@@ -99,6 +100,9 @@ export type Command =
   | { type: 'announce'; promise: 'none' | 'date' | 'polish' | 'features'; campaign: 0 | 1 | 2 }
   | { type: 'adjust_project'; projectId?: string; budget?: number; deadlineDay?: number; pace?: Pace; testFocus?: number; price?: number }
   | { type: 'choose_option'; decisionId: string; optionId: string }
+  /** G6 (D-236): the player's answer to the open activity (picked cards or lines; code steps in order), or let the team do it. */
+  | { type: 'play_activity'; activityId: string; picks: string[]; order?: string[] }
+  | { type: 'skip_activity'; activityId: string }
   | { type: 'release'; projectId?: string }
   /** M5: one of the bank's loans (micro by default), for an amount between its min and max (max by default). */
   | { type: 'take_loan'; product?: import('./systems/funds').LoanProduct; amount?: number }
@@ -454,6 +458,15 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
 
     case 'choose_option': {
       return resolveDecision(state, cmd.decisionId, cmd.optionId, emit);
+    }
+
+    case 'play_activity':
+    case 'skip_activity': {
+      const a = state.activity;
+      if (!a || a.id !== cmd.activityId) return fail('no_activity');
+      if (cmd.type === 'play_activity' && (!Array.isArray(cmd.picks) || cmd.picks.some((x) => typeof x !== 'string'))) return fail('invalid_answer');
+      finishActivity(state, a, cmd.type === 'play_activity' ? cmd.picks.slice(0, 6) : null, cmd.type === 'play_activity' ? cmd.order?.slice(0, 8) : undefined, emit);
+      return { ok: true };
     }
 
     case 'buy_item': {

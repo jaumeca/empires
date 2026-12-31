@@ -2179,6 +2179,106 @@ Se elige la pareja en la que los dos lados importan (un dilema de verdad). La pr
 
 No se han cambiado sus expectativas.
 
+## D-236 — Actividades (minijuegos) durante el desarrollo [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-31 · **Estado:** [AUTÓNOMA]
+
+**Pedido:** actividades cortas mientras se hace un juego, que cambien según el juego y el equipo, con efectos moderados, sin ventanas constantes, con ratón y táctil, y fáciles de ampliar. Se empieza por tres.
+
+**Decisión** (`src/sim/systems/activities.ts`, pantalla en `gameUI.ts`):
+
+**Cómo llega una actividad.** El mejor del equipo en el campo la propone: sale un aviso («Alex ha juntado al equipo… Toca el juego para unirte.») y la píldora del juego de abajo muestra una línea que late, «Lluvia de ideas · toca para unirte». **No para el juego, no abre ventanas y no añade ningún botón** a las barras (D-212: con un juego en marcha, como mucho 6 controles en el móvil y 8 en el ordenador).
+- **Tocar esa línea** abre la actividad y pausa el juego mientras dura.
+- **El resto de la píldora** abre el panel del juego como siempre. Arriba del panel aparece la actividad con «Unirme» y «Que lo hagan ellos». Una primera versión llevaba toda la píldora a la actividad: durante cuatro días no se podía abrir el panel del juego, y tres pruebas del navegador lo detectaron.
+- **«Que lo hagan ellos»** (en la actividad o en el panel) la deja al equipo.
+- Si nadie hace nada, el equipo la hace solo a los 4 días.
+
+Primero se probó una tarjeta con dos botones arriba a la derecha. La prueba de objetivos de interfaz (`uxgoals`) la rechazó: sumaba dos controles a las barras en todos los tamaños. Por eso pasó a la píldora.
+
+**Las tres actividades** (cada puzzle se construye a partir del juego, con la semilla de la partida):
+
+1. **Lluvia de ideas** (creatividad, del 5 % al 40 % de la producción).
+   - Seis ideas: las cinco con más valor para *este* juego (lo que piden los jugadores de su tema, su familia, la plataforma, si es secuela o grande) y una trampa («copiar el juego de moda»).
+   - Se eligen dos.
+   - **Efecto:** techo de calidad (centrado: un resultado medio cambia poco) y los aspectos elegidos se notan en las reseñas.
+2. **Programación y bugs** (técnica, del 30 % al 85 %).
+   - Ordenar los cuatro pasos del bucle principal de su género (carreras, aventura, puzle, simulación o acción).
+   - Encontrar las dos líneas con error entre cinco.
+   - **Efecto:** menos fallos nuevos, código más limpio (deuda técnica) y un poco de calidad.
+3. **Pruebas con jugadores** (diseño, del 60 % al final).
+   - Cinco comentarios sacados del estado real del juego: muchos o pocos fallos, «no sé qué hacer» si se aleja de su público, sus aspectos débiles, la dificultad y una petición sin importancia.
+   - Hay tiempo de arreglar dos.
+   - **Efecto:** calidad, menos fallos si se eligió el de fallos, y el aspecto arreglado.
+
+**Efectos moderados:**
+- **Un buen resultado** es una ventaja pequeña: en las pruebas, como mucho unas décimas de techo de calidad.
+- **Un mal resultado** cuesta algo de tiempo (+2 % del trabajo restante) o deja un pequeño problema. La habilidad del equipo suaviza las penalizaciones.
+- **El equipo solo** saca un resultado medio para su habilidad (0,40 con habilidad 5, 0,535 con 8), con una suerte fija para cada juego y actividad. Nunca baja de «regular», así que nunca hace perder tiempo por algo que nadie eligió. Está calibrado para ser casi neutro: lo que cuenta es unirse y jugar bien.
+- **Un experto** (7 o más en el campo) señala una buena respuesta con una pista.
+- La pantalla del resultado lo dice («ganar no asegura el éxito, perder no arruina el juego») y enseña cuál era la mejor respuesta.
+
+**Ritmo:**
+- Por juego: 1 en los pequeños, 2 en los medianos, 3 en los grandes, todas distintas.
+- Al menos 6 días entre una y otra, y nunca encima de una pregunta abierta.
+- Primero las que no se han hecho en este juego, luego las que no se hicieron en el anterior.
+- Ninguna mientras la guía enseña el primer juego. Sus consejos posteriores (reseñas, decorar, contratar) no las bloquean.
+
+**Ampliable:** cada actividad es una definición (`ActivityDef`: cuándo encaja, cómo se construye el puzzle, cómo puntúa una respuesta y qué hace la puntuación), más sus textos y su pantalla. El puzzle son datos planos en el estado; la pantalla solo envía la respuesta (`play_activity`, `skip_activity`).
+
+**Guardado:**
+- Campos opcionales nuevos: `activity` y `lastActivity` en la partida; `activities` y `lastActivityDay` en el proyecto.
+- Las partidas antiguas funcionan sin migración.
+- Una actividad abierta sobrevive a guardar y recargar (probado en e2e).
+
+**Medido** (`salesLife.report.ts`, 6 semillas, 5 años, con `NO_ACT=1` para compararlo sin actividades; en las carreras simuladas el equipo las hace solo):
+- Dinero al año 5: entre −3 % y +8 % según la estrategia, de media +2 %. Está dentro del ruido de una carrera, y encaja con «un equipo hábil ayuda un poco».
+- Solo encargos: sin cambio.
+- Se probaron dos calibraciones del equipo más: con la más generosa, +3 % de media; con la más tacaña, −4 %. El ruido entre carreras (±10–20 %) pesa más que la diferencia entre ellas.
+
+**Pruebas:**
+- `tests/sim/activities.test.ts` (7): ritmo; nada durante la guía del primer juego; no para el juego; puzzles que dependen del juego; jugar bien o mal tiene un efecto pequeño y medible; pistas; el equipo; guardado y partidas antiguas; registro.
+- `tools/e2e/activities.cjs` (57 comprobaciones, escritorio e iPhone horizontal): aviso en la píldora sin ventana ni control nuevo, días que pasan, ratón, toque y teclas, resultado, volver, unirse desde el panel del juego, dejarlo al equipo, recargar.
+
+**Arreglos hechos por el camino:**
+- `record()` ya no deja `projectId: undefined` en el registro: el estado queda como JSON plano, igual que al guardarlo.
+- Los modificadores redondeados nunca valen `-0`.
+- Los campos de actividad se borran al compactar la historia de los juegos antiguos.
+- Límites de tamaño del guardado (`history.test.ts`): por juego, 5700 → 6000 B (medido 5863 B; cada actividad deja su línea en el registro y sus modificadores); «industria», 9 → 10 KB (medido 8,6–9,0 KB **sin** actividades y 8,7–9,7 KB con ellas, por algún premio y nota de la comunidad más).
+
+**Riesgo: seis pruebas fallan por poco** tras el cambio. Ninguna prueba de las actividades falla; son pruebas de carrera o de comparación que cambian con cualquier número aleatorio nuevo:
+
+| Prueba | Resultado | Umbral |
+|---|---|---|
+| `r017` | 1,454 M | < 1,442 M |
+| `staffcost` | 0,573 | > 0,6 |
+| `roles` | 6,267 | > 6,283 |
+| `scope` | 67,7 | < 66,8 |
+| `platforms`, ratio multiplataforma | 1,250 | > 1,3 (3 semillas) |
+| `platforms`, portar a todo | 1,544 M | < 1,515 M (10 semillas) |
+
+Medido con más semillas, el resultado es el mismo **con y sin actividades**:
+- **probador** (24 semillas): +0,13 en los dos casos;
+- **añadir con el plan justo** (24 semillas): gana en los dos casos;
+- **exclusiva a ciegas** (10 semillas): pierde en los dos casos (0,88 y 0,84);
+- **portar a todo:** cada semilla va de 0,73 a 1,35. Con tres calibraciones distintas dio 1,10, 1,14 y 1,03 sin actividades: es ruido, no un efecto de las actividades.
+
+En el juego comparado (multiplataforma frente a PC), ahora las dos versiones tienen la misma suerte y el mismo resultado. Aun así, sus notas se separan 0,2 por el cambio de los demás números aleatorios.
+
+No se han cambiado sus expectativas (ver Q-017).
+
+### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite?
+**Estado:** [PREGUNTA] · **Fecha:** 2026-12-31
+
+Tras G4 y G6 fallan seis pruebas por un margen mínimo: `r017`, `staffcost`, `roles`, `scope` y dos de `platforms` (tabla en D-236). Cualquier sistema nuevo que añade una línea al registro o un número aleatorio cambia el camino de las carreras, y con 2–6 semillas eso basta para cruzar el umbral. Al ir ajustando G6 fueron fallando unas u otras.
+
+Medido con 10–36 semillas, sus afirmaciones dan lo mismo con y sin los cambios nuevos, o ya eran frágiles antes (el probador gana +0,13 y no +0,15; añadir con el plan justo gana).
+
+**Opciones:**
+1. Más semillas y afirmaciones del tamaño de lo que se mide (más lento: unos 2–3 minutos más).
+2. Reforzar la mecánica que cada prueba defiende (cambiaría el equilibrio, que es decisión del titular).
+3. Dejarlas como están y aceptar fallos intermitentes.
+
+Claude recomienda la 1. **No se ha hecho:** cambiar las expectativas de una prueba necesita el visto bueno del titular.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -2194,7 +2294,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-232 a D-235 (31-12: decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-232 a D-236 y Q-017 (31-12: actividades durante el desarrollo; decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

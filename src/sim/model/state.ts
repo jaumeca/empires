@@ -291,6 +291,46 @@ export interface PendingDecision {
   context?: Record<string, string | number>;
 }
 
+/** G6 (D-236): the kinds of activity (minigames) during development (systems/activities.ts). */
+export type ActivityKind = 'brainstorm' | 'code' | 'playtest';
+export interface ActivityCard { id: string; tag: string; text: TextRef }
+/** G6 (D-236): an activity open to the player: its puzzle as plain data. */
+export interface PendingActivity {
+  id: string;
+  kind: ActivityKind;
+  projectId: string;
+  /** Who leads it (the best at its skill). */
+  hostId: string;
+  offeredDay: number;
+  /** Nobody joined by then: the team does it alone. */
+  expiresDay: number;
+  /** Ideas, code steps (to order) or tester reports. */
+  cards: ActivityCard[];
+  /** Code lines (some with a bug). */
+  lines?: ActivityCard[];
+  /** How much each card is worth for this game (hidden from the player; aligned with cards). */
+  values: number[];
+  /** How many to pick. */
+  pick: number;
+  /** An expert on the team points at this card or line. */
+  hint?: string;
+  /** Set while it is scored. */
+  picks?: string[];
+}
+export interface ActivityResult {
+  id: string;
+  kind: ActivityKind;
+  projectId: string;
+  day: number;
+  /** 0–1. */
+  score: number;
+  by: 'player' | 'team';
+  best: string[];
+  picks: string[];
+  order?: string[];
+  effects: { quality?: number; bugs?: number; debt?: number; aspects?: string[]; work?: number };
+}
+
 export interface Review {
   outlet: string;
   score: number; // 1-10, one decimal
@@ -444,6 +484,9 @@ export interface Project {
   platforms?: string[];
   /** G4 (D-235): the trade-offs asked while it was made (ids from systems/tradeoffs.ts), so the next games ask others. */
   tradeoffs?: string[];
+  /** G6 (D-236): the activities done while it was made, and the day of the last one. */
+  activities?: ActivityKind[];
+  lastActivityDay?: number;
   /** G4 (D-235): the day the last trade-off was asked (they keep their own spacing). */
   lastTradeoffDay?: number;
   /** G4 (D-235): how the team's choices moved what the critics notice (graphics, gameplay, story, content, sound, innovation). */
@@ -910,6 +953,10 @@ export interface GameState {
   /** 0.30.0 (D-090): the second team's own game, made at the same time (absent/null = none). */
   secondProjectId?: string | null;
   pendingDecision: PendingDecision | null;
+  /** G6 (D-236): an activity the team has started (an invitation: it does not stop the game; absent in older saves). */
+  activity?: PendingActivity | null;
+  /** G6 (D-236): how the last activity went (for its result screen). */
+  lastActivity?: ActivityResult;
   ledger: LedgerEntry[];
   /** Trend multiplier per topic id (market drift). */
   topicTrends: Record<string, number>;

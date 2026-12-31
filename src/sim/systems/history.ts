@@ -27,6 +27,8 @@ export function compactHistory(state: GameState): number {
     p.historyCompacted = true;
     // G4 (D-235): what only mattered while it was made (its reviews are written); the trade-offs asked stay.
     delete p.lastTradeoffDay;
+    delete p.lastActivityDay; // G6 (D-236): only the latest games' activities matter (spacing, variety)
+    delete p.activities;
     delete p.aspectMods;
     const entries = state.ledger.filter((e) => e.projectId === p.id);
     const byId = new Map(state.ledger.map((e) => [e.id, e] as const));

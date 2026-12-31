@@ -7,7 +7,7 @@
  */
 const { chromium, devices } = require('./lib/browser.cjs');
 const { decorCat, roomClear } = require('./lib/decor.cjs');
-const { waitNote } = require('./lib/notes.cjs');
+const { waitNote, shownAsNote } = require('./lib/notes.cjs');
 const path = require('path');
 const base = process.argv[2] || 'http://localhost:4173';
 const out = process.argv[3] || '/tmp/empires-moves';
@@ -70,8 +70,11 @@ async function run(browser, label, ctxOpts) {
   s = await st();
   check(`${label}: moved and stored the loose furniture`, s.size === 'studio' && s.storage > 0, JSON.stringify(s));
   await page.waitForTimeout(2600);
-  const quote = (await waitNote(page, /[«“].+[»”] — /, 20000)).text; // UX (D-170): one note at a time
-  check(`${label}: the team comments on the new place`, /[«“].+[»”] — /.test(quote), quote.slice(0, 160));
+  // UX (D-170): one note at a time, at most three in line — the move brings a burst (news, ideas, raises…), so
+  // the comment may go straight to the tray as a notice that matters; either way it reaches the player.
+  const note = await waitNote(page, /[«“].+[»”] — /, 20000);
+  const quote = note.text || note.trayText;
+  check(`${label}: the team comments on the new place`, shownAsNote(note) && /[«“].+[»”] — /.test(quote), `${note.text ? 'floating' : `tray (${note.level}, burst ${note.burst})`}: ${quote.slice(0, 160)}`);
   await page.screenshot({ path: path.join(out, `${label}-studio.png`) });
   // The stored furniture, placed again for free.
   await page.keyboard.press('d'); await page.waitForTimeout(400);

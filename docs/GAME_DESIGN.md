@@ -1188,3 +1188,31 @@ Ver §34.6.1 y §29.8.
 ### 37.4 Segundo equipo claro `[IMPLEMENTADO]` (D-227)
 Ver §28.5.
 
+## 38. Pedidos del titular del 31-12: decisiones y actividades durante el desarrollo (D-232 a D-236)
+
+### 38.1 Opciones que no se pueden elegir lo dicen `[IMPLEMENTADO]` (D-232)
+Una opción de una decisión que no está disponible ahora (por ejemplo, por falta de dinero) se ve distinta y dice por qué. Si se toca, se hace clic o se pulsa su número, responde con ese motivo, en lugar de ser un botón mudo.
+
+### 38.2 Ventas con tendencias `[IMPLEMENTADO]` (D-233)
+El panel de juegos a la venta enseña cada juego con su curva de semanas, flechas de subida y bajada, y lo que lleva en total.
+
+### 38.3 Investigación a pantalla completa `[IMPLEMENTADO]` (D-234)
+El mapa de investigación es su propia pantalla: la oficina 3D desaparece (no se dibuja) y vuelve con «‹ Volver a la oficina». El laboratorio investiga solo, con dinero y sin quitar tiempo al equipo. Cada herramienta cuesta ×1,6 respecto a antes; las cifras medidas están en D-234.
+
+### 38.4 Decisiones de reparto según el juego `[IMPLEMENTADO]` (D-235)
+Desde el segundo juego, una vez por juego (dos en los grandes):
+- **«Dónde ponemos el esfuerzo»:** gráficos o jugabilidad, historia o duración, sonido o arte, optimización o novedades.
+- **«Recta final»:** más contenido o cerrarlo ya, probar a fondo o arriesgar.
+
+La pareja depende del tema, su familia, las plataformas, el presupuesto y el tamaño. Cada opción dice lo que gana (▲), lo que cuesta (▼), si importa mucho en este juego (★) y si el resultado es incierto (◆). Afecta al techo de calidad, a lo que ven los críticos, al interés, a los fallos, al trabajo y a la fecha. Ninguna opción gana siempre.
+
+### 38.5 Actividades durante el desarrollo `[IMPLEMENTADO]` (D-236)
+Pequeños minijuegos que propone el equipo: un aviso y una línea en la píldora del juego, sin parar el juego ni añadir botones. El jugador la toca para unirse o deja que lo hagan ellos.
+- **Lluvia de ideas:** elegir dos ideas entre seis; una es una trampa.
+- **Programación y bugs:** ordenar el bucle principal del género y encontrar dos líneas con error.
+- **Pruebas con jugadores:** elegir qué dos comentarios arreglar.
+
+Cada puzzle sale del juego que se está haciendo. Jugar bien da una ventaja pequeña; jugar mal cuesta algo de tiempo. Los expertos dan pistas y el equipo solo saca un resultado medio. Son 1, 2 o 3 por juego según su tamaño, separadas y distintas.
+
+**Futuras actividades** `[FUTURO]`: diseño artístico, sonido, presentación a la prensa. Se añaden como nuevas definiciones (`ActivityDef`).
+
