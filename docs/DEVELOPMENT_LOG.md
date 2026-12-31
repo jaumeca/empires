@@ -16,6 +16,7 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
   - Unitarias: **1205 de 1205** (357 s).
   - Navegador: `features` 7/7, `scope` 5/5, `wizard` 63/63, `play` 21/21; auditoría limpia.
   - `npm run sim` completo no terminó en 15 minutos (son más de 30 informes); se ejecutaron aparte los de funciones, decisiones y elecciones.
+- **Informe de decisiones (`decisions.report.ts`):** antes del cambio (`d90c6c7`) marcaba **18** decisiones dominantes en algún escenario; ahora **7**, todas ya presentes antes. `scope_idea` sale como TRADEOFF en los cinco escenarios donde aparece. Han dejado de ser dominantes `feature_trouble`, `polish_plan` (×5), `office_or_project`, `focus_split`, el `streamer_preview` del veterano y `training_request`, porque las funciones y el pulido pesan distinto. Quedan para revisar: `unexpected_idea`, `influential_review` (×2), `streamer_preview` (con prisa), `tech_shortcut` (×2) y `team_debate`.
 - **Sin publicar.**
 
 ## 2026-12-31 — Q-017 aplicada: pruebas de carrera con más semillas (opción 1 del titular)
