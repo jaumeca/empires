@@ -10,7 +10,7 @@
 
 > **Estado (2026-12-30, versión 0.51.0, compilación 5100 — D-223 a D-231):** integrada en `despliegue` y **publicada en https://empires.top** con autorización del titular (`production-web` `433aef9`, comprobada 14/14). Siguiente: que el titular la pruebe y confirme D-223 a D-231.
 
-> **Estado (2026-12-31, versión 0.52.0, compilación 5200 — D-232 a D-236):** integrada en `despliegue`; publicación web autorizada por el titular el 2026-12-31 («publícalo en despliegue para probarlo en web»), con las seis pruebas de carrera al límite conocidas (Q-017).
+> **Estado (2026-12-31, versión 0.52.0, compilación 5200 — D-232 a D-236):** integrada en `despliegue` (`d606ad3`) y **publicada en https://empires.top** con autorización del titular («publícalo en despliegue para probarlo en web») (`production-web` `d76cba6`, comprobada 14/14), con las seis pruebas de carrera al límite conocidas (Q-017). Siguiente: que el titular la pruebe y confirme D-232 a D-236.
 
 > **Estado (2026-12-31, en `desarrollo`, sin integrar — pedidos «nuevas mejoras de jugabilidad» y «minijuegos», D-232 a D-236):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **G1 «No puedo elegir la opción 2» (D-232):** las opciones no disponibles dicen por qué y responden con el motivo.

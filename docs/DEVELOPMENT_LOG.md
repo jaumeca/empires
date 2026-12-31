@@ -4,6 +4,20 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-31 — Publicación 0.52.0 en empires.top
+
+**Pedido del titular:** «publícalo en despliegue para probarlo en web».
+
+- Versión 0.52.0 (compilación 5200; iOS y Android con `sync-version.cjs`).
+- `despliegue` avanza de `2b68544` a `d606ad3` sin forzar (avance directo desde `desarrollo`).
+- Candidata `d82a7ff6…` (30 archivos) compilada desde `despliegue`; `web-preflight` correcto.
+- Sobre la candidata: webprod 13/13, play 21/21, persistence 11/11, saves 10/10, activities 57/57, expansion 10/10, research 17/17 y **actualización real 0.51.0 → 0.52.0** 6/6 (una partida jugada en la versión publicada se abre igual en la nueva).
+- `production-web`: `433aef9..d76cba6`, envío normal desde un worktree aparte (no se tocó `wprod`). Solo archivos compilados.
+- **Web real:** `site-check` 14/14 en escritorio y móvil. `release.json` dice 0.52.0 · `d606ad3`.
+- **Se publica con seis pruebas unitarias de carrera al límite** (Q-017), con autorización expresa del titular después de informarle.
+- Recuperación: `git revert d76cba6` en `production-web` y envío normal (vuelve a 0.51.0).
+- Sin probar en iPhone ni iPad reales.
+
 ## 2026-12-31 — Decisiones durante el desarrollo (G4, D-235) y actividades/minijuegos (G6, D-236)
 
 **Pedidos:** «Nuevas mejoras de jugabilidad y experiencia» (punto 4: más decisiones durante el desarrollo) y «Minijuegos y actividades durante el desarrollo». Solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
