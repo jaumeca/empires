@@ -605,12 +605,25 @@ html { background-color: #f6d9c4; }
 /* A phone: a line of text in the bottom bar, above the game's buttons (the top of the screen is for the notices). */
 .sales-card.ticker {
   position: static; order: -1; flex: 1 1 100%; width: auto; max-width: 100%; min-width: 0;
-  display: flex; align-items: flex-start; justify-content: center; gap: 5px; padding: 4px 10px; border-width: 0; border-radius: 12px;
-  background: color-mix(in srgb, var(--paper) 85%, transparent); box-shadow: none; pointer-events: none; cursor: default;
-  font-size: calc(12px * var(--ts, 1)); font-weight: 700; line-height: 1.25; text-align: center;
+  display: flex; justify-content: center; padding: 0; border-width: 0; border-radius: 0;
+  background: none; box-shadow: none; pointer-events: none; cursor: default;
 }
-.sales-card.ticker img { margin-top: 1px; flex: none; }
-.sales-card.ticker .t { overflow-wrap: anywhere; min-width: 0; }
+/* G2 on a phone: a compact pill, as wide as what it says (never a band across the office). */
+.tk-pill {
+  display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px 10px; max-width: 100%; min-width: 0;
+  padding: 4px 12px; border-radius: 999px; border: 2px solid var(--edge); background: var(--paper);
+  box-shadow: 0 3px 0 rgba(46, 36, 32, .10); font-size: calc(12px * var(--ts, 1)); font-weight: 800; line-height: 1.2;
+}
+.tk-pill > img { flex: none; }
+.tk-game { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.tk-game .name { overflow-wrap: anywhere; min-width: 0; }
+.tk-game svg.spark { width: 40px; height: 16px; flex: none; }
+.tk-arrow { font-style: normal; font-size: 1.05em; line-height: 1; }
+.tk-game.t-up .tk-arrow { color: #1f7a5c; }
+.tk-game.t-down .tk-arrow, .tk-game.t-fading .tk-arrow { color: #a8432e; }
+.tk-game.t-flat .tk-arrow, .tk-game.t-new .tk-arrow { color: #96630f; }
+.tk-more { color: var(--ink-soft); }
+.tk-sum { color: var(--mint-dark); white-space: nowrap; }
 
 /* D-227: the two teams, side by side — who is in each and what it is doing; a tap moves a person across. */
 .team-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 6px; }

@@ -1,7 +1,8 @@
 /**
  * Games on sale e2e (D-224): a card on the game screen lists the games on sale and the money
  * each one brings in a week; the card is one control that opens the games list; it gives way to
- * windows and to Decorate; on a phone it is a line of text above the bottom buttons, not a control.
+ * windows and to Decorate; on a phone it is a compact pill above the bottom buttons (games, their sales line and
+ * an arrow, then the week's total; 31-12), not a control.
  * Usage: node tools/e2e/sales.cjs http://localhost:4173 <outDir>
  */
 const { chromium } = require('./lib/browser.cjs');
@@ -110,7 +111,7 @@ async function settle(page) {
         cut: el.scrollWidth > el.clientWidth + 1, inBottom: !!el.closest('.hud-bottom'),
         overToasts: [...document.querySelectorAll('.toast')].some((t) => { const q = t.getBoundingClientRect(); return q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom); }) };
     });
-    check(`${label}: a line of text above the bottom buttons with the best seller and its money`, st.ticker && st.text.includes(st.best) && /€/.test(st.text) && st.inBottom && !st.overToasts, JSON.stringify(st));
+    check(`${label}: a compact pill above the bottom buttons with the best seller and the money`, st.ticker && st.text.includes(st.best) && /€/.test(st.text) && st.inBottom && !st.overToasts, JSON.stringify(st));
     check(`${label}: …not a control (no extra control in the bars), inside the screen, nothing cut`, st.role === null && st.events === 'none' && st.left >= 0 && st.right <= st.vw && !st.cut && st.h <= 48, JSON.stringify(st));
     await page.screenshot({ path: path.join(out, `sales-${label.replace(' ', '-')}.png`) });
     await page.close();

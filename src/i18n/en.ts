@@ -4277,6 +4277,7 @@ export const en: Record<string, string> = {
   "sales.total": "{amount:money} in total",
   "sales.first_week": "First week",
   "sales.ticker": "On sale: {name}, {amount:money}/wk",
+  "sales.tk_more": "and {n} more",
   "sales.ticker_more": "· and {n} more ({amount:money}/wk in total)",
   "sales.card_aria": "{n} games on sale, {amount:money} last week. See the games",
   // G6 (D-236): activities (minigames) while a game is made.

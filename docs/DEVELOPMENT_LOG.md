@@ -4,6 +4,16 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-31 — Ventas a la vista en el iPhone y bocadillo del fundador (tras probar 0.52.0)
+
+**Nota del titular** (captura de un iPhone de última generación en horizontal, 0.52.0): «el panel de a la venta está mal».
+
+- **Reproducido** a 956×440 con cuatro juegos a la venta: una franja de texto con cifras de 848 px que cruzaba la oficina, sin líneas ni tendencias (G2 solo había llegado a la tarjeta grande).
+- **Arreglo (D-224, cambio del 31-12):** píldora compacta y visual, con los juegos, su línea de ventas, una flecha, «y N más» y el total de la semana. En vertical cabe un juego y en horizontal dos. Sigue sin ser un control.
+- **También en la captura:** el bocadillo «¿Un juego nuevo o un encargo?…» quedaba debajo de la barra de arriba y de un aviso (oficina grande, fundador al fondo). Ahora nunca sube por encima de la barra, de un aviso ni de la barra de secciones: si no cabe, baja lo justo y pierde el piquito.
+- **Pruebas:** `sales` 19/19 (las comprobaciones del móvil siguen igual: nombre del mejor juego, dinero, encima de los botones, sin tapar avisos, no es un control, ≤ 48 px), `uxgoals` 158/158, `b7` 40/40, `play` 21/21, `tutorial` 20/20, `menu` 54/54, `railfit` 15/15, auditoría limpia y primeros minutos sin errores. Sonda del bocadillo con oficina grande y aviso: queda debajo del aviso, entero.
+- **Sin publicar:** está en `desarrollo`. Publicarlo necesita otra autorización del titular.
+
 ## 2026-12-31 — Publicación 0.52.0 en empires.top
 
 **Pedido del titular:** «publícalo en despliegue para probarlo en web».

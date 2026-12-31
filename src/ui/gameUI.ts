@@ -538,20 +538,26 @@ export class GameUI {
     clear(card);
     const total = salesWeekTotal(list);
     const name = (id: string) => projectName(getProject(s, id)!);
-    const trendOf = (g: (typeof list)[number]) => (g.week === 0 ? 'new' : g.prev === 0 ? 'flat' : g.week > g.prev * 1.02 ? 'up' : g.week < g.prev * 0.98 ? 'down' : 'flat');
-    const arrow = (tr: string) => (tr === 'up' ? h('i.tr.up', { 'aria-hidden': 'true' }, '▲') : tr === 'down' ? h('i.tr.down', { 'aria-hidden': 'true' }, '▼') : null);
     card.classList.toggle('ticker', compact);
     // A phone: the line sits in the bottom bar, above the game's buttons (the top is for the notices).
     const host = compact ? this.hud.querySelector('.hud-bottom') ?? this.hud : this.hud;
     if (card.parentElement !== host) { if (compact) host.prepend(card); else host.append(card); }
     if (compact) {
-      // A phone: one line of text (two at most), the best seller and the week's total.
+      // A phone: a small pill above the bottom buttons (not a control: the bars keep their six, D-212), as visual
+      // as the big card (G2, D-233) — the best sellers as their name, the shape of their sales and an arrow, then
+      // how many more and the week's total. Upright there is room for one game; sideways, for two.
       const top = list[0]!;
+      const shown = list.slice(0, matchMedia('(orientation: portrait)').matches ? 1 : 2);
       card.removeAttribute('role');
-      card.setAttribute('aria-label', t('sales.region'));
-      card.append(icon('coin', 14), h('span.t', null,
-        h('b', null, t('sales.ticker', { name: name(top.projectId), amount: top.week })), arrow(trendOf(top)),
-        list.length > 1 ? ` ${t('sales.ticker_more', { n: list.length - 1, amount: total })}` : null));
+      card.setAttribute('aria-label', `${t('sales.ticker', { name: name(top.projectId), amount: top.week })}${list.length > 1 ? ` ${t('sales.ticker_more', { n: list.length - 1, amount: total })}` : ''}`);
+      card.append(h('span.tk-pill', { 'aria-hidden': 'true' }, icon('coin', 16),
+        ...shown.map((g) => {
+          const r = getProject(s, g.projectId)!.result!;
+          const tr = salesTrend(r);
+          return h(`span.tk-game.t-${tr}`, { dataset: { sale: g.projectId, trend: tr } }, h('span.name', null, name(g.projectId)), sparkSvg(salesSeries(r), tr, 40, 16), h('i.tk-arrow', null, TREND_ARROW[tr]));
+        }),
+        list.length > shown.length ? h('span.tk-more', null, t('sales.tk_more', { n: list.length - shown.length })) : null,
+        h('b.tk-sum', null, t('sales.per_week', { amount: total }))));
       return;
     }
     card.setAttribute('role', 'button');
@@ -984,6 +990,7 @@ export class GameUI {
       if (pos) {
         this.speechEl.style.left = `${pos.x}px`;
         this.speechEl.style.top = `${pos.y - 8}px`;
+        this.keepSpeechClear(this.speechEl);
       }
     } else if (this.speechEl) {
       this.speechEl.remove();
@@ -3167,6 +3174,31 @@ export class GameUI {
 
 
   // ---------------------------------------------------------------- activities (G6, D-236)
+  /**
+   * The founder's bubble never goes under the top bar, a floating notice or the bar of sections (seen on an
+   * iPhone sideways with a big office, 0.52.0: the founder at the back wall put it under the bar and a notice).
+   * If it does not fit over the founder it moves down just enough and loses its tail; it stays inside the screen.
+   */
+  private keepSpeechClear(el: HTMLElement): void {
+    el.classList.remove('pushed');
+    const b = el.getBoundingClientRect();
+    if (!b.width) return;
+    let floor = 0, leftWall = 0;
+    const top = this.hud.querySelector('.hud-top');
+    if (top) floor = top.getBoundingClientRect().bottom;
+    for (const n of this.toastBox.querySelectorAll<HTMLElement>('.toast')) {
+      const r = n.getBoundingClientRect();
+      if (r.height && r.left < b.right && r.right > b.left && r.top < b.bottom) floor = Math.max(floor, r.bottom);
+    }
+    const rail = this.hud.querySelector('.rail');
+    if (rail) { const r = rail.getBoundingClientRect(); if (r.height > innerHeight / 2 && r.right < innerWidth / 2) leftWall = r.right; }
+    const gap = 6;
+    const dy = b.top < floor + gap ? floor + gap - b.top : 0;
+    const dx = b.left < leftWall + gap ? leftWall + gap - b.left : b.right > innerWidth - gap ? innerWidth - gap - b.right : 0;
+    if (dy) { el.style.top = `${parseFloat(el.style.top) + dy}px`; el.classList.add('pushed'); }
+    if (dx) el.style.left = `${parseFloat(el.style.left) + dx}px`;
+  }
+
   /** G6 (D-236): in the game's panel, the activity the team has started for it — join it or leave it to them. */
   private activityBanner(p: Project): HTMLElement | null {
     const a = this.state.activity;
