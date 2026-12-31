@@ -10,6 +10,8 @@
 
 > **Estado (2026-12-30, versión 0.51.0, compilación 5100 — D-223 a D-231):** integrada en `despliegue` y **publicada en https://empires.top** con autorización del titular (`production-web` `433aef9`, comprobada 14/14). Siguiente: que el titular la pruebe y confirme D-223 a D-231.
 
+> **Estado (2026-12-31, versión 0.53.0, compilación 5300 — D-237):** píldora de ventas en el móvil, bocadillo del fundador sin taparse, Q-017 (pruebas con más semillas) y Q-018 resuelta con la propuesta A (D-237). 1205 de 1205 pruebas unitarias. Publicación autorizada por el titular («si, dale publica»); ver `WEB_RELEASES.md`.
+>
 > **Estado (2026-12-31, versión 0.52.0, compilación 5200 — D-232 a D-236):** integrada en `despliegue` (`d606ad3`) y **publicada en https://empires.top** con autorización del titular («publícalo en despliegue para probarlo en web») (`production-web` `d76cba6`, comprobada 14/14), con las seis pruebas de carrera al límite conocidas (Q-017). Siguiente: que el titular la pruebe y confirme D-232 a D-236. **Después, en `desarrollo` (sin publicar):** ventas en el iPhone como píldora visual y bocadillo del fundador que no se tapa (`ab921cc`); Q-017 aplicada (opción 1) y Q-018 resuelta con la propuesta A (D-237): añadir con prisa cuesta y una función que no encaja no paga su trabajo. **1205 de 1205 pruebas en verde.**
 
 > **Estado (2026-12-31, en `desarrollo`, sin integrar — pedidos «nuevas mejoras de jugabilidad» y «minijuegos», D-232 a D-236):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
