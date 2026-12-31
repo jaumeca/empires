@@ -716,3 +716,49 @@ html { background-color: #f6d9c4; }
 .sale-weight .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .sale-weight .bar i { display: block; height: 100%; border-radius: 99px; background: var(--mint-dark); }
 #open-sales { margin: 2px 0 8px; }
+
+/* G3 (D-234): research is a screen of its own — the office and the bars give way to the whole map. */
+#ui > .backdrop.screen { z-index: 20; padding: 0; display: block; background: radial-gradient(120% 90% at 20% 0%, #fff6e8 0%, #f6e7d4 55%, #efdcc6 100%); animation: fade .18s; }
+html[data-screen] .hud, html[data-screen] .cam-overview, html[data-screen] .zone-labels { visibility: hidden; }
+html[data-screen] .toasts { z-index: 25; }
+#ui > .backdrop.screen > .card.research-screen { position: absolute; inset: 0; width: auto; max-width: none; height: auto; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; overflow: hidden;
+  padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
+.card.research-screen > .close { top: calc(10px + var(--safe-top)); right: calc(14px + var(--safe-right)); }
+.rs-top { display: flex; align-items: center; gap: 12px; padding-right: 56px; min-width: 0; }
+.rs-top .rs-back { flex: none; min-height: 44px; }
+.rs-title { flex: 1 1 auto; min-width: 0; }
+.rs-title h2 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: calc(22px * var(--ts, 1)); }
+.rs-title .sub { margin: 2px 0 0; font-size: calc(12.5px * var(--ts, 1)); }
+.rs-money { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--paper); border: 2px solid var(--edge); font-size: calc(15px * var(--ts, 1)); }
+.rs-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 12px; min-height: 0; }
+.rs-main, .rs-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+.rs-side { background: var(--paper); border: 2px solid var(--edge); border-radius: 20px; padding: 12px; box-shadow: 0 4px 0 rgba(46, 36, 32, .08); }
+.rs-side .tech-detail { margin-top: 0; }
+.rs-lab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; border-radius: 16px; font-weight: 800; background: var(--paper); border: 2px solid var(--edge); }
+.rs-lab.busy { border-color: #7c83db; background: #f1f2ff; }
+.rs-lab > span { flex: 1 1 240px; min-width: 0; }
+.rs-lab .bar.contract { flex: 1 1 100%; order: 3; margin: 0; }
+.rs-tree { background: var(--paper); border: 2px solid var(--edge); border-radius: 20px; padding: 12px; }
+.rs-tree-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.rs-tree-head .tech-legend { margin: 0 0 6px; }
+.research-screen .tech-map { grid-auto-columns: minmax(170px, 1fr); gap: 14px; padding-bottom: 12px; }
+.research-screen .tech-col { position: relative; padding: 8px; border-radius: 16px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.research-screen .tech-col h3 { text-align: center; }
+.research-screen .tech-node { min-height: 58px; box-shadow: 0 2px 0 rgba(46, 36, 32, .08); }
+.research-screen .tech-node.ready:hover, .research-screen .tech-node.owned:hover, .research-screen .tech-node.locked:hover { transform: translateY(-1px); }
+/* An upright phone: the map on top (it scrolls sideways), the picked tool below. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .rs-body { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; }
+  .rs-main, .rs-side { overflow: visible; min-height: auto; }
+  .rs-top { flex-wrap: wrap; padding-right: 52px; }
+  .rs-title { flex-basis: 100%; order: 3; }
+}
+/* A phone held sideways: little height — a slimmer header, the side a bit narrower. */
+@media (max-height: 500px) {
+  .card.research-screen { gap: 6px; padding-top: calc(6px + var(--safe-top)); padding-bottom: calc(6px + var(--safe-bottom)); }
+  .rs-title .sub { display: none; }
+  .rs-title h2 { font-size: calc(17px * var(--ts, 1)); }
+  .rs-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 8px; }
+  .research-screen .tech-node { min-height: 50px; }
+}

@@ -44,6 +44,15 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.waitForTimeout(200);
   check('a locked tool says what it needs first, with no button', /Necesita|Needs/.test(await page.textContent('#tech-detail')) && !(await page.isVisible('[data-research="lighting_engine"]')));
   await page.screenshot({ path: path.join(out, 'research-window.png') });
+  // G3 (D-234): a screen of its own — the office (3D) and the bars are gone, the screen is the map's; «Back to the
+  // office» leads out and the office comes back, drawn again.
+  const scr = await page.evaluate(() => { const c = document.querySelector('#research-card').getBoundingClientRect(); return { canvas: getComputedStyle(document.querySelector('canvas')).visibility, hud: getComputedStyle(document.querySelector('.hud')).visibility, w: c.width / innerWidth, h: c.height / innerHeight }; });
+  check('research takes the whole screen: no office behind, no bars', scr.canvas === 'hidden' && scr.hud === 'hidden' && scr.w > 0.99 && scr.h > 0.99, JSON.stringify(scr));
+  check('…with a clear way back to the office', await page.isVisible('#research-back') && /oficina|office/i.test(await page.textContent('#research-back')));
+  await page.click('#research-back');
+  await page.waitForTimeout(400);
+  const back = await page.evaluate(() => ({ open: !!document.querySelector('#research-card'), canvas: getComputedStyle(document.querySelector('canvas')).visibility, hud: getComputedStyle(document.querySelector('.hud')).visibility }));
+  check('«Back to the office» shows the office and the bars again', !back.open && back.canvas === 'visible' && back.hud === 'visible', JSON.stringify(back));
   // A game first: research starts next to it with nobody on a second team, and the whole team stays on the game.
   await closeAll();
   await page.evaluate(() => window.__empires.game.dispatch({ type: 'start_project', name: 'Rally', topicId: 'kart', size: 'small', focus: 0.6, budget: 1500, days: 63, price: 9.99 }));

@@ -783,6 +783,11 @@ export const SIM_CONFIG = {
      * tier 2 ~3–5 weeks, tier 3 ~2 months).
      */
     labPointsPerDay: 28,
+    /**
+     * G3 (D-234): the price of a tool now pays for the lab's whole work (before D-230 the team's own weeks were
+     * the other half of the cost). One price, paid when the research starts; nobody's time.
+     */
+    labCostFactor: 1.6,
     /** D-151: an owned tool none of the last idleGames games used costs idleSeat a day per person (licences for nothing). */
     idleGames: 3,
     idleSeat: 30,

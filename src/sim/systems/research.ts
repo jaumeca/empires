@@ -186,7 +186,7 @@ const OFFICE_RANK: Record<string, number> = { room: 0, studio: 1, hq: 2, campus:
  */
 export function researchCost(s: GameState, id: string): number {
   if (id === ENGINE_VERSION) return versionCost(s);
-  return Math.round(getTech(id).cost * (techLevel(s, id) === 0.5 ? 0.4 : 1));
+  return Math.round(getTech(id).cost * SIM_CONFIG.tree.labCostFactor * (techLevel(s, id) === 0.5 ? 0.4 : 1));
 }
 export function researchWork(s: GameState, id: string): number {
   if (id === ENGINE_VERSION) return versionWork(s);

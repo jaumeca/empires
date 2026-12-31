@@ -4277,6 +4277,9 @@ export const en: Record<string, string> = {
   "sales.ticker": "On sale: {name}, {amount:money}/wk",
   "sales.ticker_more": "· and {n} more ({amount:money}/wk in total)",
   "sales.card_aria": "{n} games on sale, {amount:money} last week. See the games",
+  // G3 (D-234): research, a screen of its own.
+  "research.back": "Back to the office",
+  "research.lab_free": "The lab is free: pick what to research. Your team carries on with its games.",
   "sales.more": "And {n} more",
   // G2 (D-233): the sales board, as pictures.
   "sales.trend.new": "Just out",

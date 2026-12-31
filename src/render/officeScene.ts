@@ -2003,6 +2003,15 @@ export class OfficeScene {
     this.steam.instanceMatrix.needsUpdate = true;
   }
 
+  /** G3 (D-234): a full-screen page (the research map) covers the office: it is hidden and not drawn meanwhile. */
+  private viewHidden = false;
+  setHidden(hidden: boolean): void {
+    if (hidden === this.viewHidden) return;
+    this.viewHidden = hidden;
+    this.renderer.domElement.style.visibility = hidden ? 'hidden' : '';
+  }
+  get hidden(): boolean { return this.viewHidden; }
+
   update(dt: number, t: number, speedFactor: number, render = true): void {
     this.now = t;
     this.stepInset();
@@ -2132,7 +2141,7 @@ export class OfficeScene {
     this.confetti.instanceMatrix.needsUpdate = true;
 
     this.bubbles.update(t);
-    if (render) this.renderer.render(this.scene, this.camera);
+    if (render && !this.viewHidden) this.renderer.render(this.scene, this.camera);
   }
 
   // ------------------------------------------------------------------- input

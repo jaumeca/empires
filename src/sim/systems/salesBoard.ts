@@ -20,7 +20,7 @@ export function noteWeekRevenue(state: GameState, r: ProjectResult, amount: numb
     // G2 (D-233): the week that closes joins the history (a quiet week in between counts as nothing, at most a few).
     if (r.weekDay !== undefined) {
       const gap = Math.min(3, Math.max(0, Math.floor((state.day - r.weekDay) / 7) - 1));
-      r.revenueWeeks = [...(r.revenueWeeks ?? []), r.weekRevenue ?? 0, ...Array<number>(gap).fill(0)].slice(-HISTORY_WEEKS);
+      r.revenueWeeks = [...(r.revenueWeeks ?? []), Math.round(r.weekRevenue ?? 0), ...Array<number>(gap).fill(0)].slice(-HISTORY_WEEKS); // whole euros: a shape, not an account
     }
     // The week before only counts if it really was the week before (a quiet week in between means nothing came in).
     r.prevWeekRevenue = r.weekDay !== undefined && state.day - r.weekDay <= 7 ? r.weekRevenue ?? 0 : 0;

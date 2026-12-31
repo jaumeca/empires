@@ -23,7 +23,7 @@ describe('sales trend (G2, D-233)', () => {
     expect(salesTrend(res({ prevWeekRevenue: 500, weekRevenue: 800, weekDay: 14 }))).toBe('up');
   });
 
-  it('each closed week joins the history; a quiet week counts as nothing; only the last weeks are kept', () => {
+  it('each closed week joins the history (whole euros); a quiet week counts as nothing; only the last weeks are kept', () => {
     const s = { day: 0 } as GameState;
     const r = res({});
     for (let w = 0; w < 20; w++) { s.day = w * 7; noteWeekRevenue(s, r, 1000 + w); }

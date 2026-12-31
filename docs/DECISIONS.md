@@ -2052,6 +2052,76 @@ Lo que no cambia:
 - `identity.test.ts` sigue en verde sin cambiar sus límites.
 - e2e `creative.cjs` +3 comprobaciones.
 
+## D-232 — Una opción que no se puede elegir dice por qué [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-31 · **Estado:** [AUTÓNOMA] (aviso del titular: «a veces no puedo seleccionar la opción 2»)
+
+**Causa encontrada** (sonda en escritorio 1366×768, iPhone horizontal 844×390, iPad 1180×820 y móvil vertical, con seis decisiones distintas):
+- El ratón, el toque y las teclas 1–9 llegan siempre al botón: nada lo tapa y los índices son correctos.
+- El fallo era otro: una opción **desactivada sin explicación**. El suceso `old_game_revival` desactiva su segunda opción («actualizar») mientras el estudio está ocupado. La interfaz la dibujaba igual que las demás y el botón desactivado ignoraba el clic y la tecla en silencio.
+- El mismo patrón existía en unos 21 botones desactivados de la interfaz general, que solo explicaban su motivo en un `title` (invisible en pantallas táctiles).
+
+**Decisión:**
+- **Simulación:** `resolveDecision` rechaza una opción con `disabledReason` (`option_unavailable`), aunque llegue por otra vía. La decisión sigue pendiente.
+- **Decisiones:** la opción no disponible se ve distinta (borde discontinuo, más clara), lleva «Ahora no: {motivo}» en lugar de sus pistas, y al pulsarla (ratón, toque o tecla) aparece un aviso con el motivo.
+- **Toda la interfaz:** pulsar cualquier botón desactivado muestra su motivo (`data-why` o `title`) en un aviso, como mucho uno cada 0,6 s.
+
+**Pruebas:** `tests/sim/unavailableOption.test.ts`; e2e `interactions.cjs`.
+**Límite:** Chromium envía `pointerup` a los botones desactivados (comprobado). En Safari para iOS no se ha comprobado en un dispositivo real.
+
+## D-233 — Ventas a la vista: líneas y tendencias en vez de cifras [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-31 · **Estado:** [AUTÓNOMA]
+
+**Decisión:**
+- **Simulación:** cada juego guarda los ingresos de sus últimas 16 semanas (`revenueWeeks`, en euros enteros, opcional: las partidas antiguas usan las dos últimas semanas). `salesTrend` compara la última semana con la media de las dos anteriores:
+  - **Sube:** más de un 8 % por encima.
+  - **Estable:** dentro de ±8 %.
+  - **Baja:** por debajo.
+  - **Se apaga:** por debajo de un tercio de su mejor semana.
+  - **Recién salido:** sin historia aún.
+- **Tarjeta de la pantalla de juego:** cada fila es el nombre, una línea pequeña de sus ventas y una palabra de tendencia con flecha y color. Sin euros por fila; arriba queda el total de la semana. Pulsar la tarjeta abre el panel de ventas.
+- **Panel de ventas** (nuevo, en Juegos):
+  - una sola cifra: lo ingresado esta semana;
+  - un resumen: el más vendido, cuántos suben y cuáles pierden interés;
+  - una ficha por juego con portada, tendencia, gráfico de 16 semanas y su parte de los ingresos de la semana;
+  - cada ficha abre el resultado completo del juego, y «Todos vuestros juegos» lleva al catálogo, donde están todas las cifras.
+
+**Coste del guardado:** unos +105 B por juego publicado (medido en la carrera de `history.test.ts`; su límite por producto pasa de 5250 a 5400 B, con el motivo anotado).
+**Pruebas:** `tests/sim/salesTrend.test.ts` (4); e2e `sales.cjs` (19).
+
+## D-234 — La investigación es una pantalla propia, y cuesta más [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-31 · **Estado:** [AUTÓNOMA]
+
+**Pantalla:**
+- Al abrir Investigación, la oficina 3D desaparece del todo: el lienzo se oculta y deja de dibujarse, y ahorra trabajo a la tarjeta gráfica mientras tanto. También se ocultan las barras.
+- La pantalla es del mapa:
+  - **arriba:** «‹ Volver a la oficina», el título con el laboratorio y el dinero;
+  - **en el centro:** el estado del laboratorio («libre» o la investigación en curso con su barra) y el mapa de ramas, con scroll lateral si no caben;
+  - **al lado** (debajo en un móvil vertical): la herramienta elegida con su botón, la especialidad, el motor y el conocimiento del estudio.
+- Volver a la oficina (el botón, la ✕ o Escape) la enseña y la vuelve a dibujar.
+- Los selectores de siempre se conservan, así que las pruebas y accesos existentes siguen funcionando.
+
+**Coste** (lo pedido: que investigar siga siendo una decisión económica importante, sin duplicar costes):
+- Desde D-230 el laboratorio trabaja solo y el equipo no pierde días. La mitad del coste de antes (el tiempo del equipo) había desaparecido, y la estrategia que más investiga (ECB, «buena gestión») ganaba un 44 % más.
+- Ahora hay un único precio, pagado al empezar, multiplicado por `tree.labCostFactor` = **1,6**. No hay cuota diaria ni otros costes.
+- Medido con `salesLife.report.ts`, 6 semillas, 5 años (nueva variable `LAB_COST`):
+
+| Estrategia | ×1 (antes) | ×1,6 (ahora) | ×2,2 |
+|---|---|---|---|
+| ECB (investiga mucho) | 3,81 M | **3,23 M** | 2,99 M |
+| ECD (especialista técnico) | 3,66 M | **2,94 M** | 2,51 M |
+| RS (investiga) | 2,31 M | 2,32 M | 2,27 M |
+| RN (mismos juegos, sin investigar) | 2,71 M | 2,71 M | 2,71 M |
+| ECA (principiante) | 1,89 M | 1,89 M | 1,89 M |
+
+- Con ×1,6, investigar con criterio sigue mereciendo la pena (ECB, +19 % sobre ×2,2), pero ya no es una ventaja absurda.
+- Con ×2,2 el especialista técnico se hundía en el año 3 (272 k frente a 912 k).
+- Quien no investiga no cambia.
+
+**Pruebas:**
+- `research.test.ts` y `researchTree.test.ts` comprueban el precio con el factor.
+- e2e `research.cjs` (+3): pantalla completa sin oficina ni barras, botón de volver, la oficina vuelve.
+- `tree`, `b5`, `economy`, `hardware`, `b6` y `uxgoals` (158/158, incluidas las medidas en vertical) en verde.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -2067,7 +2137,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-232 a D-234 (31-12: opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

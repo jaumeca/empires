@@ -205,7 +205,7 @@ const PANEL_TAB: Record<string, [SectionId, string]> = {
   overview: ['studio', 'overview'], team: ['studio', 'team'], empirian: ['studio', 'team'], pets: ['studio', 'pets'], notices: ['studio', ''],
   project: ['games', 'now'], contract: ['games', 'now'], work: ['games', 'now'], care: ['games', 'now'], commissions: ['games', 'now'],
   products: ['games', 'products'], sales: ['games', 'products'], contracts: ['games', 'contracts'], story: ['games', 'story'], museum: ['games', 'story'],
-  research: ['research', 'research'], hardware: ['industry', 'hardware'], industry: ['industry', 'industry'],
+  hardware: ['industry', 'hardware'], industry: ['industry', 'industry'],
   finance: ['market', 'finance'], daily: ['market', 'daily'], rivals: ['market', 'rivals'],
   menu: ['menu', 'game'], achievements: ['menu', 'achievements'], help: ['menu', 'help'], credits: ['menu', 'about'], diagnostics: ['menu', 'about'], support: ['menu', 'about'],
 };
@@ -1604,6 +1604,10 @@ export class GameUI {
       },
     }, card);
     this.root.append(this.modal);
+    // G3 (D-234): a full-screen page (the research map) hides the office and the bars until it closes.
+    const screen = opts.cls === 'screen';
+    this.scene.setHidden(screen);
+    if (screen) document.documentElement.dataset.screen = kind; else delete document.documentElement.dataset.screen;
     this.holdFloat();
     if (panel) document.documentElement.dataset.panel = PANEL_TAB[kind]![0];
     else delete document.documentElement.dataset.panel;
@@ -1725,6 +1729,7 @@ export class GameUI {
     this.modal.remove();
     this.modal = null;
     if (!replacing) { this.navStack = []; delete document.documentElement.dataset.panel; this.frameForPanel(); }
+    if (!replacing) { this.scene.setHidden(false); delete document.documentElement.dataset.screen; } // G3: back to the office
     this.modalKind = '';
     if (resume && this.state.setupComplete && !this.state.pendingDecision) this.game.clock.setSpeed(this.resumeSpeed);
     this.renderHud(true);
@@ -5018,26 +5023,40 @@ export class GameUI {
           const list = TECHS.filter((x) => x.branch === branch && x.tier === tier);
           return list.length ? h(`div.tech-tier.t${tier}`, { dataset: { tier: String(tier) } }, ...list.map(node)) : null;
         }))));
-    const card = h('div.card.wide.research', { id: 'research-card' }, this.closeBtn(), this.hubHead('studio', 'research'),
-      h('h2', null, t('research.title')),
-      h('p.sub', { id: 'research-lab' }, icon('flask', 16), ` ${t('research.lab')}`),
-      r ? h('div.section.research-now', { id: 'research-now' }, h('p', null, icon('flask', 16), ` ${t('research.working_days', { tech: r.techId, days: Math.max(1, Math.ceil((r.work - r.done) / SIM_CONFIG.tree.labPointsPerDay)) })}`),
+    // G3 (D-234): research is a screen of its own — the office disappears, the map takes the whole screen, and a
+    // clear «Back to the office» leads out. Top: the lab and the money; middle: the map; beside it (below on an
+    // upright phone): the picked tool. The engine and the studio's experience fold under «More».
+    const labLine = r
+      ? h('div.rs-lab.busy', { id: 'research-now' }, icon('flask', 18), h('span', null, t('research.working_days', { tech: r.techId, days: Math.max(1, Math.ceil((r.work - r.done) / SIM_CONFIG.tree.labPointsPerDay)) })),
         h('div.bar.contract', null, h('i', { style: { width: `${Math.round(Math.min(1, r.done / r.work) * 100)}%` } })),
-        h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel'))) : null,
-      // D-151: tools none of the latest games used cost licences for nothing.
-      idle.length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idle.length, cost: idleToolsCost(s) })) : null,
-      sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')),
-      h('div.section', { id: 'research-tree' }, h('div.label', null, t('research.map')),
-        h('div.tech-legend', null, ...(['ready', 'owned', 'locked', 'now'] as const).map((k) => h(`span.lg.${k}`, null, t(`research.legend.${k}`)))),
-        map, detail,
-        hwOpen ? null : h('p.hint', { id: 'research-later' }, t('research.later_branches'))),
-      this.engineBox(days),
-      this.knowBox(),
+        h('button.big-btn.ghost.small', { onclick: () => { this.game.dispatch({ type: 'cancel_research' }); this.showResearch(); } }, t('research.cancel')))
+      : h('div.rs-lab.free', { id: 'research-free' }, icon('flask', 18), h('span', null, t('research.lab_free')));
+    const card = h('div.card.research-screen', { id: 'research-card' }, this.closeBtn(),
+      h('header.rs-top', null,
+        h('button.big-btn.ghost.rs-back', { id: 'research-back', onclick: () => this.closeModal(true) }, '‹ ', t('research.back')),
+        h('div.rs-title', null, h('h2', null, icon('flask', 22), ' ', t('research.title')), h('p.sub', { id: 'research-lab' }, t('research.lab'))),
+        h('div.rs-money', { id: 'research-money' }, icon('coin', 18), h('b', null, fmtMoney(s.company.money)))),
+      h('div.rs-body', null,
+        h('div.rs-main', null,
+          labLine,
+          // D-151: tools none of the latest games used cost licences for nothing.
+          idle.length ? h('p.warn', { id: 'research-idle' }, t('research.idle_total', { n: idle.length, cost: idleToolsCost(s) })) : null,
+          h('div.section.rs-tree', { id: 'research-tree' },
+            h('div.rs-tree-head', null, h('div.label', null, t('research.map')),
+              h('div.tech-legend', null, ...(['ready', 'owned', 'locked', 'now'] as const).map((k) => h(`span.lg.${k}`, null, t(`research.legend.${k}`))))),
+            map,
+            hwOpen ? null : h('p.hint', { id: 'research-later' }, t('research.later_branches')))),
+        h('aside.rs-side', null,
+          detail,
+          sp ? h('p.hint', { id: 'research-specialty' }, icon('star', 16), ` ${t('research.specialty', { branch: t(`tech.branch.${sp}`) })}`) : h('p.hint', null, t('research.specialty_none')),
+          this.engineBox(days),
+          this.knowBox())),
     );
-    this.openModal('research', card, { cls: 'desk-side' });
+    this.openModal('research', card, { cls: 'screen' });
     drawDetail();
-    // The picked box in view (the map scrolls sideways on narrow screens).
-    map.querySelector<HTMLElement>('.tech-node.picked')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // The picked box in view: only the map scrolls sideways (scrollIntoView would also move the screen around it).
+    const picked = map.querySelector<HTMLElement>('.tech-node.picked');
+    if (picked) { const a = map.getBoundingClientRect(), b = picked.getBoundingClientRect(); map.scrollLeft += b.left - a.left - (a.width - b.width) / 2; }
   }
 
   /**

@@ -36,7 +36,7 @@ describe('research (D-091)', () => {
     const g = studio();
     const m0 = g.state.company.money;
     expect(g.dispatch({ type: 'start_research', techId: 'netcode' }).ok).toBe(true);
-    expect(m0 - g.state.company.money).toBe(getTech('netcode').cost);
+    expect(m0 - g.state.company.money).toBe(Math.round(getTech('netcode').cost * SIM_CONFIG.tree.labCostFactor)); // G3 (D-234): the lab's price
     const day0 = g.state.day;
     finish(g);
     expect(g.state.day - day0).toBeGreaterThan(3);

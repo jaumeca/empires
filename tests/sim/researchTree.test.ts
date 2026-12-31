@@ -50,9 +50,10 @@ describe('research tree (D-102)', () => {
   it('finishing a half-working tool costs less than starting it; improving costs more work', () => {
     const g = studio();
     const t = getTech('shader_lab');
-    expect(researchCost(g.state, t.id)).toBe(t.cost);
+    const price = t.cost * SIM_CONFIG.tree.labCostFactor; // G3 (D-234): the lab's price
+    expect(researchCost(g.state, t.id)).toBe(Math.round(price));
     g.state.company.tech = { shader_lab: 0.5 };
-    expect(researchCost(g.state, t.id)).toBe(Math.round(t.cost * 0.4));
+    expect(researchCost(g.state, t.id)).toBe(Math.round(price * 0.4));
     expect(researchWork(g.state, t.id)).toBe(t.work * 0.5);
     g.state.company.tech = { shader_lab: 1 };
     // EC (D-197): owning it is graphics experience (level 1): improving graphics tools is a little quicker.

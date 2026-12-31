@@ -17,6 +17,8 @@ if (curve) {
   const m = SIM_CONFIG.market as { weeklySalesDecay: number; tailShare: number; tailDecay: number }; // a report may bend the config (never the game)
   [m.weeklySalesDecay, m.tailShare, m.tailDecay, EC.baseAudience] = curve as [number, number, number, number];
 }
+// G3 (D-234): measure the price of research (LAB_COST multiplies every tool's price).
+if (process.env.LAB_COST) (SIM_CONFIG.tree as { labCostFactor: number }).labCostFactor = Number(process.env.LAB_COST);
 const SEEDS = Array.from({ length: Number(process.env.SALES_SEEDS ?? 8) }, (_, i) => 5100 + i);
 const YEARS = Number(process.env.SALES_YEARS ?? 5);
 const PICK = (process.env.SALES_ONLY ?? 'A games only,G1 minigames,B growth,C contracts,H realistic,K realistic,P big,Q empire,M games + look').split(',');
