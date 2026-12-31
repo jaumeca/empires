@@ -680,3 +680,39 @@ html { background-color: #f6d9c4; }
 .section.identity .tiles.small { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .section.identity .tile { justify-content: flex-start; }
 .section.identity .tile .t { overflow-wrap: anywhere; }
+
+/* G2 (D-233): sales as pictures — a line for each game, coloured by where it is heading; one number (the week). */
+.spark { display: block; width: 100%; height: 100%; overflow: visible; }
+.trend-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-weight: 900; font-size: calc(11.5px * var(--ts, 1)); white-space: nowrap; background: var(--surface-2); color: var(--ink-soft); }
+.trend-badge i { font-style: normal; font-size: 1.1em; line-height: 1; }
+.trend-badge.t-up { background: #d7f1e6; color: #1f7a5c; }
+.trend-badge.t-flat { background: #f4e7cf; color: #8a6424; }
+.trend-badge.t-down { background: #fbe0d8; color: #a8432e; }
+.trend-badge.t-fading { background: #ece7e2; color: #6f655d; }
+.trend-badge.t-new { background: #fdeccb; color: #96630f; }
+.sales-row { grid-template-columns: 1fr 60px auto; align-items: center; }
+.sales-row .name { grid-column: 1 / -1; }
+.sales-row .mini-spark { grid-column: 1 / 3; height: 22px; }
+.sales-row .trend-badge { justify-self: end; }
+.sales-board .sales-week { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: var(--surface-2); font-weight: 800; margin: 6px 0 8px; }
+.sales-board .sales-week b { margin-left: auto; font-size: calc(20px * var(--ts, 1)); color: var(--mint-dark); }
+.sales-glance { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.sales-glance .glance { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: calc(12.5px * var(--ts, 1)); background: var(--surface-2); }
+.sales-glance .glance i { font-style: normal; }
+.sales-glance .glance.best { background: #fdeccb; }
+.sales-glance .glance.up { background: #d7f1e6; color: #1f7a5c; }
+.sales-glance .glance.down { background: #fbe0d8; color: #a8432e; }
+.sales-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.sale-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px solid var(--edge); border-radius: 18px; background: var(--paper); font: inherit; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 3px 0 rgba(46, 36, 32, .10); }
+.sale-card:hover, .sale-card:focus-visible { border-color: var(--mint-dark); }
+.sale-card[data-trend="down"], .sale-card[data-trend="fading"] { background: color-mix(in srgb, #fbe0d8 30%, var(--paper)); }
+.sale-card[data-trend="up"] { background: color-mix(in srgb, #d7f1e6 35%, var(--paper)); }
+.sale-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sale-top .sale-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.sale-top .sale-name b { overflow-wrap: anywhere; font-size: calc(14px * var(--ts, 1)); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sale-top .crown img { display: block; }
+.sale-chart { height: 56px; }
+.sale-weight { display: flex; align-items: center; gap: 8px; font-size: calc(11px * var(--ts, 1)); font-weight: 800; color: var(--ink-soft); }
+.sale-weight .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.sale-weight .bar i { display: block; height: 100%; border-radius: 99px; background: var(--mint-dark); }
+#open-sales { margin: 2px 0 8px; }

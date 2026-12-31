@@ -9,11 +9,19 @@ import type { GameState, Project, ProjectResult } from '../model/state';
  */
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+/** G2 (D-233): weeks of history kept per game (enough for the shape of its sales; the full numbers are in its results). */
+export const HISTORY_WEEKS = 16;
 
 /** Adds to what this game made this week (a new week starts the count again, keeping the last one). */
 export function noteWeekRevenue(state: GameState, r: ProjectResult, amount: number): void {
   if (!(amount > 0)) return;
-  if (r.weekDay !== state.day) {
+  // G2 (D-233): a week is seven days from its first money (sources counted on other days of it join it: abroad, a port).
+  if (r.weekDay === undefined || state.day - r.weekDay >= 7) {
+    // G2 (D-233): the week that closes joins the history (a quiet week in between counts as nothing, at most a few).
+    if (r.weekDay !== undefined) {
+      const gap = Math.min(3, Math.max(0, Math.floor((state.day - r.weekDay) / 7) - 1));
+      r.revenueWeeks = [...(r.revenueWeeks ?? []), r.weekRevenue ?? 0, ...Array<number>(gap).fill(0)].slice(-HISTORY_WEEKS);
+    }
     // The week before only counts if it really was the week before (a quiet week in between means nothing came in).
     r.prevWeekRevenue = r.weekDay !== undefined && state.day - r.weekDay <= 7 ? r.weekRevenue ?? 0 : 0;
     r.weekRevenue = 0;
@@ -53,4 +61,31 @@ export function sellingNow(state: GameState): SellingGame[] {
 /** What all the games on sale brought in their last week. */
 export function salesWeekTotal(list: SellingGame[]): number {
   return r2(list.reduce((a, g) => a + g.week, 0));
+}
+
+/** G2 (D-233): how a game's sales are going, in one word (the sales board draws it, with as few numbers as possible). */
+export type SalesTrend = 'new' | 'up' | 'flat' | 'down' | 'fading';
+
+/** The weekly money of a game, oldest first, ending with its last week (older saves: what is known). */
+export function salesSeries(r: ProjectResult): number[] {
+  const last = r.weekRevenue ?? 0;
+  if (r.revenueWeeks?.length) return [...r.revenueWeeks, last];
+  return r.prevWeekRevenue ? [r.prevWeekRevenue, last] : r.weekDay !== undefined ? [last] : [];
+}
+
+/**
+ * Up, steady or down: its last week against the two before (±8 %); «fading» once it is going down and sells
+ * under a third of its best week; «new» until two weeks are known.
+ */
+export function salesTrend(r: ProjectResult): SalesTrend {
+  const xs = salesSeries(r);
+  if (xs.length < 2) return 'new';
+  const last = xs[xs.length - 1]!;
+  const before = xs.slice(-3, -1);
+  const base = before.reduce((a, b) => a + b, 0) / before.length;
+  if (base <= 0) return last > 0 ? 'up' : 'flat';
+  const ratio = last / base;
+  if (ratio > 1.08) return 'up';
+  if (ratio >= 0.92) return 'flat';
+  return last < Math.max(...xs) / 3 ? 'fading' : 'down';
 }

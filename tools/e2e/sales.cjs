@@ -49,13 +49,14 @@ async function settle(page) {
     await setup(page);
     const card = await page.evaluate(() => {
       const s = window.__empires.game.state;
-      const rows = [...document.querySelectorAll('#hud-sales [data-sale]')].map((r) => ({ id: r.dataset.sale, text: r.textContent }));
+      const rows = [...document.querySelectorAll('#hud-sales [data-sale]')].map((r) => ({ id: r.dataset.sale, text: r.textContent, line: !!r.querySelector('svg.spark path'), word: r.querySelector('.trend-badge')?.textContent ?? '' }));
       const onSale = s.projects.filter((p) => p.result && !p.result.salesEnded).map((p) => ({ id: p.id, name: p.name }));
       const el = document.querySelector('#hud-sales');
       return { visible: !el.hidden, head: el.querySelector('.sales-head')?.textContent ?? '', rows, onSale, role: el.getAttribute('role'), buttons: el.querySelectorAll('button, a, [role=button]').length };
     });
     check('the card shows on the game screen with the games on sale', card.visible && card.rows.length === card.onSale.length && card.rows.length >= 1, JSON.stringify(card.rows.map((r) => r.text)));
-    check('each row says the game, its money this week and in total', card.rows.every((r) => card.onSale.some((p) => p.id === r.id && r.text.includes(p.name))) && card.rows.every((r) => /€/.test(r.text) && /(sem\.|wk|semana|week)/.test(r.text) && /(en total|in total)/.test(r.text)));
+    // G2 (D-233, the owner: «no tantos números»): each row is the game, the shape of its sales and where they are heading — no figures.
+    check('each row is the game, a line of its sales and a word for its trend, without figures', card.rows.every((r) => card.onSale.some((p) => p.id === r.id && r.text.includes(p.name))) && card.rows.every((r) => r.line && /^.\s?(Recién salido|Sube|Estable|Baja|Se apaga|Just out|Rising|Steady|Falling|Fading)$/.test(r.word.trim()) && !/€/.test(r.text)), JSON.stringify(card.rows));
     check('the head adds up the week', /\d/.test(card.head) && /(sem\.|wk)/.test(card.head), card.head);
     check('the whole card is one control (no buttons inside: the bars keep their budget)', card.role === 'button' && card.buttons === 0, JSON.stringify({ role: card.role, inner: card.buttons }));
     const box = await page.$eval('#hud-sales', (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; });
@@ -69,8 +70,26 @@ async function settle(page) {
     await page.click('#hud-sales');
     await page.waitForTimeout(500);
     const opened = await page.evaluate(() => ({ kind: window.__empires.ui.modalKind, hidden: document.querySelector('#hud-sales').hidden }));
-    check('a tap opens the games list', /products|games/.test(opened.kind ?? ''), opened.kind);
+    check('a tap opens the sales board', opened.kind === 'sales', opened.kind);
     check('the card gives way to the window', opened.hidden === true);
+    // G2 (D-233): the board — a card per game with its line and its word, one number (the week), the leader and the fading named.
+    const board = await page.evaluate(() => {
+      const s = window.__empires.game.state;
+      const cards = [...document.querySelectorAll('#sales-board .sale-card')].map((c) => ({ id: c.dataset.sale, trend: c.dataset.trend, path: c.querySelector('svg.spark path:nth-of-type(2)')?.getAttribute('d') ?? '', word: c.querySelector('.trend-badge')?.textContent ?? '', euros: (c.textContent.match(/€/g) ?? []).length, weight: c.querySelector('.sale-weight .bar i')?.style.width ?? '' }));
+      return { cards, onSale: s.projects.filter((p) => p.result && !p.result.salesEnded).length, week: document.querySelector('#sales-week')?.textContent ?? '', glance: document.querySelector('#sales-glance')?.textContent ?? '', all: !!document.querySelector('#sales-all-games') };
+    });
+    check('the board: one card per game on sale, each with its line, its word and its weight', board.cards.length === board.onSale && board.cards.every((c) => /^M/.test(c.path) && c.word.length > 2 && /%$/.test(c.weight)), JSON.stringify(board.cards));
+    check('…one number only (the week), no figures on the cards; the best seller is named', /€/.test(board.week) && board.cards.every((c) => c.euros === 0) && /(vende|seller)/i.test(board.glance), JSON.stringify({ week: board.week, glance: board.glance }));
+    await page.screenshot({ path: path.join(out, 'sales-board-desktop.png') });
+    await page.click(`#sales-board .sale-card[data-sale="${board.cards[0].id}"]`);
+    await page.waitForTimeout(500);
+    check('a card opens that game\'s results (every figure is still there)', (await page.evaluate(() => window.__empires.ui.modalKind)) === `results:${board.cards[0].id}`);
+    await settle(page);
+    await page.evaluate(() => window.__empires.ui.showSales());
+    await page.waitForTimeout(300);
+    await page.click('#sales-all-games');
+    await page.waitForTimeout(300);
+    check('«All your games» opens the full list, which leads back to the board', (await page.evaluate(() => window.__empires.ui.modalKind)) === 'products' && (await page.isVisible('#open-sales')));
     await settle(page);
     check('…and comes back when it closes', await page.isVisible('#hud-sales'));
     // Decorating: out of the way.

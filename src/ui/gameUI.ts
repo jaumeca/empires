@@ -3,7 +3,7 @@ import { sequelName, suggestNames } from './gameNames';
 import { creditName, creditsOf, gamesOf } from '../sim/systems/crew';
 import { drawCover, productArt } from '../render/productArt';
 import { expectedRevenue } from '../sim/systems/deals';
-import { salesWeekTotal, sellingNow } from '../sim/systems/salesBoard';
+import { salesSeries, salesTrend, salesWeekTotal, sellingNow, type SalesTrend } from '../sim/systems/salesBoard';
 import { gameEconomics, investments } from '../sim/systems/finance';
 import { careOption, careOptions, type CareTab } from './care';
 import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
@@ -76,6 +76,7 @@ import { TutorialUI } from './tutorialUI';
 import { TOPICS, TOPIC_CATEGORIES, type TopicCategory } from '../content/topics';
 import { drawFace } from '../render/face';
 import { iconUrl, type IconName } from '../render/icons';
+import { sparkSvg, TREND_ARROW } from './salesChart';
 import type { OfficeScene, TapTarget } from '../render/officeScene';
 import { browLook, partColors } from '../render/models/empirian';
 import { ACCESSORY_CHOICES, sanitizeAppearance } from '../content/appearance';
@@ -203,7 +204,7 @@ const SECTION_BTN: Record<SectionId, string> = { studio: 'hud-studio', games: 'h
 const PANEL_TAB: Record<string, [SectionId, string]> = {
   overview: ['studio', 'overview'], team: ['studio', 'team'], empirian: ['studio', 'team'], pets: ['studio', 'pets'], notices: ['studio', ''],
   project: ['games', 'now'], contract: ['games', 'now'], work: ['games', 'now'], care: ['games', 'now'], commissions: ['games', 'now'],
-  products: ['games', 'products'], contracts: ['games', 'contracts'], story: ['games', 'story'], museum: ['games', 'story'],
+  products: ['games', 'products'], sales: ['games', 'products'], contracts: ['games', 'contracts'], story: ['games', 'story'], museum: ['games', 'story'],
   research: ['research', 'research'], hardware: ['industry', 'hardware'], industry: ['industry', 'industry'],
   finance: ['market', 'finance'], daily: ['market', 'daily'], rivals: ['market', 'rivals'],
   menu: ['menu', 'game'], achievements: ['menu', 'achievements'], help: ['menu', 'help'], credits: ['menu', 'about'], diagnostics: ['menu', 'about'], support: ['menu', 'about'],
@@ -546,14 +547,52 @@ export class GameUI {
     card.setAttribute('aria-label', t('sales.card_aria', { n: list.length, amount: total }));
     card.append(
       h('div.sales-head', null, icon('coin', 16), h('span.t', null, t('sales.title', { n: list.length })), h('b.sum', null, t('sales.per_week', { amount: total }))),
+      // G2 (D-233): each game is its name, the shape of its sales and where they are heading — no figures (the head keeps the week's total).
       h('div.sales-list', null, ...list.slice(0, 3).map((g) => {
-        const tr = trendOf(g);
+        const r = getProject(s, g.projectId)!.result!;
+        const tr = salesTrend(r);
         return h('div.sales-row', { dataset: { sale: g.projectId, trend: tr } },
           h('span.name', null, name(g.projectId)),
-          h('span.wk', null, g.week === 0 ? t('sales.first_week') : t('sales.per_week', { amount: g.week }), arrow(tr)),
-          h('span.tot', null, t('sales.total', { amount: g.total })));
+          h('span.mini-spark', null, sparkSvg(salesSeries(r), tr, 60, 22)),
+          h(`span.trend-badge.t-${tr}`, null, h('i', { 'aria-hidden': 'true' }, TREND_ARROW[tr]), t(`sales.trend.${tr}`)));
       })));
     if (list.length > 3) card.append(h('div.sales-more', null, t('sales.more', { n: list.length - 3 })));
+  }
+
+  /**
+   * G2 (D-233): the sales board — the games on sale as pictures, not figures. Each one is a card with the shape
+   * of its weekly sales (a line that rises, holds or falls), a word for where it is heading and a bar for its
+   * weight in this week's money. The best one wears a crown and the ones losing players say so. One number only
+   * (the week's total); every figure stays one tap away (a game's results, or «Your games»).
+   */
+  showSales(): void {
+    const s = this.state;
+    const list = sellingNow(s);
+    const total = salesWeekTotal(list);
+    const rows = list.map((g) => { const p = getProject(s, g.projectId)!; return { g, p, r: p.result!, tr: salesTrend(p.result!) }; });
+    const best = rows.find((x) => x.g.week > 0);
+    const losing = rows.filter((x) => x.tr === 'down' || x.tr === 'fading');
+    const rising = rows.filter((x) => x.tr === 'up');
+    const word = (tr: SalesTrend) => h(`span.trend-badge.t-${tr}`, null, h('i', { 'aria-hidden': 'true' }, TREND_ARROW[tr]), t(`sales.trend.${tr}`));
+    const card = h('div.card.wide.sales-board', { id: 'sales-board' }, this.closeBtn(), this.hubHead('games', 'products'),
+      h('h2', null, t('sales.board.title')),
+      h('p.sub', null, list.length ? t('sales.board.sub') : t('sales.board.none')),
+      list.length ? h('div.sales-week', { id: 'sales-week' }, icon('coin', 20), h('span', null, t('sales.board.week')), h('b', null, fmtMoney(total))) : null,
+      // At a glance: who leads, who rises, who is fading.
+      list.length > 1 ? h('div.sales-glance', { id: 'sales-glance' },
+        best ? h('span.glance.best', { dataset: { glance: 'best' } }, icon('star', 16), t('sales.glance.best', { name: projectName(best.p) })) : null,
+        rising.length ? h('span.glance.up', { dataset: { glance: 'up' } }, h('i', { 'aria-hidden': 'true' }, '↗'), t('sales.glance.up', { n: rising.length })) : null,
+        losing.length ? h('span.glance.down', { dataset: { glance: 'down' } }, h('i', { 'aria-hidden': 'true' }, '↘'), t('sales.glance.down', { names: losing.map((x) => projectName(x.p)).join(', ') })) : null) : null,
+      h('div.sales-cards', null, ...rows.map(({ g, p, r, tr }) => {
+        const share = total > 0 ? g.week / total : 0;
+        return h('button.sale-card', { dataset: { sale: p.id, trend: tr }, 'aria-label': `${projectName(p)}: ${t(`sales.trend.${tr}`)}`, onclick: () => this.showResults(p.id) },
+          h('div.sale-top', null, this.cover(p, 40), h('div.sale-name', null, h('b', null, projectName(p), best?.p.id === p.id && list.length > 1 ? h('span.crown', { title: t('sales.glance.best', { name: projectName(p) }) }, icon('trophy', 16)) : null), word(tr))),
+          h('div.sale-chart', null, sparkSvg(salesSeries(r), tr, 240, 56, t('sales.chart_aria', { name: projectName(p), trend: t(`sales.trend.${tr}`) }))),
+          h('div.sale-weight', { title: t('sales.weight', { pct: share }) }, h('span.lbl', null, t('sales.weight_label')), h('span.bar', null, h('i', { style: { width: `${Math.max(4, Math.round(share * 100))}%` } }))));
+      })),
+      h('div.actions', null, h('button.big-btn.ghost', { id: 'sales-all-games', onclick: () => this.showProducts() }, icon('box', 18), t('sales.board.all_games'))),
+    );
+    this.openModal('sales', card);
   }
 
   /**
@@ -732,7 +771,7 @@ export class GameUI {
     this.hud.append(bottom);
     // D-224: the games on sale (filled by updateSales, which renderHud calls after every rebuild).
     // A tap anywhere on it opens the games list (each game's results are one tap away there).
-    this.salesCard = h('div.sales-card', { id: 'hud-sales', hidden: true, onclick: () => { if (!this.salesCard?.classList.contains('ticker')) this.showProducts(); }, onkeydown: (ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !this.salesCard?.classList.contains('ticker')) { ev.preventDefault(); this.showProducts(); } } });
+    this.salesCard = h('div.sales-card', { id: 'hud-sales', hidden: true, onclick: () => { if (!this.salesCard?.classList.contains('ticker')) this.showSales(); }, onkeydown: (ev: KeyboardEvent) => { if ((ev.key === 'Enter' || ev.key === ' ') && !this.salesCard?.classList.contains('ticker')) { ev.preventDefault(); this.showSales(); } } });
     this.salesKey = '';
     this.hud.append(this.salesCard);
     // The guide's highlight follows the rebuilt buttons now, not one frame later (no flicker).
@@ -1654,13 +1693,13 @@ export class GameUI {
       finance: () => this.showFinance(), pets: () => this.showPets(), hardware: () => this.showHardware(), products: () => this.showProducts(),
       daily: () => this.showDaily(), story: () => this.showStory(this.lastTab.story), rivals: () => this.showRivals(this.lastTab.rivals), industry: () => this.showIndustry(),
       menu: () => this.showMenu(), contracts: () => this.showContracts(), project: () => this.showProjectPanel(), achievements: () => this.showAchievements(),
-      museum: () => this.showMuseum(), help: () => this.showHelp(), work: () => this.showWorkChooser(),
+      museum: () => this.showMuseum(), help: () => this.showHelp(), work: () => this.showWorkChooser(), sales: () => this.showSales(),
     };
     return m[kind] ?? null;
   }
   /** The name of a window, as its button or tab calls it. */
   private windowName(kind: string): string {
-    const k: Record<string, string> = { overview: 'sec.tab.overview', notices: 'notices.title', project: 'nav.project', menu: 'sec.menu', contracts: 'sec.tab.contracts', achievements: 'nav.achievements', museum: 'nav.museum', help: 'nav.help', work: 'sec.tab.now' };
+    const k: Record<string, string> = { sales: 'sales.board.title', overview: 'sec.tab.overview', notices: 'notices.title', project: 'nav.project', menu: 'sec.menu', contracts: 'sec.tab.contracts', achievements: 'nav.achievements', museum: 'nav.museum', help: 'nav.help', work: 'sec.tab.now' };
     return t(k[kind] ?? `hub.tab.${kind}`);
   }
   /** «‹ Back»: the previous window, rebuilt from the game as it is now, where the player left it. */
@@ -4136,6 +4175,7 @@ export class GameUI {
     const card = h('div.card.wide.products', { id: 'products-card' }, this.closeBtn(), this.hubHead('games', 'products'),
       h('h2', null, t('products.title')),
       h('p.sub', null, t('products.sub')),
+      sellingNow(s).length ? h('button.big-btn.mint.small', { id: 'open-sales', onclick: () => this.showSales() }, icon('coin', 16), t('sales.board.open')) : null,
       job ? h('div.row', null, h('span.hint', null, t('support.busy_hint')), h('button.link', { id: 'support-cancel', onclick: () => { this.game.dispatch({ type: 'cancel_support' }); this.showProducts(); } }, t('support.cancel'))) : null,
       tools,
       rel.length ? list : h('p.hint', null, t('products.none')),

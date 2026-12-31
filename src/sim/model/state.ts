@@ -323,6 +323,8 @@ export interface ProjectResult {
   weekRevenue?: number;
   prevWeekRevenue?: number;
   weekDay?: number;
+  /** G2 (D-233): what each closed week brought in, oldest first (the last few; the sales chart). Missing before 0.52. */
+  revenueWeeks?: number[];
   /** 0.38.0 (D-113): sales abroad, per territory; one distribution offer per game. */
   territories?: Record<string, import('../systems/distribution').TerritoryRun>;
   /** 0.38.0 (D-118): recognised late — a modest launch that people came to love years later (day it happened). */
