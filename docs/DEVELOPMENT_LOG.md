@@ -4,6 +4,20 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2026-12-31 — Q-018 propuesta A: añadir con prisa cuesta; una función que no encaja no paga su trabajo (D-237)
+
+- **Pedido del titular:** «aplica la propuesta A en las dos mecánicas».
+- **Añadir a mitad de desarrollo:** si tras añadir no queda una cuarta parte del plan para pulir, «añadir» es un sprint forzado. Trae fallos ×1,3 y el equipo pierde 18 de energía y 4 de ánimo, y la opción lo avisa antes de elegir. La semana extra cuesta expectación ×0,6 (antes ×0,9). Medido con 30 semillas (€/día): plan justo 63 / 48 / 134 (no añadir / añadir / con más tiempo); holgado 110 / 171 / 162.
+  - La primera condición («no llega a la fecha») no se activaba nunca: el juego se acababa siempre a tiempo, y lo que cambia entre 30 y 42 días es el tiempo de pulido. Se cambió por la cuarta parte del plan.
+- **Encaje de funciones:** una función neutra aporta el 20 % de su atractivo (antes el 50 %) y una fuera de lugar resta. La crítica lo nota: el resultado nombra la función, un crítico puede citarlo y baja la novedad. «No pega con el tema» sale en todas las que restan.
+  - Se comparó el 0 % frente al 20 % para las neutras. Las dos arreglan las mecánicas; el 20 % castiga menos un plan razonable.
+- **Prueba de ambición:** su plan «bien planeado» (piratas con personalización) usaba una función neutra. Pasa a la granja espacial, donde las dos encajan (1,11× el juego normal), y se añade la comprobación de que la función neutra no compensa (0,88×).
+- **Pruebas:**
+  - Unitarias: **1205 de 1205** (357 s).
+  - Navegador: `features` 7/7, `scope` 5/5, `wizard` 63/63, `play` 21/21; auditoría limpia.
+  - `npm run sim` completo no terminó en 15 minutos (son más de 30 informes); se ejecutaron aparte los de funciones, decisiones y elecciones.
+- **Sin publicar.**
+
 ## 2026-12-31 — Q-017 aplicada: pruebas de carrera con más semillas (opción 1 del titular)
 
 - **Medido** cada afirmación con 12–30 semillas en 0.52.0 y en una copia de 0.51.0 (pruebas y simuladores idénticos). Mismos números en las dos: G4 y G6 no rompieron nada; con 2–6 semillas decidía el azar. Tabla en Q-017.

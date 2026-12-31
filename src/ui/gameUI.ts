@@ -2352,7 +2352,7 @@ export class GameUI {
         const chips = [
           t(f.work <= 0.2 ? 'fchip.work_low' : f.work <= 0.3 ? 'fchip.work_mid' : 'fchip.work_high'),
           ((r) => (r >= 0.3 ? t('fchip.risk_high') : r >= 0.2 ? t('fchip.risk') : null))(effectiveRisk(s, f)),
-          f.appeal > 0 && fit >= 0.5 ? t('fchip.fit_good') : f.appeal > 0 && fit <= -0.3 ? t('fchip.fit_bad') : null,
+          f.appeal > 0 && fit >= 0.5 ? t('fchip.fit_good') : f.appeal > 0 && fit < 0 ? t('fchip.fit_bad') : null, // Q-018: every misfit now takes a little away
           f.reach >= 0.1 ? t('fchip.reach') : null,
         ].filter(Boolean) as string[];
         const fIdea = ideaFor(plan.topicId, f.id);

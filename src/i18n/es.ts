@@ -263,6 +263,7 @@ export const es: Record<string, string> = {
   "review.ctx.indie_spark": "Sencillo, pero sorprendentemente divertido.",
   "review.ctx.features_good": "Sus ideas suman de verdad.",
   "review.ctx.features_trouble": "Promete más de lo que funciona.",
+  "review.ctx.features_shoehorned": "Le sobran cosas que no pegan con el juego.",
   "review.ctx.sequel_better": "Conserva lo mejor del original y lo supera.",
   "review.ctx.sequel_letdown": "Vive a la sombra de su predecesor.",
   "review.ctx.family_complex": "Demasiado complicado para jugar en familia.",
@@ -641,6 +642,7 @@ export const es: Record<string, string> = {
   "hint.sales_down": "Ventas ↓",
   "hint.next_project_better": "Tu próximo juego será mejor",
   "hint.more_work": "Más trabajo",
+  "hint.tight_crunch": "Sin tiempo para pulir: más fallos y cansancio",
 
   // ---- Contracts (LS.8)
   "ledger.contract.accepted": "Aceptaste un encargo de {client:client}: {kind:ckind} por {payment:money} en {days} días.",
@@ -1620,6 +1622,7 @@ export const es: Record<string, string> = {
   "factor.features_good_other": "Las {count} funcionalidades elegidas encajan y lucen en el juego.",
   "factor.features_meh": "Las funcionalidades aportan poco a este tema.",
   "factor.features_trouble": "Una funcionalidad salió con problemas y se nota.",
+  "factor.features_shoehorned": "La crítica nota {feature:features} metido con calzador en un juego de {topic:topic}.",
   "toast.prototype_validated": "El prototipo confirma que la idea funciona.",
   "hint.work_up": "Más trabajo",
   "hint.interest_cut": "Interés ↓ (la esperaban)",

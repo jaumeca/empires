@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../../src/sim/game';
 import { createNewGame, DEFAULT_APPEARANCE, getProject } from '../../src/sim/state';
-import { effectiveRisk, featureCeiling, featureLock, featureReach, FEATURE_CFG, hashUnit, integrationFactor, openTrouble, reachFit } from '../../src/sim/systems/features';
+import { effectiveRisk, featureCeiling, featureLock, featureReach, FEATURE_CFG, fitScale, hashUnit, integrationFactor, misfitFeatures, openTrouble, reachFit } from '../../src/sim/systems/features';
 import { FEATURES, getFeature } from '../../src/content/features';
 import { SIM_CONFIG } from '../../src/sim/config';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import type { Project } from '../../src/sim/model/state';
+import { aspectProfile } from '../../src/sim/systems/reviews';
+import { es } from '../../src/i18n/es';
+import { en } from '../../src/i18n/en';
 
 /** AW.D.1/D.2 — features cost work and risk; prototypes are a strategic choice. */
 function game(seed = 1, released = 0) {
@@ -78,6 +81,30 @@ describe('features and prototypes (AW.D)', () => {
     // Diminishing returns: two great features are worth less than twice one.
     const two = { topicId: 'pirates', features: ['story', 'smart_ai'] } as Project;
     expect(featureCeiling(two)).toBeLessThan(2 * featureCeiling(pirates));
+  });
+
+  it('Q-018: a neutral feature adds little and one out of place takes a little away (the critics notice)', () => {
+    expect(fitScale(1)).toBe(1);
+    expect(fitScale(0.5)).toBe(0.75);
+    expect(fitScale(0)).toBeCloseTo(FEATURE_CFG.neutralFit, 5);
+    expect(fitScale(-1)).toBeLessThan(0);
+    for (let f = -1; f < 1; f += 0.1) expect(fitScale(f + 0.1)).toBeGreaterThanOrEqual(fitScale(f) - 1e-9); // never better for fitting worse
+    const kart = { topicId: 'kart', features: ['story'], size: 'small' } as Project;
+    expect(featureCeiling(kart)).toBeLessThan(0);
+    expect(misfitFeatures(kart).map((f) => f.id)).toEqual(['story']);
+    expect(misfitFeatures({ topicId: 'pirates', features: ['story'] } as Project)).toEqual([]);
+    // Three features picked blindly for a kart game (story −1, open world 0, smart AI 0.3) add almost nothing now.
+    expect(featureCeiling({ topicId: 'kart', features: ['story', 'open_world', 'smart_ai'] } as Project)).toBeLessThan(0.25);
+  });
+
+  it('Q-018: the critics notice a feature shoehorned in (less novelty, named in the results)', () => {
+    const s = createNewGame(5);
+    const base = { id: 'P-k', topicId: 'kart', size: 'small', focus: 0.7, startDay: 1, originalDeadlineDay: 43, workDone: { design: 50, tech: 50 }, requiredPoints: 100, ceilingMods: [], bugRateMods: [] } as unknown as Project;
+    const fits = aspectProfile(s, { ...base, features: ['customization'] } as Project, 0);
+    const misfit = aspectProfile(s, { ...base, features: ['story'] } as Project, 0);
+    expect(misfit.innovation).toBeLessThan(fits.innovation - 0.4);
+    expect(en['factor.features_shoehorned']).toBeTruthy();
+    expect(es['review.ctx.features_shoehorned']).toBeTruthy();
   });
 
   it('fitting features with time to build them pay off; misfits and overloaded plans do not (no dominant plan)', () => {

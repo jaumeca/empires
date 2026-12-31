@@ -3,7 +3,8 @@ import type { EventSink } from '../core/events';
 import { newId, record } from '../core/ledger';
 import type { DecisionOption, Empirian, GameState, PendingDecision, Project, TextRef } from '../model/state';
 import { pointsPerTick, productionProgress } from './project';
-import { addFeatureLate, cutTrouble, FEATURE_CFG, fixTrouble, hashUnit, ignoreTrouble, openTrouble, scopeCandidate } from './features';
+import { addFeatureLate, cutTrouble, FEATURE_CFG, fixTrouble, hashUnit, ignoreTrouble, lateFeaturePoints, openTrouble, scopeCandidate } from './features';
+import type { FeatureDef } from '../../content/features';
 import { topicMood } from './world';
 import { unlocked } from './progress';
 import { debtLevel, refactorCost } from './debt';
@@ -66,6 +67,16 @@ export function refactorDays(state: GameState, p: Project, share: number, deep =
 export function projectedProductionDays(p: Project, f: Empirian): number {
   const remaining = Math.max(0, p.requiredPoints - p.workDone.design - p.workDone.tech);
   return remaining / Math.max(0.01, pointsPerTick(p, f) * SIM_CONFIG.ticksPerDay);
+}
+
+/**
+ * Q-018 (31-12): would adding this feature now, without more time, leave too little of the plan to polish and fix bugs
+ * (or miss the date)? Then adding it is a crunch (more bugs, a tired team), and the option says so.
+ */
+export function lateAddTight(state: GameState, p: Project, f: Empirian, feature: FeatureDef): boolean {
+  const remaining = Math.max(0, p.requiredPoints + lateFeaturePoints(state, p, feature) - p.workDone.design - p.workDone.tech);
+  const polish = FEATURE_CFG.tightPolishShare * Math.max(0, p.deadlineDay - p.startDay);
+  return state.day + remaining / Math.max(0.01, pointsPerTick(p, f) * SIM_CONFIG.ticksPerDay) > p.deadlineDay - polish;
 }
 
 /** Who on the team knows the code best (they raise code-quality questions). */
@@ -283,26 +294,36 @@ const MOMENTS: MomentDef[] = [
     kind: 'scope_idea',
     trigger: (state, p) => unlocked(state, 'planning') && proposalKind(state, p) === 'scope_idea' && p.phase === 'production' && productionShare(p) >= 0.15 && productionShare(p) <= 0.45
       && !!scopeCandidate(state, p, ['rising', 'hot'].includes(topicMood(state, p.topicId))),
-    build: (state, p) => {
+    build: (state, p, founder) => {
       const trending = ['rising', 'hot'].includes(topicMood(state, p.topicId));
       const f = scopeCandidate(state, p, trending)!;
       const who = mostCreative(state);
+      const tight = lateAddTight(state, p, founder, f);
       return {
         speakerId: who.id,
         text: k(trending ? 'moment.scope_idea.text_trend' : 'moment.scope_idea.text', { project: p.name, feature: f.id, topic: p.topicId }),
         options: [
-          opt('add', 'scope_idea', ['hint.quality_up_some', 'hint.more_work', f.risk >= 0.25 ? 'hint.risky' : 'hint.little_risk']),
+          opt('add', 'scope_idea', ['hint.quality_up_some', tight ? 'hint.tight_crunch' : 'hint.more_work', f.risk >= 0.25 ? 'hint.risky' : 'hint.little_risk']),
           { ...opt('add_time', 'scope_idea', ['hint.quality_up_some', 'hint.plus_week', 'hint.interest_down']), label: k('moment.scope_idea.add_time', { days: FEATURE_CFG.lateDelayDays }) },
           opt('keep', 'scope_idea', ['hint.no_changes']),
         ],
       };
     },
-    resolve: (state, p, _f, o) => {
+    resolve: (state, p, founder, o) => {
       const f = scopeCandidate(state, p, ['rising', 'hot'].includes(topicMood(state, p.topicId)));
       const who = mostCreative(state);
+      const tight = !!f && o === 'add' && lateAddTight(state, p, founder, f);
       const id = record(state, { kind: 'decision', text: k(`ledger.moment.scope_idea.${o}`, { project: p.name, feature: f?.id ?? '', name: who.name }), causes: [], tone: o === 'keep' ? 0 : 1, projectId: p.id });
       if (!f || o === 'keep') { if (who.id !== state.founderId) who.morale = Math.max(0, who.morale - 2); return; }
       addFeatureLate(state, p, f, id);
+      if (tight) {
+        // Q-018: it no longer fits the date, so the team rushes it: more bugs, and everyone ends up tired.
+        p.bugRateMods.push({ factor: FEATURE_CFG.tightBugs, causeId: id });
+        for (const e of state.empirians) {
+          e.energy = Math.max(0, e.energy - FEATURE_CFG.tightEnergy);
+          e.morale = Math.max(0, e.morale - FEATURE_CFG.tightMorale);
+        }
+      }
       if (o === 'add_time') {
         p.deadlineDay += FEATURE_CFG.lateDelayDays;
         p.hype *= FEATURE_CFG.lateDelayHype;

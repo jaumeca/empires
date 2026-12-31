@@ -649,7 +649,7 @@ Más decisiones durante el desarrollo (funcionalidades, prototipo, alcance, deud
   - **Atajo** (con equipo; lo propone quien mejor programa): menos trabajo ahora y más deuda. Gana cuando el juego no llega a tiempo y pierde a lo largo de varios juegos.
   - **Base sólida:** un poco más de trabajo ahora y un 10 % menos en el siguiente juego.
   - **Revisión del código** cuando hay mucha deuda: reescribir, arreglar lo urgente o seguir así (que pasa la deuda al siguiente juego).
-- **Idea de alcance `[IMPLEMENTADO]` (F3.2, D-058):** si quedan huecos de funcionalidad, a mitad de producción la persona más creativa propone añadir la que mejor encaja (o la que llega a más gente si el tema está de moda): añadirla, añadirla con una semana más o seguir con lo planeado. Una sola propuesta de equipo por proyecto (esta o el atajo de código).
+- **Idea de alcance `[IMPLEMENTADO]` (F3.2, D-058):** si quedan huecos de funcionalidad, a mitad de producción la persona más creativa propone añadir la que mejor encaja (o la que llega a más gente si el tema está de moda): añadirla, añadirla con una semana más o seguir con lo planeado. Una sola propuesta de equipo por proyecto (esta o el atajo de código). **`[IMPLEMENTADO]` D-237:** si tras añadirla no queda una cuarta parte del plan para pulir, añadir sin más tiempo es un sprint forzado (más fallos, equipo cansado) y la opción lo avisa; la semana extra cuesta expectación que se nota.
 - **Progresión `[IMPLEMENTADO]` (D-062, `docs/PROGRESSION.md`):** el estudio empieza pequeño (tema, enfoque, plazo y decoración sencilla) y va descubriendo herramientas al alcanzar hitos reales, con un aviso breve, una pequeña celebración y un recuerdo.
 - **Tipos de proyecto `[IMPLEMENTADO]` (D.4, D-060):** sin modos separados. Un juego pequeño de un equipo pequeño es **indie**: poco riesgo, y si la idea está redonda destaca. Un juego mediano con varias funcionalidades es **ambicioso**: más expectación y más exigencia (fenómeno o decepción). Los **encargos** dan ingresos previsibles, y los clientes bien atendidos vuelven y pagan más; uno defraudado tarda en volver.
 - **Decisiones conectadas `[IMPLEMENTADO]` (D-061):** la experiencia reduce el riesgo oculto, un prototipo validado convence, la deuda trae bugs que pesan en la fama, las relaciones mejoran la coordinación y reducen la deuda.
@@ -748,7 +748,7 @@ Superproducciones (más allá de D-080), museo físico en la oficina, ampliació
 > 0.35.0 (D-101): las editoriales de §29.8 ya no ofrecen adelantos de ~0 € tras fracasos: «Ahora no le interesa». `[IMPLEMENTADO]`
 
 ### 30.1 Las funcionalidades cuestan de verdad (R-017) `[IMPLEMENTADO]` (0.34.0, D-098)
-Alcance según encaje con el tema y con rendimientos decrecientes, integración entre funcionalidades (trabajo y errores), expectativas de una producción ambiciosa relativas al propio estudio.
+Alcance según encaje con el tema y con rendimientos decrecientes (**`[IMPLEMENTADO]` D-237:** una función neutra aporta poco y una fuera de lugar resta y la crítica lo nota), integración entre funcionalidades (trabajo y errores), expectativas de una producción ambiciosa relativas al propio estudio.
 
 ### 30.2 Plataformas ficticias `[IMPLEMENTADO]` (0.34.0, D-099)
 PC, consola de salón, portátil y una plataforma emergente; cada una con sus jugadores (géneros, tamaños), su mercado y su vida. Aparecen con el tercer juego. Al planear un juego se eligen sus plataformas (hasta tres), con palabras: "les encanta", "les interesa", "poco público", su coste y si es juego de lanzamiento.

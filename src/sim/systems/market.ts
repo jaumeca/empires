@@ -14,7 +14,7 @@ import { techUnlock } from './research';
 import { dealAtRelease, publisherCut } from './deals';
 import { launchReach, netShare, storeKeep, platformsAtRelease, platformsWeek, tailReach } from './platforms';
 import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
-import { activeFeatures, featureCeiling, featureReach, hashUnit } from './features';
+import { activeFeatures, featureCeiling, featureReach, hashUnit, misfitFeatures } from './features';
 import { relationsRelease } from './relations';
 import { bugTolerance, fameRelease, fameWeek } from './reputation';
 import { ambitionVerdict, indieSpark } from './ambition';
@@ -134,7 +134,9 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   // Features (AW.D.1): what they added, or what a shipped problem cost.
   if (p.features?.length) {
     const fc = featureCeiling(p);
-    factors.push({ amount: fc * 0.85, text: { key: (p.featureIgnored ?? []).length ? 'factor.features_trouble' : fc >= 0.2 ? 'factor.features_good' : 'factor.features_meh', params: { count: activeFeatures(p).length } }, causes: started });
+    // Q-018 (31-12): a feature out of place is named — the critics noticed it was shoehorned in.
+    const misfit = misfitFeatures(p)[0];
+    factors.push({ amount: fc * 0.85, text: (p.featureIgnored ?? []).length ? { key: 'factor.features_trouble', params: { count: activeFeatures(p).length } } : misfit ? { key: 'factor.features_shoehorned', params: { feature: misfit.id, topic: p.topicId } } : { key: fc >= 0.2 ? 'factor.features_good' : 'factor.features_meh', params: { count: activeFeatures(p).length } }, causes: started });
   }
   // D.4: a small, round indie game stands out.
   const spark = indieSpark(p);
@@ -316,7 +318,7 @@ function salesBoost(state: GameState, p: Project): number {
 }
 
 /** Factor → what a critic would say about it (positive and negative ones). Only factors with a quote are used. */
-const CTX_QUOTES = new Set(['factor.bugs_little_testing', 'factor.bugs_more_testing', 'factor.indie_spark', 'factor.features_good', 'factor.features_trouble', 'factor.sequel_better', 'factor.sequel_letdown', 'factor.family_complex', 'factor.family_bugs', 'factor.core_love', 'factor.core_meh', 'factor.big_idea', 'factor.debt', 'factor.time_little', 'factor.time_lots', 'factor.fit_bad', 'factor.fit_good', 'factor.incomplete', 'factor.industry_bar']);
+const CTX_QUOTES = new Set(['factor.bugs_little_testing', 'factor.bugs_more_testing', 'factor.indie_spark', 'factor.features_good', 'factor.features_trouble', 'factor.features_shoehorned', 'factor.sequel_better', 'factor.sequel_letdown', 'factor.family_complex', 'factor.family_bugs', 'factor.core_love', 'factor.core_meh', 'factor.big_idea', 'factor.debt', 'factor.time_little', 'factor.time_lots', 'factor.fit_bad', 'factor.fit_good', 'factor.incomplete', 'factor.industry_bar']);
 function contextualQuote(p: Project, reviews: Review[], factors: Factor[]): void {
   if (!reviews.length) return;
   // Special cases that tell the game's own story.

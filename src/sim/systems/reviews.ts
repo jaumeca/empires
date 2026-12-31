@@ -1,6 +1,6 @@
 import type { GameState, Project, Review } from '../model/state';
 import { getTopic } from '../../content/topics';
-import { hashUnit } from './features';
+import { hashUnit, misfitFeatures } from './features';
 import { techLevel } from './research';
 import { fitModifier, productionProgress } from './project';
 
@@ -55,7 +55,8 @@ export function aspectProfile(s: GameState, p: Project, shippedBugs: number): Re
     sound: (p.soundtrack ? 1.1 : -0.25) + 0.3 * techLevel(s, 'sound_studio'),
     gameplay: 0.8 * fitModifier(p) + 0.6 * (0.5 - p.focus) - Math.min(1.6, shippedBugs / 9) + (has(p, 'smart_ai') ? 0.3 : 0) + (has(p, 'multiplayer') ? 0.2 : 0),
     story: 1.2 * (0.5 - p.focus) + (has(p, 'story') ? 0.9 : -0.2) + 0.3 * (techLevel(s, 'story_engine') + techLevel(s, 'dialogue_system')),
-    innovation: (before === 0 ? 0.7 : -0.35 * Math.min(3, before)) + 0.25 * feats + (p.direction === 'experimental' ? 0.9 : p.direction === 'accessible' ? -0.2 : 0) + (p.prototypeValidated ? 0.4 : 0) - (p.sequelOf ? 0.5 : 0),
+    // Q-018 (31-12): a feature shoehorned in is no novelty to the critics; it reads as a gimmick.
+    innovation: (before === 0 ? 0.7 : -0.35 * Math.min(3, before)) + 0.25 * feats - 0.6 * misfitFeatures(p).length + (p.direction === 'experimental' ? 0.9 : p.direction === 'accessible' ? -0.2 : 0) + (p.prototypeValidated ? 0.4 : 0) - (p.sequelOf ? 0.5 : 0),
     content: 4 * (prog - 1) + (p.size === 'large' ? 0.5 : p.size === 'small' ? -0.3 : p.size === 'mini' ? -0.9 : 0) + 0.15 * feats + (has(p, 'open_world') ? 0.5 : 0) + (has(p, 'level_editor') ? 0.3 : 0) + clamp((days - 42) / 60, -0.4, 0.6),
   };
   const out = {} as Record<Aspect, number>;

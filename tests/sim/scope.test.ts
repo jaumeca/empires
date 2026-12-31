@@ -68,6 +68,32 @@ describe('scope changes mid-production (F3.2 / D-058)', () => {
     expect(time.before!.hype).toBeGreaterThan(0);
   });
 
+  it('Q-018: with no room left to polish, adding says so and is a crunch (more bugs, a tired team); with room, not', () => {
+    const look = (days: number) => {
+      const g = studio(31);
+      g.dispatch({ type: 'start_project', name: 'X', topicId: 'pirates', size: 'small', focus: 0.45, budget: 1500, days, price: 9.99 });
+      for (let i = 0; i < 60000 && g.state.activeProjectId; i++) {
+        const d = g.state.pendingDecision;
+        if (d?.kind === 'scope_idea') {
+          const hints = d.options.find((o) => o.id === 'add')!.hints!.map((h) => h.key);
+          const energy = g.state.empirians[0]!.energy;
+          const mods = getProject(g.state, g.state.activeProjectId)!.bugRateMods.length;
+          g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: 'add' });
+          const p = getProject(g.state, g.state.activeProjectId)!;
+          return { hints, tired: energy - g.state.empirians[0]!.energy, crunch: p.bugRateMods.slice(mods).some((m) => m.factor === FEATURE_CFG.tightBugs) };
+        }
+        if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1]!.id }); else g.tick();
+      }
+      return null;
+    };
+    const tight = look(30)!, roomy = look(42)!;
+    expect(tight.hints).toContain('hint.tight_crunch');
+    expect(tight.crunch).toBe(true);
+    expect(tight.tired).toBeGreaterThanOrEqual(FEATURE_CFG.tightEnergy - 1);
+    expect(roomy.hints).toContain('hint.more_work');
+    expect(roomy.crunch).toBe(false);
+  });
+
   it('the most creative person proposes it, and is pleased or a little disappointed', () => {
     const g = studio(33, true);
     const r = run(g, 'add');
@@ -84,11 +110,11 @@ describe('scope changes mid-production (F3.2 / D-058)', () => {
   it('no dominant answer: adding pays with time to spare; with a tight plan, adding needs the extra time', () => {
     expect(avg('add', 42)).toBeGreaterThan(avg('keep', 42)); // 29 of 30 seeds
     expect(avg('add_time', 30)).toBeGreaterThan(avg('add', 30)); // 30 of 30
-    expect(avg('add_time', 42)).toBeLessThan(avg('add', 42)); // 17 of 30: by little (−2.5 %)
+    expect(avg('add_time', 42)).toBeLessThan(avg('add', 42) * 0.97); // Q-018: more time costs interest that shows (−5.3 %)
   }, 300000);
 
-  // Q-017 / Q-018: on 30 seeds this is NOT true (0.51.0 and 0.52.0 alike): adding without more time earns +4 €/day over
-  // keeping the plan (19 of 30 seeds). It passed on 6 seeds by luck. Kept as it is: the mechanic is the owner's call.
+  // Q-017 / Q-018: on 30 seeds this was NOT true in 0.51.0 and 0.52.0 (adding without more time earned +4 €/day, 19 of
+  // 30 seeds). Q-018 (owner, option A): adding to a plan with no room left to polish is now a crunch.
   it('adding without more time does not pay when the plan is already tight', () => {
     expect(avg('add', 30)).toBeLessThan(avg('keep', 30));
   }, 300000);

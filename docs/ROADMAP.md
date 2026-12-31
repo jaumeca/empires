@@ -10,7 +10,7 @@
 
 > **Estado (2026-12-30, versión 0.51.0, compilación 5100 — D-223 a D-231):** integrada en `despliegue` y **publicada en https://empires.top** con autorización del titular (`production-web` `433aef9`, comprobada 14/14). Siguiente: que el titular la pruebe y confirme D-223 a D-231.
 
-> **Estado (2026-12-31, versión 0.52.0, compilación 5200 — D-232 a D-236):** integrada en `despliegue` (`d606ad3`) y **publicada en https://empires.top** con autorización del titular («publícalo en despliegue para probarlo en web») (`production-web` `d76cba6`, comprobada 14/14), con las seis pruebas de carrera al límite conocidas (Q-017). Siguiente: que el titular la pruebe y confirme D-232 a D-236. **Después, en `desarrollo` (sin publicar):** ventas en el iPhone como píldora visual y bocadillo del fundador que no se tapa (`ab921cc`); Q-017 aplicada (opción 1): cuatro de las seis pruebas pasan con 12–30 semillas y dos resultan ser mecánicas que no hacen lo que prometen (Q-018, pendiente del titular).
+> **Estado (2026-12-31, versión 0.52.0, compilación 5200 — D-232 a D-236):** integrada en `despliegue` (`d606ad3`) y **publicada en https://empires.top** con autorización del titular («publícalo en despliegue para probarlo en web») (`production-web` `d76cba6`, comprobada 14/14), con las seis pruebas de carrera al límite conocidas (Q-017). Siguiente: que el titular la pruebe y confirme D-232 a D-236. **Después, en `desarrollo` (sin publicar):** ventas en el iPhone como píldora visual y bocadillo del fundador que no se tapa (`ab921cc`); Q-017 aplicada (opción 1) y Q-018 resuelta con la propuesta A (D-237): añadir con prisa cuesta y una función que no encaja no paga su trabajo. **1205 de 1205 pruebas en verde.**
 
 > **Estado (2026-12-31, en `desarrollo`, sin integrar — pedidos «nuevas mejoras de jugabilidad» y «minijuegos», D-232 a D-236):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **G1 «No puedo elegir la opción 2» (D-232):** las opciones no disponibles dicen por qué y responden con el motivo.
@@ -18,8 +18,8 @@
 > - ✅ **G3 Investigación a pantalla completa (D-234):** sin la oficina 3D, con volver claro; precio ×1,6 medido.
 > - ✅ **G4 Decisiones de reparto según el juego (D-235):** dos momentos nuevos, comprobados con el detector de decisiones.
 > - ✅ **G6 Actividades (D-236):** lluvia de ideas, programación y bugs, y pruebas con jugadores. Las propone el equipo con una línea en la píldora del juego, sin parar ni añadir botones. Efectos moderados (economía a 5 años: entre −3 % y +8 %, +2 % de media).
-> - **Pruebas:** ver `DEVELOPMENT_LOG.md`. Q-017 aplicada (31-12): 1200 de 1202 pruebas pasan; las dos que fallan son mecánicas que no cumplen lo que prometen (Q-018), no azar. **No probado** en dispositivos reales; probado en Chromium con las medidas de escritorio, iPad, iPhone horizontal y móvil vertical.
-> - **Siguiente tarea recomendada:** que el titular juegue un segundo juego (decisiones de reparto y actividades) y responda Q-018. Si le gusta, integrar en `despliegue` y publicar (necesita su autorización).
+> - **Pruebas:** ver `DEVELOPMENT_LOG.md`. Q-017 y Q-018 resueltas (31-12, D-237): 1205 de 1205 pruebas pasan. **No probado** en dispositivos reales; probado en Chromium con las medidas de escritorio, iPad, iPhone horizontal y móvil vertical.
+> - **Siguiente tarea recomendada:** que el titular juegue un segundo juego (decisiones de reparto y actividades) y confirme D-232 a D-237. Si le gusta, integrar en `despliegue` y publicar (necesita su autorización).
 
 > **Estado (2026-12-30, en `desarrollo`, sin integrar — notas del titular del 29-12 y 30-12, D-223 a D-231):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **N1 Sin salas ni paredes (D-223):** fuera las salas y los tabiques, cristales y marcos de puerta de D-222; las zonas se quedan. Las partidas que los tenían recuperan su dinero (esquema 20). Los edificios grandes y la capacidad de D-222 se mantienen.

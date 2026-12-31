@@ -93,13 +93,19 @@ describe('different kinds of project (D.4 / D-060)', () => {
   });
 
   it('no dominant strategy: a well-planned ambitious game is a fair bet, a misfit one a costly mistake', () => {
-    const good = avg(1, { size: 'medium', days: 98, features: ['story', 'customization'], topic: 'pirates', focus: 0.45 });
-    const standard = avg(1, { size: 'medium', days: 98, features: ['story'], topic: 'pirates', focus: 0.45 });
+    // Q-018 (31-12): "well planned" means both features fit the topic. Customization is neutral for pirates (fit 0) and
+    // a neutral feature now adds only a fifth of its appeal, so the plan moved to the space farm (both fit, at its own
+    // focus): 1.11× the standard game there (0.88× for pirates with a neutral second feature, checked below).
+    const good = avg(1, { size: 'medium', days: 98, features: ['story', 'customization'], topic: 'space-farm', focus: 0.35 });
+    const standard = avg(1, { size: 'medium', days: 98, features: ['story'], topic: 'space-farm', focus: 0.35 });
     const misfit = avg(1, { size: 'medium', days: 98, features: ['story', 'customization'], topic: 'kart', focus: 0.7 });
     const kartStandard = avg(1, { size: 'medium', days: 98, features: ['customization'], topic: 'kart', focus: 0.7 });
     expect(good).toBeGreaterThan(standard * 0.9);
     expect(good).toBeLessThan(standard * 1.25);
     expect(misfit).toBeLessThan(kartStandard * 0.9);
+    // Q-018: a second feature that does not fit the topic does not pay for its work.
+    const neutral = avg(1, { size: 'medium', days: 98, features: ['story', 'customization'], topic: 'pirates', focus: 0.45 });
+    expect(neutral).toBeLessThan(avg(1, { size: 'medium', days: 98, features: ['story'], topic: 'pirates', focus: 0.45 }));
     // A solo indie game with a round idea is viable and cheap: it pays its maker's living several times over.
     // EC (D-196): was "> 200 €/day", set on the old scale (games sold ~1.8× more); now 3× the daily living cost.
     expect(avg(0, { size: 'small', days: 49, features: ['story'], topic: 'pirates', focus: 0.45 })).toBeGreaterThan(SIM_CONFIG.economy.dailyLivingCost * 3);

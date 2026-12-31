@@ -2266,6 +2266,32 @@ En el juego comparado (multiplataforma frente a PC), ahora las dos versiones tie
 
 No se han cambiado sus expectativas (ver Q-017).
 
+## D-237 — Añadir con prisa cuesta, y una función que no encaja no paga su trabajo [CONFIRMADO: propuesta A de Q-018]
+**Fecha:** 2026-12-31 · **Estado:** [CONFIRMADO] (el titular: «aplica la propuesta A en las dos mecánicas»)
+
+**Por qué:** al medir con 30 semillas (Q-017) dos mecánicas no hacían lo que prometían, ni en 0.51.0 ni en 0.52.0 (Q-018).
+
+**1. Añadir una función a mitad de desarrollo** (`moments.ts`, momento `scope_idea`; `features.ts`):
+- **Plan justo.** Se considera justo si, tras añadirla, quedaría menos de una cuarta parte del plan para pulir y arreglar fallos (o ya no se llega a la fecha). Entonces «añadir» es un sprint forzado: fallos ×1,3 durante el resto del proyecto, y todo el equipo −18 de energía y −4 de ánimo. La opción lo dice antes de elegir: «Sin tiempo para pulir: más fallos y cansancio».
+- **Con más tiempo.** La semana extra cuesta más expectación: ×0,6 (antes ×0,9).
+- **Medido** (30 semillas, juego pequeño de piratas, €/día):
+
+| Plan | No añadir | Añadir | Añadir con una semana más |
+|---|---|---|---|
+| Justo (30 días) | 63 | **48** (antes 67) | **134** (antes 139) |
+| Holgado (42 días) | 110 | **171** | **162** (antes 166; −5,3 % frente a añadir) |
+
+Cada respuesta tiene su caso: con prisa, añadir pide tiempo; con tiempo de sobra, añadir sin más; y no añadir evita el riesgo y la espera.
+
+**2. Funciones que no encajan con el tema** (`features.ts` `fitScale`, `market.ts`, `reviews.ts`):
+- **Encaje bueno** (0,5 a 1): aporta igual que antes (del 75 % al 100 % de su atractivo).
+- **Encaje neutro** (0): aporta el 20 % de su atractivo (antes el 50 %), y crece hasta el 75 % con encaje 0,5.
+- **Fuera de lugar** (encaje negativo): resta un poco (hasta −30 % de su atractivo).
+- **La crítica lo nota.** El resultado nombra la función («La crítica nota la historia metida con calzador en un juego de karts»). Un crítico puede citarlo, y la novedad que ven baja (−0,6 en innovación por cada una). Al crear el juego, «No pega con el tema» sale en todas las que restan (antes solo desde −0,3).
+- **Medido:** tres funciones a ciegas en carreras de karts de 4 años ya no compensan su trabajo; la prueba con 30 semillas pasa (antes daban 1,01× el dinero). Un juego ambicioso bien planeado (las dos funciones encajan, granja espacial) da 1,11× el juego normal, una apuesta justa. Con una segunda función neutra (personalización en piratas) da 0,88×.
+
+**Pruebas:** `scope` (respuesta según el plan; aviso y sprint forzado), `features` (escala de encaje, función fuera de lugar, la crítica lo nota), `r017` y `ambition`. La prueba de ambición usaba piratas con personalización como plan «bien planeado». Con esta regla esa función es neutra, así que el plan pasa a la granja espacial y se añade una comprobación nueva: la función neutra no compensa. No se ha quitado ninguna comprobación.
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 
@@ -2294,8 +2320,8 @@ Medido con 10–36 semillas, sus afirmaciones dan lo mismo con y sin los cambios
 
 Claude recomienda la 1. **No se ha hecho:** cambiar las expectativas de una prueba necesita el visto bueno del titular.
 
-### Q-018 — Dos mecánicas que no hacen lo que prometen (halladas al aplicar Q-017)
-**Estado:** [PREGUNTA] · **Fecha:** 2026-12-31
+### Q-018 — Dos mecánicas que no hacen lo que prometen (halladas al aplicar Q-017) — **Respondida: propuesta A en las dos** (titular, 31-12; D-237)
+**Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 
 Con 30 semillas, y lo mismo en 0.51.0, dos pruebas fallan siempre. No es azar: la mecánica no funciona como se pensó. **No se ha tocado el equilibrio** (es decisión del titular); las pruebas siguen en rojo para que se vea.
 
@@ -2322,7 +2348,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** Q-018 (31-12: dos mecánicas que no hacen lo que prometen). D-232 a D-236 (31-12: actividades durante el desarrollo; decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-232 a D-236 (31-12: actividades durante el desarrollo; decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).

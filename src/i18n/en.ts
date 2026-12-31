@@ -247,6 +247,7 @@ export const en: Record<string, string> = {
   "review.ctx.indie_spark": "Simple, but surprisingly fun.",
   "review.ctx.features_good": "Its ideas really add up.",
   "review.ctx.features_trouble": "Promises more than it delivers.",
+  "review.ctx.features_shoehorned": "Bolted-on extras that don't belong in this game.",
   "review.ctx.sequel_better": "Keeps the best of the original and goes further.",
   "review.ctx.sequel_letdown": "Lives in the shadow of its predecessor.",
   "review.ctx.family_complex": "Too complicated to play as a family.",
@@ -622,6 +623,7 @@ export const en: Record<string, string> = {
   "hint.sales_down": "Sales ↓",
   "hint.next_project_better": "Your next game will be better",
   "hint.more_work": "More work",
+  "hint.tight_crunch": "No time left to polish: more bugs and a tired team",
 
   // ---- Contracts (LS.8)
   "ledger.contract.accepted": "You accepted a job from {client:client}: {kind:ckind} for {payment:money} in {days} days.",
@@ -1601,6 +1603,7 @@ export const en: Record<string, string> = {
   "factor.features_good_other": "The {count} chosen features fit and shine in the game.",
   "factor.features_meh": "The features add little to this topic.",
   "factor.features_trouble": "A feature shipped with problems and it shows.",
+  "factor.features_shoehorned": "Critics notice {feature:features} shoehorned into a {topic:topic} game.",
   "toast.prototype_validated": "The prototype confirms the idea works.",
   "hint.work_up": "More work",
   "hint.interest_cut": "Interest ↓ (they were waiting for it)",

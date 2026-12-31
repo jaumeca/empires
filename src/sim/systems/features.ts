@@ -24,7 +24,19 @@ export const FEATURE_CFG = {
   lateWork: 1.3,
   /** Extra days when adding it with more time, and the interest lost by moving the date. */
   lateDelayDays: 7,
-  lateDelayHype: 0.9,
+  /** Q-018 (31-12): 0.9 made "add with more time" nearly always the best answer (−2.5 % with time to spare; now −5 %). */
+  lateDelayHype: 0.6,
+  /**
+   * Q-018 (31-12): adding without more time to a plan that then no longer fits the date is a crunch: more bugs and a
+   * tired team (it used to pay a little even then, +4 €/day on 30 seeds).
+   */
+  tightBugs: 1.3,
+  /** Share of the plan that should be left to polish and fix bugs; less than this after adding is "tight". */
+  tightPolishShare: 0.25,
+  /** Q-018: share of its appeal a neutral feature (fit 0) still adds; it grows to 0.75 at fit 0.5. */
+  neutralFit: 0.2,
+  tightEnergy: 18,
+  tightMorale: 4,
   prototypeWork: 0.04,
   prototypeCost: 200,
   /** Extra work to fix a troubled feature: found early (prototype) vs late. */
@@ -94,11 +106,28 @@ export function activeFeatures(p: Project): FeatureDef[] {
   return (p.features ?? []).filter((id) => !(p.featureDropped ?? []).includes(id)).map((id) => getFeature(id)!).filter(Boolean);
 }
 
+/**
+ * How much of a feature's appeal reaches the ceiling, by how well it fits the topic (−1..1). Q-018 (31-12): a good fit
+ * is as before (0.75–1 from fit 0.5 up); a neutral one used to give half its appeal for nothing, so three features
+ * picked blindly paid for their work. Now it grows from 0.2 (fit 0) to 0.75 (fit 0.5), and one that is out of place
+ * takes a little away: the critics notice it was shoehorned in.
+ */
+export function fitScale(fit: number): number {
+  if (fit >= 0.5) return 0.5 + 0.5 * fit;
+  if (fit >= 0) return FEATURE_CFG.neutralFit + (0.75 - FEATURE_CFG.neutralFit) * 2 * fit;
+  return 0.3 * fit;
+}
+
+/** Features out of place in this topic (shown to the player, noticed by the critics). */
+export function misfitFeatures(p: Project): FeatureDef[] {
+  return activeFeatures(p).filter((f) => f.appeal > 0 && (f.fit[p.topicId] ?? 0) < 0);
+}
+
 /** Quality the features add (or take away) to the ceiling. */
 export function featureCeiling(p: Project): number {
   const act = activeFeatures(p);
   let sum = 0;
-  for (const f of act) sum += f.appeal * (0.5 + 0.5 * (f.fit[p.topicId] ?? 0));
+  for (const f of act) sum += f.appeal * fitScale(f.fit[p.topicId] ?? 0);
   sum *= act.length ? 1 / (1 + FEATURE_CFG.diminishing * (act.length - 1)) : 0;
   sum -= (p.featureIgnored ?? []).length * FEATURE_CFG.troublePenalty;
   if (p.prototypeValidated) sum += FEATURE_CFG.validatedBonus;
@@ -197,15 +226,20 @@ export function ignoreTrouble(p: Project, causeId: string): void {
 export function scopeCandidate(state: GameState, p: Project, trending: boolean): FeatureDef | null {
   if (activeFeatures(p).length + (p.featureDropped ?? []).length >= (FEATURE_SLOTS[p.size] ?? 2)) return null;
   const taken = new Set([...(p.features ?? []), ...(p.featureDropped ?? [])]);
-  const value = (f: FeatureDef) => f.appeal * (0.5 + 0.5 * (f.fit[p.topicId] ?? 0)) + (trending ? f.reach * 2 : 0);
+  const value = (f: FeatureDef) => f.appeal * fitScale(f.fit[p.topicId] ?? 0) + (trending ? f.reach * 2 : 0);
   const options = FEATURES.filter((f) => !taken.has(f.id) && !featureLock(state, f, p.size) && ((f.fit[p.topicId] ?? 0) >= 0.5 || (trending && f.reach >= 0.15)));
   return options.sort((a, b) => value(b) - value(a) || (a.id < b.id ? -1 : 1))[0] ?? null;
 }
 
+/** Work a feature adds if it is added now, mid-production (late changes cost more than planned ones). */
+export function lateFeaturePoints(state: GameState, p: Project, f: FeatureDef): number {
+  return base(p) * f.work * FEATURE_CFG.lateWork * integrationFactor((p.features ?? []).length + 1, state);
+}
+
 /** Adds a feature during production: late changes cost more work than planned ones. */
 export function addFeatureLate(state: GameState, p: Project, f: FeatureDef, causeId: string): void {
+  p.requiredPoints = Math.round(p.requiredPoints + lateFeaturePoints(state, p, f));
   p.features = [...(p.features ?? []), f.id];
-  p.requiredPoints = Math.round(p.requiredPoints + base(p) * f.work * FEATURE_CFG.lateWork * integrationFactor((p.features ?? []).length, state));
   if (f.complexity > 0) p.bugRateMods.push({ factor: 1 + f.complexity * integrationFactor((p.features ?? []).length, state), causeId });
   // Its hidden risk is the same as if it had been planned (deterministic).
   if (hashUnit(state.seed, p.id, f.id) < effectiveRisk(state, f)) p.featureTrouble = [...(p.featureTrouble ?? []), f.id];
