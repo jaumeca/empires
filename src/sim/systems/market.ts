@@ -357,6 +357,6 @@ export function ceilingFactorKey(causeKey: string, amount: number): string {
   if (causeKey === 'ledger.super.cut') return 'factor.super_cut';
   if (causeKey.endsWith('.save')) return 'factor.saved_idea';
   if (causeKey === 'ledger.event.team_idea.adopt') return 'factor.team_idea';
-  if (causeKey.startsWith('ledger.moment')) return neg ? 'factor.moment_bad' : 'factor.moment_good';
+  if (causeKey.startsWith('ledger.moment') || causeKey.startsWith('ledger.cr.')) return neg ? 'factor.moment_bad' : 'factor.moment_good'; // G4: a trade-off is a moment too
   return neg ? 'factor.ceiling_bad' : 'factor.ceiling_good';
 }

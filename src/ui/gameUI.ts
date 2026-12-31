@@ -236,6 +236,9 @@ function groupBlocks(body: HTMLElement): void {
 /** Windows that never offer «‹ Back» (questions that must be answered, the start of a game, confirmations). */
 const NO_BACK = ['decision', 'confirm', 'creator', 'newgame', 'title', 'dayone', 'announce', 'red', 'load', 'designer', 'console-party'];
 
+/** G4 (D-235): what a choice gains (▲), gives up (▼), what matters in this game (★) and what is uncertain (◆), at a glance. */
+const HINT_TONE: Record<string, string> = { '▲': '.gain', '▼': '.loss', '★': '.key', '◆': '.risk' };
+
 export class GameUI {
   /** 0.28.0 (audit): the candidates notice is shown once, then only when hiring is possible. */
   private cvToastShown = false;
@@ -3124,7 +3127,7 @@ export class GameUI {
           this.services.save();
         } },
           h('div.t', null, h('kbd.key-hint', null, String(i + 1)), tr(o.label)),
-          h('div.hs', null, ...(o.disabledReason ? [h('span.chip.why', null, icon('key', 14), t('decision.unavailable', { why: tr(o.disabledReason) }))] : o.hints.map((x) => h('span.chip', null, tr(x))))),
+          h('div.hs', null, ...(o.disabledReason ? [h('span.chip.why', null, icon('key', 14), t('decision.unavailable', { why: tr(o.disabledReason) }))] : o.hints.map((x) => { const txt = tr(x); return h(`span.chip${HINT_TONE[txt[0] ?? ''] ?? ''}`, null, txt); }))),
         ),
       )),
     );

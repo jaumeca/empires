@@ -141,6 +141,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
       case 'ckind': return t(`ckind.${v}`);
       case 'trait': return t(`trait.${v}`);
       case 'debt': return t(`debt.${v}`);
+      case 'side': return t(`side.${v}`); // G4 (D-235): what a trade-off gains or gives up
       case 'features': return String(v).split(',').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');
       default: return String(v);
     }

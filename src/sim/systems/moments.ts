@@ -8,6 +8,7 @@ import { topicMood } from './world';
 import { unlocked } from './progress';
 import { debtLevel, refactorCost } from './debt';
 import { remember } from './story';
+import { buildTradeoff, resolveTradeoff, tradeoffWindow } from './tradeoffs';
 
 const productionShare = (p: Project) => productionProgress(p);
 
@@ -33,7 +34,8 @@ export const MOMENT_RULES = {
 /** 0.37.0 (audit): the order to try moments in — what the studio has not been asked lately goes first. */
 export function momentOrder(state: GameState, p: Project): MomentDef[] {
   const recent = new Set(state.projects.filter((q) => q.id !== p.id && (q.momentsOffered?.length ?? 0) > 0).slice(-MOMENT_RULES.varietyGames).flatMap((q) => q.momentsOffered ?? []));
-  return [...MOMENTS.filter((m) => !recent.has(m.kind)), ...MOMENTS.filter((m) => recent.has(m.kind))];
+  const story = MOMENTS.filter((m) => !TRADEOFF_KINDS.has(m.kind));
+  return [...story.filter((m) => !recent.has(m.kind)), ...story.filter((m) => recent.has(m.kind))];
 }
 
 /** Moments a project may still ask (fewer for an experienced studio, and fewer still in its small games). */
@@ -50,8 +52,8 @@ interface MomentDef {
   kind: PendingDecision['kind'];
   trigger(state: GameState, p: Project, f: Empirian): boolean;
   /** speakerId: who raises it (default: the founder). */
-  build(state: GameState, p: Project, f: Empirian): { text: TextRef; options: DecisionOption[]; speakerId?: string };
-  resolve(state: GameState, p: Project, f: Empirian, optionId: string): void;
+  build(state: GameState, p: Project, f: Empirian): { text: TextRef; options: DecisionOption[]; speakerId?: string; context?: Record<string, string | number> };
+  resolve(state: GameState, p: Project, f: Empirian, optionId: string, context?: Record<string, string | number>): void;
 }
 
 /** 0.45.0 (A5): days the whole team needs to refactor a share of the debt (shown on the options, added to the date). */
@@ -335,34 +337,73 @@ const MOMENTS: MomentDef[] = [
       }
     },
   },
+  ...(['early', 'late'] as const).map((stage): MomentDef => ({
+    // G4 (D-235): where the team puts its effort — a trade-off chosen for this game (systems/tradeoffs.ts).
+    // From the second game on (the first one teaches the basics).
+    kind: stage === 'early' ? 'focus_split' : 'final_stretch',
+    trigger: (s, p) => s.projects.some((q) => q.result) && tradeoffWindow(p, stage),
+    build: (state, p) => {
+      const b = buildTradeoff(state, p, stage);
+      return { text: b.text, options: b.options, speakerId: b.speakerId, context: { tradeoff: b.tradeoff.id } };
+    },
+    resolve: (state, p, _f, o, ctx) => resolveTradeoff(state, p, stage, o, typeof ctx?.tradeoff === 'string' ? ctx.tradeoff : undefined),
+  })),
 ];
 
 export function maybeOfferMoment(state: GameState, p: Project, founder: Empirian, emit: EventSink): void {
   if (state.pendingDecision || p.phase === 'released') return;
   const offered = p.momentsOffered ?? [];
-  // 0.28.0 (D-085): an experienced studio is asked less often (the same questions every game become routine).
-  if (offered.length >= momentCap(state, p)) return;
-  if (p.lastMomentDay !== undefined && state.day - p.lastMomentDay < MOMENT_RULES.minGapDays) return;
-  for (const m of momentOrder(state, p)) {
-    if (offered.includes(m.kind) || !m.trigger(state, p, founder)) continue;
-    const { text, options, speakerId } = m.build(state, p, founder);
-    const speaker = state.empirians.find((e) => e.id === speakerId) ?? founder;
-    const decision: PendingDecision = { id: newId(state, 'D'), kind: m.kind, projectId: p.id, speakerId: speaker.id, text, options, createdTick: state.tick };
-    p.momentsOffered = [...offered, m.kind];
-    p.lastMomentDay = state.day;
-    state.pendingDecision = decision;
-    speaker.activity = 'raising_hand';
-    emit({ type: 'decision_requested', decisionId: decision.id, severity: 'decisive' });
+  // G4 (D-235): the trade-offs have their own small budget and always give way to a real problem: they are
+  // tried only when nothing else is asked, and leave the other moments' pacing alone.
+  if (!offerMoment(state, p, founder, emit, offered)) offerTradeoff(state, p, founder, emit, offered);
+}
+
+/** G4 (D-235): one trade-off per game (a large game may get both), at a stage chosen per game; spaced from any other question. */
+function offerTradeoff(state: GameState, p: Project, founder: Empirian, emit: EventSink, offered: string[]): void {
+  const gap = MOMENT_RULES.minGapDays;
+  if ((p.lastMomentDay !== undefined && state.day - p.lastMomentDay < gap) || (p.lastTradeoffDay !== undefined && state.day - p.lastTradeoffDay < gap)) return;
+  const asked = offered.filter((k2) => TRADEOFF_KINDS.has(k2)).length;
+  if (asked >= (p.size === 'large' ? 2 : 1)) return;
+  const stage = p.size === 'large' ? null : hashUnit(state.seed, p.id, 'tradeoff-stage') < 0.55 ? 'focus_split' : 'final_stretch';
+  for (const m of MOMENTS) {
+    if (!TRADEOFF_KINDS.has(m.kind) || offered.includes(m.kind) || (stage && m.kind !== stage) || !m.trigger(state, p, founder)) continue;
+    raise(state, p, founder, emit, m, offered);
+    p.lastTradeoffDay = state.day;
     return;
   }
 }
 
+function raise(state: GameState, p: Project, founder: Empirian, emit: EventSink, m: MomentDef, offered: string[]): void {
+  const { text, options, speakerId, context } = m.build(state, p, founder);
+  const speaker = state.empirians.find((e) => e.id === speakerId) ?? founder;
+  const decision: PendingDecision = { id: newId(state, 'D'), kind: m.kind, projectId: p.id, speakerId: speaker.id, text, options, createdTick: state.tick, ...(context ? { context } : {}) };
+  p.momentsOffered = [...offered, m.kind];
+  state.pendingDecision = decision;
+  speaker.activity = 'raising_hand';
+  emit({ type: 'decision_requested', decisionId: decision.id, severity: 'decisive' });
+}
+
+function offerMoment(state: GameState, p: Project, founder: Empirian, emit: EventSink, all: string[]): boolean {
+  const offered = all.filter((k2) => !TRADEOFF_KINDS.has(k2)); // the trade-offs do not count against the cap
+  // 0.28.0 (D-085): an experienced studio is asked less often (the same questions every game become routine).
+  if (offered.length >= momentCap(state, p)) return false;
+  if (p.lastMomentDay !== undefined && state.day - p.lastMomentDay < MOMENT_RULES.minGapDays) return false;
+  for (const m of momentOrder(state, p)) {
+    if (offered.includes(m.kind) || !m.trigger(state, p, founder)) continue;
+    raise(state, p, founder, emit, m, all);
+    p.lastMomentDay = state.day;
+    return true;
+  }
+  return false;
+}
+
 /** Returns true if `kind` is a contextual moment and it was resolved here. */
-export function resolveMoment(state: GameState, p: Project, founder: Empirian, kind: string, optionId: string): boolean {
+export function resolveMoment(state: GameState, p: Project, founder: Empirian, kind: string, optionId: string, context?: Record<string, string | number>): boolean {
   const m = MOMENTS.find((x) => x.kind === kind);
   if (!m) return false;
-  m.resolve(state, p, founder, optionId);
+  m.resolve(state, p, founder, optionId, context);
   return true;
 }
 
 export const MOMENT_KINDS = MOMENTS.map((m) => m.kind);
+const TRADEOFF_KINDS: ReadonlySet<string> = new Set<string>(['focus_split', 'final_stretch']);

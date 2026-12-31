@@ -117,7 +117,7 @@ export function resolveDecision(
   gainXp(state, boss, 'management', SIM_CONFIG.progression.managementPerDecision, emit);
   p.decisionsTaken.push(`${d.kind}:${optionId}`);
 
-  if (resolveMoment(state, p, boss, d.kind, optionId)) {
+  if (resolveMoment(state, p, boss, d.kind, optionId, d.context)) {
     // handled by systems/moments.ts
   } else if (d.kind === 'super_crossroads') {
     resolveCrossroads(state, p, optionId); // 0.36.0 (D-105)

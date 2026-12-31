@@ -762,3 +762,9 @@ html[data-screen] .toasts { z-index: 25; }
   .rs-body { grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 8px; }
   .research-screen .tech-node { min-height: 50px; }
 }
+
+/* G4 (D-235): trade-off hints — gained, given up, what matters, uncertain. */
+.option .chip.gain { background: #e3f6ea; color: #1f6b3d; }
+.option .chip.loss { background: #fbe7e3; color: #9a3324; }
+.option .chip.key { background: #fff3cf; color: #7a5600; }
+.option .chip.risk { background: #efeafd; color: #5b3fa8; }

@@ -60,6 +60,8 @@ export function aspectProfile(s: GameState, p: Project, shippedBugs: number): Re
   };
   const out = {} as Record<Aspect, number>;
   // What players of this genre care about weighs more, both ways.
+  // G4 (D-235): where the team put its effort while making it.
+  for (const a of ASPECTS) raw[a] += p.aspectMods?.[a] ?? 0;
   for (const a of ASPECTS) out[a] = Math.round(clamp(raw[a] * (stress.includes(a) ? 1.3 : 1)) * 100) / 100;
   return out;
 }

@@ -25,6 +25,9 @@ export function compactHistory(state: GameState): number {
   for (const p of cold) {
     if (p.historyCompacted) continue;
     p.historyCompacted = true;
+    // G4 (D-235): what only mattered while it was made (its reviews are written); the trade-offs asked stay.
+    delete p.lastTradeoffDay;
+    delete p.aspectMods;
     const entries = state.ledger.filter((e) => e.projectId === p.id);
     const byId = new Map(state.ledger.map((e) => [e.id, e] as const));
     const keep = new Set<string>();

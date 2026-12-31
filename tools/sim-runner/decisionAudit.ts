@@ -336,6 +336,21 @@ function veteran(seed: number): Game {
   return g;
 }
 
+/** G4 (D-235): a studio with one game out (the trade-off moments come from the second game on), then shaped like `studio`. */
+function seasoned(seed: number, opts: { team?: number; money?: number } = {}): Game {
+  const { game: g } = autoplayCareer(seed, 1, () => ({ topicId: 'cooking', days: 35 }));
+  g.dispatch({ type: 'tutorial', action: 'skip' });
+  unlockAll(g.state);
+  g.state.company.topicsOpened = [...new Set([...(g.state.company.topicsOpened ?? []), 'pirates', 'robots', 'dragons'])];
+  if (opts.money !== undefined) g.state.company.money = opts.money;
+  const f = g.state.empirians[0]!;
+  for (let i = 1; i < (opts.team ?? 1); i++) {
+    const c = JSON.parse(JSON.stringify(f)) as Empirian;
+    g.state.empirians.push({ ...c, id: `E-a${i}`, name: `A${i}`, hiredDay: 1, salary: 400 });
+  }
+  return g;
+}
+
 /** Switches the game to crunch right after it starts (a rushed founder). */
 function crunchAfterStart(g: Game): Game {
   const orig = g.dispatch.bind(g);
@@ -359,6 +374,10 @@ export const SCENARIOS: Scenario[] = [
   { id: 'direction-deep', label: 'team of 3, medium game with a deep creative direction, 105 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 3, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'pirates' }), direction: 'deep' } as Command }) },
   { id: 'team-ready', label: 'team of 3, medium game with a deep direction, 105 days, published a week into polish', shipAfterPolish: 7, prepare: (seed) => ({ game: studio(seed, { all: true, team: 3, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'pirates' }), direction: 'deep' } as Command }) },
   { id: 'direction-experimental', label: 'team of 3, medium game with an experimental direction, 105 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 3, money: 60000 }), start: { ...game({ size: 'medium', days: 105, budget: 3000, topic: 'robots' }), direction: 'experimental' } as Command }) },
+  // G4 (D-235): games after the first one, where the trade-offs are asked.
+  { id: 'record-team-pirates', label: 'team of 4 with a game out, medium pirates game, 98 days', prepare: (seed) => ({ game: seasoned(seed, { team: 4, money: 80000 }), start: game({ size: 'medium', days: 98, budget: 4000, topic: 'pirates' }) }) },
+  { id: 'record-team-robots', label: 'team of 3 with a game out, medium robots game, 84 days', prepare: (seed) => ({ game: seasoned(seed, { team: 3, money: 60000 }), start: game({ size: 'medium', days: 84, budget: 6000, topic: 'robots' }) }) },
+  { id: 'record-solo-tight', label: 'founder with a game out, small game on a tight budget, 35 days', prepare: (seed) => ({ game: seasoned(seed, { money: 6000 }), start: game({ size: 'small', days: 35, budget: 500, topic: 'cooking' }) }) },
   { id: 'veteran', label: 'founder after four small games, a fifth one around the Expo', prepare: (seed) => ({ game: veteran(seed), start: game({ size: 'small', days: 42, topic: 'cooking' }) }) },
   { id: 'super', label: 'team of 8 at HQ, superproduction 300 000 €, 300 days', prepare: (seed) => ({ game: studio(seed, { all: true, team: 8, money: 3_000_000, hq: true, superTool: true }), start: game({ size: 'large', days: 300, budget: 300000, topic: 'pirates', price: 39.99, big: { visuals: 'standard', qa: false, campaign: 0, super: true } }) }) },
 ];
@@ -384,6 +403,7 @@ export function summarize(findings: Finding[], allKinds: readonly string[]): Sum
 export const ALL_DECISION_KINDS: readonly PendingDecision['kind'][] = [
   'big_idea', 'deadline', 'exhausted', 'running_late', 'polish_plan', 'feature_trouble', 'prototype_result', 'streamer_preview', 'rival_similar', 'critical_bug', 'unexpected_idea',
   'tech_shortcut', 'debt_review', 'scope_idea', 'team_idea', 'contract_change', 'game_fair', 'influential_review', 'team_debate', 'training_request', 'office_or_project', 'old_game_revival', 'expo', 'vision_test', 'super_crossroads',
+  'focus_split', 'final_stretch',
 ];
 
 /** A plain-text table of the findings (the reproducible report). */

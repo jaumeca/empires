@@ -279,7 +279,8 @@ export interface PendingDecision {
   kind: 'big_idea' | 'deadline' | 'exhausted' | 'running_late' | 'polish_plan' | 'feature_trouble' | 'prototype_result' | 'streamer_preview' | 'rival_similar' | 'critical_bug' | 'unexpected_idea'
     | 'tech_shortcut' | 'debt_review' | 'scope_idea'
     | 'team_idea' | 'contract_change' | 'game_fair' | 'influential_review' | 'team_debate' | 'training_request' | 'office_or_project' | 'old_game_revival' | 'expo' | 'vision_test'
-    | 'super_crossroads';
+    | 'super_crossroads'
+    | 'focus_split' | 'final_stretch'; // G4 (D-235)
   speakerId: string;
   text: TextRef;
   options: DecisionOption[];
@@ -441,6 +442,12 @@ export interface Project {
   deal?: { publisherId: string; share: number; advance: number; dueDay?: number; exclusiveDays?: number; lateWeeks?: number };
   /** 0.34.0 (D-099): the platforms it is made for (absent = PC only); `exclusive` until that day. */
   platforms?: string[];
+  /** G4 (D-235): the trade-offs asked while it was made (ids from systems/tradeoffs.ts), so the next games ask others. */
+  tradeoffs?: string[];
+  /** G4 (D-235): the day the last trade-off was asked (they keep their own spacing). */
+  lastTradeoffDay?: number;
+  /** G4 (D-235): how the team's choices moved what the critics notice (graphics, gameplay, story, content, sound, innovation). */
+  aspectMods?: Partial<Record<'graphics' | 'gameplay' | 'story' | 'content' | 'sound' | 'innovation', number>>;
   exclusiveUntil?: number;
   exclusivePaid?: number;
   sequelFans?: number;

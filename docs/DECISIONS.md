@@ -2122,6 +2122,63 @@ Lo que no cambia:
 - e2e `research.cjs` (+3): pantalla completa sin oficina ni barras, botón de volver, la oficina vuelve.
 - `tree`, `b5`, `economy`, `hardware`, `b6` y `uxgoals` (158/158, incluidas las medidas en vertical) en verde.
 
+## D-235 — Decisiones de reparto durante el desarrollo, según el juego [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2026-12-31 · **Estado:** [AUTÓNOMA]
+
+**Qué había:**
+- Al empezar: la gran idea.
+- Problemas y oportunidades: funcionalidad con problemas, prototipo, propuesta del equipo, idea a mitad, deuda técnica, retraso.
+- Al terminar: el plan de pulido.
+
+Faltaban el **reparto del esfuerzo** y la **recta final** (pulir o terminar), y nada dependía del tipo de juego.
+
+**Decisión** (`src/sim/systems/tradeoffs.ts`): dos momentos nuevos.
+- **«Dónde ponemos el esfuerzo»** (`focus_split`, entre el 12 % y el 42 % de la producción): gráficos o jugabilidad, historia o duración, sonido o arte, optimización o novedades. Opciones: un lado, el otro o repartir (un poco de cada, sin perder nada, pero con un 8 % más de trabajo).
+- **«Recta final»** (`final_stretch`, entre el 70 % y el 93 %): más contenido o cerrarlo ya, probar a fondo o arriesgar y acabar antes. Opciones: un lado, el otro o seguir el plan.
+
+**Qué pareja se pregunta depende del juego:**
+- lo que miran sus jugadores (`stresses` del tema);
+- su familia: historia en fantasía, aventura, misterio e historia; controles y rendimiento en deportes; novedades en experimentales y humor;
+- sus plataformas: una portátil pide optimización y luce menos los gráficos;
+- el presupuesto por día y el dinero del estudio: con poco, terminar antes pesa;
+- el tamaño: un juego pequeño no gana con más contenido; uno grande, sí.
+
+Se elige la pareja en la que los dos lados importan (un dilema de verdad). La pregunta del juego anterior se aparta, aunque sea del mismo género.
+
+**Consecuencias reales:**
+- **Lo que se gana:** techo de calidad (mucho más si lo pide el género), lo que ven los críticos en ese aspecto (`aspectMods`, que se suma al perfil de las reseñas), interés antes del lanzamiento (unos gráficos que lucen; un juego conocido por algo), menos fallos (optimización y pruebas) o menos trabajo y fecha adelantada (terminar antes).
+- **Lo que se pierde** pesa el 55 % de una ganancia completa.
+- **Incertidumbre:** la ganancia cae entre ×0,6 y ×1,4 según la partida (fijada por la semilla). La habilidad del mejor del equipo en ese campo la hace más probable y suaviza lo que se pierde. La pista «◆ Resultado incierto» aparece si nadie domina el campo.
+- **Pantalla:** cada opción muestra ▲ lo que gana (verde), ▼ lo que cuesta (rojo), ★ «importa mucho en este juego» (amarillo) y ◆ la incertidumbre (morado). Después, el historial cuenta si salió mejor o peor de lo esperado.
+
+**Ritmo** (sin ventanas constantes):
+- **Una por juego** (un juego grande puede tener las dos), y la etapa cambia de un juego a otro.
+- **Desde el segundo juego.**
+- Tienen su propio cupo: no quitan sitio a los problemas reales, que siempre van antes, y respetan 4 días de separación con cualquier otra pregunta.
+
+**Medido con el detector de decisiones** (12 semillas, escenarios nuevos con un juego ya publicado: piratas con 4 personas, robots con 3, una persona con poco presupuesto, veterano):
+- `final_stretch`: **compromiso en los cuatro**.
+- `focus_split`: **contextual**, es decir, compromiso en tres y una opción dominante en el veterano. En su juego pequeño de cocina gana centrarse en lo que piden los jugadores, y repartir cuesta demasiado trabajo.
+- Ninguna opción gana siempre:
+  - en piratas gana repartir (historia y contenido importan los dos);
+  - con poco presupuesto, un lado concreto;
+  - en la recta final, a veces el contenido y a veces terminar antes.
+
+**Guardado:**
+- Campos opcionales nuevos en el proyecto: `tradeoffs`, `aspectMods` y `lastTradeoffDay`. Al compactar la historia se borran los dos últimos.
+- Las partidas antiguas funcionan sin migración.
+- El guardado crece unos 280 B por juego; el límite de `history.test.ts` pasa de 5400 a 5700 B, con la medida anotada.
+
+**Pruebas:**
+- `tests/sim/tradeoffs.test.ts` (5): la pareja depende del juego y todas aparecen en algún juego; una vez por juego y desde el segundo; consecuencias distintas por opción; las reseñas lo reflejan; terminar antes adelanta la fecha; azar por semilla; no se repite en el juego siguiente; sobrevive a guardar y cargar.
+- Los momentos existentes siguen saliendo (`features`, `debt`, `pacing037` en verde).
+
+**Riesgo:** dos pruebas de carrera quedan justo por debajo de su umbral tras el cambio (ver G5 en el ROADMAP).
+- `r017` «funcionalidades mal elegidas pierden dinero». Medido con 36 semillas, antes de G4 la diferencia ya era solo del −1,3 % (dentro del ruido de una carrera, ±10–20 %); después, +0,3 %.
+- `staffcost`: 0,598 frente a 0,6.
+
+No se han cambiado sus expectativas.
+
 ### Q-015 — ¿Reescalar la economía a largo plazo? (R-018) — **Respondida por la revisión EC (D-193 a D-199), pendiente de que el propietario la juegue**
 El dinero pasa de unos 200 k (año 1) a 1,9 M (año 3) y 7,6 M (año 10) en el simulador. A partir del año 3
 casi nada cuesta. **Recomendación:** que los costes fijos de la oficina y los sueldos crezcan con el
@@ -2137,7 +2194,7 @@ Con notas de 2,8 a 4,8 el estudio sigue con dinero a los 108 días. La ventana d
 bien cómo salir. **Recomendación:** no endurecer el modo normal. Si se quiere reto, un modo «exigente»
 opcional al crear la partida. Afecta a la visión del juego.
 
-> **Pendientes de confirmar por el propietario:** D-232 a D-234 (31-12: opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
+> **Pendientes de confirmar por el propietario:** D-232 a D-235 (31-12: decisiones de reparto según el juego; opción no disponible explicada, ventas visuales, investigación a pantalla completa y más cara). D-228 a D-231 (notas del 30-12: oficina amueblada, ideas, mapa de investigación y elecciones con más peso). D-223 a D-227 (notas del 29-12: salas, ventas a la vista, ventas más largas, editoriales y segundo equipo). D-212 a D-215 (rediseño de interfaz, Decorar y orientación; `docs/INTERFAZ.md`). D-204 a D-211 (notas del iPhone, bloques 1–8). D-193 a D-199 (revisión de economía, progresión y desbloqueos; diseño y medidas en `docs/ECONOMIA.md`). D-183 a D-192 (progresión tecnológica e industria del hardware; diseño y medidas en `docs/HARDWARE.md`). D-169 a D-176 (simplificación de la interfaz; análisis, medidas y mapa de funciones en `docs/UX_SIMPLIFICACION.md`). D-177 a D-182 y las preguntas Q-015 y Q-016 (pulido; hallazgos en `docs/PULIDO.md`).
 
 ### Q-014 — ¿Cómo debe funcionar «Base sólida»? — **Pendiente del propietario**
 - **Opción A (recomendada):** que el resto del proyecto acumule un 15–30 % menos de deuda, y aceptar `tech_shortcut` como decisión **contextual**: con prisa gana el atajo, con tiempo de sobra gana la base sólida, y la pregunta de fondo es cuánto tiempo tienes. Es como el plan de pulido o el bug crítico (D-158).
