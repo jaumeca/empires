@@ -4,6 +4,13 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — 0.54.0 integrada en `despliegue` (sin publicar)
+
+- Autorizada por el titular («venga intégrala»). Versión 0.54.0, compilación 5400 (`package.json` e iOS; Android la toma de `package.json`).
+- `despliegue` avanza por fast-forward a `00732d4`, el mismo commit que `desarrollo`.
+- Compilación de producción desde ese commit: `webprod` 13/13 y primeros minutos sin errores.
+- `production-web` no se ha tocado: la web sigue en 0.53.0.
+
 ## 2027-01-01 — Integración y pruebas completas de la expansión (X5)
 
 - **Fallo real encontrado por la batería:** si el juego salía dentro de una tanda de horas, la ventana de la actividad llegaba a abrirse para un juego ya publicado. Ahora la actividad se pierde en el mismo momento de publicar (`market.ts`) y la interfaz nunca abre la de un juego que no esté en desarrollo.
