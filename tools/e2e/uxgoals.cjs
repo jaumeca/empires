@@ -85,11 +85,22 @@ const WINDOWS = [
 async function taps(page, sels, again = true) {
   for (const sel of sels) {
     // The world can ask something at any moment (a decision): a player answers it and starts the route again.
-    if (again && (await page.evaluate(() => window.__empires.ui.modalKind === 'decision'))) { await calm(page); await page.waitForTimeout(200); return taps(page, sels, false); }
+    // X4 (D-242): so can the team (an activity opens by itself); a player sets it aside with «Later» and goes on.
+    if (again && (await page.evaluate(() => ['decision', 'activity'].includes(window.__empires.ui.modalKind)))) { for (let k = 0; k < 4; k++) { await calm(page); await page.waitForTimeout(450); if (!(await page.evaluate(() => ['decision', 'activity'].includes(window.__empires.ui.modalKind)))) break; } return taps(page, sels, false); }
     const el = page.locator(sel).first();
     if (!(await el.isVisible().catch(() => false))) return { ok: false, why: `${sel} not visible (open: ${await page.evaluate(() => window.__empires.ui.modalKind ?? '-')}; ${await page.evaluate(() => [...document.querySelectorAll('.backdrop [id^=hub-]')].map((e) => e.id).join(','))})` };
     const why = await el.click({ timeout: 4000 }).then(() => null, async () => `${sel} covered by «${await page.evaluate(() => window.__empires.ui.modalKind ?? document.querySelector('.backdrop')?.className ?? '?')}»`);
-    if (why && /decision/.test(why)) { await calm(page); await page.waitForTimeout(200); await el.click({ timeout: 4000 }); } // the world asked something: answer, then go on
+    if (why && /decision|activity/.test(why)) { // the world asked something: answer (or set the activity aside), then go on
+      // Answering can uncover what was waiting behind (an activity opens once the window in front closes), and with two
+      // games at 1x another question can come a moment later: a player answers each and taps again (up to three times).
+      let again2 = null;
+      for (let tries = 0; tries < 3; tries++) {
+        for (let k = 0; k < 4; k++) { await calm(page); await page.waitForTimeout(450); if (!(await page.evaluate(() => ['decision', 'activity'].includes(window.__empires.ui.modalKind)))) break; }
+        again2 = await el.click({ timeout: 4000 }).then(() => null, async () => `${sel} still covered after answering ` + JSON.stringify(await page.evaluate((q) => { const E = window.__empires; const r = document.querySelector(q).getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { modal: E.ui.modalKind, activity: E.game.state.activity?.kind ?? null, decision: E.game.state.pendingDecision?.kind ?? null, top: top && (top.id || top.className || top.tagName), log: E.ui.modalLog.slice(-6) }; }, sel)));
+        if (!again2 || !/"modal":"(decision|activity)"/.test(again2)) break;
+      }
+      if (again2) return { ok: false, why: again2 };
+    }
     else if (why) return { ok: false, why };
     await page.waitForTimeout(350);
   }

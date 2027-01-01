@@ -1820,7 +1820,8 @@ export class GameUI {
   private activityCalling = false;
   private openActivityWhenFree(): void {
     const a = this.state.activity;
-    if (!a || a.snoozedUntil !== undefined) { this.activityCalling = false; return; }
+    const ap = a && this.state.projects.find((x) => x.id === a.projectId);
+    if (!a || a.snoozedUntil !== undefined || !ap || ap.phase === 'released') { this.activityCalling = false; return; }
     if (this.modal || this.decor.active || this.state.pendingDecision) { this.activityCalling = true; return; }
     this.activityCalling = false;
     this.showActivity();

@@ -81,6 +81,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('everyone moves on walkable floor in the bigger studio', hits.length === 0, hits.slice(0, 3).join(','));
   await page.click('[data-speed="0"]');
   await page.screenshot({ path: path.join(out, 'studio-team.png') });
+  // X4 (D-242): the team's activity opens by itself while the game is in development; set it aside (it waits).
+  if (await page.isVisible('#activity-card')) { await page.click('#activity-card .close'); await page.waitForTimeout(250); }
   await page.click('#hud-menu'); await page.click('text=Guardar ahora');
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(1800);

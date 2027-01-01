@@ -101,7 +101,9 @@ describe('no dominant identity (career simulator)', () => {
   it('each identity can go worse than having none; none is a money machine', async () => {
     const { career, STRATEGIES } = await import('../../tools/sim-runner/careers');
     const A = STRATEGIES.find((s) => s.name.startsWith('A'))!;
-    const base = Array.from({ length: 8 }, (_, i) => career(1500 + i, A, 730).money);
+    // X5 (D-242, Q-017 procedure): on 8 seeds «can go worse» hung on one seed (U: 1 of 8 before X4, 0 of 8 after); on 24
+    // it is 5 / 2 of 24, the mean +4 % / +6 %. Same claims, more evidence.
+    const base = Array.from({ length: 24 }, (_, i) => career(1500 + i, A, 730).money);
     for (const pre of ['U', 'V', 'W']) {
       const X = STRATEGIES.find((s) => s.name.startsWith(pre))!;
       const rel = base.map((b, i) => career(1500 + i, X, 730).money / b - 1);

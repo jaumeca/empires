@@ -64,6 +64,9 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   await page.evaluate(() => { for (let i = 0; i < 40; i++) { const g = window.__empires.game; const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[0].id }); else g.tick(); } });
   for (let i = 0; i < 4 && (await page.evaluate(() => !!window.__empires.game.state.pendingDecision)); i++) { await page.keyboard.press('1'); await page.waitForTimeout(200); }
   for (let i = 0; i < 4 && (await page.isVisible('.card .close')); i++) { await page.click('.card .close'); await page.waitForTimeout(150); }
+  // X4 (D-242): an activity the team started in those hours opens by itself a moment later; set it aside.
+  await page.waitForTimeout(800);
+  if (await page.isVisible('#activity-card')) { await page.click('#activity-card .close'); await page.waitForTimeout(250); }
   await page.keyboard.press('t'); await page.waitForTimeout(300);
   check('the card explains the current mix', await page.isVisible('#roles-mix'), await page.evaluate(() => { const s = window.__empires.game.state; const p = s.projects.find((x) => x.id === s.activeProjectId); return JSON.stringify(p && { ph: p.phase, w: p.workDone }); }));
   await page.click(`.member[data-member="${empId}"]`); await page.waitForTimeout(300);
@@ -78,6 +81,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   for (let i = 0; i < 4 && (await page.isVisible('.backdrop')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
   const stuck = await page.evaluate(() => window.__empires.ui.modalKind ?? null);
   if (stuck) console.log(`note: «${stuck}» stayed open after Escape`);
+  // X4 (D-242): an activity the team started in those hours opens by itself a moment later; set it aside.
+  if (await page.isVisible('#activity-card')) { await page.click('#activity-card .close'); await page.waitForTimeout(250); }
   await page.click('#hud-menu'); await page.click('text=Guardar ahora');
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(1800);

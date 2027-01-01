@@ -230,13 +230,17 @@ describe('non-dominance with the career simulator (D-099)', () => {
   const seeds = [1600, 1601];
   const money = (code: string) => mean(seeds.map((sd) => career(sd, STRATEGIES.find((s) => s.name.startsWith(code + ' '))!, 365 * 4).money));
   it('multiplatform where the players like the game pays; every platform always, or a bad fit, does not pay much more than PC alone', () => {
-    const z = money('Z'), pm = money('PM'), pa = money('PA');
-    const pz = money('PZ'), pb = money('PB');
+    // X5 (D-242, Q-017 procedure): on 2 seeds PM/Z swung with any change of the careers' path (1.074 before X4, 1.000
+    // after); on 12 seeds it is 1.104 / 1.076 (per seed 0.96–1.21), on these 6 about 1.08. Same limits, more evidence.
+    const six = [1600, 1601, 1602, 1603, 1604, 1605];
+    const money6 = (code: string) => mean(six.map((sd) => career(sd, STRATEGIES.find((s) => s.name.startsWith(code + ' '))!, 365 * 4).money));
+    const z = money6('Z'), pm = money6('PM'), pa = money6('PA');
+    const pz = money6('PZ'), pb = money6('PB');
     expect(pm).toBeGreaterThan(z * 1.03);
     expect(pm).toBeLessThan(z * 1.3);
     expect(pa).toBeLessThan(pm);
     expect(pb).toBeLessThan(pz * 1.06);
-  }, 120000);
+  }, 600000);
   it('blind exclusives lose; porting everything is no money machine', () => {
     const z = money('Z');
     expect(money('PX')).toBeLessThan(z);

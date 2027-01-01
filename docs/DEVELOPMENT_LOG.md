@@ -4,6 +4,16 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — Integración y pruebas completas de la expansión (X5)
+
+- **Fallo real encontrado por la batería:** si el juego salía dentro de una tanda de horas, la ventana de la actividad llegaba a abrirse para un juego ya publicado. Ahora la actividad se pierde en el mismo momento de publicar (`market.ts`) y la interfaz nunca abre la de un juego que no esté en desarrollo.
+- **Móvil de 320 px:** el corazón de los fans ensanchó la píldora del dinero y el control de tiempo se salía por la derecha. En pantallas de 340 px o menos se quita la moneda (como ya pasaba con texto muy grande) y, con texto muy grande, esas dos píldoras usan el tamaño grande.
+- **Lluvia de ideas y opiniones:** seis tarjetas en dos filas de tres en el ordenador (antes, cinco y una, con el texto apretado), y en el resultado «cuánto importaba» va en su propia línea.
+- **Pruebas del navegador ajustadas a la ventana que se abre sola** (se aparta como haría el jugador; mismas comprobaciones): `expansion`, `teams2`, `roles`, `uxgoals`. En `uxgoals`, además, con dos juegos a 1x llegan a veces dos decisiones seguidas: la ruta responde hasta tres, como haría el jugador.
+- `run-all.sh` incluye ya `fans`, `plancontrols` e `insight` (creadas en X1–X3 y que no estaban en la lista). `petcare` y `hardware` esperaban el formato de guardado 20; desde D-238 es el 21.
+- **Dos pruebas de carrera** con más semillas (procedimiento de Q-017; medidas antes y después en D-242): `platforms` (6 semillas en vez de 2) e `identity` (24 en vez de 8). Los límites no cambian.
+- Resultados en D-242 y en el informe final (`docs/INFORME_EXPANSION.md`).
+
 ## 2027-01-01 — Minijuegos con participación obligatoria (D-242), paso X4
 
 - `activities.ts`:

@@ -90,6 +90,8 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   const paused = await page.evaluate(async () => { const E = window.__empires, s = E.game.state; E.ui.setSpeed(0); const a = [s.tick, s.contracts.active?.done]; await new Promise((r) => setTimeout(r, 1500)); return a[0] === s.tick && a[1] === s.contracts.active?.done; });
   check('pause freezes both activities', paused);
   // Save and reload.
+  // X4 (D-242): the team's activity opens by itself while the game is in development; set it aside (it waits).
+  if (await page.isVisible('#activity-card')) { await page.click('#activity-card .close'); await page.waitForTimeout(250); }
   await page.click('#hud-menu'); await page.click('text=Guardar ahora');
   await page.goto(`${base}/?debug`);
   await page.waitForTimeout(2000);

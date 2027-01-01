@@ -1392,3 +1392,6 @@ html:not(.b7-off) .pp-switch button { min-height: 44px; }
 @media (max-width: 520px) { .fans-seg { margin: -3px -10px -3px 0; padding: 0 10px 0 7px; gap: 3px; } .fans-seg .fans-n { font-size: calc(13px * var(--ts, 1)); } .fans-seg img.px { width: 16px; height: 16px; } }
 @media (max-width: 360px) { .fans-seg { margin-right: -8px; padding: 0 8px 0 6px; } }
 .res-fans { padding: 1px 8px; font-size: calc(12px * var(--ts, 1)); vertical-align: middle; } .res-fans img.px { width: 14px; height: 14px; }
+/* X5: the smallest phones (≤ 340 px) — the fans heart made the money pill a few pixels too wide; the coin goes, as at text xl. */
+@media (max-width: 340px) { .status-pill > img { display: none; } .fans-seg { min-width: 0; gap: 3px; } }
+@media (max-width: 340px) { html.text-xl .status-pill, html.text-xl .time-ctl { --ts: 1.15; } } /* only these two pills, only there: the rest keeps xl */

@@ -956,3 +956,5 @@ html[data-screen] .toasts { z-index: 25; }
 .act-worth small { margin-left: 4px; font-size: calc(10.5px * var(--ts, 1)); color: var(--ink-soft); font-weight: 800; white-space: nowrap; }
 
 .act-cards.solved .act-card:has(.act-worth):has(.act-mine) { padding-bottom: 22px; }
+/* X4: six ideas or reports read as two rows of three (not five and one) where there is room. */
+@media (min-width: 900px) { .card.activity.m-pick .act-cards:not(.solved) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -2505,6 +2505,19 @@ Sin la curva de compradores, a 10 años la diferencia era del +9,4 %. La diferen
 - `activities.test.ts` (8): que salen unas pocas por juego y todas distintas; que nadie juega por el jefe (aplazar, que vuelva sola, que se pierda al publicar sin efectos); que cada tipo sale del juego (mundos, sonidos, niveles, casillas raras, tableros siempre resolubles con la mejor ruta puntuando 1); que jugar bien mejora y mal empeora en los seis tipos; que el experto señala una pieza y no toda la respuesta, y suaviza; respuestas validadas; registro.
 - `e2e/activities.cjs` (ordenador, móvil horizontal y vertical): se abre sola, «Luego», vuelve a los 2 días, cada mecánica jugada con ratón o dedo, la mejor respuesta saca un 10, casillas de al menos 36 px, la ventana cabe, recarga, y se pierde si el juego sale antes.
 
+**Añadido en X5 (integración):**
+- **Se pierde al publicar, en el acto:** antes se perdía al día siguiente, y si el juego salía dentro de una misma tanda de horas la ventana llegaba a abrirse para un juego ya publicado (lo destapó la batería `launch` y `crew`). Ahora `releaseProject` la da por perdida en el momento, y la interfaz nunca abre una actividad de un juego que no esté en desarrollo.
+- **Pruebas del navegador de otras partes del juego:** las que avanzan la producción y después tocan botones se encuentran ahora la ventana de la actividad, igual que una decisión. Se apartan como haría el jugador (la cierran o pulsan «Luego») y siguen con sus mismas comprobaciones: `expansion`, `teams2`, `roles` y `uxgoals`.
+- **Dos pruebas de carrera al límite** (procedimiento de Q-017, confirmado por el titular): cambiar el camino de las carreras (ya no se juega ninguna actividad en el simulador) movió dos afirmaciones medidas con pocas semillas. Se midió con más semillas antes y después de X4 (`tools/sim-runner/x5.report.ts`):
+
+| Afirmación | Antes de X4 | Después | Prueba ahora |
+|---|---|---|---|
+| Multiplataforma donde gusta rinde más que solo PC (PM/Z, 12 semillas) | 1,104 | 1,076 (por semilla 0,96–1,17) | mismos límites (> 1,03 y < 1,3) con 6 semillas en vez de 2 (con 2: 1,074 → 1,000) |
+| Adaptarlo todo no rinde más que multiplataforma (PA/PM) | 0,888 | 0,881 | igual |
+| Una identidad puede salir peor que ninguna (U, 24 semillas) | 5 de 24 | 2 de 24 (media +6 %) | mismas afirmaciones con 24 semillas en vez de 8 (con 8: 1 → 0) |
+
+  Los límites no cambian. Las dos pruebas tardan unos 3 minutos más.
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 

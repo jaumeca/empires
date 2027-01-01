@@ -1,4 +1,5 @@
 import { crewRelease } from './crew';
+import { lapseActivity } from './activities';
 import { noteWeekRevenue } from './salesBoard';
 import { familyBonus, knowWeek, specialtyReach } from './knowhow';
 import { licensingWeek } from './engine';
@@ -177,6 +178,8 @@ export function releaseProject(state: GameState, p: Project, founder: Empirian, 
   // B5 (D-208): a minigame moves the studio's name half as much (no reputation by churning out minis).
   state.company.reputation = Math.max(0, Math.min(100, state.company.reputation + (averageScore - famePar(state.company.reputation)) * 4 * (p.size === 'mini' ? SIM_CONFIG.mini.milestoneWeight : 1)));
   founder.activity = 'celebrating';
+  // X4 (D-242): an activity still waiting for this game is lost now (nothing played for the boss, no effect).
+  if (state.activity?.projectId === p.id) lapseActivity(state, state.activity, emit);
   gainXp(state, founder, 'management', C.progression.managementPerRelease, emit);
   relationsRelease(state, p, emit);
   carryDebt(state, p);
