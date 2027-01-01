@@ -4,6 +4,13 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — 0.54.0 publicada en empires.top
+
+- Autorizada por el titular («Publicar en la web»).
+- Candidata desde `despliegue` `00732d4` (paquete `396de89a…`, 30 archivos): `web-preflight` correcto, `webprod` 13/13, primeros minutos sin errores.
+- `production-web`: push normal `c443e3c..026220d`, sin forzar; solo archivos compilados, idénticos a la candidata (`release.mjs publish`).
+- Web real: `site-check` 14/14 en escritorio y móvil (versión `0.54.0 · 00732d4`, partida guardada y recuperada, sin errores). Registrada en `WEB_RELEASES.md`.
+
 ## 2027-01-01 — 0.54.0 integrada en `despliegue` (sin publicar)
 
 - Autorizada por el titular («venga intégrala»). Versión 0.54.0, compilación 5400 (`package.json` e iOS; Android la toma de `package.json`).
