@@ -1105,6 +1105,19 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 - Despedir, subir el sueldo a mano, primas, reuniones y ascensos siguen igual. Un ascenso pedido se responde sí o no.
 - Irse es raro y siempre por un motivo que se ve: mal pagado o muy desanimado. Primero avisa, con el motivo, la fecha a partir de la que podría irse y un botón que lo arregla en su ficha. Hay cuatro semanas de margen.
 
+**Trabajadores menos exigentes `[IMPLEMENTADO]` (D-239).** El equipo no pide atención cada pocos días:
+- **Lo que sienten que valen** sigue a lo justo poco a poco, a lo largo de semanas. Subir de nivel o que el estudio se haga famoso no los vuelve descontentos de golpe.
+- **El estudio paga solo.** Cada aniversario hay una revisión: lo que valen ahora, algo por antigüedad y algo más si han tenido un buen año. Entre revisiones solo hay un ajuste si alguien se siente claramente por debajo. Con poco dinero en el banco, la revisión espera, y lo entienden durante un tiempo.
+- **Los problemas van por niveles, con tiempo:**
+  - Primero, una pista en su ficha.
+  - A las dos semanas, un aviso discreto, que agrupa a todos los que estén igual.
+  - A las seis semanas, urgente: podría irse cuatro semanas después.
+  - Arreglarlo (pagar lo justo o una charla) lo resuelve al momento.
+- **El ánimo baja a la mitad de velocidad de lo que sube.**
+- **Un ascenso pedido queda abierto hasta que se responde.** Hay un solo recordatorio y un pequeño peso mientras espera; nunca se vuelve a pedir una y otra vez.
+- **El cansancio de varios se avisa en un solo mensaje.**
+- **Sigue habiendo profundidad.** Pagar poco a propósito, un mal ambiente o no responder sigue teniendo consecuencias, más tarde y en proporción. Pagar bien sube el ánimo y el rendimiento.
+
 ### 41.3 Decoración para el dedo `[IMPLEMENTADO]` (D-206)
 - Se arrastra una pieza con el dedo y se suelta donde va; unas baldosas verdes marcan dónde cabe.
 - Girar, guardar, vender y deshacer, a mano, para cualquier pieza.

@@ -2336,6 +2336,72 @@ Sin la curva de compradores, a 10 años la diferencia era del +9,4 %. La diferen
   - La de compras comprueba la curva.
 - e2e: `fans.cjs` (27 comprobaciones en escritorio, móvil horizontal y móvil vertical).
 
+## D-239 — Trabajadores menos exigentes: el estudio paga solo, los problemas van por niveles y con tiempo [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2027-01-01 · **Estado:** [PROPUESTA] implementada, pendiente de que el titular la juegue
+
+**Pedido del titular:** «No quiero tener que revisar sueldos, necesidades y problemas de los empleados cada tres días». Pide que el comportamiento sea realmente menos exigente, no que se oculten los avisos, manteniendo la profundidad, y estudiar primero cómo funciona todo.
+
+**Estudio previo** (`tools/sim-runner/workers.report.ts`, 6 semillas, 5 años, cinco estudios y dos jefes: uno pasivo, que no mira al equipo, y uno atento, que lo arregla todo al momento). Con el jefe pasivo:
+- **Las peticiones de ascenso eran el mayor ruido.** Caducaban a los 14 días con un castigo de ánimo y se repetían cada 120. En un estudio mediano: 8,5 al año, con algo que pedía atención cada 12 días de media (el 18 % de las semanas).
+- **La gente se iba estando contenta.** El ánimo medio estaba entre 88 y 95, y aun así se marchaban por sueldo (0,1 a 0,5 personas por persona y año). Subir de nivel (+125 €/semana, cerca de un +30 %) o la fama del estudio cambiaban de golpe lo que era justo. La persona pasaba a estar mal pagada al instante; el aviso llegaba antes que la subida automática (que esperaba 120 días), y cuatro semanas después había un 80 % semanal de que se fuera.
+- **Unas 2 subidas por persona y año**, cada una con su aviso, y entre el 28 % y el 38 % del tiempo por debajo de lo justo.
+- **El ánimo casi nunca era el problema:** el tiempo por debajo de 30 era del 0 %.
+
+**Cambios** (`hr.ts`, `team.ts`, `step.ts`, `config.hr`, `config.office`):
+1. **Lo que sienten que valen** (`expect`) empieza en lo que aceptaron al entrar y sigue a lo justo poco a poco: un 6 % de la diferencia cada semana, así que un salto se nota en dos o tres meses. El ánimo y el descontento se miden contra eso, no contra el mercado de hoy. Un recorte hecho por el jugador sí se nota al momento.
+2. **El estudio paga solo:**
+   - **Revisión en cada aniversario:** lo que valen ahora, +1 % por año de antigüedad (hasta +3 %) y +1 % si un juego con 7,5 o más salió estando ellos. Los aniversarios están repartidos, así que las subidas no coinciden.
+   - **Entre revisiones, un ajuste** solo si alguien se siente claramente por debajo (menos del 90 %), y nunca a menos de 90 días del último cambio.
+   - **Si el dinero no llega** (menos de 6 semanas de nóminas en el banco), la revisión espera y lo entienden durante un tiempo; su ficha lo dice. Si la espera se alarga, lo que sienten que valen se aleja de lo que cobran y aparece el problema, con su calendario.
+3. **Los problemas van por niveles**, según el tiempo que llevan:
+   - **Nivel 1:** una pista en su ficha, sin aviso.
+   - **Nivel 2, a las 2 semanas:** una necesidad, con un aviso discreto que agrupa a todos los que estén igual.
+   - **Nivel 3, a las 6 semanas:** urgente; podría irse a partir de 4 semanas después.
+   - Hay tiempo de sobra: 10 semanas como mínimo antes de una marcha (antes, 4).
+   - Se resuelve al arreglarlo: pagar lo justo, o una charla que les levante el ánimo.
+   - Irse por sueldo, tras el aviso urgente: 50 % semanal (antes 80 %).
+   - Una partida antigua con un aviso ya dado lo conserva como urgente.
+4. **El ánimo, por debajo de «contento» (65), baja a la mitad de velocidad** de lo que sube; por encima, como siempre.
+   - Primero se probó a que bajara despacio en todos los niveles. El ánimo medio pasó de 91 a 99, porque las alegrías no se gastaban nunca, y la oficina y el ambiente dejaban de notarse. Además movía la prueba de multiplataforma: una semilla pasaba de 1,25 a 1,14, por el cambio de notas.
+   - Con el umbral de 65, el ánimo medio vuelve a 91 y esa prueba da los mismos valores que antes.
+5. **Un ascenso pedido queda abierto hasta que se responde.** Hay un solo recordatorio a los 60 días y, desde entonces, −4 en su ánimo objetivo. Nunca se vuelve a pedir. Tras un «no», hay un tiempo de decepción y no vuelve a pedirlo hasta pasado un año.
+6. **Avisos agrupados:** uno por nivel y paga, y uno para varios cansados en pocos días. Las subidas siguen en un solo aviso discreto por paga.
+
+**Medido** (jefe pasivo, antes → ahora; «semanas» son las semanas con algo que pide atención):
+
+| Estudio | Avisos de descontento/año | Marchas/año | Peticiones de ascenso/año | Semanas | Subidas por persona y año | Dinero a 5 años |
+|---|---|---|---|---|---|---|
+| Pequeño (1–2) | 0,6 → 0 | 0,4 → 0 | 1,4 → 0,2 | 4 % → 0 % | 1,93 → 1,50 | −2 % |
+| Mediano (6) | 1,1 → 0 | 0,4 → 0 | 8,5 → 1,0 | 18 % → 2 % | 1,95 → 1,48 | +1 % |
+| Grande (9) | 2,5 → 0 | 0,7 → 0 | 5,8 → 1,6 | 14 % → 3 % | 2,12 → 1,47 | −6 %* |
+| Con dificultades | 0,7 → 0 | 0,3 → 0 | 6,7 → 0,8 | 13 % → 2 % | 1,90 → 1,32 | +1 % |
+| Rentable y generoso (1,15×) | 0 → 0 | 0 → 0 | 6,5 → 1,5 | 11 % → 3 % | — | +1 % |
+| Sin dinero (6 personas, juegos que apenas venden) | 0,9 → 0 | 0,3 → 0 | 9,0 → 1,0 | 17 % → 2 % | 1,93 → 1,46 | −3 % |
+| **Mala gestión: paga 0,75×** | 17,3 → 14,6 | 17,0 → 7,0 | — | 33 % → 27 % | — | +7 % |
+
+\* La nómina del estudio grande es casi igual (con jefe atento: 948 k → 953 k; dinero +5 %). La diferencia de dinero viene de dos semillas que siguen caminos distintos: ese estudio empieza grandes producciones según el dinero que tiene.
+
+- Pagar mal sigue teniendo consecuencias, más tarde y en proporción: la gente se marcha (4 por persona y año, antes 10), el ánimo es más bajo (76 frente a 93–97) y hay avisos frecuentes.
+- La prueba de no dominancia (ni pagar mucho más ni mucho menos es siempre mejor) sigue pasando.
+- Con jefe atento los números son parecidos a antes. La diferencia está en que el jugador ya no necesita serlo.
+- Límites de la medición:
+  - El ánimo del simulador está casi siempre alto, así que las caídas rápidas no se pueden ver ni antes ni después. Lo cubre una prueba unitaria.
+  - El simulador no consigue una falta de dinero larga sin quebrar: el dinero estuvo justo entre el 2 % y el 3 % de los días. La espera de la revisión por falta de dinero también se comprueba con una prueba unitaria.
+
+**Pruebas:**
+- `hr.test.ts`: 28 pruebas, 7 de ellas nuevas o rehechas:
+  - Un recorte se nota en el siguiente día de paga, y después pasa a necesidad y a urgente.
+  - Un salto de valor se nota en semanas y el ajuste llega antes de cualquier problema.
+  - El ascenso queda abierto.
+  - Primero una pista, luego una necesidad y luego urgente; la marcha llega como mínimo 10 semanas después.
+  - Un aviso para varios; una partida antigua conserva la urgencia.
+  - Sin dinero, la revisión espera.
+  - Antigüedad y buen año.
+  - El ánimo baja despacio solo por debajo de «contento».
+- Las pruebas anteriores de «avisa el primer día», «la petición caduca» y «sube a la primera paga» describían justo lo que el titular pidió cambiar; se rehicieron con la regla nueva, comprobando lo mismo o más.
+- `e2e/hr.cjs`: 49/49. La preparación ahora simula semanas de sueldo bajo, porque los avisos ya no llegan al instante.
+- Unitarias: 1220/1220.
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 

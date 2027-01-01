@@ -108,6 +108,14 @@ export interface EmpirianHr {
   salaryDay?: number;
   /** B2 (D-205): work anniversaries already reviewed (the yearly raise comes on the payday after). */
   reviewed?: number;
+  /** X6 (D-239): what they feel they are worth — it follows what is fair slowly (weeks), so a jump is not felt at once. */
+  expect?: number;
+  /** X6 (D-239): something has been wrong for them since this day (pay or mood), and how far it has been told (2 need, 3 urgent). */
+  concern?: { why: 'pay' | 'mood'; since: number; told?: 2 | 3 };
+  /** X6 (D-239): their yearly review is waiting for the studio's money to recover (since this day). */
+  reviewWait?: number;
+  /** X6 (D-239): the one reminder of a promotion request still unanswered was given. */
+  reminded?: boolean;
 }
 export interface EmpirianLogEntry { day: number; key: string; params?: Record<string, string | number> }
 

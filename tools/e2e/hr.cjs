@@ -38,8 +38,11 @@ async function run(browser, label, ctxOpts) {
     s.empirians[0].skills.design = 2; s.empirians[0].skills.tech = 5; // a team heavy on code: design is the gap
     lia.hiredDay = s.day - 400; lia.skills.tech = 6.6;
     teo.skills.tech += 2; teo.hiredDay = s.day - 100;
+    teo.hr.expect = 560; // X6 (D-239): he grew weeks ago and feels it by now (what he feels he is worth follows slowly)
     lia.hr.ask = { kind: 'promotion', day: s.day, title: 'senior' };
     mar.salary = 260;
+    // X6 (D-239): underpaid for two months already (trouble is told by levels over weeks): urgent now.
+    mar.hr.concern = { why: 'pay', since: s.day - 60, told: 3 }; mar.hr.warnDay = s.day - 14;
     // A candidate who would cover a gap.
     fit('desk_basic');
     s.hiring.candidates.push({ id: 'C1', name: 'Noa', appearance: { skin: 3, hairStyle: 5, hairColor: 2, top: 1, topColor: 3, pantsColor: 1, accessory: 0 }, baseSkills: { tech: 2, design: 7, creativity: 6, management: 3 }, trait: 'curious', salary: 450, expiresDay: 999 });
@@ -104,7 +107,7 @@ async function run(browser, label, ctxOpts) {
   await page.waitForTimeout(300);
   const fixed = await page.evaluate(() => { const E = window.__empires, e = E.game.state.empirians[3]; return { warn: !!document.querySelector('#hr-unhappy'), salary: e.salary }; });
   check(`${label}: after the fix the warning is gone`, !fixed.warn && fixed.salary > 260, JSON.stringify(fixed));
-  await page.evaluate(() => { const e = window.__empires.game.state.empirians[3]; e.salary = 260; e.hr.salaryDay = -99; window.__empires.ui.showEmpirian(e.id); });
+  await page.evaluate(() => { const e = window.__empires.game.state.empirians[3]; e.salary = 260; e.hr.salaryDay = -99; e.hr.concern = { why: 'pay', since: -60, told: 3 }; window.__empires.ui.showEmpirian(e.id); });
   await page.waitForTimeout(300);
   const slid = await page.evaluate(() => { const r = document.querySelector('#hr-salary'); r.value = r.max; r.dispatchEvent(new Event('input', { bubbles: true })); return { mood: document.querySelector('#hr-pay-mood').textContent, applyOn: !document.querySelector('#hr-salary-apply').disabled, value: Number(r.value) }; });
   check(`${label}: moving the slider updates how it would feel before applying`, /Bien pagad/.test(slid.mood) && slid.applyOn, JSON.stringify(slid));

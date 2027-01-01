@@ -7,7 +7,7 @@ import { record } from './core/ledger';
 import { researchDay, techMomentsDay, techUpkeep, topicsDay } from './systems/research';
 import { guideDay } from './systems/tutorial';
 import { careerDay, favouriteDay } from './systems/careerPath';
-import { hrWeek, payMoodShift } from './systems/hr';
+import { hrWeek, moodDrift, payMoodShift } from './systems/hr';
 import { gameWorkers, mainTeam, secondGameLead, sideActivity, sideTeam, twoFrontsFactors } from './systems/teams';
 import { legacyDay } from './systems/legacy';
 import { goalsDay } from './systems/goals';
@@ -144,7 +144,7 @@ function dayBoundary(state: GameState, emit: EventSink): void {
       e.energy = Math.min(C.energy.max, e.energy + fx.coffee);
       emit({ type: 'coffee', empirianId: e.id, severity: 'info' });
     }
-    e.morale += (target + payMoodShift(state, e) - e.morale) * C.office.moraleDrift; // M7: pay against worth
+    e.morale = moodDrift(e.morale, target + payMoodShift(state, e)); // M7: pay against worth; X6 (D-239): sinks slower
   }
   // Running costs of the office (electricity, coffee…), rent (AW.E.1) and tools (0.30.0): accrued above, paid weekly (M5).
 

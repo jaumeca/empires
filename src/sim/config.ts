@@ -440,10 +440,39 @@ export const SIM_CONFIG = {
     /** B2 (D-205): four weeks' warning, then a one-in-four chance each payday (was 14 days and 0.4). */
     quitWarnDays: 28,
     quitChance: 0.25,
-    /** Underpaid people already have offers: after the warning they go sooner (otherwise paying little wins). */
-    quitChancePay: 0.8,
+    /** Underpaid people already have offers: after the warning they go sooner (otherwise paying little wins). X6 (D-239): was 0.8. */
+    quitChancePay: 0.5,
     /** B2 (D-205): a raise that comes on its own (no request to answer): a little joy. */
     autoRaiseMorale: 3,
+    /**
+     * X6 (D-239): less demanding people. What they feel they are worth follows what is fair slowly
+     * (this share of the gap each week: a jump in worth is felt over two or three months, never at once).
+     */
+    expectWeekly: 0.06,
+    /** The studio pays on its own: a yearly review on each work anniversary, and a catch-up only if someone feels clearly behind (below this). */
+    catchUp: 0.9,
+    /** Days between two automatic changes for the same person (a catch-up never comes right after another change). */
+    autoEveryDays: 90,
+    /** Yearly review: a little more for loyalty (per year, capped) and for a good year (a game of theirs scoring this much). */
+    tenureDeal: 0.01,
+    tenureDealMax: 0.03,
+    meritDeal: 0.01,
+    meritScore: 7.5,
+    /** With less than this many weeks of payroll in the bank, reviews wait (people understand for a while). */
+    tightWeeks: 6,
+    /** Something wrong for them: felt pay below payLow or morale below moodLow; cleared above payOk / moodOk. */
+    payLow: 0.88,
+    payOk: 0.92,
+    moodLow: 32,
+    moodOk: 38,
+    /** How long before it is a need (a discreet notice) and before it is urgent (they think of leaving, four weeks' warning). */
+    needDays: 14,
+    urgentDays: 42,
+    /** A promotion request stays open: after this many days, a single reminder and a small weight until it is answered. */
+    promoPatienceDays: 60,
+    promoWaitTarget: 4,
+    /** After a «no» (or a promotion), the next request comes no sooner than this. */
+    promoAgainDays: 365,
     resignMorale: 4,
     /** People talk: a studio people leave is less attractive (firing costs 2). */
     resignReputation: 1,
@@ -701,6 +730,12 @@ export const SIM_CONFIG = {
     moraleBase: 52,
     moraleFromAmbiance: 26,
     moraleDrift: 0.05,
+    /**
+     * X6 (D-239): below «content» mood sinks at half the speed it rises (a bad week is not a bad month: the slide
+     * towards unhappy is slow). Above it, it drifts as usual (so a party does not keep everyone at 100 for good).
+     */
+    moraleDriftDown: 0.025,
+    moraleSlowBelow: 65,
   },
 
   pace: {

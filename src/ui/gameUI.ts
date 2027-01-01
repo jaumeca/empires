@@ -61,7 +61,7 @@ import { BOOK_IN, BOOK_OUT, bookYear, monthlyFixed, financeOutlook, profitOf, TA
 import { getTech, HW_BRANCHES, TECH_BRANCHES, TECHS } from '../content/tech';
 import { soundtrackCost } from '../sim/systems/bigProduction';
 import { canStartSide, LEAD_MANAGEMENT, mainTeam, sideActivity, sideLead, sideTeam } from '../sim/systems/teams';
-import { bonusCost, candidateFills, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, openRequests, payRatio, salaryRange, teamGaps, unhappyWhy, type MeetingKind } from '../sim/systems/hr';
+import { bonusCost, candidateFills, concernLevel, fireImpact, hireImpact, isUnhappy, meetingBlock, nextTitle, openRequests, payRatio, salaryRange, teamGaps, unhappyWhy, type MeetingKind } from '../sim/systems/hr';
 import { isClassic, LEGACY, studioIdentity } from '../sim/systems/legacy';
 import { editionBlock, editionCost, patchBlock, productStatus, productVersion, supportDays, supportOf, updateBlock } from '../sim/systems/products';
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
@@ -1175,10 +1175,16 @@ export class GameUI {
           if (e.phase === 'polish') this.toast(t('toast.polish'), 'star', { topic: `progress:${e.projectId}` });
           else if (e.phase === 'production') this.toast(t('toast.production'), 'idea');
           break;
-        case 'energy_low':
+        case 'energy_low': {
           // Pulido: who, and what helps (a relaxed pace drains far less energy) — opens the project to change it.
-          this.toast(t('toast.energy_low', { name: this.state.empirians.find((x) => x.id === e.empirianId)?.name ?? '' }), 'sweat', { go: getActiveProject(this.state) ? 'project' : undefined });
+          // X6 (D-239): people who tire within a few days share one notice (the newer one, with every name, replaces the older).
+          const name = this.state.empirians.find((x) => x.id === e.empirianId)?.name ?? '';
+          if (!this.tired || this.state.day - this.tired.day > 3) this.tired = { day: this.state.day, names: [] };
+          if (name && !this.tired.names.includes(name)) this.tired.names.push(name);
+          const names = this.tired.names;
+          this.toast(names.length > 1 ? t('toast.energy_low_many', { names: listNames(names) }) : t('toast.energy_low', { name }), 'sweat', { go: getActiveProject(this.state) ? 'project' : undefined, topic: 'energy' });
           break;
+        }
         case 'money_low':
           this.toast(t('toast.money_low'), 'alert');
           break;
@@ -1261,9 +1267,19 @@ export class GameUI {
           break;
         }
         case 'hr_unhappy': {
-          // B2 (D-205): the reason and the fix; a tap opens the team (their card has the fix, one tap away).
+          // X6 (D-239): one notice for everyone at the same level this payday — a need is discreet, urgent is not.
+          const people = e.people ?? [{ empirianId: e.empirianId, why: e.why ?? 'mood' }];
+          const names = people.map((x) => this.state.empirians.find((y) => y.id === x.empirianId)?.name).filter(Boolean) as string[];
+          if (!names.length) break;
+          const whys = new Set(people.map((x) => x.why));
+          const why = whys.size > 1 ? 'mixed' : [...whys][0]!;
+          const level = e.level ?? 3;
+          this.toast(t(`toast.hr_${level === 3 ? 'urgent' : 'need'}.${why}`, { names: listNames(names) }), level === 3 ? 'alert' : 'team', { go: 'team', level: level === 3 ? undefined : 'secondary', topic: `hr:${level}` });
+          break;
+        }
+        case 'hr_reminder': {
           const who = this.state.empirians.find((x) => x.id === e.empirianId);
-          if (who) this.toast(t(e.why === 'pay' ? 'toast.hr_unhappy.pay' : 'toast.hr_unhappy.mood', { name: who.name, fair: salaryRange(this.state, who).fair }), 'alert', { go: 'team' });
+          if (who) this.toast(t('toast.hr_reminder', { name: who.name }), 'team', { go: 'team', level: 'secondary' });
           break;
         }
         case 'salary_auto': {
@@ -3459,6 +3475,8 @@ export class GameUI {
   }
 
   // ---------------------------------------------------------------- fans (D-238)
+  /** X6 (D-239): who tired lately (one shared notice). */
+  private tired: { day: number; names: string[] } | null = null;
   private fansShown: number | undefined;
   private fansAnim = 0;
 
@@ -3878,7 +3896,8 @@ export class GameUI {
   private unhappyRow(e: Empirian): HTMLElement | null {
     const s = this.state;
     const why = unhappyWhy(s, e);
-    if (!why) return null;
+    const level = concernLevel(s, e);
+    if (!why || !level) return e.hr?.reviewWait !== undefined ? h('p.hint', { id: 'hr-review-wait' }, t('hr.review_wait')) : null;
     const fair = salaryRange(s, e).fair;
     const from = (e.hr?.warnDay ?? s.day) + SIM_CONFIG.hr.quitWarnDays;
     const fix = why === 'pay'
@@ -3892,9 +3911,12 @@ export class GameUI {
         if (!r.ok) return this.toast(t(`error.${r.error}`), 'alert');
         this.showEmpirian(e.id);
       } }, t('hr.fix.mood'));
-    return h('div.hr-unhappy', { id: 'hr-unhappy', dataset: { why } },
-      h('p.hint.warn', null, t(why === 'pay' ? 'hr.unhappy_pay' : 'hr.unhappy_mood', { name: e.name })),
-      h('p.hint', null, t('hr.leave_from', { day: Math.max(from, s.day) })),
+    // X6 (D-239): by level — a hint, a need, or urgent (with the day they may leave from).
+    const text = level === 3 ? (why === 'pay' ? 'hr.unhappy_pay' : 'hr.unhappy_mood') : `hr.${level === 2 ? 'need' : 'concern'}.${why}`;
+    return h('div.hr-unhappy', { id: 'hr-unhappy', dataset: { why, level: String(level) } },
+      h(level === 3 ? 'p.hint.warn' : 'p.hint', null, t(text, { name: e.name })),
+      level === 3 ? h('p.hint', null, t('hr.leave_from', { day: Math.max(from, s.day) })) : null,
+      e.hr?.reviewWait !== undefined ? h('p.hint', { id: 'hr-review-wait' }, t('hr.review_wait')) : null,
       h('div.row', null, fix));
   }
 

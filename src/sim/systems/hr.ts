@@ -14,6 +14,13 @@ import { getActiveProject } from '../state';
 import { mainTeam, sideTeam } from './teams';
 
 /**
+ * X6 (D-239): less demanding people. What someone feels they are worth follows what is fair slowly
+ * (`expect`), so a jump in worth (a skill level, the studio's fame) is felt over weeks and the studio's
+ * own pay policy (a yearly review, a catch-up when someone feels clearly behind) gets there first.
+ * Trouble (pay or mood) goes by levels over time — a hint in their card, then a need (one discreet,
+ * grouped notice), then urgent (they may leave four weeks later) — so there is always time to act.
+ * A promotion request stays open (one reminder, a small weight until answered), never asked again and again.
+ *
  * People management (M7, 0.42.0). Light by design:
  * - **Pay** against what someone is worth slowly moves their mood (never a cliff).
  * - **Raises come on their own** (B2, D-205): when someone is worth clearly more, their pay
@@ -52,13 +59,40 @@ export function payRatio(s: GameState, e: Empirian): number {
   return e.salary / Math.max(1, marketSalary(s, e) * dealOf(s, e));
 }
 
-/** Where pay pushes their mood (added to the office's morale target), plus a recent «no». */
+/**
+ * X6 (D-239): what they feel they are worth. It starts at what they earn (never above what is fair: nobody
+ * feels underpaid by loading a game or the day they are hired) and follows what is fair week by week.
+ */
+export function feltWorth(s: GameState, e: Empirian): number {
+  const h = hrOf(e);
+  h.expect ??= Math.min(fairSalary(s, e), e.salary ?? 0);
+  return Math.max(1, h.expect);
+}
+
+/** X6 (D-239): their salary against what they feel they are worth (1 = as they expect). Founder: 1. */
+export function feltPay(s: GameState, e: Empirian): number {
+  if (e.salary === undefined || e.id === s.founderId) return 1;
+  return e.salary / feltWorth(s, e);
+}
+
+/** Where pay pushes their mood (added to the office's morale target), plus a recent «no» or a long wait for an answer. */
 export function payMoodShift(s: GameState, e: Empirian): number {
   if (e.salary === undefined || e.id === s.founderId) return 0;
-  const r = payRatio(s, e) - 1;
+  const r = feltPay(s, e) - 1; // X6 (D-239): against what they feel, not today's market
   const beyond = Math.abs(r) <= K().payDeadZone ? 0 : r - Math.sign(r) * K().payDeadZone;
   const snub = (e.hr?.snubUntil ?? 0) > s.day ? -K().snubTarget : 0;
-  return clamp(beyond * K().payMorale, -K().payMoraleCap, K().payMoraleCap) + snub;
+  const waiting = e.hr?.ask && s.day - e.hr.ask.day >= K().promoPatienceDays ? -K().promoWaitTarget : 0;
+  return clamp(beyond * K().payMorale, -K().payMoraleCap, K().payMoraleCap) + snub + waiting;
+}
+
+/**
+ * X6 (D-239): one day of mood drifting towards where the office and their pay pull it. Below «content» it sinks at
+ * half the speed it rises (the slide towards unhappy takes weeks); above, as usual.
+ */
+export function moodDrift(morale: number, target: number): number {
+  const C = SIM_CONFIG.office;
+  const gap = target - morale;
+  return morale + gap * (gap < 0 && morale < C.moraleSlowBelow ? C.moraleDriftDown : C.moraleDrift);
 }
 
 export function salaryRange(s: GameState, e: Empirian): { min: number; max: number; fair: number } {
@@ -75,6 +109,7 @@ export function setSalary(s: GameState, empirianId: string, salary: number): str
   const to = round10(salary);
   if (!(to >= min && to <= max)) return 'salary_out_of_range';
   if (to === e.salary) return null;
+  feltWorth(s, e); // X6 (D-239): what they feel they are worth does not move with a cut (they notice it)
   // B1 (D-203): a raise always goes through; only a cut waits a week after the last change.
   const recent = e.hr?.salaryDay !== undefined && s.day - e.hr.salaryDay < K().salaryEveryDays;
   const from = e.salary;
@@ -86,6 +121,8 @@ export function setSalary(s: GameState, empirianId: string, salary: number): str
   hrOf(e).salaryDay = s.day;
   // A raise to at least what they asked answers their request.
   if (e.hr?.ask?.kind === 'raise' && to >= (e.hr.ask.amount ?? 0)) delete e.hr.ask;
+  // X6 (D-239): paid what they feel they are worth again — the trouble over pay is over now, not next payday.
+  if (e.hr?.concern?.why === 'pay' && to / feltWorth(s, e) >= K().payOk) { delete e.hr.concern; delete e.hr.warnDay; }
   hrLog(e, s.day, to > from ? 'hr.log.salary_up' : 'hr.log.salary_down', { from, to });
   record(s, { kind: 'team', text: { key: to > from ? 'ledger.hr.salary_up' : 'ledger.hr.salary_down', params: { name: e.name, from, to } }, causes: [], tone: to > from ? 1 : -1 });
   return null;
@@ -115,7 +152,11 @@ export function promote(s: GameState, empirianId: string, emit: EventSink): stri
   h.safeUntil = s.day + K().promoSafeDays;
   delete h.eligibleSince;
   delete h.warnDay;
+  delete h.concern;
+  delete h.reminded;
   if (h.ask) delete h.ask;
+  h.askedDay = s.day;
+  h.expect = Math.max(h.expect ?? 0, e.salary);
   bump(e, K().promoMorale);
   e.activity = 'celebrating';
   hrLog(e, s.day, `hr.log.promoted.${title}`, { from, to: e.salary });
@@ -137,6 +178,7 @@ export function answerRequest(s: GameState, empirianId: string, answer: RaiseAns
   if (answer === 'negotiate') return 'cannot_negotiate'; // B2 (D-205): no haggling
   if (ask.kind === 'promotion' && answer === 'accept') return promote(s, e.id, emit);
   delete h.ask;
+  delete h.reminded;
   if (answer === 'reject') {
     bump(e, -K().rejectMorale);
     h.snubUntil = s.day + K().snubDays;
@@ -214,7 +256,11 @@ export function holdMeeting(s: GameState, kind: MeetingKind, emit: EventSink): s
     for (const e of employees(s)) {
       bump(e, e.morale < K().oneOnOneLow ? K().oneOnOneLowMorale : K().oneOnOneMorale);
       e.energy = Math.max(0, e.energy - K().oneOnOneEnergy);
-      if (e.hr) { delete e.hr.warnDay; delete e.hr.snubUntil; }
+      if (e.hr) {
+        delete e.hr.warnDay; delete e.hr.snubUntil;
+        // X6 (D-239): a talk that lifts them out of it ends the trouble over mood now (it buys four weeks otherwise).
+        if (e.hr.concern?.why === 'mood' && e.morale >= K().moodOk) delete e.hr.concern;
+      }
     }
   } else {
     const p = lastReleased(s)!;
@@ -232,88 +278,142 @@ export function holdMeeting(s: GameState, kind: MeetingKind, emit: EventSink): s
 // ------------------------------------------------------------------ weekly: requests, warnings, leaving
 
 export function isUnhappy(s: GameState, e: Empirian): boolean {
-  return unhappyWhy(s, e) !== null;
+  return concernLevel(s, e) >= 2;
 }
 
-/** B2 (D-205): why they are unhappy, if they are: paid below what is fair (they look elsewhere), or very low. */
+/**
+ * Why something is wrong for them, if it is (X6, D-239: from the weekly look, not from this instant):
+ * paid below what they feel they are worth (they look elsewhere), or low for a long while.
+ */
 export function unhappyWhy(s: GameState, e: Empirian): 'pay' | 'mood' | null {
   if (e.id === s.founderId || e.salary === undefined) return null;
-  if (payRatio(s, e) < K().quitPay) return 'pay';
-  return e.morale < K().quitMorale ? 'mood' : null;
+  return e.hr?.concern?.why ?? null;
 }
 
-/** B2 (D-205): a raise on payday, with no request to answer — to what is fair today. */
-function autoRaise(s: GameState, e: Empirian): { from: number; to: number } | null {
+/** X6 (D-239): 0 fine · 1 a hint (their card) · 2 a need (one notice) · 3 urgent (they may leave). */
+export function concernLevel(s: GameState, e: Empirian): 0 | 1 | 2 | 3 {
+  const c = e.hr?.concern;
+  if (!c || e.id === s.founderId || e.salary === undefined) return 0;
+  const age = s.day - c.since;
+  return age >= K().urgentDays ? 3 : age >= K().needDays ? 2 : 1;
+}
+
+/** X6 (D-239): money is tight — less than a few weeks of payroll in the bank (reviews wait; catch-ups too). */
+export function payTight(s: GameState): boolean {
+  const weekly = employees(s).reduce((a, e) => a + (e.salary ?? 0), 0);
+  return weekly > 0 && s.company.money < weekly * K().tightWeeks;
+}
+
+/** X6 (D-239): a catch-up on payday when they feel clearly behind (the studio's own policy, no request). */
+function catchUp(s: GameState, e: Empirian): { from: number; to: number } | null {
   const h = hrOf(e);
   if (s.day - (e.hiredDay ?? 1) < K().askAfterDays) return null;
-  if (h.salaryDay !== undefined && s.day - h.salaryDay < K().askEveryDays) return null;
+  if (h.salaryDay !== undefined && s.day - h.salaryDay < K().autoEveryDays) return null;
+  if (feltPay(s, e) >= K().catchUp || payTight(s)) return null;
   const fair = fairSalary(s, e);
   const from = e.salary ?? 0;
-  if (fair < from * (1 + K().askGap)) return null;
+  if (fair <= from) return null;
   e.salary = fair;
   h.salaryDay = s.day;
+  h.expect = fair;
   bump(e, K().autoRaiseMorale);
   hrLog(e, s.day, 'hr.log.auto_raise', { from, to: fair });
   record(s, { kind: 'team', text: { key: 'ledger.hr.auto_raise', params: { name: e.name, from, salary: fair } }, causes: [], tone: 0 });
   return { from, to: fair };
 }
 
-/** Payday: raises come on their own (one notice for all), unhappy people warn, and some leave. */
+/** X6 (D-239): a game of the studio that did well while they were here, in the last year (a good year for them). */
+function goodYear(s: GameState, e: Empirian): boolean {
+  return s.projects.some((p) => p.result && p.result.averageScore >= K().meritScore && s.day - p.result.releasedDay <= 365 && p.result.releasedDay >= (e.hiredDay ?? 1));
+}
+
+/**
+ * X6 (D-239): the yearly review on a work anniversary — what they are worth now (skills, the studio's fame,
+ * the cost of living), a little more for loyalty and for a good year. Waits while money is tight.
+ */
+function yearlyReview(s: GameState, e: Empirian, years: number): { from: number; to: number } | null {
+  const h = hrOf(e);
+  const deal = dealOf(s, e);
+  const loyalty = years * K().tenureDeal <= K().tenureDealMax + 1e-9 ? K().tenureDeal : 0;
+  h.deal = Math.round((deal + loyalty + (goodYear(s, e) ? K().meritDeal : 0)) * 1000) / 1000;
+  const r = reviewSalary(s, e);
+  h.expect = Math.max(fairSalary(s, e), e.salary ?? 0);
+  return r;
+}
+
+/** Payday: the studio's pay policy (reviews, catch-ups: one notice for all), trouble told by levels, and some leave. */
 export function hrWeek(s: GameState, emit: EventSink): void {
   const raises: { empirianId: string; from: number; to: number; reason: 'living' | 'worth' }[] = [];
+  const told: Record<2 | 3, { empirianId: string; why: 'pay' | 'mood' }[]> = { 2: [], 3: [] };
+  const tight = payTight(s);
   for (const e of [...employees(s)]) {
     const h = hrOf(e);
     // B2 (D-205): an old save's raise request becomes the raise itself.
     if (h.ask?.kind === 'raise') {
       const from = e.salary ?? 0, to = Math.max(from, h.ask.amount ?? from);
       delete h.ask;
-      if (to > from) { e.salary = to; h.salaryDay = s.day; raises.push({ empirianId: e.id, from, to, reason: 'worth' }); }
+      if (to > from) { e.salary = to; h.salaryDay = s.day; h.expect = Math.max(h.expect ?? 0, to); raises.push({ empirianId: e.id, from, to, reason: 'worth' }); }
     }
-    // Work anniversaries since last payday: the yearly review (cost of living, what they are worth).
+    // X6 (D-239): what they feel they are worth moves a little towards what is fair.
+    const fair = fairSalary(s, e);
+    h.expect = Math.round((feltWorth(s, e) + (fair - feltWorth(s, e)) * K().expectWeekly) * 100) / 100;
+    // Work anniversaries: the yearly review — unless money is tight (it waits, they understand for a while).
     const years = Math.floor((s.day - (e.hiredDay ?? 1)) / 365);
     h.reviewed ??= years;
-    if (years > h.reviewed) {
-      h.reviewed = years;
-      const r = reviewSalary(s, e);
-      if (r) raises.push({ empirianId: e.id, ...r, reason: 'living' });
+    if (years > h.reviewed || h.reviewWait !== undefined) {
+      if (tight) h.reviewWait ??= s.day;
+      else {
+        h.reviewed = years;
+        delete h.reviewWait;
+        const r = yearlyReview(s, e, years);
+        if (r) raises.push({ empirianId: e.id, ...r, reason: 'living' });
+      }
     }
-    const up = autoRaise(s, e);
+    const up = catchUp(s, e);
     if (up) raises.push({ empirianId: e.id, ...up, reason: 'worth' });
-    // An unanswered (promotion) request expires: they feel ignored.
-    if (h.ask && s.day - h.ask.day >= K().askDays) {
-      bump(e, -K().ignoreMorale);
-      hrLog(e, s.day, 'hr.log.ignored');
-      delete h.ask;
-    }
-    // Promotion eligibility clock.
+    // Promotions: asked once when earned; the request stays open (one reminder), never asked again and again.
     const next = nextTitle(s, e);
     if (!next) delete h.eligibleSince;
     else h.eligibleSince ??= s.day;
-    if (!h.ask && (h.askedDay === undefined || s.day - h.askedDay >= K().askEveryDays) && s.day - (e.hiredDay ?? 1) >= K().askAfterDays) {
-      const worth = fairSalary(s, e);
-      if (next && h.eligibleSince !== undefined && s.day - h.eligibleSince >= K().promoAskDays) {
-        h.ask = { kind: 'promotion', day: s.day, title: next };
+    if (h.ask) {
+      if (s.day - h.ask.day >= K().promoPatienceDays && !h.reminded) {
+        h.reminded = true;
+        hrLog(e, s.day, 'hr.log.waiting');
+        emit({ type: 'hr_reminder', empirianId: e.id, severity: 'info' });
       }
-      void worth;
-      if (h.ask) {
-        h.askedDay = s.day;
-        hrLog(e, s.day, 'hr.log.asked_promo', { amount: 0 });
-        emit({ type: 'hr_request', empirianId: e.id, kind: h.ask.kind, severity: 'important' });
-      }
+    } else if (next && h.eligibleSince !== undefined && s.day - h.eligibleSince >= K().promoAskDays
+      && (h.askedDay === undefined || s.day - h.askedDay >= K().promoAgainDays) && s.day - (e.hiredDay ?? 1) >= K().askAfterDays) {
+      h.ask = { kind: 'promotion', day: s.day, title: next };
+      h.askedDay = s.day;
+      hrLog(e, s.day, 'hr.log.asked_promo', { amount: 0 });
+      emit({ type: 'hr_request', empirianId: e.id, kind: 'promotion', severity: 'important' });
     }
-    // Unhappy: a warning first, then — some weeks — they go.
-    if (!isUnhappy(s, e)) { delete h.warnDay; continue; }
-    if (h.warnDay === undefined) {
-      h.warnDay = s.day;
-      const why = unhappyWhy(s, e)!;
-      hrLog(e, s.day, why === 'pay' ? 'hr.log.unhappy_pay' : 'hr.log.unhappy');
-      emit({ type: 'hr_unhappy', empirianId: e.id, why, severity: 'important' });
-      continue;
+    // Trouble, by levels over time (X6, D-239). An old save's warning keeps its urgency.
+    const felt = feltPay(s, e);
+    const now: 'pay' | 'mood' | null = felt < K().payLow ? 'pay' : e.morale < K().moodLow ? 'mood' : null;
+    if (!h.concern && h.warnDay !== undefined) h.concern = { why: now ?? 'mood', since: h.warnDay - K().urgentDays, told: 3 };
+    if (h.concern && !now && felt >= K().payOk && e.morale >= K().moodOk) { delete h.concern; delete h.warnDay; continue; }
+    if (!h.concern) {
+      if (!now) continue;
+      h.concern = { why: now, since: s.day };
+    } else if (now) h.concern.why = now;
+    const level = concernLevel(s, e);
+    if (level >= 2 && (h.concern.told ?? 0) < level) {
+      h.concern.told = level as 2 | 3;
+      told[level as 2 | 3].push({ empirianId: e.id, why: h.concern.why });
+      hrLog(e, s.day, h.concern.why === 'pay' ? 'hr.log.unhappy_pay' : 'hr.log.unhappy');
     }
+    if (level < 3) continue;
+    // Urgent: four weeks' warning, then — some weeks — they go.
+    if (h.warnDay === undefined) { h.warnDay = s.day; continue; }
     if (s.day - h.warnDay < K().quitWarnDays || (h.safeUntil ?? 0) > s.day) continue;
     if (e.team === 'side' && s.secondProjectId && sideTeam(s).length <= 1) continue;
-    const chance = unhappyWhy(s, e) === 'pay' ? K().quitChancePay : K().quitChance;
+    const chance = h.concern.why === 'pay' ? K().quitChancePay : K().quitChance;
     if (hashUnit(s.seed, e.id, `quit${s.day}`) < chance) resign(s, e, emit);
+  }
+  for (const level of [3, 2] as const) {
+    const people = told[level];
+    if (people.length) emit({ type: 'hr_unhappy', empirianId: people[0]!.empirianId, why: people[0]!.why, level, people, severity: 'important' });
   }
   if (raises.length) emit({ type: 'salary_auto', raises, severity: 'info' });
 }

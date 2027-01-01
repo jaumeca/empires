@@ -4,6 +4,23 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — Trabajadores menos exigentes (D-239), paso X6
+
+- **Pedido del titular:** no revisar sueldos, necesidades y problemas cada tres días; un comportamiento realmente menos exigente, no avisos ocultos.
+- **Estudio antes de cambiar** (`workers.report.ts`: cinco estudios, más uno que paga mal y otro sin dinero; jefe pasivo o atento):
+  - El ruido venía de las peticiones de ascenso, que caducaban y se repetían.
+  - La gente se iba por sueldo estando contenta: los saltos de valor la volvían mal pagada de golpe.
+  - Había unas 2 subidas por persona y año.
+- **Cambios:**
+  - Lo que sienten que valen cambia despacio, y el estudio paga solo (revisión en el aniversario con antigüedad y buen año; ajuste solo si alguien se siente claramente por debajo; espera si no hay dinero).
+  - Los problemas van por niveles, con 10 semanas como mínimo antes de una marcha.
+  - Las peticiones de ascenso quedan abiertas, con un solo recordatorio.
+  - El ánimo baja despacio por debajo de «contento».
+  - Los avisos se agrupan, también el cansancio.
+- **Problema encontrado y corregido:** que el ánimo bajara despacio en todos los niveles lo dejaba clavado cerca de 100 (de 91 a 99 de media). La oficina dejaba de notarse y una semilla de la prueba de multiplataforma caía de 1,25 a 1,14. La media del multiplataforma seguía en 1,29 y en las 18 semillas el juego multiplataforma vendía más. Se cambió el diseño, no la prueba: solo baja despacio por debajo de 65, y el ánimo y la prueba vuelven a sus valores de antes.
+- **Resultados y pruebas:** en D-239. Unitarias 1220/1220. Navegador: `hr` 49/49, `play`, `progression`, `tutorial`, `uxgoals` 158/158 y `fans` 27/27.
+- **Sin publicar.**
+
 ## 2027-01-01 — Fans del estudio (D-238), paso X1 de la «expansión»
 
 - **Pedido del titular:** fans que empiecen en 0 y crezcan con los juegos; visibles, animados, con peso en la partida y compatibles con partidas anteriores.

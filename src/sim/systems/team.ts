@@ -194,7 +194,7 @@ export function hire(state: GameState, candidateId: string, emit: EventSink): st
   state.hiring.candidates = state.hiring.candidates.filter((x) => x.id !== c.id);
   state.hiring.hired += 1;
   hrLog(e, state.day, 'hr.log.hired', { salary: e.salary! }); // M7
-  e.hr = { deal: Math.round(Math.min(1, e.salary! / Math.max(1, marketSalary(state, e))) * 1000) / 1000 };
+  e.hr = { deal: Math.round(Math.min(1, e.salary! / Math.max(1, marketSalary(state, e))) * 1000) / 1000, expect: e.salary! }; // X6 (D-239): what they agreed on is what they feel they are worth
   record(state, { kind: 'team', text: { key: 'ledger.team.hired', params: { name: e.name, salary: e.salary!, trait: e.trait! } }, causes: [], tone: 0 });
   rememberHire(state, e, emit);
   e.activity = 'celebrating';
