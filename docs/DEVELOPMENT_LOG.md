@@ -4,6 +4,21 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — Minijuegos con participación obligatoria (D-242), paso X4
+
+- `activities.ts`:
+  - Cuatro actividades nuevas con mecánicas propias: `soundcheck` (parejas), `level` (camino en cuadrícula, con `levelBest` y `levelRoute` para la mejor ruta), `glitch` (encontrar) y `pacing` (ordenar).
+  - Cinco mundos por tema (`worldOf`), con casillas y textos propios.
+  - Sin resultado del equipo: `snoozeActivity` (aplazar 2 días, dos veces) y `lapseActivity` (se pierde sin efectos si el juego sale antes). La de programación queda `retired`.
+- Comandos: `skip_activity` ahora aplaza.
+- Interfaz:
+  - La ventana se abre sola cuando no hay otra abierta (`openActivityWhenFree`) y se dibuja según la mecánica.
+  - El resultado de ideas y opiniones muestra cuánto importaba cada una.
+  - En el móvil, las casillas del tablero miden al menos 36 px.
+- Iconos nuevos: gema, bandera y roca (A-060).
+- Ayuda de depuración: `__empires.startActivity(kind, expert)` y `activityBest()`.
+- Pruebas: `activities.test.ts` reescrito para las reglas nuevas, 8/8, sin quitar comprobaciones de lo que sigue igual (la de programación se sigue probando); `i18n` en verde; navegador `activities` (ver D-242).
+
 ## 2027-01-01 — Decisiones que se aprenden (D-241), paso X3
 
 - Nuevo `src/sim/systems/insight.ts`:

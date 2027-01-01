@@ -67,7 +67,7 @@ import { editionBlock, editionCost, patchBlock, productStatus, productVersion, s
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
 import type { Game } from '../sim/game';
-import type { Appearance, Empirian, GameState, Inspiration, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId, TextRef } from '../sim/model/state';
+import type { ActivityKind, Appearance, Empirian, GameState, Inspiration, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId, TextRef } from '../sim/model/state';
 import { progressToNext, SKILLS, specializations } from '../sim/systems/progression';
 import { getActiveProject, getFounder, getProject, getSecondProject } from '../sim/state';
 import { mixPenalty, productionProgress } from '../sim/systems/project';
@@ -92,6 +92,7 @@ import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { decisionInsight } from '../sim/systems/insight';
+import { ACTIVITY_CFG, getActivity } from '../sim/systems/activities';
 import { busy as busyFor } from '../sim/systems/products';
 import { CATALOGS, fmtCompact, fmtInt, fmtMoney, fmtNum1, fmtNum2, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
 import { PROJECT_ID } from '../sim/systems/hardware';
@@ -240,7 +241,7 @@ const NO_BACK = ['decision', 'confirm', 'creator', 'newgame', 'title', 'dayone',
 /** G4 (D-235): what a choice gains (▲), gives up (▼), what matters in this game (★) and what is uncertain (◆), at a glance. */
 const HINT_TONE: Record<string, string> = { '▲': '.gain', '▼': '.loss', '★': '.key', '◆': '.risk' };
 /** G6 (D-236): the icon of each activity, and of each idea's side. */
-const ACT_ICON: Record<'brainstorm' | 'code' | 'playtest', IconName> = { brainstorm: 'idea', code: 'code', playtest: 'test' };
+const ACT_ICON: Record<ActivityKind, IconName> = { brainstorm: 'idea', code: 'code', playtest: 'test', soundcheck: 'bell', level: 'flag', glitch: 'bug', pacing: 'rocket' };
 const SIDE_ICON: Record<string, IconName> = { graphics: 'design', gameplay: 'play', story: 'book', content: 'box', sound: 'bell', innovation: 'rocket' };
 
 export class GameUI {
@@ -1039,19 +1040,21 @@ export class GameUI {
           if (this.state.pendingDecision) setTimeout(() => this.state.pendingDecision && this.showDecision(this.state.pendingDecision), 650);
           break;
         case 'activity_started': {
-          // G6 (D-236): a notice and a line in the game's pill (no window, no pause, no new control).
-          const a = this.state.activity;
-          const host = a && this.state.empirians.find((x) => x.id === a.hostId);
-          const p = a && getProject(this.state, a.projectId);
-          if (a && p) this.toast(`${t(`act.invite.${a.kind}`, { name: host?.name ?? '', project: p.name })} ${t('act.toast_join')}`, ACT_ICON[a.kind]);
+          // X4 (D-242): the team calls the boss — the activity opens by itself, like a decision (the game waits while it
+          // is open); if another window is open it waits for it. It stays in the game's pill until it is played.
           this.sfx('unlock');
           this.renderHud(true);
+          setTimeout(() => this.openActivityWhenFree(), 700);
           break;
         }
         case 'activity_finished': {
           const r = this.state.lastActivity;
-          if (r?.by === 'team') this.toast(t('act.result.team') + ' ' + t(`act.result.${r.score >= 0.7 ? 'good' : r.score >= 0.35 ? 'fair' : 'poor'}`), ACT_ICON[r.kind] ?? 'idea');
-          if (r?.by === 'team' && this.modalKind === 'activity') this.closeModal(); // it ran out while open (never: the window pauses)
+          if (r?.id !== e.activityId) {
+            // It lapsed (its game came out first): a quiet note, nothing changed.
+            const last = this.state.ledger.at(-1);
+            if (last?.text.key === 'ledger.act.lapsed') this.toast(tr(last.text), 'clock');
+            if (this.modalKind === 'activity') this.closeModal();
+          }
           this.renderHud(true);
           break;
         }
@@ -1811,8 +1814,17 @@ export class GameUI {
     if (!replacing) { this.releaseFloat(); this.showWaiting(); }
   }
 
-  /** What had to wait for the screen to be free: a pending decision first, then launch results (0.17.0). */
+  /** What had to wait for the screen to be free: a pending decision first, then launch results (0.17.0), then an activity (X4). */
   private queuedResults: string[] = [];
+  /** X4 (D-242): the team called the boss for an activity while another window was open. */
+  private activityCalling = false;
+  private openActivityWhenFree(): void {
+    const a = this.state.activity;
+    if (!a || a.snoozedUntil !== undefined) { this.activityCalling = false; return; }
+    if (this.modal || this.decor.active || this.state.pendingDecision) { this.activityCalling = true; return; }
+    this.activityCalling = false;
+    this.showActivity();
+  }
   /** Last modal moves (for ?debug diagnostics of intermittent UI failures). */
   readonly modalLog: string[] = [];
   private logModal(what: string): void {
@@ -1823,9 +1835,10 @@ export class GameUI {
     setTimeout(() => {
       if (this.modal) return;
       // 0.28.0: never over the decoration mode either: try again once the player leaves it.
-      if (this.decor.active && !this.state.pendingDecision) { if (this.queuedResults.length) this.showWaiting(); return; }
+      if (this.decor.active && !this.state.pendingDecision) { if (this.queuedResults.length || this.activityCalling) this.showWaiting(); return; }
       if (this.state.pendingDecision) this.showDecision(this.state.pendingDecision);
       else if (this.queuedResults.length) this.showResults(this.queuedResults.shift()!);
+      else if (this.activityCalling) this.openActivityWhenFree();
     }, 350);
   }
 
@@ -3254,7 +3267,7 @@ export class GameUI {
     if (dx) el.style.left = `${parseFloat(el.style.left) + dx}px`;
   }
 
-  /** G6 (D-236): in the game's panel, the activity the team has started for it — join it or leave it to them. */
+  /** G6 (D-236): in the game's panel, the activity the team has started for it — play it now or later (X4: nobody else plays it). */
   private activityBanner(p: Project): HTMLElement | null {
     const a = this.state.activity;
     if (!a || a.projectId !== p.id) return null;
@@ -3263,90 +3276,182 @@ export class GameUI {
       this.portrait(a.hostId),
       h('div.act-banner-txt', null, h('b', null, icon(ACT_ICON[a.kind], 16), ' ', t(`act.${a.kind}.title`)), h('span', null, t(`act.invite.${a.kind}`, { name: host?.name ?? '', project: p.name }))),
       h('div.act-banner-btns', null,
-        h('button.big-btn.ghost', { id: 'pp-activity-skip', onclick: () => { this.skipActivity(); this.showProjectPanel(p.id); } }, t('act.let_team')),
-        h('button.big-btn.mint', { id: 'pp-activity-join', onclick: () => this.showActivity() }, t('act.join'))));
+        h('button.big-btn.mint', { id: 'pp-activity-join', onclick: () => this.showActivity() }, t('act.play'))));
   }
 
+  /** X4 (D-242): «later» — it opens again in two days (twice), then waits in the game's panel. Nobody plays it for you. */
   private skipActivity(): void {
     const a = this.state.activity;
     if (!a) return;
     const r = this.game.dispatch({ type: 'skip_activity', activityId: a.id });
     if (!r.ok) return this.toast(t(`error.${r.error}`));
+    const again = this.state.activity?.snoozedUntil !== undefined;
+    this.toast(again ? t('act.later_hint', { days: ACTIVITY_CFG.snoozeDays }) : t('act.later_last'), ACT_ICON[a.kind]);
     this.renderHud(true);
     this.services.save();
   }
 
-  /** The activity itself: a short puzzle built from the game (mouse, touch and number keys). Pauses while open. */
+  /**
+   * The activity itself: a short puzzle built from the game (mouse, touch and keys; no timer, no reflexes).
+   * X4 (D-242): six ways to play — pick cards, pair two columns, draw a path on a board, find the odd tiles,
+   * put in order (and G6's programming session for old saves). Pauses while open.
+   */
   showActivity(): void {
     const a = this.state.activity;
     const p = a && getProject(this.state, a.projectId);
     if (!a || !p) return;
+    this.activityCalling = false;
+    const def = getActivity(a.kind);
+    const mech = def?.mech ?? 'pick';
     const host = this.state.empirians.find((e) => e.id === a.hostId);
     const picks: string[] = [];
     const order: string[] = [];
     const go = h(`button.big-btn.coral`, { id: 'activity-go' }, t(`act.${a.kind}.go`)) as HTMLButtonElement;
     const counter = h('span.act-count', { id: 'activity-count' });
-    const hintTag = (id: string, bug = false) => (a.hint === id && host ? h('span.act-hint', null, icon('star', 14), t(bug ? 'act.hint_bug' : 'act.hint', { name: host.name })) : null);
-    const refresh = () => {
-      const needOrder = a.kind === 'code';
-      const ready = picks.length === a.pick && (!needOrder || order.length === a.cards.length);
-      go.disabled = !ready;
-      go.dataset.why = needOrder && order.length < a.cards.length ? t('act.code.order') : t('act.picked', { n: picks.length, max: a.pick });
-      counter.textContent = t('act.picked', { n: picks.length, max: a.pick });
-      body.querySelectorAll<HTMLElement>('[data-card],[data-line]').forEach((b) => {
-        const id = b.dataset.card ?? b.dataset.line ?? '';
-        const on = a.kind === 'code' && b.dataset.card ? order.includes(id) : picks.includes(id);
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        const n = b.querySelector('.act-n');
-        if (n) n.textContent = a.kind === 'code' && b.dataset.card && on ? String(order.indexOf(id) + 1) : n.getAttribute('data-i') ?? '';
-      });
-      if (seq) seq.replaceChildren(...order.map((id, i) => h('li', null, h('b', null, String(i + 1)), tr(a.cards.find((c) => c.id === id)!.text))));
-    };
-    const toggle = (id: string) => {
-      const i = picks.indexOf(id);
-      if (i >= 0) picks.splice(i, 1);
-      else if (picks.length < a.pick) picks.push(id);
-      else { picks.shift(); picks.push(id); } // the oldest choice gives way (no dead taps)
-      refresh();
-    };
-    const step = (id: string) => {
-      const i = order.indexOf(id);
-      if (i >= 0) order.splice(i); // taking a step back removes it and what came after
-      else order.push(id);
-      refresh();
-    };
-    let seq: HTMLElement | null = null;
+    const star = (key: string) => (host ? h('span.act-hint', null, icon('star', 14), t(key, { name: host.name })) : null);
+    const hintTag = (id: string, bug = false) => (a.hint === id ? star(bug ? 'act.hint_bug' : mech === 'order' ? 'act.hint_mid' : 'act.hint') : null);
     const body = h('div.act-body');
-    if (a.kind === 'code') {
-      seq = h('ol.act-seq', { id: 'activity-seq' });
+    let refresh = () => {};
+    let answer = (): { picks: string[]; order?: string[] } => ({ picks: [...picks] });
+    const task = h('p.act-task', null, t(`act.${a.kind}.task`, { project: p.name, topic: p.topicId }));
+
+    if (mech === 'code' || mech === 'order') {
+      // Put in order: tap the steps in their order (tapping one again takes it and what came after back).
+      const seq = h('ol.act-seq', { id: 'activity-seq' });
+      const step = (id: string) => { const i = order.indexOf(id); if (i >= 0) order.splice(i); else order.push(id); refresh(); };
+      const toggle = (id: string) => { const i = picks.indexOf(id); if (i >= 0) picks.splice(i, 1); else if (picks.length < a.pick) picks.push(id); else { picks.shift(); picks.push(id); } refresh(); };
       body.append(
-        h('div.act-row', null, h('p.act-task', null, t('act.code.order')), h('button.big-btn.ghost.small', { id: 'activity-reset', onclick: () => { order.length = 0; refresh(); } }, t('act.order_reset'))),
-        h('div.act-steps', null, ...a.cards.map((c, i) => h('button.act-step', { dataset: { card: c.id }, 'aria-pressed': 'false', onclick: () => step(c.id) }, h('span.act-n', { 'data-i': String(i + 1) }, String(i + 1)), h('span', null, tr(c.text))))),
+        h('div.act-row', null, mech === 'code' ? h('p.act-task', null, t('act.code.order')) : task, h('button.big-btn.ghost.small', { id: 'activity-reset', onclick: () => { order.length = 0; refresh(); } }, t('act.order_reset'))),
+        h('div.act-steps', null, ...a.cards.map((c, i) => h('button.act-step', { dataset: { card: c.id }, 'aria-pressed': 'false', onclick: () => step(c.id) }, h('span.act-n', { 'data-i': String(i + 1) }, String(i + 1)), h('span', null, tr(c.text)), hintTag(c.id)))),
         seq,
-        h('p.act-task', null, t('act.code.bugs')),
-        h('div.act-lines', null, ...(a.lines ?? []).map((l) => h('button.act-line', { dataset: { line: l.id }, 'aria-pressed': 'false', onclick: () => toggle(l.id) }, h('code', null, tr(l.text)), hintTag(l.id, true)))),
+        ...(mech === 'code' ? [
+          h('p.act-task', null, t('act.code.bugs')),
+          h('div.act-lines', null, ...(a.lines ?? []).map((l) => h('button.act-line', { dataset: { line: l.id }, 'aria-pressed': 'false', onclick: () => toggle(l.id) }, h('code', null, tr(l.text)), hintTag(l.id, true)))),
+        ] : []),
       );
+      refresh = () => {
+        const ready = order.length === a.cards.length && (mech !== 'code' || picks.length === a.pick);
+        go.disabled = !ready;
+        counter.textContent = mech === 'code' ? t('act.picked', { n: picks.length, max: a.pick }) : t('act.order.count', { n: order.length, max: a.cards.length });
+        body.querySelectorAll<HTMLElement>('[data-card],[data-line]').forEach((b) => {
+          const id = b.dataset.card ?? b.dataset.line ?? '';
+          const on = b.dataset.card ? order.includes(id) : picks.includes(id);
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          const n = b.querySelector('.act-n');
+          if (n) n.textContent = b.dataset.card && on ? String(order.indexOf(id) + 1) : n.getAttribute('data-i') ?? '';
+        });
+        seq.replaceChildren(...order.map((id, i) => h('li', null, h('b', null, String(i + 1)), tr(a.cards.find((c) => c.id === id)!.text))));
+      };
+      answer = () => ({ picks: [...picks], order: [...order] });
+    } else if (mech === 'pairs') {
+      // Two columns: a moment, then its sound. Each sound once; tapping a paired moment undoes it.
+      const pairs = new Map<string, string>();
+      let sel: string | null = null;
+      const hintPair = a.hint?.split('=') ?? [];
+      const left = h('div.act-col.moments', null, ...a.cards.map((c) => h('button.act-pair', { dataset: { moment: c.id }, 'aria-pressed': 'false', onclick: () => { if (pairs.has(c.id)) { pairs.delete(c.id); sel = null; } else sel = sel === c.id ? null : c.id; refresh(); } },
+        h('span.act-badge'), h('span.act-t', null, tr(c.text)), hintPair[0] === c.id ? star('act.hint_pair') : null)));
+      const right = h('div.act-col.sounds', null, ...(a.lines ?? []).map((l) => h('button.act-pair', { dataset: { sound: l.id }, 'aria-pressed': 'false', onclick: () => {
+        const owner = [...pairs].find(([, v]) => v === l.id)?.[0];
+        if (owner) pairs.delete(owner);
+        if (sel) { pairs.set(sel, l.id); sel = null; } else if (owner) sel = owner;
+        refresh();
+      } }, h('span.act-badge'), icon('bell', 16), h('span.act-t', null, tr(l.text)), hintPair[1] === l.id ? star('act.hint_pair') : null)));
+      body.append(task, h('div.act-pairs', null, left, right));
+      refresh = () => {
+        const idx = new Map(a.cards.map((c, i) => [c.id, i + 1]));
+        left.querySelectorAll<HTMLElement>('[data-moment]').forEach((b) => { const id = b.dataset.moment!; const n = pairs.has(id) ? idx.get(id)! : 0; b.classList.toggle('on', !!n); b.classList.toggle('sel', sel === id); b.setAttribute('aria-pressed', sel === id || n ? 'true' : 'false'); b.querySelector('.act-badge')!.textContent = n ? String(n) : ''; b.dataset.n = String(n); });
+        right.querySelectorAll<HTMLElement>('[data-sound]').forEach((b) => { const owner = [...pairs].find(([, v]) => v === b.dataset.sound)?.[0]; const n = owner ? idx.get(owner)! : 0; b.classList.toggle('on', !!n); b.setAttribute('aria-pressed', n ? 'true' : 'false'); b.querySelector('.act-badge')!.textContent = n ? String(n) : ''; b.dataset.n = String(n); });
+        body.classList.toggle('picking', !!sel);
+        go.disabled = pairs.size < a.cards.length;
+        counter.textContent = t('act.pairs.count', { n: pairs.size, max: a.cards.length });
+      };
+      answer = () => ({ picks: [...pairs].map(([m, snd]) => `${m}=${snd}`) });
+    } else if (mech === 'path') {
+      // A board: from the start, tap a neighbouring square to walk; tap a square of the path to go back to it.
+      const grid = a.grid ?? [], cols = a.cols ?? 5;
+      const start = grid.indexOf('S');
+      const path: number[] = [start];
+      const adj = (x: number, y: number) => (Math.abs(x - y) === cols) || (Math.abs(x - y) === 1 && Math.floor(x / cols) === Math.floor(y / cols));
+      const tap = (i: number) => {
+        const at = path.indexOf(i);
+        if (at >= 0) path.splice(at + 1);
+        else if (grid[i] !== 'R' && adj(path.at(-1)!, i) && grid[path.at(-1)!] !== 'G') path.push(i);
+        refresh();
+      };
+      const cellIcon: Record<string, IconName | null> = { S: 'home', G: 'flag', R: 'rock', J: 'gem', '.': null };
+      const board = h(`div.act-board.w-${a.world ?? 'quest'}`, { id: 'activity-board', style: { gridTemplateColumns: `repeat(${cols}, 1fr)` }, role: 'grid', tabindex: '0' },
+        ...grid.map((c, i) => h(`button.act-cell.c-${c === '.' ? 'free' : c}`, { dataset: { cell: String(i) }, 'aria-label': t(`act.level.cell.${c === '.' ? 'dot' : c}`), onclick: () => tap(i) },
+          cellIcon[c] ? icon(cellIcon[c]!, 22) : null, h('span.act-step-n'), a.hint === String(i) ? h('i.act-hint-dot', { title: host ? t('act.hint_cell', { name: host.name }) : '' }, icon('star', 12)) : null)));
+      board.addEventListener('keydown', (ev) => {
+        const last = path.at(-1)!;
+        const d = ({ ArrowUp: -cols, ArrowDown: cols, ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[ev.key];
+        if (d === undefined && ev.key !== 'Backspace') return;
+        ev.preventDefault();
+        if (ev.key === 'Backspace') { if (path.length > 1) path.pop(); refresh(); return; }
+        const nx = last + d!;
+        if (nx >= 0 && nx < grid.length && adj(last, nx)) tap(nx);
+      });
+      const undo = h('button.big-btn.ghost.small', { id: 'activity-undo', onclick: () => { if (path.length > 1) path.pop(); refresh(); } }, t('act.level.undo'));
+      body.append(h('div.act-row', null, task, undo), board);
+      if (a.hint && host) body.append(h('p.hint', null, icon('star', 12), ' ', t('act.hint_cell', { name: host.name })));
+      const total = grid.filter((c) => c === 'J').length;
+      refresh = () => {
+        board.querySelectorAll<HTMLElement>('[data-cell]').forEach((b) => {
+          const i = Number(b.dataset.cell);
+          const k2 = path.indexOf(i);
+          b.classList.toggle('on', k2 >= 0);
+          b.classList.toggle('head', i === path.at(-1));
+          b.classList.toggle('next', grid[path.at(-1)!] !== 'G' && k2 < 0 && grid[i] !== 'R' && adj(path.at(-1)!, i));
+          b.querySelector('.act-step-n')!.textContent = k2 > 0 ? String(k2) : '';
+        });
+        const gems = path.filter((i) => grid[i] === 'J').length;
+        const done = grid[path.at(-1)!] === 'G';
+        go.disabled = !done;
+        go.dataset.why = done ? '' : t('act.level.reach');
+        counter.textContent = t('act.level.count', { n: path.length - 1, gems, total });
+        (undo as HTMLButtonElement).disabled = path.length <= 1;
+      };
+      answer = () => ({ picks: path.map(String) });
+    } else if (mech === 'find') {
+      // A board of the game's tiles: tap the three that are wrong (the oldest mark gives way).
+      const grid = a.grid ?? [], cols = a.cols ?? 4;
+      const toggle = (id: string) => { const i = picks.indexOf(id); if (i >= 0) picks.splice(i, 1); else if (picks.length < a.pick) picks.push(id); else { picks.shift(); picks.push(id); } refresh(); };
+      const board = h(`div.act-board.find.w-${a.world ?? 'quest'}`, { id: 'activity-board', style: { gridTemplateColumns: `repeat(${cols}, 1fr)` } },
+        ...grid.map((c, i) => { const [ic, g] = c.split('|'); return h(`button.act-cell.tile${g ? `.g-${g}` : ''}`, { dataset: { cell: String(i) }, 'aria-pressed': 'false', 'aria-label': `${i + 1}`, onclick: () => toggle(String(i)) }, h('span.tile-art', null, icon(ic as IconName, 30)), a.hint === String(i) ? h('i.act-hint-dot', { title: host ? t('act.hint_glitch', { name: host.name }) : '' }, icon('star', 12)) : null); }));
+      body.append(task, board);
+      if (a.hint && host) body.append(h('p.hint', null, icon('star', 12), ' ', t('act.hint_glitch', { name: host.name })));
+      refresh = () => {
+        board.querySelectorAll<HTMLElement>('[data-cell]').forEach((b) => { const on = picks.includes(b.dataset.cell!); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        go.disabled = picks.length < a.pick;
+        counter.textContent = t('act.find.count', { n: picks.length, max: a.pick });
+      };
     } else {
-      body.append(
-        h('p.act-task', null, t(`act.${a.kind}.task`, { project: p.name, topic: p.topicId })),
+      // Pick cards (brainstorm, playtest).
+      const toggle = (id: string) => { const i = picks.indexOf(id); if (i >= 0) picks.splice(i, 1); else if (picks.length < a.pick) picks.push(id); else { picks.shift(); picks.push(id); } refresh(); };
+      body.append(task,
         h(`div.act-cards.k-${a.kind}`, null, ...a.cards.map((c, i) => h('button.act-card', { dataset: { card: c.id, tag: c.tag }, 'aria-pressed': 'false', onclick: () => toggle(c.id) },
           h('span.act-n', { 'data-i': String(i + 1) }, String(i + 1)),
           a.kind === 'brainstorm' ? icon(c.tag === 'trap' ? 'idea' : SIDE_ICON[c.tag] ?? 'idea', 22) : icon('chat', 22),
-          h('span.act-t', null, tr(c.text)), hintTag(c.id)))),
-      );
+          h('span.act-t', null, tr(c.text)), hintTag(c.id)))));
+      refresh = () => {
+        go.disabled = picks.length !== a.pick;
+        counter.textContent = t('act.picked', { n: picks.length, max: a.pick });
+        body.querySelectorAll<HTMLElement>('[data-card]').forEach((b) => { const on = picks.includes(b.dataset.card!); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      };
     }
     go.onclick = () => {
       if (go.disabled) return;
-      const r = this.game.dispatch({ type: 'play_activity', activityId: a.id, picks: [...picks], ...(a.kind === 'code' ? { order: [...order] } : {}) });
+      const r = this.game.dispatch({ type: 'play_activity', activityId: a.id, ...answer() });
       if (!r.ok) return this.toast(t(`error.${r.error}`));
       this.services.save();
       this.showActivityResult(a);
     };
-    const card = h(`div.card.wide.activity.k-${a.kind}`, { id: 'activity-card' }, this.closeBtn(),
+    const later = h('button.big-btn.ghost', { id: 'activity-skip', title: t('act.later_hint', { days: ACTIVITY_CFG.snoozeDays }), onclick: () => { this.closeModal(true); this.skipActivity(); } }, t('act.later'));
+    const card = h(`div.card.wide.activity.k-${a.kind}.m-${mech}`, { id: 'activity-card' }, this.closeBtn(),
       h('header.act-head', null, this.portrait(a.hostId), h('div', null, h('h2', null, icon(ACT_ICON[a.kind], 22), ' ', t(`act.${a.kind}.title`)), h('p.sub', null, t(`act.invite.${a.kind}`, { name: host?.name ?? '', project: p.name })))),
       body,
-      h('footer.act-foot', null, counter, h('button.big-btn.ghost', { id: 'activity-skip', title: t('act.days_left', { days: Math.max(1, a.expiresDay - this.state.day) }), onclick: () => { this.closeModal(true); this.skipActivity(); } }, t('act.let_team')), go));
+      h('footer.act-foot', null, counter, later, go));
     this.openModal('activity', card);
     refresh();
   }
@@ -3355,6 +3460,7 @@ export class GameUI {
   private showActivityResult(a: import('../sim/model/state').PendingActivity): void {
     const r = this.state.lastActivity;
     if (!r || r.id !== a.id) return this.closeModal();
+    const mech = getActivity(a.kind)?.mech ?? 'pick';
     const band = r.score >= 0.7 ? 'good' : r.score >= 0.35 ? 'fair' : 'poor';
     const fx = r.effects;
     const chips: HTMLElement[] = [];
@@ -3365,13 +3471,39 @@ export class GameUI {
     for (const s of fx.aspects ?? []) chip('act.effect.aspect', 'gain', { side: s });
     if (fx.work) chip('act.effect.work', 'loss');
     const text = (id: string) => { const c = [...a.cards, ...(a.lines ?? [])].find((x) => x.id === id); return c ? tr(c.text) : id; };
-    const reveal = a.kind === 'code'
-      ? h('div.act-reveal', null,
+    const mine = () => h('span.act-mine', null, icon('check', 12), t('act.result.mine'));
+    let reveal: HTMLElement;
+    if (mech === 'code') {
+      reveal = h('div.act-reveal', null,
         h('p', null, h('b', null, t('act.result.order'))), h('ol.act-seq.solved', null, ...['s0', 's1', 's2', 's3'].map((id) => h('li', null, text(id)))),
-        h('div.act-lines.solved', null, ...(a.lines ?? []).map((l) => h(`div.act-line${l.tag === 'bug' ? '.bug' : ''}${r.picks.includes(l.id) ? '.on' : ''}`, null, h('code', null, tr(l.text)), l.tag === 'bug' ? icon('bug', 14) : null, r.picks.includes(l.id) ? h('span.act-mine', null, icon('check', 12), t('act.result.mine')) : null))))
-      : h('div.act-reveal', null, h('p', null, h('b', null, t('act.result.best'))),
-        h('div.act-cards.solved', null, ...a.cards.map((c) => h(`div.act-card${r.best.includes(c.id) ? '.best' : ''}${r.picks.includes(c.id) ? '.on' : ''}`, null, r.best.includes(c.id) ? icon('star', 18) : null, h('span.act-t', null, tr(c.text)), r.picks.includes(c.id) ? h('span.act-mine', null, icon('check', 12), t('act.result.mine')) : null))));
-    const card = h(`div.card.wide.activity.result.b-${band}`, { id: 'activity-result' }, this.closeBtn(),
+        h('div.act-lines.solved', null, ...(a.lines ?? []).map((l) => h(`div.act-line${l.tag === 'bug' ? '.bug' : ''}${r.picks.includes(l.id) ? '.on' : ''}`, null, h('code', null, tr(l.text)), l.tag === 'bug' ? icon('bug', 14) : null, r.picks.includes(l.id) ? mine() : null))));
+    } else if (mech === 'order') {
+      reveal = h('div.act-reveal', null, h('p', null, h('b', null, t('act.result.pace'))),
+        h('ol.act-seq.solved', null, ...r.best.map((id, i) => h(`li${(r.order ?? [])[i] === id ? '.right' : ''}`, null, text(id), (r.order ?? [])[i] === id ? icon('check', 12) : null))));
+    } else if (mech === 'pairs') {
+      reveal = h('div.act-reveal', null, h('p', null, h('b', null, t('act.result.pairs'))),
+        h('ul.act-pairs-solved', null, ...r.best.map((x) => { const [m, snd] = x.split('='); const ok = r.picks.includes(x); return h(`li${ok ? '.right' : ''}`, null, h('span', null, text(m!)), ' → ', h('b', null, text(snd!)), ok ? icon('check', 12) : null); })));
+    } else if (mech === 'path' || mech === 'find') {
+      const grid = a.grid ?? [], cols = a.cols ?? 5;
+      const route = new Set(r.best), yours = new Set(r.picks);
+      const cellIcon: Record<string, IconName | null> = { S: 'home', G: 'flag', R: 'rock', J: 'gem', '.': null };
+      reveal = h('div.act-reveal', null, h('p', null, h('b', null, t(mech === 'path' ? 'act.result.route' : 'act.result.glitches'))),
+        h(`div.act-board.solved${mech === 'find' ? '.find' : ''}.w-${a.world ?? 'quest'}`, { style: { gridTemplateColumns: `repeat(${cols}, 1fr)` } }, ...grid.map((c, i) => {
+          const [ic, g] = c.split('|');
+          const id = String(i);
+          return mech === 'path'
+            ? h(`div.act-cell.c-${c === '.' ? 'free' : c}${route.has(id) ? '.best' : ''}${yours.has(id) ? '.on' : ''}`, null, cellIcon[c] ? icon(cellIcon[c]!, 18) : null)
+            : h(`div.act-cell.tile${g ? `.g-${g}.best` : ''}${yours.has(id) ? '.on' : ''}`, null, h('span.tile-art', null, icon(ic as IconName, 22)));
+        })),
+        mech === 'path' ? h('p.hint', null, h('span.legend.on'), ' ', t('act.result.yours'), ' · ', h('span.legend.best'), ' ', t('act.result.route')) : null);
+    } else {
+      // X4 (D-242): how much each one really mattered for this game (what to look for next time).
+      const worth = (v: number) => (v >= 2 ? 3 : v >= 1.2 ? 2 : v > 0.3 ? 1 : 0);
+      reveal = h('div.act-reveal', null, h('p', null, h('b', null, t('act.result.best'))),
+        h('div.act-cards.solved', null, ...a.cards.map((c, i) => { const w2 = worth(a.values[i] ?? 0); return h(`div.act-card${r.best.includes(c.id) ? '.best' : ''}${r.picks.includes(c.id) ? '.on' : ''}`, null, r.best.includes(c.id) ? icon('star', 18) : null, h('span.act-t', null, tr(c.text)),
+          h(`span.act-worth.w${w2}`, { title: t(`act.result.worth.${w2}`), dataset: { worth: String(w2) } }, h('i'), h('i'), h('i'), h('small', null, t(`act.result.worth.${w2}`))), r.picks.includes(c.id) ? mine() : null); })));
+    }
+    const card = h(`div.card.wide.activity.result.b-${band}.m-${mech}`, { id: 'activity-result' }, this.closeBtn(),
       h('header.act-head', null, this.portrait(a.hostId), h('div', null, h('h2', null, t(`act.result.${band}`)), h('p.sub', { id: 'activity-score' }, t('act.score', { pct: r.score })))),
       h('div.hs.act-fx', { id: 'activity-effects' }, ...chips),
       h('p.hint', null, t('act.effect.small')),

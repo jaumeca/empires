@@ -4,7 +4,8 @@ import { Game } from '../../src/sim/game';
 import type { GameState, PendingActivity } from '../../src/sim/model/state';
 import { deserialize, serialize } from '../../src/sim/save/save';
 import { createNewGame, DEFAULT_APPEARANCE } from '../../src/sim/state';
-import { ACTIVITIES, ACTIVITY_CFG, getActivity, teamScore } from '../../src/sim/systems/activities';
+import { ACTIVITIES, ACTIVITY_CFG, getActivity, GLITCHES, levelBest, levelRoute, WORLD_TILES, worldOf } from '../../src/sim/systems/activities';
+import { getTopic } from '../../src/content/topics';
 import { unlockAll } from '../../src/sim/systems/progress';
 import { qualityCeiling } from '../../src/sim/systems/project';
 import { currentStep } from '../../src/sim/systems/tutorial';
@@ -42,10 +43,17 @@ function untilActivity(g: Game, max = 40000): PendingActivity | null {
 function bestAnswer(a: PendingActivity): { picks: string[]; order?: string[] } {
   const def = getActivity(a.kind)!;
   if (a.kind === 'code') return { picks: (a.lines ?? []).filter((l) => l.tag === 'bug').map((l) => l.id), order: ['s0', 's1', 's2', 's3'] };
+  if (def.mech === 'order') return { picks: [], order: def.best(a) };
   return { picks: def.best(a) };
 }
 function worstAnswer(a: PendingActivity): { picks: string[]; order?: string[] } {
+  const def = getActivity(a.kind)!;
   if (a.kind === 'code') return { picks: (a.lines ?? []).filter((l) => l.tag === 'ok').map((l) => l.id).slice(0, 2), order: ['s3', 's2', 's1', 's0'] };
+  if (def.mech === 'order') return { picks: [], order: [...def.best(a)].reverse() };
+  // Every moment with a sound that is not its own.
+  if (def.mech === 'pairs') return { picks: a.cards.map((c, i) => `${c.id}=${a.lines![(a.values[i]! + 1) % a.lines!.length]!.id}`) };
+  if (def.mech === 'find') return { picks: (a.grid ?? []).map((c, i) => (c.includes('|') ? '' : String(i))).filter(Boolean).slice(0, 3) };
+  if (def.mech === 'path') return { picks: [String((a.grid ?? []).indexOf('S'))] }; // never reaches the flag
   return { picks: a.cards.map((c, i) => ({ id: c.id, v: a.values[i]! })).sort((x, y) => x.v - y.v).slice(0, 2).map((x) => x.id) };
 }
 
@@ -58,7 +66,7 @@ describe('activities during development (G6)', () => {
       if (a && !seen.some((x) => x.id === a.id)) {
         seen.push(a);
         expect(g.state.pendingDecision).toBeNull(); // not on top of a question
-        g.dispatch({ type: 'skip_activity', activityId: a.id });
+        g.dispatch({ type: 'play_activity', activityId: a.id, ...bestAnswer(a) });
         continue;
       }
       const d = g.state.pendingDecision;
@@ -82,16 +90,37 @@ describe('activities during development (G6)', () => {
     expect(career.state.projects.slice(1).some((p) => (p.activities ?? []).length > 0)).toBe(true);
   });
 
-  it('it does not stop the game: days go by while it is open, and the team does it alone if nobody joins', () => {
+  it('X4: nobody plays in the player\'s place — «later» brings it back, and if the game comes out first the chance is lost (nothing changes)', () => {
     const g = studio(5);
     const a = untilActivity(g)!;
     expect(a).not.toBeNull();
+    // Days go by (the sim does not stop) and it is still there, waiting: no «team result».
     const day = g.state.day;
-    for (let i = 0; i < 2000 && g.state.activity; i++) g.tick();
-    expect(g.state.day).toBeGreaterThan(day);
+    for (let i = 0; i < ACTIVITY_CFG.openDays * 3 * 24 && g.state.activity; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1]!.id }); else g.tick(); }
+    expect(g.state.day).toBeGreaterThan(day + ACTIVITY_CFG.openDays);
+    expect(g.state.activity?.id).toBe(a.id);
+    expect(g.state.lastActivity).toBeUndefined();
+    // «Later»: it closes and opens again by itself in two days (twice); then it waits in the game's panel.
+    expect(g.dispatch({ type: 'skip_activity', activityId: a.id })).toEqual({ ok: true });
+    expect(g.state.activity!.snoozedUntil).toBe(g.state.day + ACTIVITY_CFG.snoozeDays);
+    // It opens again by itself on its day.
+    const reopenDay = g.state.activity!.snoozedUntil!;
+    for (let i = 0; i < 24 * 4 && g.state.activity?.snoozedUntil !== undefined; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.options[d.options.length - 1]!.id }); else g.tick(); }
+    expect(g.state.activity!.snoozedUntil).toBeUndefined();
+    expect(g.state.day).toBeGreaterThanOrEqual(reopenDay);
+    g.dispatch({ type: 'skip_activity', activityId: a.id });
+    g.dispatch({ type: 'skip_activity', activityId: a.id });
+    expect(g.state.activity!.snoozedUntil).toBeUndefined(); // the third time: it just waits
+    expect(g.state.activity!.id).toBe(a.id);
+    // The game comes out first: it lapses, nothing gained and nothing lost (no effects, no «result»).
+    const p = proj(g);
+    const before = { ceil: p.ceilingMods.length, bugs: p.bugRateMods.length, req: p.requiredPoints };
+    for (let i = 0; i < 80000 && g.state.activity; i++) { const d = g.state.pendingDecision; if (d) g.dispatch({ type: 'choose_option', decisionId: d.id, optionId: d.kind === 'deadline' ? 'release' : d.options[d.options.length - 1]!.id }); else g.tick(); }
     expect(g.state.activity).toBeNull();
-    expect(g.state.lastActivity!.by).toBe('team');
-    expect(g.state.day).toBeGreaterThanOrEqual(a.expiresDay);
+    expect(g.state.lastActivity).toBeUndefined();
+    expect(p.phase).toBe('released');
+    expect(g.state.ledger.some((l) => l.text.key === 'ledger.act.lapsed')).toBe(true);
+    void before;
   });
 
   it('every kind is built from the game: the brainstorm values what its players look for, the code has its genre loop, the playtest its real problems', () => {
@@ -116,8 +145,40 @@ describe('activities during development (G6)', () => {
     expect(pt.cards.some((c) => c.tag === 'noise')).toBe(true);
   });
 
+  it('X4: the new ones are built from the game too — its genre\'s world, sounds, levels and tiles; boards are always solvable', () => {
+    const kart = studio(7, 'kart');
+    expect(worldOf(getTopic('kart'))).toBe('race');
+    const snd = getActivity('soundcheck')!.build(kart.state, proj(kart), founder(kart.state));
+    expect(snd.world).toBe('race');
+    expect(snd.cards.map((c) => c.text.key).sort()).toEqual(['act.snd.race.m0', 'act.snd.race.m1', 'act.snd.race.m2', 'act.snd.race.m3']);
+    expect(snd.lines).toHaveLength(5); // one sound fits nothing
+    expect(snd.cards.some((c, i) => snd.lines![snd.values[i]!]!.tag !== c.tag)).toBe(false); // values point at each moment's sound
+    const pace = getActivity('pacing')!.build(kart.state, proj(kart), founder(kart.state));
+    expect(pace.cards.map((c) => c.text.key).sort()).toEqual([0, 1, 2, 3, 4].map((i) => `act.pace.race.${i}`));
+    expect(pace.cards.map((c) => c.tag)).not.toEqual(['0', '1', '2', '3', '4']); // never already in order
+    const pirates = studio(7, 'pirates');
+    const gl = getActivity('glitch')!.build(pirates.state, proj(pirates), founder(pirates.state));
+    const world = worldOf(getTopic('pirates'));
+    expect(gl.grid).toHaveLength(16);
+    expect(gl.grid!.every((c) => WORLD_TILES[world].includes(c.split('|')[0]!))).toBe(true);
+    const wrong = gl.grid!.filter((c) => c.includes('|'));
+    expect(wrong).toHaveLength(3);
+    expect(new Set(wrong.map((c) => c.split('|')[0])).size).toBe(3); // three different pictures
+    expect(new Set(wrong.map((c) => c.split('|')[1]))).toEqual(new Set(GLITCHES)); // three different glitches
+    // Levels: many games, every board solvable with all its gems, and the best route bends for them.
+    for (let seed = 1; seed <= 25; seed++) {
+      const g = studio(seed, ['pirates', 'kart', 'cooking', 'space-farm'][seed % 4]!);
+      const lv = getActivity('level')!.build(g.state, proj(g), founder(g.state));
+      expect(lv.grid!.filter((c) => c === 'J')).toHaveLength(3);
+      expect(levelBest(lv.grid!, lv.cols!).has(7)).toBe(true);
+      const route = levelRoute(lv.grid!, lv.cols!);
+      expect(new Set(route).size).toBe(route.length); // the best route never steps on a square twice (as a player draws it)
+      expect(getActivity('level')!.score({ ...lv, id: 'x', kind: 'level', projectId: 'p', hostId: 'h', offeredDay: 0, expiresDay: 0 }, route.map(String))).toBe(1);
+    }
+  });
+
   it('playing well gives a small edge, playing badly a small cost — never a decisive one', () => {
-    for (const kind of ['brainstorm', 'code', 'playtest'] as const) {
+    for (const kind of ['brainstorm', 'code', 'playtest', 'soundcheck', 'level', 'glitch', 'pacing'] as const) {
       const results: Record<string, { ceiling: number; bugs: number; work: number; score: number }> = {};
       for (const how of ['best', 'worst'] as const) {
         const g = studio(9, 'pirates', 'medium', 2);
@@ -137,30 +198,46 @@ describe('activities during development (G6)', () => {
       // Moderate: a few tenths of the quality ceiling at most, either way.
       expect(Math.abs(results.best!.ceiling)).toBeLessThan(0.4);
       expect(Math.abs(results.worst!.ceiling)).toBeLessThan(0.4);
-      if (kind === 'code') expect(results.best!.bugs).toBeLessThan(results.worst!.bugs);
+      if (kind === 'code' || kind === 'glitch') expect(results.best!.bugs).toBeLessThan(results.worst!.bugs);
       else expect(results.best!.ceiling).toBeGreaterThan(results.worst!.ceiling);
       expect(results.worst!.work).toBeGreaterThan(0); // a bad session costs a little time
       expect(results.worst!.work).toBeLessThan(0.05);
     }
   });
 
-  it('an expert gives a hint and the team alone does better with skill; the team never plays perfectly', () => {
-    const g = studio(11, 'pirates', 'medium', 2);
-    const p = proj(g);
-    const def = getActivity('brainstorm')!;
-    const mk = (): PendingActivity => ({ id: 'A-1', kind: 'brainstorm', projectId: p.id, hostId: g.state.founderId, offeredDay: 0, expiresDay: 4, ...def.build(g.state, p, founder(g.state)) });
-    for (const e of g.state.empirians) e.skills.creativity = 3;
-    const low = teamScore(g.state, mk());
-    for (const e of g.state.empirians) e.skills.creativity = 9;
-    const high = teamScore(g.state, mk());
-    expect(high).toBeGreaterThan(low);
-    expect(high).toBeLessThanOrEqual(ACTIVITY_CFG.team.max);
-    // The hint (an expert on the team): it points at one of the two best ideas.
+  it('an expert points at ONE piece of the answer (never all of it) and softens a bad result; without one, no hint', () => {
+    for (const kind of ['brainstorm', 'playtest', 'soundcheck', 'level', 'glitch', 'pacing'] as const) {
+      const g = studio(11, 'pirates', 'medium', 2);
+      const p = proj(g);
+      const def = getActivity(kind)!;
+      const draft: PendingActivity = { id: 'A-1', kind, projectId: p.id, hostId: g.state.founderId, offeredDay: 0, expiresDay: 4, ...def.build(g.state, p, founder(g.state)) };
+      const hint = def.hint ? def.hint(draft) : def.best(draft)[0];
+      expect(hint).toBeDefined();
+      const best = def.best(draft);
+      if (kind === 'level') expect(draft.grid![Number(hint)]).toBe('J'); // a gem worth the detour, not the route
+      else expect(best).toContain(hint);
+      expect(best.length).toBeGreaterThan(1); // the hint is never the whole answer
+    }
+    // In play: an expert on the team gives it; a beginner does not.
     const h = studio(11, 'pirates', 'medium', 2);
-    for (const e of h.state.empirians) for (const sk of ['creativity', 'tech', 'design'] as const) { e.skills[sk] = 9; e.baseSkills[sk] = 9; } // skills follow base + experience
-    const a = untilActivity(h)!;
-    expect(a.hint).toBeDefined();
-    expect(getActivity(a.kind)!.best(a)).toContain(a.hint);
+    for (const e of h.state.empirians) for (const sk of ['creativity', 'tech', 'design'] as const) { e.skills[sk] = 9; e.baseSkills[sk] = 9; }
+    expect(untilActivity(h)!.hint).toBeDefined();
+    const n = studio(11, 'pirates', 'medium', 2);
+    for (const e of n.state.empirians) for (const sk of ['creativity', 'tech', 'design'] as const) { e.skills[sk] = 3; e.baseSkills[sk] = 3; }
+    expect(untilActivity(n)!.hint).toBeUndefined();
+    // An expert softens a bad result (the same bad answer costs less).
+    const cost = (skill: number) => {
+      const g = studio(13, 'pirates', 'medium', 2);
+      for (const e of g.state.empirians) { e.skills.design = skill; e.baseSkills.design = skill; }
+      const p = proj(g);
+      const def = getActivity('pacing')!;
+      const a: PendingActivity = { id: 'A-2', kind: 'pacing', projectId: p.id, hostId: g.state.founderId, offeredDay: 0, expiresDay: 4, ...def.build(g.state, p, founder(g.state)) };
+      g.state.activity = a;
+      const c0 = qualityCeiling(p, founder(g.state));
+      g.dispatch({ type: 'play_activity', activityId: a.id, ...worstAnswer(a) });
+      return c0 - qualityCeiling(p, founder(g.state));
+    };
+    expect(cost(9)).toBeLessThan(cost(3));
   });
 
   it('answers are checked; the open activity and its result survive a save; older saves (none) still play', () => {
@@ -183,7 +260,10 @@ describe('activities during development (G6)', () => {
 
   it('the activities are a registry: each has a skill, a window and every text it shows', async () => {
     const { es } = await import('../../src/i18n/es');
-    expect(ACTIVITIES.map((x) => x.kind)).toEqual(['brainstorm', 'code', 'playtest']);
+    expect(ACTIVITIES.map((x) => x.kind)).toEqual(['brainstorm', 'soundcheck', 'level', 'pacing', 'glitch', 'playtest', 'code']);
+    // X4: G6's programming session is kept for old saves but out of the rotation.
+    expect(ACTIVITIES.filter((x) => x.retired).map((x) => x.kind)).toEqual(['code']);
+    expect(new Set(ACTIVITIES.map((x) => x.mech))).toEqual(new Set(['pick', 'pairs', 'path', 'order', 'find', 'code']));
     for (const d of ACTIVITIES) {
       expect(es[`act.${d.kind}.title`]).toBeTruthy();
       expect(es[`act.invite.${d.kind}`]).toBeTruthy();

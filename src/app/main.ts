@@ -3,6 +3,7 @@ import { NEXT_SIZE, type OfficeSize } from '../content/officeSizes';
 import type { Project } from '../sim/model/state';
 import { Game } from '../sim/game';
 import { unlockAll } from '../sim/systems/progress';
+import { getActivity } from '../sim/systems/activities';
 import { blockedCells, getItemDef, itemFits } from '../sim/systems/office';
 import { petFloor } from '../sim/systems/pets';
 import { createNewGame } from '../sim/state';
@@ -433,6 +434,23 @@ if (debug) {
     saveText() { return serialize(game.state, { gameVersion: GAME_VERSION, savedAt: new Date().toISOString() }); },
     /** Open every progression unlock (test helper for suites about the mechanics, D-062). */
     unlockAll() { unlockAll(game.state); ui.renderHud(true); },
+    /**
+     * X4 (D-242, test helper): opens an activity of this kind for the game in development (as the team would),
+     * with an expert's hint if asked. Returns it; `activityBest()` gives its best answer.
+     */
+    startActivity(kind: string, expert = false) {
+      const s = game.state;
+      const p = s.projects.find((x) => x.id === s.activeProjectId);
+      const def = getActivity(kind);
+      const host = s.empirians.find((e) => e.id === s.founderId);
+      if (!p || !def || !host) return null;
+      const draft = { ...def.build(s, p, host), id: `A-dbg-${s.tick}-${kind}`, kind: def.kind, projectId: p.id, hostId: host.id, offeredDay: s.day, expiresDay: s.day + 4 };
+      const hint = expert ? (def.hint ? def.hint(draft) : def.best(draft)[0]) : undefined;
+      s.activity = { ...draft, ...(hint !== undefined ? { hint } : {}) };
+      ui.renderHud(true);
+      return JSON.parse(JSON.stringify(s.activity));
+    },
+    activityBest() { const a = game.state.activity; return a ? getActivity(a.kind)?.best(a) ?? [] : []; },
     /** Raise a dynamic/story event now (test helper). */
     forceEvent(kind: string) { return game.forceEvent(kind); },
     /**

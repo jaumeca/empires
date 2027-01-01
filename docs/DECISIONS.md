@@ -2462,6 +2462,49 @@ Sin la curva de compradores, a 10 años la diferencia era del +9,4 %. La diferen
 - `insight.test.ts` (6): qué es precio y qué es efecto; la primera vez, solo el precio; después vago y luego concreto, sin todos los efectos; responder enseña y se guarda; los dilemas se aprenden uno a uno; el historial de una partida antigua y la migración.
 - `e2e/insight.cjs` (16, portátil y móvil): la primera vez, la memoria, los efectos aprendidos frente a los vagos, y que la ventana cabe en pantalla.
 
+## D-242 — Minijuegos con participación obligatoria: nadie juega por el jefe, seis formas de jugar, cada una del género [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2027-01-01 · **Estado:** [PROPUESTA] implementada, pendiente de que el titular la juegue. Sustituye en parte a D-236.
+
+**Pedido:**
+- Más minijuegos, con participación obligatoria: nada de pulsar un botón para cobrar, y que no se resuelvan solos por tener buenos empleados.
+- Para niños y adultos, variados (arrastrar, ordenar, combinar, encontrar, cuadrículas, puzles), con ratón y dedo, sin reflejos y cortos.
+- Ligados al género, con efectos moderados. Los empleados pueden dar pistas o suavizar un mal resultado, nunca completar la actividad.
+- Poco frecuentes, sin repetirse y ampliables. Se conservan y pulen la lluvia de ideas y las pruebas con jugadores (al titular le gustan mucho).
+
+**Qué cambia respecto a D-236:**
+
+| | D-236 (antes) | D-242 (ahora) |
+|---|---|---|
+| Al empezar | Un aviso y una línea en la píldora; el juego sigue | La ventana se abre sola, como una decisión (si hay otra ventana abierta, espera a que se cierre). El juego se pausa mientras está abierta |
+| Si el jugador no entra | El equipo la hace solo y saca un resultado medio | Nadie la hace. «Luego» la cierra y vuelve sola a los 2 días (dos veces); después espera en la píldora y en el panel del juego |
+| Si el juego sale antes | Resultado del equipo | Se pierde la ocasión: ningún efecto, ni bueno ni malo, y una línea en el registro |
+| Expertos | Pista + el equipo juega mejor | Señalan una sola pieza (nunca toda la respuesta) y suavizan un mal resultado |
+| Tipos | 3 | 6 en rotación (la sesión de programación se retira de la rotación, pero se conserva para partidas guardadas) |
+
+**Las seis actividades** (cada una sale del juego en desarrollo; los textos y dibujos dependen de uno de cinco «mundos» según el tema: aventura, carreras, espacio, acogedor y misterio):
+
+| Actividad | Mecánica | Habilidad | Cuándo | Qué mejora |
+|---|---|---|---|---|
+| Lluvia de ideas | Elegir 2 de 6 tarjetas (una es una trampa) | Creatividad | Al principio | El techo de calidad |
+| Poner sonido | Emparejar 4 momentos del juego con su sonido (sobra uno) | Creatividad | Primera mitad | El techo, y la faceta de sonido con buena nota |
+| Diseñar un nivel | Trazar un camino en una cuadrícula de 5×5, de la salida a la bandera, recogiendo gemas y con los menos pasos | Diseño | Primera mitad | El techo, y contenido o jugabilidad según el género |
+| Curva de dificultad | Ordenar 5 niveles de fácil a difícil | Diseño | A media producción | El techo, y la jugabilidad con buena nota |
+| Cazar fallos | Encontrar en un tablero de 4×4 las 3 casillas raras (color, trozo que falta, casi transparente) | Tecnología | Segunda mitad | Menos fallos y menos deuda técnica |
+| Pruebas con jugadores | Elegir 2 de los comentarios de los probadores para arreglar | Diseño | Al final | El techo |
+
+- **Sin reflejos ni tiempo:** todo se juega tocando; no hay cronómetro. El nivel se traza casilla a casilla; tocar el camino vuelve atrás y hay «Deshacer». En el ordenador también valen las teclas (números y flechas).
+- **Siempre resoluble:** los tableros de nivel se generan hasta que hay una ruta con las tres gemas que no pisa dos veces la misma casilla y que se desvía para recogerlas. Las curvas de dificultad nunca salen ya ordenadas.
+- **Puntuación parcial:** el nivel puntúa por gemas (55 %), por eficiencia (25 %) y por llegar (20 %); los sonidos, por parejas acertadas; la curva, por pares en buen orden; los fallos, por aciertos menos errores. Un camino que no llega a la bandera vale 0.
+- **El resultado enseña:** se ve la mejor respuesta, la del jugador y, en la lluvia de ideas y las pruebas con jugadores, cuánto importaba cada opción en ese juego (de «No ayudaba» a «Importaba mucho»). Así se aprende qué buscar la próxima vez.
+- **Frecuencia:** igual que en D-236: 1, 2 o 3 por juego según su tamaño, separadas, y sin repetir las de los dos juegos anteriores.
+- **Ampliable:** una actividad nueva es una `ActivityDef` con su mecánica (`pick`, `pairs`, `path`, `find`, `order`). Un mundo nuevo, sus textos y dibujos.
+- **Equilibrio:** los efectos son del mismo tamaño que los de D-236 (una ventaja pequeña al jugar bien, algo de tiempo perdido al jugar mal). Quitar el resultado del equipo (que era casi neutro) no cambia las cuentas de quien no juega: simplemente no recibe nada.
+- **Guardado:** campos nuevos opcionales en `PendingActivity` (tablero, columnas, mundo, aplazamientos). Sin migración: una partida guardada con una actividad abierta de antes la sigue teniendo, y la de programación se sigue pudiendo jugar.
+
+**Pruebas:**
+- `activities.test.ts` (8): que salen unas pocas por juego y todas distintas; que nadie juega por el jefe (aplazar, que vuelva sola, que se pierda al publicar sin efectos); que cada tipo sale del juego (mundos, sonidos, niveles, casillas raras, tableros siempre resolubles con la mejor ruta puntuando 1); que jugar bien mejora y mal empeora en los seis tipos; que el experto señala una pieza y no toda la respuesta, y suaviza; respuestas validadas; registro.
+- `e2e/activities.cjs` (ordenador, móvil horizontal y vertical): se abre sola, «Luego», vuelve a los 2 días, cada mecánica jugada con ratón o dedo, la mejor respuesta saca un 10, casillas de al menos 36 px, la ventana cabe, recarga, y se pierde si el juego sale antes.
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 

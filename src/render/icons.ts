@@ -4,9 +4,13 @@
  */
 export type IconName =
   | 'code' | 'design' | 'bug' | 'check' | 'idea' | 'star' | 'sweat' | 'test' | 'zzz' | 'alert' | 'coin' | 'heart'
-  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home' | 'undo' | 'redo' | 'grid' | 'copy' | 'move' | 'bone' | 'ball' | 'flask' | 'bell';
+  | 'pause' | 'play' | 'menu' | 'clock' | 'box' | 'rocket' | 'calendar' | 'decor' | 'rotate' | 'news' | 'team' | 'cup' | 'chat' | 'storm' | 'book' | 'briefcase' | 'key' | 'trophy' | 'home' | 'undo' | 'redo' | 'grid' | 'copy' | 'move' | 'bone' | 'ball' | 'flask' | 'bell' | 'gem' | 'flag' | 'rock';
 
 const ICONS: Record<IconName, { px: string[]; colors: Record<string, string> }> = {
+  // X4 (D-242): the minigames' boards — a gem to collect, the goal's flag, a rock in the way. Original pixel art.
+  gem: { px: ['........', '..aaaa..', '.abbcca.', 'abbbccca', '.abbcca.', '..abca..', '...aa...', '........'], colors: { a: '#2f6f8f', b: '#7fd1f0', c: '#d8f4ff' } },
+  flag: { px: ['.a......', '.abbbb..', '.abbbbb.', '.abbbb..', '.a......', '.a......', '.a......', 'ccc.....'], colors: { a: '#5f5a57', b: '#ff8a7a', c: '#8c5a3c' } },
+  rock: { px: ['........', '...aaa..', '..abbba.', '.abbcbba', '.abbbbba', 'abbbbbba', 'aaaaaaaa', '........'], colors: { a: '#5f5a57', b: '#a39c96', c: '#d6d0ca' } },
   // 0.45.0 (D2): research is a flask (no longer the light bulb of ideas); notices are a bell. Original pixel art.
   flask: { px: ['..aaaa..', '..abba..', '..abba..', '.abbbba.', 'abbbbbba', 'acccccca', 'accdccca', '.aaaaaa.'], colors: { a: '#3b3a40', b: '#e4f3ff', c: '#7fd1b9', d: '#fffdf8' } },
   bell: { px: ['...aa...', '..abba..', '.abbbba.', '.abbbba.', '.abbbba.', 'abbbbbba', 'aaaaaaaa', '...cc...'], colors: { a: '#b8862a', b: '#f2c14e', c: '#8c5a3c' } },

@@ -1236,5 +1236,18 @@ Pequeños minijuegos que propone el equipo: un aviso y una línea en la píldora
 
 Cada puzzle sale del juego que se está haciendo. Jugar bien da una ventaja pequeña; jugar mal cuesta algo de tiempo. Los expertos dan pistas y el equipo solo saca un resultado medio. Son 1, 2 o 3 por juego según su tamaño, separadas y distintas.
 
-**Futuras actividades** `[FUTURO]`: diseño artístico, sonido, presentación a la prensa. Se añaden como nuevas definiciones (`ActivityDef`).
+**Futuras actividades** `[FUTURO]`: diseño artístico, presentación a la prensa. Se añaden como nuevas definiciones (`ActivityDef`).
+
+#### 38.5.1 Minijuegos con participación obligatoria `[IMPLEMENTADO]` (D-242, [PROPUESTA])
+Sustituye la forma de participar de arriba: **nadie juega por el jefe.**
+- Cuando el equipo propone una actividad, su ventana se abre sola, como una decisión, y el juego espera. «Luego» la aparta dos días (dos veces); después espera en la píldora del juego. Si el juego sale sin hacerla, se pierde la ocasión, sin castigo.
+- Un experto del equipo señala una pieza (una pareja, una gema, una casilla rara, el nivel del medio) y suaviza un mal resultado, pero nunca la resuelve.
+- **Seis formas de jugar**, todas con el dedo o el ratón, sin reloj, cada una vestida del mundo del juego (aventura, carreras, espacio, acogedor o misterio):
+  - **Lluvia de ideas:** elegir las dos mejores ideas.
+  - **Poner sonido:** emparejar cuatro momentos con su sonido; sobra uno.
+  - **Diseñar un nivel:** trazar el camino de la casa a la bandera recogiendo gemas, con los menos pasos.
+  - **Curva de dificultad:** ordenar cinco niveles de fácil a difícil.
+  - **Cazar fallos:** encontrar las tres casillas raras del tablero.
+  - **Pruebas con jugadores:** elegir qué dos comentarios arreglar. Al terminar se ve cuánto importaba cada uno.
+- La antigua sesión de programación sale de la rotación (se conserva para partidas guardadas).
 

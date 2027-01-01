@@ -893,3 +893,66 @@ html[data-screen] .toasts { z-index: 25; }
 .decision .chip.vague { background: transparent; border: 2px dashed var(--edge); color: var(--ink-soft); font-style: italic; }
 .decision .chip.tried { background: transparent; border: 0; color: var(--ink-soft); font-size: calc(11px * var(--ts, 1)); padding-left: 2px; }
 .decision .chip.learned { box-shadow: inset 0 0 0 2px rgba(63, 155, 120, 0.35); }
+
+/* ---------- X4 (D-242): new minigames — pairs, a path on a board, find the odd tiles, put in order ---------- */
+.m-order .act-steps { grid-template-columns: 1fr; }
+.m-order .act-step { position: relative; }
+/* Pairs: two columns; a paired moment and its sound share a number. */
+.act-pairs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.act-col { display: flex; flex-direction: column; gap: 6px; }
+.act-pair { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 14px; border: 2px solid var(--edge); background: var(--surface-2); color: var(--ink); font: inherit; text-align: left; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.act-pair .act-t { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.act-pair .act-badge { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--paper); font-weight: 900; font-size: 12px; }
+.act-pair.on { border-color: var(--mint-dark); background: #dff5ea; }
+.act-pair.on .act-badge { background: var(--mint-dark); color: #fff; }
+.act-pair.sel { border-color: var(--sky, #6cb6e8); box-shadow: 0 0 0 3px rgba(108, 182, 232, 0.35); }
+.act-pair[data-n='2'].on .act-badge { background: #e58a3a; } .act-pair[data-n='2'].on { border-color: #e58a3a; background: #fdebd9; }
+.act-pair[data-n='3'].on .act-badge { background: #8a6fd1; } .act-pair[data-n='3'].on { border-color: #8a6fd1; background: #ece6fa; }
+.act-pair[data-n='4'].on .act-badge { background: #d6507a; } .act-pair[data-n='4'].on { border-color: #d6507a; background: #fbe3ea; }
+.act-body.picking .sounds .act-pair:not(.on) { border-style: dashed; border-color: var(--sky, #6cb6e8); }
+.act-pairs-solved { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: calc(13px * var(--ts, 1)); }
+.act-pairs-solved li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 10px; background: var(--paper); }
+.act-pairs-solved li.right, .act-seq.solved li.right { background: #dff5ea; }
+/* Boards (level, glitch): square cells, big enough for a finger. */
+.act-board { display: grid; gap: 4px; width: min(100%, 360px); margin: 0 auto; padding: 6px; border-radius: 16px; background: #cfe3c0; border: 3px solid var(--edge); outline: none; }
+.act-board.w-race { background: #d8d4cc; } .act-board.w-space { background: #2f3350; } .act-board.w-cozy { background: #f3e0c2; } .act-board.w-spooky { background: #4b4058; }
+.act-board:focus-visible { box-shadow: 0 0 0 3px var(--sky, #6cb6e8); }
+.act-cell { position: relative; aspect-ratio: 1; min-width: 0; display: grid; place-items: center; padding: 0; border-radius: 10px; border: 2px solid rgba(0, 0, 0, 0.12); background: rgba(255, 255, 255, 0.82); cursor: pointer; }
+.act-cell canvas, .act-cell img { image-rendering: pixelated; pointer-events: none; }
+.act-cell.c-R { background: rgba(120, 110, 100, 0.35); cursor: not-allowed; }
+.act-cell.c-S { background: #fff3c4; } .act-cell.c-G { background: #fde4dc; }
+.act-cell.next { box-shadow: inset 0 0 0 3px rgba(108, 182, 232, 0.8); }
+.act-cell.on { background: #bfead6; border-color: var(--mint-dark); }
+.act-cell.head { background: var(--mint); border-color: var(--mint-dark); }
+.act-step-n { position: absolute; left: 3px; top: 1px; font-size: 10px; font-weight: 900; color: var(--mint-dark); }
+.act-hint-dot { position: absolute; right: 2px; top: 2px; }
+/* Find the odd tiles: three kinds of glitch, all visible whatever the picture's shape. */
+.act-board.find .act-cell { background: rgba(255, 255, 255, 0.9); }
+.act-board.find .act-cell.on { box-shadow: 0 0 0 3px var(--coral-dark); background: #fde4dc; }
+.tile-art { position: relative; display: inline-grid; place-items: center; }
+.tile.g-hue .tile-art { filter: hue-rotate(150deg) saturate(1.8); }
+.tile.g-ghost .tile-art { opacity: 0.32; }
+.tile.g-hole .tile-art::after { content: ''; position: absolute; right: 0; top: 0; width: 45%; height: 45%; background: rgba(255, 255, 255, 0.95); }
+.act-board.solved .act-cell { cursor: default; }
+.act-board.solved .act-cell.best { box-shadow: inset 0 0 0 3px #e3b93c; }
+.act-board.solved .act-cell.on:not(.best) { box-shadow: inset 0 0 0 3px var(--coral-dark); }
+.act-board.solved:not(.find) .act-cell.on { background: #bfead6; }
+.legend { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
+.legend.on { background: #bfead6; border: 2px solid var(--mint-dark); } .legend.best { box-shadow: inset 0 0 0 2px #e3b93c; background: #fff; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .act-board { width: min(100%, 240px); gap: 3px; padding: 4px; }
+  .card.activity.m-path .act-body > .act-board { width: 228px; } /* 5 squares of ~40 px: a finger's size */
+  .card.activity.m-find .act-body > .act-board { width: 200px; }  /* 4 tiles of ~44 px */
+  .card.activity.m-path .act-body, .card.activity.m-find .act-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .card.activity.m-path .act-body > .act-board, .card.activity.m-find .act-body > .act-board { grid-row: 1 / span 3; grid-column: 2; }
+  .act-pair { min-height: 38px; padding: 4px 8px; }
+}
+/* X4: how much each idea or report really mattered (result of brainstorm and playtest). */
+.act-cards.solved .act-card:has(.act-worth) { flex-wrap: wrap; align-content: center; }
+.act-worth { flex: 1 0 100%; display: inline-flex; align-items: center; gap: 2px; padding-left: 2px; }
+.act-worth i { width: 7px; height: 12px; border-radius: 2px; background: var(--paper); border: 1px solid var(--edge); }
+.act-worth.w1 i:nth-child(1), .act-worth.w2 i:nth-child(-n+2), .act-worth.w3 i { background: var(--mint-dark); border-color: var(--mint-dark); }
+.act-worth.w0 small { color: var(--coral-dark); }
+.act-worth small { margin-left: 4px; font-size: calc(10.5px * var(--ts, 1)); color: var(--ink-soft); font-weight: 800; white-space: nowrap; }
+
+.act-cards.solved .act-card:has(.act-worth):has(.act-mine) { padding-bottom: 22px; }

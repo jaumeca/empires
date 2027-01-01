@@ -315,7 +315,8 @@ export interface PendingDecision {
 }
 
 /** G6 (D-236): the kinds of activity (minigames) during development (systems/activities.ts). */
-export type ActivityKind = 'brainstorm' | 'code' | 'playtest';
+export type ActivityKind = 'brainstorm' | 'code' | 'playtest'
+  | 'soundcheck' | 'level' | 'glitch' | 'pacing'; // X4 (D-242): match sounds, design a level, hunt glitches, order the levels
 export interface ActivityCard { id: string; tag: string; text: TextRef }
 /** G6 (D-236): an activity open to the player: its puzzle as plain data. */
 export interface PendingActivity {
@@ -335,6 +336,15 @@ export interface PendingActivity {
   values: number[];
   /** How many to pick. */
   pick: number;
+  /** X4 (D-242): a board (level: 'S' start, 'G' goal, 'R' rock, 'J' gem, '.' free; glitch: an icon, «icon|glitch» when wrong). */
+  grid?: string[];
+  /** X4: the board's width. */
+  cols?: number;
+  /** X4: the game's world (its look and texts: quest, race, space, cozy, spooky). */
+  world?: string;
+  /** X4: «later» — it opens again on this day (it never expires: nobody else does it). */
+  snoozedUntil?: number;
+  snoozes?: number;
   /** An expert on the team points at this card or line. */
   hint?: string;
   /** Set while it is scored. */

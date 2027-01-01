@@ -1,5 +1,5 @@
 import { answerRequest, giveBonus, holdMeeting, promote, setSalary } from './systems/hr';
-import { finishActivity } from './systems/activities';
+import { finishActivity, snoozeActivity } from './systems/activities';
 import { productionKnowFactor } from './systems/knowhow';
 import { hrLog } from './systems/hrLog';
 import { computerOpen } from './systems/computers';
@@ -464,8 +464,10 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
     case 'skip_activity': {
       const a = state.activity;
       if (!a || a.id !== cmd.activityId) return fail('no_activity');
-      if (cmd.type === 'play_activity' && (!Array.isArray(cmd.picks) || cmd.picks.some((x) => typeof x !== 'string'))) return fail('invalid_answer');
-      finishActivity(state, a, cmd.type === 'play_activity' ? cmd.picks.slice(0, 6) : null, cmd.type === 'play_activity' ? cmd.order?.slice(0, 8) : undefined, emit);
+      if (cmd.type === 'play_activity' && (!Array.isArray(cmd.picks) || cmd.picks.some((x) => typeof x !== 'string') || (cmd.order !== undefined && (!Array.isArray(cmd.order) || cmd.order.some((x) => typeof x !== 'string'))))) return fail('invalid_answer');
+      // X4 (D-242): «skip» is «later» now (nobody else plays it); a level's path may be long.
+      if (cmd.type === 'skip_activity') { snoozeActivity(state, a); return { ok: true }; }
+      finishActivity(state, a, cmd.picks.slice(0, 32), cmd.order?.slice(0, 32), emit);
       return { ok: true };
     }
 
