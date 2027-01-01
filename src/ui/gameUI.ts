@@ -6,7 +6,7 @@ import { expectedRevenue } from '../sim/systems/deals';
 import { salesSeries, salesTrend, salesWeekTotal, sellingNow, type SalesTrend } from '../sim/systems/salesBoard';
 import { gameEconomics, investments } from '../sim/systems/finance';
 import { careOption, careOptions, type CareTab } from './care';
-import { commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
+import { clientOwned, commissionsOpen, type BusinessState, type CommissionOffer, type RightsOffer } from '../sim/systems/commissions';
 /** Read-only view of the studio's commissions (the UI never creates sim state). */
 const NO_BUSINESS: BusinessState = { offers: [], nextOffer: 0, rights: [], clients: {}, done: 0 };
 const bizOf = (s: GameState): BusinessState => s.company.business ?? NO_BUSINESS;
@@ -15,7 +15,7 @@ import { acquireBlock, acquireOpen, fameNeeded, rivalValue, saleValue, sellBlock
 import { displayedPieces, museumCapacity } from '../sim/systems/museum';
 import { distributionOpen, localizeWork, territoryExpectation, type DistributionOffer } from '../sim/systems/distribution';
 import { availablePlatforms, exclusivePay, platformCost, platformShare, platformsOpen, platformStage, portBlock, portCost, portShareFor } from '../sim/systems/platforms';
-import { canMeetup, communityBuyers, hasVoice, meetupCost, requestParams } from '../sim/systems/community';
+import { canMeetup, communityBuyers, communityOf, fanLevel, hasVoice, meetupCost, nextMilestone, requestParams } from '../sim/systems/community';
 import type { AudioPrefs, Sfx, SoundEngine } from '../audio/sound';
 import type { Speed } from '../sim/config';
 import type { SimEvent } from '../sim/core/events';
@@ -92,7 +92,7 @@ import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
 import { busy as busyFor } from '../sim/systems/products';
-import { CATALOGS, fmtMoney, fmtNum1, fmtNum2, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
+import { CATALOGS, fmtCompact, fmtInt, fmtMoney, fmtNum1, fmtNum2, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
 import { PROJECT_ID } from '../sim/systems/hardware';
 import { defaultEngine, engineBehind, engineCapacity, engineChoices, engineQuality, licenceFee, type EngineChoice } from '../sim/systems/engine';
 
@@ -463,7 +463,7 @@ export class GameUI {
   /** 0.45.0 (D4): the last notices (toasts). */
   readonly tray = new NoticeTray();
   private hypeSeen = new Map<string, { day: number; hype: number; prev: number }>();
-  private hudRefs: { dot?: HTMLElement[]; bellN?: HTMLElement; dayMini?: HTMLElement; day?: HTMLElement; money?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
+  private hudRefs: { dot?: HTMLElement[]; bellN?: HTMLElement; dayMini?: HTMLElement; day?: HTMLElement; money?: HTMLElement; fans?: HTMLElement; fansPill?: HTMLElement; bar?: HTMLElement; bugs?: HTMLElement; days?: HTMLElement; phase?: HTMLElement } = {};
   /** UX (D-169): the goal last announced (a new goal is said once, as a notice). */
   private goalSeen: string | null = null;
 
@@ -485,6 +485,12 @@ export class GameUI {
     if (r.money) {
       r.money.textContent = fmtMoney(s.company.money);
       r.money.classList.toggle('neg', s.company.money < 0);
+    }
+    // D-238: the fans (while a «+N» counts up, the animation writes the number).
+    if (r.fans && !this.fansAnim) {
+      this.fansShown = Math.round(communityOf(s).members);
+      r.fans.textContent = fmtCompact(this.fansShown);
+      r.fansPill?.setAttribute('title', t('fans.hud', { n: this.fansShown }));
     }
     this.updateDot();
     this.announceGoal();
@@ -708,8 +714,13 @@ export class GameUI {
         tight ? null : h('div.rail-end', null, decorBtn, menuBtn)),
       h('div.hud-top', null,
         // Money and day: one pill (tap: the books).
-        h('button.pill.status-pill', { id: 'hud-money', title: t('fin.button'), 'aria-label': t('fin.button'), onclick: () => this.showFinance() },
-          icon('coin'), h('span.status-text', null, r.money, (r.dayMini = h('span.day-mini')), r.day)),
+        // D-238: the studio's fans are a segment of the same pill, always in sight (a tap on the heart: the fans; anywhere
+        // else: the books), like the activity line in the game's pill — one control in the bar, not one more.
+        h('button.pill.status-pill', { id: 'hud-money', title: t('fin.button'), 'aria-label': `${t('fin.button')} · ${t('fans.hud', { n: Math.round(communityOf(s).members) })}`,
+          onclick: (e: MouseEvent) => ((e.target as Element | null)?.closest?.('#hud-fans') ? this.showFans() : this.showFinance()) },
+          icon('coin'), h('span.status-text', null, r.money, (r.dayMini = h('span.day-mini')), r.day),
+          (r.fansPill = h('span.fans-seg', { id: 'hud-fans', title: t('fans.hud', { n: Math.round(communityOf(s).members) }) },
+            icon('heart', 18), (r.fans = h('span.fans-n', null, fmtCompact(this.fansShown ?? Math.round(communityOf(s).members))))))),
         // The next goal, always in sight (tap: go there).
         g ? h('button.pill.goal-chip', { id: 'hud-goal', dataset: { goal: g.id }, title: tr(g.text), 'aria-label': t('hub.goal', { goal: tr(g.text) }), onclick: () => this.goToGoal(g) }, icon('star', 16), h('span.t', null, tr(g.text))) : null,
         h('div.hud-right', null,
@@ -723,6 +734,7 @@ export class GameUI {
       ),
     );
     this.updateDot();
+    if (r.fansPill) this.applyFansFx(r.fansPill); // D-238: a «+N» still floating survives the rebuild
     if (!tight) requestAnimationFrame(() => this.checkRailFit());
     const bottom = h('div.hud-bottom');
     const p2 = getSecondProject(s);
@@ -1223,7 +1235,8 @@ export class GameUI {
           break;
         case 'memory': {
           const m = this.state.story.memories.find((x) => x.id === e.memoryId);
-          if (m && !['decision', 'achievement', 'founded', 'hire', 'first_hire', 'farewell', 'unlock'].includes(m.kind)) this.toast(t('toast.memory'), 'heart', { level: 'secondary' });
+          // D-238: a fans milestone has its own notice (the generic «new memory» would only hide it).
+          if (m && !['decision', 'achievement', 'founded', 'hire', 'first_hire', 'farewell', 'unlock'].includes(m.kind) && !m.fact.startsWith('fans:')) this.toast(t('toast.memory'), 'heart', { level: 'secondary' });
           break;
         }
         case 'candidates_arrived':
@@ -1288,6 +1301,10 @@ export class GameUI {
           if (who) this.toast(t('toast.salary_raise', { name: who.name, salary: e.salary }), 'coin');
           break;
         }
+        case 'fans':
+          // D-238: fans came this week — the counter counts up with a «+N»; a milestone is celebrated.
+          this.fansPop(e.gained, e.total, e.milestone);
+          break;
         case 'community': {
           // 0.33.0 (D-096): the community speaks (a request, a request answered or forgotten, a meetup).
           const c = this.state.company.community;
@@ -1413,6 +1430,7 @@ export class GameUI {
       case 'finance': this.showFinance(); break;
       case 'daily': this.showDaily(); break;
       case 'pets': this.showPets(); break;
+      case 'fans': this.showFans(); break;
       case 'research': this.showResearch(); break;
       case 'hardware': this.showHardware(); break;
       case 'products': this.showProducts(); break;
@@ -1734,7 +1752,7 @@ export class GameUI {
   private reopener(kind: string): (() => void) | null {
     const m: Record<string, () => void> = {
       overview: () => this.showOverview(), notices: () => this.showNotices(), team: () => this.showTeam(), research: () => this.showResearch(),
-      finance: () => this.showFinance(), pets: () => this.showPets(), hardware: () => this.showHardware(), products: () => this.showProducts(),
+      finance: () => this.showFinance(), pets: () => this.showPets(), fans: () => this.showFans(), hardware: () => this.showHardware(), products: () => this.showProducts(),
       daily: () => this.showDaily(), story: () => this.showStory(this.lastTab.story), rivals: () => this.showRivals(this.lastTab.rivals), industry: () => this.showIndustry(),
       menu: () => this.showMenu(), contracts: () => this.showContracts(), project: () => this.showProjectPanel(), achievements: () => this.showAchievements(),
       museum: () => this.showMuseum(), help: () => this.showHelp(), work: () => this.showWorkChooser(), sales: () => this.showSales(),
@@ -3377,7 +3395,9 @@ export class GameUI {
             ...(r.platforms.cert ?? []).map((id) => h('span.chip.bad', null, t('res.platforms.cert', { platform: id })))) : null,
           p.deal?.lateWeeks && !p.commission ? h('div.hint.warn', { id: 'res-deal-late' }, t('res.deal_late', { publisher: p.deal.publisherId, weeks: p.deal.lateWeeks, share: Math.round(p.deal.share * 100) })) : null,
           p.commission ? h('div.hint', { id: 'res-commission' }, t(p.commission.lateDays ? 'res.commission.late' : r.averageScore >= p.commission.minScore ? 'res.commission.bonus' : 'res.commission.paid', { client: p.commission.clientId, pay: (p.commission.paid ?? 0) + p.commission.upfront, days: p.commission.lateDays ?? 0, score: p.commission.minScore })) : p.deal ? h('div.hint', { id: 'res-deal' }, t('res.deal', { publisher: p.deal.publisherId, advance: p.deal.advance, take: Math.round(r.publisherTake ?? 0), share: Math.round(p.deal.share * 100) })) : null,
-          h('div.hint', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : r.salesEnded ? t('res.sales_over', { weeks: Math.max(1, Math.round(((r.endedDay ?? this.state.day) - r.releasedDay) / 7)) }) : r.weekRevenue && r.weekDay !== undefined && this.state.day - r.weekDay <= 7 ? t('res.sales_tail', { amount: r.weekRevenue }) : t('res.sales_done')),
+          h('div.hint.res-sales', null, r.weeklySales.length === 0 ? t('res.sales_soon') : r.weeklySales.length < SIM_CONFIG.market.salesWeeks ? t('res.sales_week', { n: r.weeklySales.length }) : r.salesEnded ? t('res.sales_over', { weeks: Math.max(1, Math.round(((r.endedDay ?? this.state.day) - r.releasedDay) / 7)) }) : r.weekRevenue && r.weekDay !== undefined && this.state.day - r.weekDay <= 7 ? t('res.sales_tail', { amount: r.weekRevenue }) : t('res.sales_done'),
+            // D-238: what this launch does for the studio's fans (the rate is known at launch; the fans come with the sales).
+            ' ', this.resultFans(p)),
         ),
       ),
       // 0.37.0 (D-108): the people who made it.
@@ -3438,11 +3458,105 @@ export class GameUI {
       shown.length ? h('div.hint', null, t('fame.recover_hint')) : null);
   }
 
+  // ---------------------------------------------------------------- fans (D-238)
+  private fansShown: number | undefined;
+  private fansAnim = 0;
+
+  /** Fans came: the HUD counts up to the new total, a «+N» floats up and the heart beats (a milestone shines). */
+  private fansPop(gained: number, total: number, milestone?: number): void {
+    const r = this.hudRefs;
+    const from = this.fansShown ?? Math.max(0, total - gained);
+    if (milestone !== undefined) {
+      this.sfx('celebrate');
+      this.toast(t('fans.milestone.toast', { fans: milestone }), 'heart', { go: 'fans' });
+    }
+    // Kept for a moment: if the top bar is rebuilt meanwhile (a launch, a window), the new pill shows it too.
+    this.fansFx = { plus: gained >= 1 ? t('fans.gain', { n: gained }) : '', cls: milestone !== undefined ? 'shine' : 'bump', until: performance.now() + 1500 };
+    if (!r.fans || !r.fansPill || !r.fansPill.isConnected) { this.fansShown = total; return; }
+    const pill = r.fansPill;
+    this.applyFansFx(pill, true);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t0 = performance.now(), dur = reduce ? 0 : 900;
+    const el = r.fans;
+    const step = (now: number) => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const v = Math.round(from + (total - from) * (1 - Math.pow(1 - k, 3)));
+      el.textContent = fmtCompact(v);
+      this.fansShown = v;
+      if (k < 1) this.fansAnim = requestAnimationFrame(step);
+      else { this.fansAnim = 0; this.fansShown = total; pill.setAttribute('title', t('fans.hud', { n: total })); }
+    };
+    if (this.fansAnim) cancelAnimationFrame(this.fansAnim);
+    this.fansAnim = requestAnimationFrame(step);
+  }
+
+  /** D-238: one line on the results — how this game will do for the fans (and how many it brought so far). */
+  private resultFans(p: Project): HTMLElement | null {
+    const r = p.result;
+    if (!r) return null;
+    const F = SIM_CONFIG.community.fans;
+    const rel = (r.fanRate ?? 0) / F.scale;
+    const band = clientOwned(p) ? 'client' : r.averageScore < F.badFrom && communityOf(this.state).members > 0 ? 'lost' : rel <= 0 ? 'none' : rel < 0.45 ? 'few' : rel < 1.2 ? 'some' : 'many';
+    const full = t(`res.fans.${band}`) + ((r.fans ?? 0) >= 1 ? ` ${t('res.fans.so_far', { n: Math.round(r.fans!) })}` : '');
+    return h(`span.chip.small.res-fans.f-${band}`, { id: 'res-fans', dataset: { band }, title: full, 'aria-label': full }, icon('heart', 16),
+      (r.fans ?? 0) >= 1 ? t('res.fans_chip.so_far', { n: Math.round(r.fans!) }) : t(`res.fans_chip.${band}`));
+  }
+
+  private fansFx: { plus: string; cls: string; until: number } | null = null;
+  /** The «+N» and the beat (or the milestone's shine) on the fans pill; `fresh`: restart them. */
+  private applyFansFx(pill: HTMLElement, fresh = false): void {
+    const fx = this.fansFx;
+    if (!fx || performance.now() > fx.until) return;
+    pill.querySelectorAll('.fans-plus').forEach((x) => x.remove());
+    if (fx.plus) {
+      const plus = h('span.fans-plus', { 'aria-hidden': 'true' }, fx.plus);
+      pill.append(plus);
+      setTimeout(() => plus.remove(), Math.max(0, fx.until - performance.now()) + 100);
+    }
+    pill.classList.remove('bump', 'shine');
+    if (fresh) void pill.offsetWidth; // restart the animation
+    pill.classList.add(fx.cls);
+  }
+
+  /** The fans card: how many, the next milestone, what they do for the studio, the games that brought them, the community. */
+  showFans(): void {
+    const s = this.state;
+    const n = Math.round(communityOf(s).members);
+    const M = SIM_CONFIG.community.fans.milestones;
+    const level = fanLevel(n);
+    const next = nextMilestone(n);
+    const prev = level > 0 ? M[level - 1]! : 0;
+    // The bar runs under the marks (evenly spaced): full up to the last milestone reached, then part of the way to the next.
+    const pct = next ? Math.max(0, Math.min(1, (n - prev) / (next - prev))) : 1;
+    const fill = next ? Math.max(0, (level - 1 + (level > 0 ? pct : 0)) / (M.length - 1)) : 1;
+    const top = s.projects.filter((p) => (p.result?.fans ?? 0) >= 1).sort((a, b) => (b.result!.fans ?? 0) - (a.result!.fans ?? 0)).slice(0, 3);
+    const hypePct = Math.round((s.company.community?.milestone ?? 0) * SIM_CONFIG.community.fans.hypePerLevel * 100);
+    const voiceAt = SIM_CONFIG.community.voiceAt;
+    const card = h('div.card.wide.fans-card', { id: 'fans-card' }, this.closeBtn(),
+      h('header.fans-head', null,
+        h('div.fans-big', { id: 'fans-total' }, icon('heart', 28), h('b', null, fmtInt(n))),
+        h('div', null, h('h2', null, t('fans.title')), h('p.sub', null, n >= 1 ? t('fans.level', { n: level }) : t('fans.none')))),
+      h('div.fans-road', { id: 'fans-road', role: 'img', 'aria-label': next ? t('fans.next', { next }) : t('fans.max') },
+        h('div.fans-bar', null, h('i', { style: { width: `${Math.round(fill * 100)}%` } })),
+        h('div.fans-marks', null, ...M.map((m, i) => h(`span.fans-mark${i < level ? '.on' : ''}${m === next ? '.next' : ''}`, { dataset: { fans: String(m) } }, fmtCompact(m)))),
+        h('p.hint', null, next ? t('fans.next', { next }) : t('fans.max'))),
+      h('div.section', null, h('label', null, t('fans.what')),
+        h('ul.fans-what', null,
+          h('li', null, icon('coin', 16), h('span', null, t('fans.what.buy', { n: communityBuyers(s) }))),
+          h('li', null, icon('rocket', 16), h('span', null, hypePct ? t('fans.what.wait', { pct: hypePct }) : t('fans.what.wait_none', { next: M[0]! }))),
+          h('li', null, icon('chat', 16), h('span', null, n >= voiceAt ? t('fans.what.voice_on') : t('fans.what.voice', { n: voiceAt }))))),
+      top.length ? h('div.section', { id: 'fans-top' }, h('label', null, t('fans.top')),
+        h('div.fans-top', null, ...top.map((p) => h('div.fans-game', null, this.cover(p, 40), h('span.t', null, projectName(p)), h('span.chip.good', null, icon('heart', 14), t('fans.top_row', { n: Math.round(p.result!.fans ?? 0) })))))) : null,
+      this.communitySection(true),
+      h('p.hint', null, t('fans.how')));
+    this.openModal('fans', card);
+  }
+
   /**
    * 0.33.0 (D-096): the studio's community — how many, how they feel, what they
    * ask for and, once a year, a fan meetup. Only once there is a community.
    */
-  private communitySection(): HTMLElement | null {
+  private communitySection(inFans = false): HTMLElement | null {
     const s = this.state;
     const c = s.company.community;
     if (!c || c.members < 1) return null;
@@ -3451,10 +3565,10 @@ export class GameUI {
     const why = canMeetup(s);
     return h('div.section.community', { id: 'story-community' }, h('label', null, t('community.title')),
       h('div.row', null,
-        h('span.chip', { id: 'community-members' }, icon('team', 16), t('community.members', { n: Math.round(c.members) })),
+        inFans ? null : h('span.chip', { id: 'community-members' }, icon('team', 16), t('community.members', { n: Math.round(c.members) })), // D-238: the fans card already says it
         h(`span.chip.${mood === 'great' || mood === 'good' ? 'good' : mood === 'upset' ? 'bad' : 'meh'}`, { id: 'community-mood', dataset: { mood } }, icon('heart', 16), t(`community.mood.${mood}`)),
         c.fulfilled ? h('span.chip', null, icon('check', 16), t('community.fulfilled', { n: c.fulfilled })) : null),
-      h('div.hint', null, t('community.buy_hint', { n: communityBuyers(s) })),
+      inFans ? null : h('div.hint', null, t('community.buy_hint', { n: communityBuyers(s) })),
       hasVoice(s)
         ? r
           ? h('div.community-request', { id: 'community-request', dataset: { kind: r.kind } }, icon('chat', 18), h('span', null, t(`community.request.${r.kind}`, requestParams(s, r))), h('span.chip', null, t('community.days_left', { n: Math.max(0, r.untilDay - s.day) })))
@@ -3468,7 +3582,7 @@ export class GameUI {
           if (!res.ok) return this.toast(t(`error.${res.error}`));
           this.sfx('celebrate');
           this.toast(t('toast.community_meetup'), 'heart');
-          this.showStory();
+          if (this.modalKind === 'fans') this.showFans(); else this.showStory();
         },
       }, icon('cup', 18), t('community.meetup', { cost: meetupCost(s) })) : null);
   }

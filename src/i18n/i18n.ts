@@ -62,6 +62,14 @@ export function listNames(names: string[]): string {
 export function fmtInt(n: number): string {
   return Math.round(n).toLocaleString(INTL[locale]);
 }
+/** D-238: a short count for tight places (the HUD): 950 · 1,2 k · 35 k · 1,5 M. */
+export function fmtCompact(n: number): string {
+  const a = Math.abs(n);
+  const f = (x: number, d: number) => x.toLocaleString(INTL[locale], { maximumFractionDigits: d });
+  if (a < 1000) return fmtInt(n);
+  if (a < 1e6) return `${f(n / 1000, a < 10000 ? 1 : 0)} k`;
+  return `${f(n / 1e6, a < 1e7 ? 1 : 0)} M`;
+}
 export function fmtMoney(n: number): string {
   const v = Math.round(Math.abs(n)).toLocaleString(INTL[locale]);
   const sign = n < 0 ? '-' : '';
@@ -100,6 +108,7 @@ export function t(key: string, params: Record<string, string | number> = {}): st
     switch (fmt) {
       case 'money': return fmtMoney(Number(v));
       case 'int': return fmtInt(Number(v));
+      case 'compact': return fmtCompact(Number(v)); // D-238: 1,2 k · 35 k · 1,5 M
       case 'num1': return fmtNum1(Number(v));
       case 'num2': return fmtNum2(Number(v)); // EC (D-197): small score bonuses
       case 'pct': return fmtInt(Number(v) * 100);

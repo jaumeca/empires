@@ -153,7 +153,7 @@ describe('studio stages (D-184, six since D-198)', () => {
 
 describe('saves (schema 16, now 17)', () => {
   it('a schema-15 save opens, and the technology update leaves it as it was', () => {
-    expect(SCHEMA_VERSION).toBe(20); // AJ4 (D-216): wall art bumped it to 18; D-222 (bigger buildings) to 19; D-223 (walled rooms removed) to 20
+    expect(SCHEMA_VERSION).toBe(21); // AJ4 (D-216): wall art bumped it to 18; D-222 (bigger buildings) to 19; D-223 (walled rooms removed) to 20; D-238 to D-241 to 21
     const g = studio();
     for (let i = 0; i < 200; i++) g.tick();
     const file = JSON.parse(serialize(g.state, { gameVersion: '0.45.0', savedAt: 'x' }));
@@ -161,7 +161,7 @@ describe('saves (schema 16, now 17)', () => {
     delete file.state.company.stage; delete file.state.world.techGen;
     file.checksum = checksum(JSON.stringify(file.state));
     const back = deserialize(JSON.stringify(file));
-    expect(back.schemaVersion).toBe(20); // opened through to the current schema (D-223: 20)
+    expect(back.schemaVersion).toBe(21); // opened through to the current schema (D-238: 21)
     expect(back.company.money).toBe(g.state.company.money);
     expect(back.hardware).toBeUndefined();
     const b = new Game(back);
@@ -186,7 +186,7 @@ describe('saves (schema 17): six stages', () => {
       f.state.world.news.unshift({ id: 'n-old', day: 5, kind: 'studio_stage', params: { stage: old, company: 'Acme' }, importance: 'major' });
       f.checksum = checksum(JSON.stringify(f.state));
       const back = deserialize(JSON.stringify(f));
-      expect(back.schemaVersion).toBe(20); // opened through to the current schema (D-223: 20)
+      expect(back.schemaVersion).toBe(21); // opened through to the current schema (D-238: 21)
       expect(back.company.stage).toBe(now);
       expect(back.story.memories.find((m) => m.id === 'M-old')!.fact).toBe(`stage:${now}`);
       expect(back.world.news.find((n) => n.id === 'n-old')!.params.stage).toBe(now);

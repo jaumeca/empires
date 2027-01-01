@@ -35,7 +35,8 @@ describe('community (D-096)', () => {
     const c = communityOf(g.state);
     expect(c.members).toBeGreaterThan(0);
     const before = c.members;
-    for (let w = 0; w < 52; w++) communityWeek(g.state, () => {});
+    // A year without new games (D-238: they only drift away once the studio goes quiet, so time must pass).
+    for (let w = 0; w < 52; w++) { g.state.day += 7; communityWeek(g.state, () => {}); }
     const after = communityOf(g.state).members;
     expect(after).toBeLessThan(before);
     expect(after).toBeGreaterThan(before * 0.75); // ≈ 19 % a year
@@ -58,7 +59,7 @@ describe('community (D-096)', () => {
   it('its appetite recovers over time: two releases close together split what it spends (D-090)', () => {
     const { g } = play(48, 300);
     const s = g.state;
-    s.company.community = { members: 2000, mood: 100 };
+    s.company.community = { members: SIM_CONFIG.community.fans.buyRef, mood: 100 }; // D-238: a whole number of buyers (no rounding twice)
     const a = fakeRelease(s, 8);
     const b = fakeRelease(s, 8);
     b.result!.releasedDay = a.result!.releasedDay + 30;
@@ -66,13 +67,18 @@ describe('community (D-096)', () => {
     expect(communityBuyers(s, b)).toBe(Math.round(communityBuyers(s) * 30 / SIM_CONFIG.community.appetiteDays));
   });
 
-  it('the community buys in the launch week: members × mood', () => {
+  it('the community buys in the launch week: its buying fans × mood (D-238: a little slower than the community grows)', () => {
     const { g } = play(43, 100);
     const s = g.state;
-    s.company.community = { members: 2000, mood: 100 };
-    expect(communityBuyers(s)).toBe(Math.round(2000 * SIM_CONFIG.community.buyShare));
+    const F = SIM_CONFIG.community.fans;
+    s.company.community = { members: F.buyRef, mood: 100 };
+    expect(communityBuyers(s)).toBe(Math.round(F.buyRef * SIM_CONFIG.community.buyShare)); // at buyRef, as before D-238
     s.company.community.mood = 50;
-    expect(communityBuyers(s)).toBe(Math.round(2000 * SIM_CONFIG.community.buyShare * 0.5));
+    expect(communityBuyers(s)).toBe(Math.round(F.buyRef * SIM_CONFIG.community.buyShare * 0.5));
+    s.company.community = { members: F.buyRef * 4, mood: 100 };
+    const big = communityBuyers(s);
+    expect(big).toBeGreaterThan(Math.round(F.buyRef * SIM_CONFIG.community.buyShare * 2.5)); // more fans, more buyers…
+    expect(big).toBeLessThan(Math.round(F.buyRef * 4 * SIM_CONFIG.community.buyShare)); // …but not proportionally
   });
 
   it('with a voice, it asks for one thing at a time; answering it makes them happy, ignoring it costs a little', () => {

@@ -4,6 +4,28 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — Fans del estudio (D-238), paso X1 de la «expansión»
+
+- **Pedido del titular:** fans que empiecen en 0 y crezcan con los juegos; visibles, animados, con peso en la partida y compatibles con partidas anteriores.
+- **Diseño:** los fans son la comunidad que ya existía (D-096), no un segundo contador.
+  - Cómo llegan: por ritmo, que se fija al publicar (calidad al cuadrado × género × márketing × pulido × ánimo), multiplicado por los compradores elevados a 0,8.
+  - Cómo se van: un juego malo hace que se marche hasta el 10 %, y solo se dispersan si el estudio pasa 180 días sin publicar.
+  - Qué hacen: hitos que dan expectación a los juegos nuevos, y compradores con rendimiento decreciente.
+- **Medida:**
+  - Primer intento, escala 0,5: 19 500 fans a 3 años y +20 % de dinero. Demasiado.
+  - Con escala 0,1: igual que antes a 3 años, pero +9,4 % de dinero a 10 años.
+  - Con la curva de compradores: entre +4,2 % y +5,7 % a 10 años (8 semillas, estrategias Z, H y K). Tabla en D-238.
+- **Interfaz:**
+  - Primero fue una píldora aparte. `uxgoals` la rechazó: 7 controles en la barra del móvil, cuando el máximo es 6. Pasó a ser un segmento de la píldora del dinero (el corazón abre los fans; el resto, las cuentas).
+  - El «+N» subía y se cortaba por arriba de la pantalla. Ahora baja.
+  - La etiqueta de fans de los resultados se movió a la línea de ventas, para no alargar la ficha en vertical (`uxgoals`: 1,5 pantallas).
+  - La barra de hitos va alineada con las marcas.
+  - La comunidad ya no repite la cifra dentro de la ficha de fans.
+- **Pruebas:**
+  - Unitarias: `fans.test.ts` (9) y `community.test.ts` adaptada (dispersión y compras).
+  - Navegador: `fans.cjs` 27/27 (escritorio, móvil horizontal y vertical), `uxgoals` 158/158, y pasan `railfit`, `b7`, `play`, `progression`, `tutorial`, `persistence`, `menu`, `sales` y `story`.
+- **Sin publicar.**
+
 ## 2026-12-31 — Publicación 0.53.0: batería completa antes de integrar
 
 - **Autorización del titular:** «si, dale publica».

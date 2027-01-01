@@ -46,6 +46,8 @@ export type SimEvent =
   | { type: 'legacy'; goal: string; severity: 'important' }
   | { type: 'salary_raise'; empirianId: string; salary: number; severity: 'info' }
   | { type: 'community'; what: 'request' | 'fulfilled' | 'ignored' | 'meetup'; projectId?: string; severity: 'info' }
+  /** D-238: fans came this week (the HUD counts them up); `milestone`: a milestone reached (its number of fans). */
+  | { type: 'fans'; gained: number; total: number; milestone?: number; severity: 'info' }
   | { type: 'year_closed'; year: number; income: number; costs: number; profit: number; tax: number; severity: 'important' }
   | { type: 'research_done'; techId: string; level: number; severity: 'important' }
   /** HW (D-184): the studio reached a new stage. */

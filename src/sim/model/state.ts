@@ -137,6 +137,11 @@ export interface Community {
   fulfilled?: number;
   /** Year of the last fan meetup. */
   meetupYear?: number;
+  /** D-238: milestones of fans reached so far (community.fans.milestones; each celebrated once). */
+  milestone?: number;
+  /** D-238: fans gained in the last week that brought some, and that day (the HUD's «+N»). */
+  lastGain?: number;
+  lastGainDay?: number;
 }
 
 export interface Inspiration {
@@ -394,6 +399,9 @@ export interface ProjectResult {
   revived?: boolean;
   /** 0.19.0: years on sale already celebrated (anniversaries). */
   anniversaries?: number;
+  /** D-238: how this game turns its players into fans (fixed at launch) and the fans it brought so far. */
+  fanRate?: number;
+  fans?: number;
 }
 
 /** GT.6: the studio's maintenance job on a released product (like a contract, one at a time). */

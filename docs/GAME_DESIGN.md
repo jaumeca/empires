@@ -736,6 +736,8 @@ Música original compuesta en tiempo real que acompaña el ánimo del estudio: t
 ### 29.7 Comunidad de jugadores `[IMPLEMENTADO]` (0.33.0, D-096)
 Los buenos juegos dejan jugadores fieles que compran los lanzamientos, se alegran o se enfadan con lo que publica el estudio, piden cosas y, una vez al año, pueden reunirse con el equipo.
 
+**Fans `[IMPLEMENTADO]` (D-238).** La comunidad se muestra como los **fans** del estudio: empiezan en 0 y siempre están a la vista, junto al dinero. Llegan con cada juego que se publica. Lo que más cuenta es la calidad y las críticas; después, cuánta gente lo juega (con rendimiento decreciente: son una comunidad, no unidades), el género, el márketing, lo pulido que sale y el ánimo de la comunidad. Un juego malo hace que algunos se vayan, y solo se dispersan si el estudio pasa meses sin publicar. Tienen peso en la partida: compran los lanzamientos, y sus hitos (100, 1 000, 5 000…) hacen que los juegos nuevos empiecen con más interés. Con 300 piden cosas y admiten encuentros. Cuando llegan, el contador cuenta hacia arriba con un «+N», y cada hito se celebra. Está preparado para que otras partes de la progresión dependan de los fans en el futuro.
+
 ### 29.8 Editoriales `[IMPLEMENTADO]` (0.33.0, D-097) — retiradas del plan del juego en D-226
 > **D-226:** el titular ve que «no tiene sentido»; el plan ya no ofrece editoriales. Los tratos de partidas antiguas se respetan hasta el final. Los encargos de clientes y la recompra de derechos siguen.
 Un adelanto y promoción a cambio de una parte de las ventas: liquidez y seguro frente a un fracaso, caro en un éxito.

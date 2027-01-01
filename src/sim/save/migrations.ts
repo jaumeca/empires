@@ -15,6 +15,7 @@ import { migrateLegacyLoan } from '../systems/funds';
 import { OFFICE_SIZES } from '../../content/officeSizes';
 import { bookYear } from '../systems/finance';
 import { yearOf } from '../core/calendar';
+import { SIM_CONFIG } from '../config';
 
 type AnyState = Record<string, unknown>;
 
@@ -207,6 +208,15 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
     const row = bookYear(out, yearOf(out.day ?? 0), true)!;
     row.in.office = (row.in.office ?? 0) + refund; // in the year's books, like selling furniture
     return out as unknown as AnyState;
+  },
+  // v21 (D-238 to D-241): fans, what the studio has learned of its decisions, the new activities (all optional).
+  // An older save's community keeps its members as its fans, with the milestones they already passed marked as
+  // reached (no burst of celebrations on loading); what it learned is worked out from its history (learnFromHistory).
+  20: (s) => {
+    const company = { ...(s.company as AnyState) } as AnyState;
+    const c = company.community as AnyState | undefined;
+    if (c && typeof c.members === 'number') company.community = { ...c, milestone: SIM_CONFIG.community.fans.milestones.filter((m) => (c.members as number) >= m).length };
+    return { ...s, schemaVersion: 21, company };
   },
 };
 

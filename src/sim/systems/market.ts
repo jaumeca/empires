@@ -13,7 +13,7 @@ import { book } from './finance';
 import { techUnlock } from './research';
 import { dealAtRelease, publisherCut } from './deals';
 import { launchReach, netShare, storeKeep, platformsAtRelease, platformsWeek, tailReach } from './platforms';
-import { communityBuyers, communityJoin, communityRelease, communityWeek } from './community';
+import { communityBuyers, communityJoin, communityRelease, communityWeek, fansWeekEnd } from './community';
 import { activeFeatures, featureCeiling, featureReach, hashUnit, misfitFeatures } from './features';
 import { relationsRelease } from './relations';
 import { bugTolerance, fameRelease, fameWeek } from './reputation';
@@ -248,7 +248,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     let units = Math.round(
       EC.baseAudience * sizeAudience(state, p.size) * topic.interest * demandFactor(state, topic.id) * appeal * visibility * priceFactor * Math.pow(C.market.weeklySalesDecay, w) * noise,
     );
-    // 0.33.0 (D-096): good games keep part of their players; the community buys in the first week.
+    // 0.33.0 (D-096): the community buys in the first week; D-238: part of the game's players become fans.
     const fans = w === 0 ? communityBuyers(state, p) : 0;
     communityJoin(state, p, units);
     units += fans;
@@ -263,6 +263,7 @@ export function marketWeek(state: GameState, emit: EventSink): void {
     noteWeekRevenue(state, r, revenue); // D-224
     emit({ type: 'sales_week', projectId: p.id, units, revenue, severity: 'info' });
   }
+  fansWeekEnd(state, emit); // D-238: the week's fans and milestones
 }
 
 /**

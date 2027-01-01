@@ -14,6 +14,11 @@
 >
 > **Estado (2026-12-31, versión 0.52.0, compilación 5200 — D-232 a D-236):** integrada en `despliegue` (`d606ad3`) y **publicada en https://empires.top** con autorización del titular («publícalo en despliegue para probarlo en web») (`production-web` `d76cba6`, comprobada 14/14), con las seis pruebas de carrera al límite conocidas (Q-017). Siguiente: que el titular la pruebe y confirme D-232 a D-236. **Después, en `desarrollo` (sin publicar):** ventas en el iPhone como píldora visual y bocadillo del fundador que no se tapa (`ab921cc`); Q-017 aplicada (opción 1) y Q-018 resuelta con la propuesta A (D-237): añadir con prisa cuesta y una función que no encaja no paga su trabajo. **1205 de 1205 pruebas en verde.**
 
+> **Estado (2027-01-01, en `desarrollo`, sin integrar — pedidos «expansión» (fans, controles, decisiones, minijuegos) y «trabajadores menos exigentes», D-238 en adelante):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
+> - ✅ **X1 Fans (D-238):** empiezan en 0, llegan con cada juego según calidad, ventas, género, márketing y pulido, y tienen hitos que dan expectación. Están en la píldora del dinero, con animación cuando llegan. Guardado v21 con migración.
+> - ⏳ **X6 Trabajadores menos exigentes:** siguiente.
+> - ⏳ **X2 Controles de creación** (Diseño, Tecnología y Plazo como deslizadores), **X3 Decisiones que se aprenden**, **X4 Minijuegos nuevos con participación obligatoria**, **X5 Integración y pruebas completas**.
+
 > **Estado (2026-12-31, en `desarrollo`, sin integrar — pedidos «nuevas mejoras de jugabilidad» y «minijuegos», D-232 a D-236):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **G1 «No puedo elegir la opción 2» (D-232):** las opciones no disponibles dicen por qué y responden con el motivo.
 > - ✅ **G2 Ventas visuales (D-233):** curvas, flechas y totales.

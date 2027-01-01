@@ -86,7 +86,7 @@ describe('save migration 18 → 19 (D-222)', () => {
     const s = old('room', 12, 9);
     const out = MIGRATIONS[18]!(s) as unknown as GameState;
     expect(out.office).toMatchObject({ w: 12, d: 9 });
-    expect(SCHEMA_VERSION).toBe(20);
+    expect(SCHEMA_VERSION).toBe(21);
   });
 });
 

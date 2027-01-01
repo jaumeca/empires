@@ -10,7 +10,7 @@ import { declinePitch, fundPitch } from './systems/label';
 import { acquireRival, sellRival } from './systems/acquisitions';
 import { book } from './systems/finance';
 import { dealOffer, dealsOpen } from './systems/deals';
-import { canMeetup, holdMeetup } from './systems/community';
+import { canMeetup, fanHype, holdMeetup } from './systems/community';
 import { SIM_CONFIG, type Pace } from './config';
 import type { EventSink } from './core/events';
 import { newId, record } from './core/ledger';
@@ -330,7 +330,7 @@ function applyOne(state: GameState, cmd: Command, emit: EventSink): CommandResul
         ceilingMods: [],
         bugRateMods: [],
         bugs: { hidden: 0, known: 0, fixed: 0 },
-        hype: startingHype(state, (cmd.features ?? []).length) + profileHype(profileFor(state, cmd.size, (cmd.features ?? []).length)),
+        hype: startingHype(state, (cmd.features ?? []).length) + profileHype(profileFor(state, cmd.size, (cmd.features ?? []).length)) + fanHype(state), // D-238: the fans wait for it
         profile: profileFor(state, cmd.size, (cmd.features ?? []).length),
         testFocus: 0.6,
         decisionsTaken: [],

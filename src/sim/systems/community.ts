@@ -3,7 +3,7 @@ import { clientOwned } from './commissions';
 import type { EventSink } from '../core/events';
 import { record } from '../core/ledger';
 import type { CommunityRequest, GameState, Project } from '../model/state';
-import { TOPICS } from '../../content/topics';
+import { getTopic, TOPICS } from '../../content/topics';
 import { openTopics } from './research';
 import { hashUnit } from './features';
 import { book } from './finance';
@@ -12,10 +12,16 @@ import { remember } from './story';
 import { yearOf } from '../core/calendar';
 
 /**
- * The studio's community of players (0.33.0, block 14, D-096). Light, no
- * social-network management:
- * - **Members** join from the launch weeks of good games (the better the game,
- *   the more stay) and slowly drift away when no new games come out.
+ * The studio's community of players (0.33.0, block 14, D-096) — its **fans**
+ * since D-238. Light, no social-network management:
+ * - **Fans** (members) come from the launch weeks of the studio's games: how many
+ *   depends on the game's quality (reviews) most of all, then on its players (with
+ *   diminishing returns: fans are a community, not units), its genre, the buzz of
+ *   its launch (marketing), its polish and the community's mood. A mediocre game
+ *   brings a few; an excellent one, many; a bad one makes some leave. They only
+ *   drift away when the studio goes quiet.
+ * - **Milestones** (100, 1 000, 5 000…): celebrated once each; every one reached
+ *   makes the studio's next games start with a little more interest.
  * - **Mood** follows what the studio releases (a great game, a buggy one) and
  *   returns slowly to normal: a bad moment is never forever.
  * - **They buy at launch:** members × mood, in the first week of each new game.
@@ -50,7 +56,18 @@ export function hasVoice(s: GameState): boolean {
  */
 export function communityBuyers(s: GameState, p?: Project): number {
   const c = communityOf(s);
-  return Math.round(c.members * K().buyShare * (c.mood / 100) * appetite(s, p));
+  return Math.round(buyingFans(c.members) * K().buyShare * (c.mood / 100) * appetite(s, p));
+}
+
+/**
+ * D-238: the fans who actually buy a launch grow a little slower than the community (a big one has more casual
+ * fans): the same as before around buyRef fans, fewer above (measured: without it, fans that keep growing added
+ * +9 % money in ten years).
+ */
+export function buyingFans(members: number): number {
+  if (members <= 0) return 0;
+  const ref = K().fans.buyRef;
+  return ref * Math.pow(members / ref, K().fans.buyExp);
 }
 
 /** 0..1: days since the studio's previous release (before this one), over appetiteDays. */
@@ -61,21 +78,83 @@ export function appetite(s: GameState, p?: Project): number {
   return prev === -Infinity ? 1 : Math.min(1, (day - prev) / K().appetiteDays);
 }
 
-/** A launch week sold `units`: the good games keep part of their players. */
-export function communityJoin(s: GameState, p: Project, units: number): void {
-  const score = p.result?.averageScore ?? 0;
-  if (score <= K().joinFrom || units <= 0) return;
-  // 0.36.0 (D-102): a game with its own soundtrack is remembered (more of its players stay).
-  const share = K().joinShare * Math.min(1, (score - K().joinFrom) / (10 - K().joinFrom)) * (p.soundtrack ? SIM_CONFIG.tree.soundtrackFans : 1);
-  const c = ensure(s);
-  c.members = r1(c.members + units * share);
+/** D-238: 0 below qualityFrom, rising fast with the score (a 6 brings few fans, a 9 many). */
+export function fanQuality(score: number): number {
+  const F = K().fans;
+  const x = Math.max(0, Math.min(1, (score - F.qualityFrom) / (10 - F.qualityFrom)));
+  return F.qualityMax * x * x;
 }
 
-/** Weekly: some members drift away, mood returns towards normal, requests expire or appear. */
+/**
+ * D-238: how this game turns its players into fans — fixed at its launch, when the reviews are known:
+ * quality × genre × buzz (marketing) × polish × the community's mood (× its own soundtrack, × a client's game).
+ */
+export function fanRate(s: GameState, p: Project): number {
+  const F = K().fans;
+  const r = p.result;
+  if (!r) return 0;
+  const bugs = (p.bugs?.known ?? 0) + (p.bugs?.hidden ?? 0);
+  const buzz = 1 + F.buzz * (1 - Math.exp(-Math.max(0, p.hype ?? 0) / 1.6));
+  const mood = 0.75 + 0.5 * (communityOf(s).mood / 100);
+  return Math.round(F.scale * fanQuality(r.averageScore) * (F.genre[getTopic(p.topicId).category] ?? 1) * buzz * (bugs >= K().bugsAt ? F.buggy : 1) * mood
+    // 0.36.0 (D-102): a game with its own soundtrack is remembered (more of its players stay).
+    * (p.soundtrack ? SIM_CONFIG.tree.soundtrackFans : 1)
+    * (clientOwned(p) ? F.client : 1) * 10000) / 10000;
+}
+
+/** A launch week sold `units`: part of its players become fans of the studio (D-238: rate × units^reachExp). */
+export function communityJoin(s: GameState, p: Project, units: number): void {
+  if (!p.result || units <= 0) return;
+  const gain = (p.result.fanRate ?? fanRate(s, p)) * Math.pow(units, K().fans.reachExp);
+  if (gain <= 0) return;
+  const c = ensure(s);
+  c.members = r1(c.members + gain);
+  p.result.fans = r1((p.result.fans ?? 0) + gain);
+  // The week's fans, for the HUD (summed over the games selling this week).
+  if (c.lastGainDay === s.day) c.lastGain = r1((c.lastGain ?? 0) + gain);
+  else { c.lastGain = r1(gain); c.lastGainDay = s.day; }
+}
+
+/** D-238: how many milestones a number of fans has passed. */
+export function fanLevel(fans: number): number {
+  return K().fans.milestones.filter((m) => fans >= m).length;
+}
+
+/** D-238: the next milestone (undefined past the last one). */
+export function nextMilestone(fans: number): number | undefined {
+  return K().fans.milestones.find((m) => fans < m);
+}
+
+/** D-238: the extra interest an own game starts with, for the milestones the studio's fans have reached. */
+export function fanHype(s: GameState): number {
+  return (s.company.community?.milestone ?? 0) * K().fans.hypePerLevel;
+}
+
+/** D-238: after the week's sales — tell the HUD how many fans came, and celebrate a milestone once. */
+export function fansWeekEnd(s: GameState, emit: EventSink): void {
+  const c = s.company.community;
+  if (!c) return;
+  const level = fanLevel(c.members);
+  const reached = level > (c.milestone ?? 0) ? K().fans.milestones[level - 1] : undefined;
+  if (reached !== undefined) {
+    c.milestone = level;
+    record(s, { kind: 'community', text: { key: 'ledger.fans.milestone', params: { fans: reached } }, causes: [], tone: 1 });
+    remember(s, `fans:${reached}`, 'community', { key: 'memory.fans_milestone', params: { fans: reached } }, { tone: 1 }, emit);
+  }
+  const gained = c.lastGainDay === s.day ? Math.round(c.lastGain ?? 0) : 0;
+  if (gained >= 1 || reached !== undefined) emit({ type: 'fans', gained, total: Math.round(c.members), ...(reached !== undefined ? { milestone: reached } : {}), severity: 'info' });
+}
+
+/** Day of the studio's last own release (−∞ without one). */
+function lastReleaseDay(s: GameState): number {
+  return s.projects.reduce((m, q) => (q.result && q.result.releasedDay > m ? q.result.releasedDay : m), -Infinity);
+}
+
+/** Weekly: fans drift away only while the studio is quiet; mood returns towards normal; requests expire or appear. */
 export function communityWeek(s: GameState, emit: EventSink): void {
   const c = s.company.community;
   if (!c) return;
-  c.members = Math.max(0, r1(c.members * (1 - K().leaveWeekly)));
+  if (s.day - lastReleaseDay(s) > K().fans.quietDays) c.members = Math.max(0, r1(c.members * (1 - K().leaveWeekly)));
   c.mood = clampMood(c.mood + (K().moodStart - c.mood) * K().moodDrift);
   c.mood = Math.round(c.mood * 10) / 10;
   const r = c.request;
@@ -135,9 +214,15 @@ export function fulfils(r: CommunityRequest, p: Project): boolean {
 
 /** At a release: the community reacts (mood), and a request may be answered. */
 export function communityRelease(s: GameState, p: Project, bugs: number, emit: EventSink): void {
+  if (!p.result) return;
+  // D-238: how this game will turn its players into fans, fixed now that the reviews are known (before the mood moves).
+  p.result.fanRate = fanRate(s, p);
   const c = s.company.community;
-  if (!c || !p.result) return;
+  if (!c) return;
   const k = K();
+  // A bad game makes some fans leave.
+  const F = k.fans;
+  if (p.result.averageScore < F.badFrom && !clientOwned(p)) c.members = r1(c.members * (1 - Math.min(F.badLossMax, (F.badFrom - p.result.averageScore) * F.badLoss)));
   let delta = Math.max(-k.moodReleaseCap, Math.min(k.moodReleaseCap, (p.result.averageScore - k.moodPivot) * k.moodPerPoint));
   // A game they were waiting for delights them more than the fourth one this season (only the joy scales; a bad game upsets them all the same).
   if (delta > 0) delta *= appetite(s, p);

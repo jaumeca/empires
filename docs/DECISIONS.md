@@ -2292,6 +2292,50 @@ Cada respuesta tiene su caso: con prisa, añadir pide tiempo; con tiempo de sobr
 
 **Pruebas:** `scope` (respuesta según el plan; aviso y sprint forzado), `features` (escala de encaje, función fuera de lugar, la crítica lo nota), `r017` y `ambition`. La prueba de ambición usaba piratas con personalización como plan «bien planeado». Con esta regla esa función es neutra, así que el plan pasa a la granja espacial y se añade una comprobación nueva: la función neutra no compensa. No se ha quitado ninguna comprobación.
 
+## D-238 — Fans: la comunidad del estudio, a la vista y con peso en la progresión [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2027-01-01 · **Estado:** [PROPUESTA] implementada, pendiente de que el titular la juegue
+
+**Pedido del titular:** un contador de fans que empiece en 0 y crezca con los juegos según su calidad, ventas, críticas, género, márketing y recepción; que no sea un número decorativo ni las unidades vendidas; visible y con animación; compatible con partidas anteriores.
+
+**Diseño:** los fans **son** la comunidad que ya existía (D-096, `company.community.members`), no un segundo contador que compita con ella. Cambia cómo llegan, cómo se van, lo que hacen y cómo se ven.
+- **Cómo llegan** (`community.ts`): cada semana de lanzamiento, `ritmo × compradores^0,8`. El ritmo se fija al publicar, cuando se conocen las críticas: calidad × género × márketing × pulido × ánimo de la comunidad (× banda sonora propia, × 0,25 si el juego es de un cliente).
+  - Calidad: `2,2 × ((nota − 4) / 6)²`. Un 6 trae pocos, un 9 unas seis veces más, y por debajo de 4 ninguno.
+  - Exponente 0,8: el doble de ventas no es el doble de fans.
+  - Género: fantasía 1,3 … deportes 0,85. Márketing: hasta +35 % con mucha expectación. Lanzamiento con muchos fallos: ×0,7.
+- **Cómo se van:** un juego malo (nota < 4,5) hace que se marche una parte (hasta el 10 %). Solo se dispersan si el estudio pasa más de 180 días sin publicar (−0,6 % semanal). Antes se perdía un 0,4 % cada semana pasara lo que pasara, y el número se estancaba hacia los 7 500.
+- **Lo que hacen** (no decorativo):
+  1. Compran en la primera semana, como antes. Los compradores crecen algo menos que la comunidad: `4 000 × (fans / 4 000)^0,85`.
+  2. **Hitos** (100, 1 000, 5 000, 25 000, 100 000, 500 000 y 1 000 000), celebrados una vez cada uno. Cada hito alcanzado hace que los juegos propios empiecen con +0,06 de expectación.
+  3. Con 300 fans, la comunidad tiene voz: peticiones y encuentros (D-096).
+  4. Quedan listos para progresión futura: nivel de hitos (`fanLevel`), fans por juego (`result.fans`) y ritmo por juego (`result.fanRate`).
+- **Interfaz:**
+  - Los fans son un **segmento de la píldora del dinero**, con un corazón y la cifra abreviada (1,2 k). Tocar el corazón abre la ficha de fans; tocar el resto, las cuentas. No es una píldora aparte: la regla de ≤ 6 controles en la barra del móvil (`uxgoals`) se mantiene.
+  - Cuando llegan fans, la cifra cuenta hacia arriba, aparece «+N» debajo y el corazón late. Un hito hace brillar el segmento, con sonido y aviso.
+  - La ficha de fans muestra la cifra grande, la barra de hitos, qué hacen tus fans, los juegos que más han traído y la comunidad (peticiones y encuentro).
+  - En los resultados, una etiqueta dice qué hará el juego por los fans (pocos / bastantes / muchos / del cliente / decepcionados), con la frase completa al pasar por encima.
+  - Con movimiento reducido no hay animaciones.
+- **Guardado:** versión 21. Una partida anterior conserva sus miembros como fans, con los hitos que ya había pasado marcados (sin ráfaga de celebraciones al cargar). Todos los campos nuevos son opcionales.
+
+**Economía** (medido, 8 semillas, `tools/sim-runner/fans.report.ts`, antes → ahora):
+
+| Estrategia | 3 años: fans | 3 años: dinero | 10 años: fans | 10 años: dinero |
+|---|---|---|---|---|
+| Z | 3 969 → 3 813 | −1,0 % | 7 567 → 15 457 | **+5,7 %** |
+| H | 2 966 → 2 942 | +0,2 % | 6 018 → 12 200 | +4,8 % |
+| K | 3 624 → 3 534 | +0,3 % | 7 565 → 14 861 | +4,2 % |
+
+Sin la curva de compradores, a 10 años la diferencia era del +9,4 %. La diferencia que queda es el premio por tener mucha comunidad, y solo se nota tarde, cuando el dinero ya no aprieta.
+
+**Pruebas:**
+- Unitarias: `fans.test.ts` (9 pruebas).
+  - Empieza en 0; la calidad es lo que más cuenta; rendimiento decreciente con las ventas.
+  - Género, márketing, pulido y ánimo; un juego malo hace que se vayan; solo se dispersan con el estudio parado.
+  - Hitos una sola vez y expectación al empezar un juego; evento semanal; determinismo; guardado; migración.
+- En `community.test.ts` se adaptan dos pruebas a la regla nueva:
+  - La de dispersión ahora hace pasar el tiempo, porque solo se van sin juegos durante meses.
+  - La de compras comprueba la curva.
+- e2e: `fans.cjs` (27 comprobaciones en escritorio, móvil horizontal y móvil vertical).
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 

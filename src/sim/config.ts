@@ -60,11 +60,37 @@ export const SIM_CONFIG = {
    * mood follows what the studio releases. Members buy in the launch week.
    */
   community: {
-    /** Share of a launch week's buyers that join, for a game of score 10 (scaled from joinFrom up). */
-    joinShare: 0.06,
-    joinFrom: 6,
-    /** Share of members that drift away each week (≈19 % a year). */
-    leaveWeekly: 0.004,
+    /**
+     * D-238: fans. Each launch week a game turns part of its players into fans of the studio:
+     * scale × buyers^reachExp × quality(score) × genre × buzz × polish × mood (× soundtrack, × a client's game).
+     * The exponent below 1 keeps fans a community, not units: twice the sales is not twice the fans; quality weighs more.
+     */
+    fans: {
+      scale: 0.1,
+      reachExp: 0.8,
+      /** quality(score) = qualityMax × ((score − qualityFrom) / (10 − qualityFrom))² — a 6 gets few, a 9 many. */
+      qualityFrom: 4, qualityMax: 2.2,
+      /** Some genres build devoted communities; others sell to passing players. */
+      genre: { fantasy: 1.3, adventure: 1.2, scifi: 1.2, mystery: 1.15, historical: 1.1, futuristic: 1.1, survival: 1.1, exploration: 1.05, management: 1, humour: 1, experimental: 0.95, daily: 0.9, sports: 0.85 } as Record<string, number>,
+      /** Marketing: up to this much more with a big hype at launch. */
+      buzz: 0.35,
+      /** A buggy launch (community.bugsAt or more) keeps fewer of its players. */
+      buggy: 0.7,
+      /** A client's game carries the client's name: few players learn who made it. */
+      client: 0.25,
+      /** A bad game (below badFrom) makes some fans leave at its launch: (badFrom − score) × badLoss of them, at most badLossMax. */
+      badFrom: 4.5, badLoss: 0.03, badLossMax: 0.1,
+      /** Fans drift away only when the studio goes quiet: no own release for quietDays. */
+      quietDays: 180,
+      /** Milestones of the community (each one celebrated once). */
+      milestones: [100, 1000, 5000, 25000, 100000, 500000, 1000000] as readonly number[],
+      /** Launch buyers grow as (members / buyRef)^buyExp × buyRef (a big community has more casual fans). */
+      buyRef: 4000, buyExp: 0.85,
+      /** Each milestone reached: the studio's next games start with this much more interest (the fans wait for them). */
+      hypePerLevel: 0.06,
+    },
+    /** Share of members that drift away each week while the studio is quiet (≈ 27 % in a silent year). */
+    leaveWeekly: 0.006,
     /** Launch week: units bought by the community = members × buyShare × mood/100. */
     buyShare: 0.3,
     /** The community's appetite recovers over time: full after this many days without another own release. */
