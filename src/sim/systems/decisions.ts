@@ -5,6 +5,7 @@ import type { EventSink } from '../core/events';
 import { nextFloat } from '../core/rng';
 import { newId, record } from '../core/ledger';
 import type { Empirian, GameState, PendingDecision, Project, TextRef } from '../model/state';
+import { noteDecision } from './insight';
 import { productionProgress } from './project';
 import { releaseProject } from './market';
 import { resolveMoment } from './moments';
@@ -91,6 +92,7 @@ export function resolveDecision(
   if (!chosen) return { ok: false, error: 'invalid_option' };
   // G1 (D-232): an option shown as unavailable (its reason on screen) cannot be chosen.
   if (chosen.disabledReason) return { ok: false, error: 'option_unavailable' };
+  noteDecision(state, d, optionId); // X3 (D-241): the studio learns what it lives
   // M7: whoever raised it may have left the studio since; the founder answers then (never a stuck decision).
   const founder = state.empirians.find((e) => e.id === d.speakerId) ?? state.empirians.find((e) => e.id === state.founderId);
   if (founder && EVENT_KINDS.includes(d.kind)) {

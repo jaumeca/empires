@@ -4,6 +4,20 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — Decisiones que se aprenden (D-241), paso X3
+
+- Nuevo `src/sim/systems/insight.ts`:
+  - `hintCategory` separa el precio de los efectos.
+  - `decisionInsight` calcula qué se enseña según lo vivido.
+  - `noteDecision` se llama al resolver cualquier decisión, en `resolveDecision`.
+  - `seedLore` reconstruye el conocimiento a partir del historial, dentro de la migración v20 → v21, que aún no se ha publicado.
+- La ventana de decisión pinta:
+  - una línea de memoria (la primera vez, o la última vez con juego, género y nota);
+  - el precio;
+  - los efectos aprendidos (con borde), los vagos (con raya discontinua) y cuántas veces se probó cada opción.
+- Las pistas completas siguen en la simulación, así que las pruebas que las leen no cambian.
+- Pruebas: `insight.test.ts` 6/6, guardado, migraciones, eventos e historia 63/63, `i18n` en verde; navegador `insight` 16/16.
+
 ## 2027-01-01 — Controles de creación coherentes (D-240), paso X2
 
 - La barra del presupuesto (D-216) se generaliza para el enfoque y el plazo: el mismo componente con opciones para la escala, los cuadros y el texto para lectores de pantalla. El antiguo control − valor + del asistente desaparece (el del creador de personaje sigue).

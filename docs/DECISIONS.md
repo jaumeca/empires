@@ -2432,6 +2432,36 @@ Sin la curva de compradores, a 10 años la diferencia era del +9,4 %. La diferen
   - Nada se sale por los lados y no hay errores.
 - `progression.cjs` cuenta los controles del primer juego como barras (siguen siendo 2). El resto de suites usan los mismos identificadores, sin cambios.
 
+## D-241 — Las decisiones se aprenden viviéndolas: el precio siempre a la vista, el resultado se descubre [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2027-01-01 · **Estado:** [PROPUESTA] implementada, pendiente de que el titular la juegue
+
+**Pedido:**
+- La primera vez que aparece un tipo de decisión, sin pistas.
+- Después, pistas vagas que se concretan con la experiencia, sin revelarlo todo nunca ni dar una «respuesta correcta» automática.
+- Los resultados pueden depender del género, el presupuesto, la fase o las funciones.
+- El conocimiento se guarda y el sistema se puede ampliar.
+
+**Regla:** lo que una opción **cuesta** (días, dinero, trabajo extra, la fecha) es un dato del plan y se ve siempre. Lo que **produce** (calidad, fallos, interés, ventas, el equipo, la fama, el próximo juego, el riesgo) se descubre. Ocultar el precio sería injusto: el jugador pagaría sin saberlo. Ocultar el resultado es lo que hace que la experiencia cuente.
+
+**Niveles** (por tipo de decisión; los dilemas de G4, uno a uno, porque cada uno enfrenta cosas distintas):
+
+| Experiencia | Qué se ve |
+|---|---|
+| Nunca vivida | Solo el precio, con la frase «Nunca nos había pasado: sabemos lo que cuesta cada opción, pero no lo que saldrá». |
+| Vivida 1–2 veces | Cada opción dice de forma vaga qué puede tocar, sin dirección («¿? Puede tocar: la calidad»). Una opción ya elegida muestra uno de sus efectos reales. |
+| Vivida 3 veces o más | Una opción elegida dos veces (o en un estudio con experiencia) muestra hasta dos efectos. |
+
+- **Nunca todo:** una opción con varios efectos siempre se guarda uno; no aparece una «respuesta correcta».
+- **Memoria:** «La última vez elegimos X en «Juego» (género), que sacó un 7,5». Es una correlación, no una promesa. Como el resultado de muchas decisiones depende del juego, la memoria dice en qué género fue: los dilemas de G4 dependen del género, del tamaño y del presupuesto (D-235), y la idea inesperada depende del enfoque ideal del tema.
+- **La verdad sigue en la simulación:** `DecisionOption.hints` conserva todas las pistas. Lo que se enseña lo calcula `decisionInsight()` (en `src/sim/systems/insight.ts`, una función pura que también usan las pruebas); la interfaz solo lo pinta.
+- **Se guarda:** en `company.lore` (campo opcional). La migración v20 → v21 lo calcula a partir del historial de cada juego (`decisionsTaken`), así que una partida antigua recuerda lo que ya vivió.
+- **Ampliable:** un tipo de decisión nuevo empieza sin conocer. Una pista nueva que el sistema no reconoce se trata como precio y se ve siempre, así que nunca se oculta algo por error. Para ocultarla, se le da una categoría en `hintCategory`.
+- **Sin efecto en el equilibrio:** las consecuencias de cada opción no cambian, solo lo que se sabe de ellas. Las pruebas de no dominancia no se tocan.
+
+**Pruebas:**
+- `insight.test.ts` (6): qué es precio y qué es efecto; la primera vez, solo el precio; después vago y luego concreto, sin todos los efectos; responder enseña y se guarda; los dilemas se aprenden uno a uno; el historial de una partida antigua y la migración.
+- `e2e/insight.cjs` (16, portátil y móvil): la primera vez, la memoria, los efectos aprendidos frente a los vagos, y que la ventana cabe en pantalla.
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 

@@ -1166,6 +1166,12 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
   Decoración pura (sin efectos).
 - **Muebles tapados:** tocar otra vez la pieza seleccionada elige la que hay detrás.
 
+## 42.1 Decisiones que se aprenden `[IMPLEMENTADO]` (D-241, [PROPUESTA])
+- **El precio, siempre; el resultado, con la experiencia.** La primera vez que pasa algo (un rival anuncia un juego parecido, una gran idea, un atajo técnico…), el estudio solo sabe lo que cuesta cada opción.
+- **Con la experiencia:** después aparece qué puede tocar cada opción (calidad, fallos, interés, equipo…), sin decir hacia dónde. Las opciones ya elegidas enseñan uno de sus efectos, o dos con más experiencia; nunca todos.
+- **Memoria:** el estudio recuerda la última vez: qué eligió, en qué juego y qué nota sacó. Lo que funcionó en un juego de piratas puede no servir en uno de cocina.
+- Se guarda con la partida; las partidas antiguas recuerdan lo que vivieron sus juegos.
+
 ## 43. Comprar estudios rivales `[IMPLEMENTADO]` (D-218, [AUTÓNOMA])
 
 Un objetivo caro y con historia para los años tardíos (R-021). Desde el quinto año, cada uno de los cuatro rivales se puede comprar desde Negocio → Competencia.

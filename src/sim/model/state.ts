@@ -287,6 +287,16 @@ export interface DecisionOption {
   disabledReason?: TextRef;
 }
 
+/** X3 (D-241): what the studio has lived of one kind of decision. */
+export interface DecisionLore {
+  /** Times this kind of decision was answered. */
+  n: number;
+  /** Times each option was chosen. */
+  tried: Record<string, number>;
+  /** The last answer: option, game (and its genre) and day. */
+  last?: { option: string; projectId?: string; topicId?: string; day: number };
+}
+
 export interface PendingDecision {
   id: string;
   kind: 'big_idea' | 'deadline' | 'exhausted' | 'running_late' | 'polish_plan' | 'feature_trouble' | 'prototype_result' | 'streamer_preview' | 'rival_similar' | 'critical_bug' | 'unexpected_idea'
@@ -943,6 +953,8 @@ export interface GameState {
     /** Track record with players and clients (F3.8). Optional: older saves start neutral. */
     fame?: Fame;
     community?: Community;
+    /** X3 (D-241): what the studio has lived of each kind of decision (systems/insight.ts). Optional: empty = never lived. */
+    lore?: Record<string, DecisionLore>;
     /** 0.37.0 (D-109): the studio's indie label (pitches and funded games). */
     label?: import('../systems/label').LabelState;
     /** 0.38.0 (D-112): games made to order, rights, clients. */

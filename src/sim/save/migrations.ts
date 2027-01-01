@@ -15,6 +15,7 @@ import { migrateLegacyLoan } from '../systems/funds';
 import { OFFICE_SIZES } from '../../content/officeSizes';
 import { bookYear } from '../systems/finance';
 import { yearOf } from '../core/calendar';
+import { seedLore } from '../systems/insight';
 import { SIM_CONFIG } from '../config';
 
 type AnyState = Record<string, unknown>;
@@ -216,6 +217,8 @@ export const MIGRATIONS: Record<number, (s: AnyState) => AnyState> = {
     const company = { ...(s.company as AnyState) } as AnyState;
     const c = company.community as AnyState | undefined;
     if (c && typeof c.members === 'number') company.community = { ...c, milestone: SIM_CONFIG.community.fans.milestones.filter((m) => (c.members as number) >= m).length };
+    // X3 (D-241): the decisions its games already lived are known (their hints come back little by little).
+    if (!company.lore) company.lore = seedLore((s.projects as Parameters<typeof seedLore>[0] | undefined) ?? []);
     return { ...s, schemaVersion: 21, company };
   },
 };

@@ -67,7 +67,7 @@ import { editionBlock, editionCost, patchBlock, productStatus, productVersion, s
 import { effectiveRisk, FEATURE_CFG, featureLock } from '../sim/systems/features';
 import { FEATURE_SLOTS, FEATURES, getFeature } from '../content/features';
 import type { Game } from '../sim/game';
-import type { Appearance, Empirian, GameState, Inspiration, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId } from '../sim/model/state';
+import type { Appearance, Empirian, GameState, Inspiration, Memory, MemoryKind, PendingDecision, Project, ProjectSize, RelationKind, Role, SkillId, TextRef } from '../sim/model/state';
 import { progressToNext, SKILLS, specializations } from '../sim/systems/progression';
 import { getActiveProject, getFounder, getProject, getSecondProject } from '../sim/state';
 import { mixPenalty, productionProgress } from '../sim/systems/project';
@@ -91,6 +91,7 @@ import type { PanelHost } from './panels/host';
 import { DecorUI } from './decorUI';
 import { COMPETITORS, topicMood } from '../sim/systems/world';
 import { clientOf, estimateDays } from '../sim/systems/contracts';
+import { decisionInsight } from '../sim/systems/insight';
 import { busy as busyFor } from '../sim/systems/products';
 import { CATALOGS, fmtCompact, fmtInt, fmtMoney, fmtNum1, fmtNum2, fmtPrice, getLocale, listNames, LOCALE_NAMES, platformDesc, platformName, setDynamicPlatformNames, setLocale, t, tr, type Locale } from '../i18n/i18n';
 import { PROJECT_ID } from '../sim/systems/hardware';
@@ -3182,11 +3183,23 @@ export class GameUI {
     // A launch's results are never swept away by a decision: it waits until they are closed (0.17.0).
     if (this.modalKind.startsWith('results:')) return;
     const speaker = this.state.empirians.find((e) => e.id === d.speakerId);
+    // X3 (D-241): what the studio has lived of this decision decides what it is told (the price always; the outcome
+    // is discovered: nothing the first time, a vague «it may touch…» later, concrete effects for options already tried).
+    const ins = decisionInsight(this.state, d);
+    const chip = (x: TextRef) => { const txt = tr(x); return h(`span.chip${HINT_TONE[txt[0] ?? ''] ?? ''}`, null, txt); };
+    const lastGame = ins.last?.projectId ? this.state.projects.find((p) => p.id === ins.last!.projectId) : undefined;
+    const lastOpt = ins.last ? d.options.find((o) => o.id === ins.last!.option) : undefined;
+    const lore = ins.level === 0
+      ? h('div.lore.first', { id: 'decision-lore', dataset: { level: '0' } }, icon('idea', 16), t('decision.lore.first'))
+      : h('div.lore', { id: 'decision-lore', dataset: { level: String(ins.level) } }, icon('book', 16), h('span', null,
+        t(ins.seen === 1 ? 'decision.lore.seen_once' : 'decision.lore.seen', { n: ins.seen }),
+        lastOpt && lastGame ? ` ${t(lastGame.result ? 'decision.lore.last_scored' : 'decision.lore.last', { option: tr(lastOpt.label), project: lastGame.name, topic: lastGame.topicId, score: lastGame.result ? fmtNum1(lastGame.result.averageScore) : '' })}` : ''));
     const card = h('div.card.decision.wide', null,
       h('div.row', { style: { alignItems: 'flex-start', flexWrap: 'nowrap' } },
         this.portrait(d.speakerId),
         h('div', { style: { flex: '1' } }, h('div.label', { style: { fontWeight: '900', marginBottom: '4px' } }, speaker?.name ?? ''), h('div.quote', null, tr(d.text))),
       ),
+      lore,
       h('div.options', null, ...d.options.map((o, i) =>
         // G1 (D-232): an option that cannot be taken now says why, in sight, and answers a click, a tap or its
         // number with that reason. (Before, it was a silent disabled button that looked like the others.)
@@ -3199,7 +3212,15 @@ export class GameUI {
           this.services.save();
         } },
           h('div.t', null, h('kbd.key-hint', null, String(i + 1)), tr(o.label)),
-          h('div.hs', null, ...(o.disabledReason ? [h('span.chip.why', null, icon('key', 14), t('decision.unavailable', { why: tr(o.disabledReason) }))] : o.hints.map((x) => { const txt = tr(x); return h(`span.chip${HINT_TONE[txt[0] ?? ''] ?? ''}`, null, txt); }))),
+          h('div.hs', null, ...(o.disabledReason ? [h('span.chip.why', null, icon('key', 14), t('decision.unavailable', { why: tr(o.disabledReason) }))] : (() => {
+            const oi = ins.options[i]!;
+            return [
+              ...oi.facts.map(chip),
+              ...oi.known.map((x) => { const c = chip(x); c.classList.add('learned'); return c; }),
+              ...(oi.vague.length ? [h('span.chip.vague', { dataset: { vague: oi.vague.join(',') } }, t('decision.lore.may', { what: oi.vague.map((c) => t(`decision.lore.cat.${c}`)).join(' · ') }))] : []),
+              ...(oi.tried ? [h('span.chip.tried', { title: t('decision.lore.tried_hint', { n: oi.tried }) }, t('decision.lore.tried', { n: oi.tried }))] : []),
+            ];
+          })())),
         ),
       )),
     );
