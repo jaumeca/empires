@@ -1,6 +1,6 @@
 # Informe final de la expansión (X1–X6, D-238 a D-242)
 
-> **Estado:** en la rama `desarrollo`, sin integrar. No se ha tocado `despliegue` ni `production-web`, y la web no ha cambiado.
+> **Estado:** versión 0.54.0 (compilación 5400), integrada en `despliegue` con autorización del titular. No se ha tocado `production-web`: la web no ha cambiado.
 > **Fecha:** 2027-01-01.
 > Todas las decisiones (D-238 a D-242) están como [PROPUESTA], pendientes de que el titular las juegue y las confirme.
 
@@ -117,4 +117,4 @@ Todo lo que aparece aquí se ha ejecutado en esta sesión.
 - **Pruebas de carrera:** hay 7 decisiones que el detector aún marca como dominantes, pendientes de antes. `npm run sim` completo nunca ha llegado a terminar en este entorno.
 - **Preguntas abiertas de antes:** Q-014 y Q-016. Confirmaciones pendientes de D-232 a D-237.
 - **Rama `claude/friendly-ptolemy-klybh8`:** se conserva hasta que el titular autorice borrarla.
-- **Integrar en `despliegue` y publicar:** solo con autorización expresa.
+- **Publicar en la web:** solo con autorización expresa (la integración en `despliegue` ya está hecha).
