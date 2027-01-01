@@ -863,3 +863,25 @@ html[data-screen] .toasts { z-index: 25; }
 }
 .act-card:has(.act-mine), .act-line:has(.act-mine) { padding-bottom: 14px; }
 .act-card:has(.act-hint), .act-line:has(.act-hint) { padding-top: 14px; }
+
+/* ---------- X2 (D-240): the three plan controls are one system (budget, approach, deadline) ---------- */
+.plan-slider .bs-v { display: inline-flex; align-items: center; gap: 6px; }
+/* Approach: Design (coral) on the left, Technology (mint) on the right; the knob says where the mix is. */
+.focus-slider .bs-rail { background: linear-gradient(90deg, var(--coral) 0%, #f7e3c9 50%, var(--mint) 100%); }
+.focus-slider .bs-fill { display: none; }
+.focus-slider .bs-knob { border-color: var(--ink); }
+.focus-slider .bs-scale .bs-lo { color: var(--coral-dark); }
+.focus-slider .bs-scale .bs-hi { color: var(--mint-dark); }
+/* Deadline: a square per week under the knob's path, coloured by the estimate; full up to the chosen week. */
+.days-slider .bs-fill { background: #cfe9dd; border-right-color: #9fcfb9; }
+.bs-ticks { position: absolute; left: 19px; right: 19px; bottom: 2px; height: 11px; display: flex; gap: 2px; pointer-events: none; }
+.bs-tick { flex: 1; min-width: 2px; border-radius: 2px; border: 1.5px solid; box-sizing: border-box; opacity: 0.45; background: transparent; }
+.bs-tick.on { opacity: 1; }
+.bs-tick.t-short { border-color: #c4523f; } .bs-tick.t-short.on { background: #e8826f; }
+.bs-tick.t-tight { border-color: #c99a2e; } .bs-tick.t-tight.on { background: #f2c14e; }
+.bs-tick.t-ok { border-color: #3f9b78; } .bs-tick.t-ok.on { background: #6cc9a1; }
+.bs-tick.t-long { border-color: #8a7a6a; } .bs-tick.t-long.on { background: #cdbfae; }
+.bs-tick.now { transform: scaleY(1.35); }
+.days-slider .bs-rail { top: 40%; }
+.days-slider .bs-knob { top: 40%; }
+@media (max-height: 500px) and (orientation: landscape) { .bs-ticks { height: 9px; bottom: 1px; } .days-slider .bs-scale, .focus-slider .bs-scale { margin-top: -4px; } }

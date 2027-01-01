@@ -4549,4 +4549,6 @@ export const es: Record<string, string> = {
   "hr.need.mood": "{name} lleva unas semanas desanimado.",
   "hr.review_wait": "Su revisión de sueldo espera a que el estudio tenga más dinero. Lo entiende, durante un tiempo.",
   "toast.energy_low_many": "A {names} no les quedan fuerzas: más bugs y menos avance. Con un ritmo tranquilo las recuperan.",
+  "np.focus.end.design": "Diseño {n} %",
+  "np.focus.end.tech": "Tecnología {n} %",
 };

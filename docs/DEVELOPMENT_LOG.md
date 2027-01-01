@@ -4,6 +4,14 @@ Registro cronológico de bloques de trabajo. Lo más reciente, arriba.
 
 ---
 
+## 2027-01-01 — Controles de creación coherentes (D-240), paso X2
+
+- La barra del presupuesto (D-216) se generaliza para el enfoque y el plazo: el mismo componente con opciones para la escala, los cuadros y el texto para lectores de pantalla. El antiguo control − valor + del asistente desaparece (el del creador de personaje sigue).
+- Enfoque: degradado coral → verde con la parte de Diseño y de Tecnología en los extremos.
+- Plazo: cuadros por semana coloreados por la estimación; encima, el número de días.
+- En horizontal, la escala del plazo tapaba los cuadros: corregido.
+- Pruebas en el navegador: `plancontrols` 57/57, `wizard` 63/63, `uxgoals` 158/158, `progression` 15/15, `play` 21/21, `b5` 31/31, `tree` 13/13, `bigproduction` 10/10 y `tutorial` 20/20.
+
 ## 2027-01-01 — Trabajadores menos exigentes (D-239), paso X6
 
 - **Pedido del titular:** no revisar sueldos, necesidades y problemas cada tres días; un comportamiento realmente menos exigente, no avisos ocultos.

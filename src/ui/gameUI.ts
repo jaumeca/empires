@@ -2313,7 +2313,6 @@ export class GameUI {
       daysLbl.textContent = t('np.deadline_value', { days: plan.days, day: s.day + plan.days });
       focusLbl.textContent = t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced');
       for (const f of steppers) f();
-      focusMeter.style.left = `${Math.round(plan.focus * 100)}%`;
       nameSync();
       onRefresh();
     };
@@ -2526,44 +2525,21 @@ export class GameUI {
     const daysLadder = () => { const out: number[] = []; for (let d = PROJECT_LIMITS.minDays; d <= daysMax(); d += 7) out.push(d); for (const x of [daysMax(), plan.days]) if (!out.includes(x) && x <= daysMax()) out.push(x); return out.sort((x, y) => x - y); };
     const focusLadder = () => Array.from({ length: 17 }, (_, i) => Math.round((0.1 + i * 0.05) * 100) / 100);
     const steppers: (() => void)[] = [];
-    const stepper = (id: string, label: string, get: () => number, set: (v: number) => void, ladder: () => number[], show: () => (HTMLElement | string)[]) => {
-      const val = h('span.stp-v', { id: `${id}-value`, 'aria-live': 'polite' });
-      const move = (d: number) => {
-        const L = ladder();
-        const cur = get();
-        const nx = d > 0 ? L.find((x) => x > cur + 1e-9) : [...L].reverse().find((x) => x < cur - 1e-9);
-        if (nx === undefined) return;
-        set(nx);
-        refresh();
-      };
-      const minus = h('button.stp-b', { id: `${id}-minus`, 'aria-label': t('np.less', { what: label }), onclick: () => move(-1) }, '−');
-      const plus = h('button.stp-b', { id: `${id}-plus`, 'aria-label': t('np.more', { what: label }), onclick: () => move(1) }, '+');
-      const el = h('div.stepper', { id, role: 'group', 'aria-label': label }, minus, val, plus);
-      const sync = () => {
-        const L = ladder();
-        const cur = get();
-        clear(val);
-        val.append(...show());
-        el.dataset.value = String(cur);
-        el.dataset.min = String(L[0] ?? cur);
-        el.dataset.max = String(L[L.length - 1] ?? cur);
-        (minus as HTMLButtonElement).disabled = !L.some((x) => x < cur - 1e-9);
-        (plus as HTMLButtonElement).disabled = !L.some((x) => x > cur + 1e-9);
-      };
-      steppers.push(sync);
-      return el;
-    };
     /**
      * AJ1 (D-216): the budget is a thick slider again (D-207 had made it − / +). The whole bar takes the
      * finger or the mouse: pressing anywhere jumps there and dragging follows, snapped to the same ladder of
      * round values; the amount above it changes while sliding. − and + stay at its ends for one rung at a time,
      * and the keyboard moves it (arrows, Page Up/Down, Home/End).
+     * X2 (D-240): the same slider for the approach (Design ↔ Technology, each end with its share) and the deadline
+     * (a square per week, coloured by what the estimate says of that deadline): one system for the three controls.
      */
-    const slider = (id: string, label: string, get: () => number, set: (v: number) => void, ladder: () => number[], show: () => string) => {
+    type SliderOpts = { cls?: string; scale?: () => [string, string]; ticks?: (v: number) => string; text?: () => string };
+    const slider = (id: string, label: string, get: () => number, set: (v: number) => void, ladder: () => number[], show: () => string | (HTMLElement | string)[], o: SliderOpts = {}) => {
       const val = h('b.bs-v', { id: `${id}-value`, 'aria-live': 'polite' });
       const fill = h('i.bs-fill');
       const knob = h('i.bs-knob');
-      const track = h('div.bs-track', { id: `${id}-track`, role: 'slider', tabindex: '0', 'aria-label': label }, h('i.bs-rail', null, fill), knob);
+      const ticks = o.ticks ? h('span.bs-ticks', { id: `${id}-ticks`, 'aria-hidden': 'true' }) : null;
+      const track = h('div.bs-track', { id: `${id}-track`, role: 'slider', tabindex: '0', 'aria-label': label }, h('i.bs-rail', null, fill), ticks, knob);
       const lo = h('span.bs-lo');
       const hi = h('span.bs-hi');
       const pick = (v: number) => { if (v === get()) return; set(v); refresh(); };
@@ -2599,31 +2575,55 @@ export class GameUI {
         ev.preventDefault();
         step(d);
       });
-      const el = h('div.budget-slider', { id, role: 'group', 'aria-label': label }, val, h('div.bs-row', null, minus, track, plus), h('div.bs-scale', null, lo, hi));
+      const el = h(`div.budget-slider.plan-slider${o.cls ? `.${o.cls}` : ''}`, { id, role: 'group', 'aria-label': label }, val, h('div.bs-row', null, minus, track, plus), h('div.bs-scale', null, lo, hi));
+      let tickKey = '';
       steppers.push(() => {
         const L = ladder(), cur = get();
         const i = Math.max(0, L.findIndex((x) => x >= cur - 1e-9));
         const pct = L.length > 1 ? (i / (L.length - 1)) * 100 : 0;
-        val.textContent = show();
+        const shown = show();
+        clear(val);
+        if (typeof shown === 'string') val.textContent = shown; else val.append(...shown);
         (track as HTMLElement).style.setProperty('--p', String(pct / 100));
-        lo.textContent = fmtMoney(L[0] ?? cur);
-        hi.textContent = fmtMoney(L[L.length - 1] ?? cur);
+        const [loT, hiT] = o.scale ? o.scale() : [fmtMoney(L[0] ?? cur), fmtMoney(L[L.length - 1] ?? cur)];
+        lo.textContent = loT;
+        hi.textContent = hiT;
+        if (ticks && o.ticks) {
+          // One square per rung, coloured by what it would mean; the ones up to the chosen value are full.
+          const kinds = L.map((v) => o.ticks!(v));
+          const key = `${L.join(',')}|${kinds.join(',')}|${cur}`;
+          if (key !== tickKey) {
+            tickKey = key;
+            clear(ticks);
+            L.forEach((v, k) => ticks.append(h(`i.bs-tick.t-${kinds[k]}${v <= cur + 1e-9 ? '.on' : ''}${Math.abs(v - cur) < 1e-9 ? '.now' : ''}`, { dataset: { v: String(v), kind: kinds[k]! } })));
+          }
+        }
         el.dataset.value = String(cur);
         el.dataset.min = String(L[0] ?? cur);
         el.dataset.max = String(L[L.length - 1] ?? cur);
         track.setAttribute('aria-valuemin', String(L[0] ?? cur));
         track.setAttribute('aria-valuemax', String(L[L.length - 1] ?? cur));
         track.setAttribute('aria-valuenow', String(cur));
-        track.setAttribute('aria-valuetext', show());
+        track.setAttribute('aria-valuetext', o.text ? o.text() : typeof shown === 'string' ? shown : val.textContent ?? '');
         (minus as HTMLButtonElement).disabled = !L.some((x) => x < cur - 1e-9);
         (plus as HTMLButtonElement).disabled = !L.some((x) => x > cur + 1e-9);
       });
       return el;
     };
     const budgetStep = slider('np-budget', t('np.budget'), () => plan.budget, (v) => { plan.budget = v; if (plan.size === 'large' && plan.big.super) drawBig(); }, budgetLadder, () => fmtMoney(plan.budget));
-    const daysStep = stepper('np-days', t('np.deadline'), () => plan.days, (v) => { plan.days = v; }, daysLadder, () => [h('b', null, t('np.sum.days', { days: plan.days }))]);
-    const focusMeter = h('i.focus-dot');
-    const focusStep = stepper('np-focus', t('np.focus'), () => plan.focus, (v) => { plan.focus = v; }, focusLadder, () => [h('span.focus-meter', { 'aria-hidden': 'true' }, focusMeter), h('b', null, t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced'))]);
+    // X2 (D-240): each week of the deadline is a square, coloured by what the team's estimate says of it.
+    const dayKind = (d: number) => { const mid = estimateNow().productionDays[1] / 1.25; return d < mid ? 'short' : d < mid * 1.3 ? 'tight' : d < mid * 2.2 ? 'ok' : 'long'; };
+    const daysStep = slider('np-days', t('np.deadline'), () => plan.days, (v) => { plan.days = v; }, daysLadder, () => t('np.sum.days', { days: plan.days }), {
+      cls: 'days-slider', ticks: dayKind,
+      scale: () => { const L = daysLadder(); return [t('np.sum.days', { days: L[0] ?? plan.days }), t('np.sum.days', { days: L[L.length - 1] ?? plan.days })]; },
+    });
+    // X2 (D-240): the approach — Design on the left, Technology on the right, each end with its share.
+    const focusWord = () => t(plan.focus < 0.35 ? 'np.focus.design' : plan.focus > 0.65 ? 'np.focus.tech' : 'np.focus.balanced');
+    const focusStep = slider('np-focus', t('np.focus'), () => plan.focus, (v) => { plan.focus = v; }, focusLadder, focusWord, {
+      cls: 'focus-slider',
+      scale: () => [t('np.focus.end.design', { n: Math.round((1 - plan.focus) * 100) }), t('np.focus.end.tech', { n: Math.round(plan.focus * 100) })],
+      text: () => `${focusWord()} · ${t('np.focus.end.design', { n: Math.round((1 - plan.focus) * 100) })} · ${t('np.focus.end.tech', { n: Math.round(plan.focus * 100) })}`,
+    });
     const syncRanges = () => {
       const large = plan.size === 'large';
       const sup = large && plan.big.super;

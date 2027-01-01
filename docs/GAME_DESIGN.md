@@ -1157,6 +1157,7 @@ Treinta y tres cambios en ocho bloques, aplicados en orden. Las soluciones concr
 ## 42. Ajustes de interfaz y creación de juegos `[IMPLEMENTADO]` (D-216, [PROPUESTA])
 - **Presupuesto:** una barra gruesa que se pulsa o se arrastra desde cualquier punto, con ratón o dedo; la cantidad
   cambia mientras se desliza. − y + en los extremos.
+- **Enfoque y plazo, como el presupuesto** `[IMPLEMENTADO]` (D-240): las tres barras son el mismo control. El enfoque va de Diseño (coral) a Tecnología (verde), con la parte de cada uno en los extremos. El plazo lleva un cuadro por semana, coloreado por lo que dice la estimación (muy corto, justo, razonable, de sobra), y rellenos hasta la semana elegida.
 - **Barra de secciones:** cada botón en su recuadro.
 - **Nombres:** 5 ideas por temática (20 por temática), «Otras ideas», nombre libre. Lo ya usado en la partida no se
   vuelve a proponer. Las secuelas proponen el nombre con número romano (II, III…), editable.

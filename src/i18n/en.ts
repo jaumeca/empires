@@ -4530,4 +4530,6 @@ export const en: Record<string, string> = {
   "hr.need.mood": "{name} has been down for a few weeks.",
   "hr.review_wait": "Their salary review is waiting for the studio to have more money. They understand, for a while.",
   "toast.energy_low_many": "{names} are exhausted: more bugs, less progress. A relaxed pace lets them recover.",
+  "np.focus.end.design": "Design {n}%",
+  "np.focus.end.tech": "Technology {n}%",
 };

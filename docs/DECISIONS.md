@@ -2402,6 +2402,36 @@ Sin la curva de compradores, a 10 años la diferencia era del +9,4 %. La diferen
 - `e2e/hr.cjs`: 49/49. La preparación ahora simula semanas de sueldo bajo, porque los avisos ya no llegan al instante.
 - Unitarias: 1220/1220.
 
+## D-240 — Enfoque y plazo son barras, como el presupuesto: un solo sistema para los tres controles del plan [AUTÓNOMA, pedida por el titular]
+**Fecha:** 2027-01-01 · **Estado:** [PROPUESTA] implementada, pendiente de que el titular la juegue
+
+**Pedido:** Diseño/Tecnología y Plazo tenían que ser deslizadores coherentes con el presupuesto (D-216). El plazo debía marcar sus niveles con cuadros. Se tenía que poder pulsar y arrastrar con ratón, teclado y dedo, ver el valor al momento y tener una buena zona táctil.
+
+**Cómo queda:**
+- **Las tres barras son el mismo componente:**
+  - el valor grande encima,
+  - la barra gruesa (56 px) con − y + en los extremos,
+  - la escala debajo.
+- **Cómo se usa:**
+  - Se pulsa en cualquier punto o se arrastra, con ratón o dedo, y el valor cambia mientras se mueve.
+  - El teclado también la mueve: flechas, Re Pág/Av Pág e Inicio/Fin.
+  - Para lectores de pantalla es un `slider` con su valor en texto.
+- **Enfoque:** la barra va de coral (Diseño) a verde (Tecnología). Cada extremo dice su parte («Diseño 15 %», «Tecnología 85 %») y encima sigue la palabra (Más diseño / Equilibrado / Más tecnología). Conserva la precisión de antes: pasos del 5 %.
+- **Plazo:**
+  - Un cuadro por semana en la barra, coloreado por lo que dice la estimación del equipo para ese plazo: rojo (muy corto), amarillo (justo), verde (razonable) y gris (de sobra).
+  - Los cuadros hasta la semana elegida se rellenan. Así se ve de un vistazo qué plazos son sensatos sin leer números.
+  - Los colores salen de la misma cuenta que el aviso de plazo; si cambia el equipo, el tamaño o el enfoque, los cuadros cambian.
+  - «Plazo recomendado» sigue ahí.
+- **Sin efectos en la simulación:** los valores, los límites y lo que guardan son los de antes; cambia solo el control.
+
+**Pruebas:**
+- Nueva `e2e/plancontrols.cjs`, 57 comprobaciones en portátil, móvil vertical y móvil horizontal:
+  - Las tres barras tienen la misma forma y una zona táctil de al menos 44 px.
+  - Extremos del enfoque; la mitad, equilibrado; el arrastre real con ratón y con dedo cambia el valor antes de soltar; teclado, y − y +.
+  - Cuadros del plazo: uno por semana, en orden de corto a de sobra, rellenos hasta la elegida; al tocar uno, se elige esa semana.
+  - Nada se sale por los lados y no hay errores.
+- `progression.cjs` cuenta los controles del primer juego como barras (siguen siendo 2). El resto de suites usan los mismos identificadores, sin cambios.
+
 ### Q-017 — ¿Rehacer con más semillas las pruebas de carrera que están al límite? — **Respondida: opción 1** (titular, 31-12)
 **Estado:** [CONFIRMADO] · **Fecha:** 2026-12-31
 

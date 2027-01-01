@@ -30,7 +30,7 @@ const check = (name, ok, detail = '') => { checks.push(ok); console.log(`${ok ? 
   check('Decorate, Help (menu), pause and speeds are always there', (await page.isVisible('#hud-decor')) && (await page.isVisible('#hud-menu')) && (await page.isVisible('[data-speed="0"]')));
   await page.click('#hud-new-project');
   await page.waitForTimeout(400);
-  const simple = await page.evaluate(() => ({ features: document.querySelectorAll('button.feature').length, locked: document.querySelectorAll('.card .locked').length, prototype: !!document.getElementById('np-prototype'), inputs: document.querySelectorAll('.card .stepper').length, sliders: document.querySelectorAll('.card input[type=range]').length }));
+  const simple = await page.evaluate(() => ({ features: document.querySelectorAll('button.feature').length, locked: document.querySelectorAll('.card .locked').length, prototype: !!document.getElementById('np-prototype'), inputs: document.querySelectorAll('.card .stepper, .card .plan-slider').length, sliders: document.querySelectorAll('.card input[type=range]').length }));
   check('the first game asks only for name, topic, focus and deadline (no padlocks)', simple.features === 0 && simple.locked === 0 && !simple.prototype && simple.inputs === 2 && simple.sliders === 0, JSON.stringify(simple));
   check('…and one line says what comes next', /primer juego|first game/.test(await page.textContent('#np-next')));
   await page.click('#start-project');

@@ -17,7 +17,8 @@
 > **Estado (2027-01-01, en `desarrollo`, sin integrar — pedidos «expansión» (fans, controles, decisiones, minijuegos) y «trabajadores menos exigentes», D-238 en adelante):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **X1 Fans (D-238):** empiezan en 0, llegan con cada juego según calidad, ventas, género, márketing y pulido, y tienen hitos que dan expectación. Están en la píldora del dinero, con animación cuando llegan. Guardado v21 con migración.
 > - ✅ **X6 Trabajadores menos exigentes (D-239):** el estudio paga solo (revisión en el aniversario, ajuste solo si alguien se siente claramente por debajo, espera si no hay dinero). Lo que sienten que valen cambia despacio. Los problemas van por niveles (pista, necesidad, urgente), con 10 semanas como mínimo antes de una marcha, y los avisos se agrupan. Con un jefe pasivo, un estudio mediano pasa de algo que pide atención cada 12 días al 2 % de las semanas, y de 0,4 marchas al año a 0.
-> - ⏳ **X2 Controles de creación** (Diseño, Tecnología y Plazo como deslizadores), **X3 Decisiones que se aprenden**, **X4 Minijuegos nuevos con participación obligatoria**, **X5 Integración y pruebas completas**.
+> - ✅ **X2 Controles de creación (D-240):** enfoque (Diseño ↔ Tecnología, con la parte de cada uno) y plazo (un cuadro por semana coloreado por la estimación) son la misma barra que el presupuesto: se pulsan o arrastran con ratón o dedo, se mueven con el teclado y tienen − y +. Nueva prueba `plancontrols.cjs` (57).
+> - ⏳ **X3 Decisiones que se aprenden**, **X4 Minijuegos nuevos con participación obligatoria**, **X5 Integración y pruebas completas**.
 
 > **Estado (2026-12-31, en `desarrollo`, sin integrar — pedidos «nuevas mejoras de jugabilidad» y «minijuegos», D-232 a D-236):** solo en `desarrollo`; `despliegue` y `production-web` no se tocan.
 > - ✅ **G1 «No puedo elegir la opción 2» (D-232):** las opciones no disponibles dicen por qué y responden con el motivo.
